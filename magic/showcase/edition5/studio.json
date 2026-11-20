@@ -1,0 +1,91 @@
+{
+  "duration": 12,
+  "bpm": 120,
+  "signals": {
+    "motionClock": "time",
+    "bass": "bass",
+    "kick": "kick",
+    "snare": "snare",
+    "hats": "hats",
+    "energy": "energy",
+    "width": "width",
+    "stemBend": "mass1",
+    "tipBend": "mass2",
+    "stemVelocity": "velocity1",
+    "tipVelocity": "velocity2",
+    "beatPhase": "phase",
+    "beatPulse": "beatPulse"
+  },
+  "title": "Night Orchard V \u00b7 Outer Rim",
+  "controls": [
+    "lensZoom",
+    "opposite",
+    "instrumentMix",
+    "structure",
+    "detail",
+    "shape",
+    "bodyHue",
+    "accentHue"
+  ],
+  "scenes": [
+    {
+      "name": "Destroyer Passage",
+      "current": {
+        "shader": "optics/DestroyerPassageLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      },
+      "previous": {
+        "shader": "optics/AsteroidFoundryLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      }
+    },
+    {
+      "name": "Echo Sounding",
+      "current": {
+        "shader": "optics/EchoSoundingLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      },
+      "previous": {
+        "shader": "optics/ReefEngineLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      }
+    },
+    {
+      "name": "Dune Freight",
+      "current": {
+        "shader": "optics/DuneFreightLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      },
+      "previous": {
+        "shader": "optics/TwinSunsLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      }
+    },
+    {
+      "name": "Occultation Station",
+      "current": {
+        "shader": "optics/OccultationStationLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      },
+      "previous": {
+        "shader": "optics/ClockworkEclipseLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      }
+    },
+    {
+      "name": "Bathyal Engine",
+      "current": {
+        "shader": "optics/BathyalEngineLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      },
+      "previous": {
+        "shader": "optics/GlassHiveLens.fs",
+        "finish": "shaders/PracticalBloom.fs"
+      }
+    }
+  ],
+  "labels": {
+    "current": "Outer Rim",
+    "previous": "Edition IV"
+  }
+}

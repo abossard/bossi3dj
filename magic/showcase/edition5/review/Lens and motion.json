@@ -1,0 +1,70 @@
+{
+  "size": [
+    640,
+    360
+  ],
+  "strict_shaders": 56,
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "scenes": {
+    "Destroyer Passage": {
+      "wide": {
+        "mean_luma": 63.78,
+        "p95_minus_p05": 120.37,
+        "lit_share": 0.7265,
+        "white_share": 0.0071
+      },
+      "outside_vs_old_mirrored_zoom_rgb": 61.998,
+      "silent_2s_motion_rgb": 13.415,
+      "audio_response_rgb": 20.972,
+      "survey_change_rgb": 78.594
+    },
+    "Echo Sounding": {
+      "wide": {
+        "mean_luma": 65.07,
+        "p95_minus_p05": 134.8,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      },
+      "outside_vs_old_mirrored_zoom_rgb": 38.9,
+      "silent_2s_motion_rgb": 4.075,
+      "audio_response_rgb": 8.094,
+      "survey_change_rgb": 43.016
+    },
+    "Dune Freight": {
+      "wide": {
+        "mean_luma": 178.87,
+        "p95_minus_p05": 122.1,
+        "lit_share": 0.9996,
+        "white_share": 0.0001
+      },
+      "outside_vs_old_mirrored_zoom_rgb": 55.827,
+      "silent_2s_motion_rgb": 25.345,
+      "audio_response_rgb": 9.904,
+      "survey_change_rgb": 66.532
+    },
+    "Occultation Station": {
+      "wide": {
+        "mean_luma": 12.38,
+        "p95_minus_p05": 35.81,
+        "lit_share": 0.2925,
+        "white_share": 0.0
+      },
+      "outside_vs_old_mirrored_zoom_rgb": 23.311,
+      "silent_2s_motion_rgb": 6.284,
+      "audio_response_rgb": 9.107,
+      "survey_change_rgb": 19.846
+    },
+    "Bathyal Engine": {
+      "wide": {
+        "mean_luma": 14.1,
+        "p95_minus_p05": 27.54,
+        "lit_share": 0.6728,
+        "white_share": 0.0001
+      },
+      "outside_vs_old_mirrored_zoom_rgb": 23.194,
+      "silent_2s_motion_rgb": 17.864,
+      "audio_response_rgb": 11.521,
+      "survey_change_rgb": 14.258
+    }
+  }
+}

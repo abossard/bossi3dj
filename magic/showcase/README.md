@@ -12,6 +12,10 @@ Play an entire DJ set from one AKAI MIDImix. A listener at the back of the room 
 4. **Rehearse it like an instrument.** Play one real 2026 crate track per chapter. Check hits, chords, quick repeats, silence, release, clear and master blackout. Read the pixels at the Syphon output and record a short performance with its audio. Verify the physical controller separately from simulated notes.
 5. **Iterate one cue at a time.** After a set, note the track, chapter, control gesture and what looked wrong. Pick one new idea, keep the previous edition playable, capture the same musical phrase before and after, and decide what earns a spot. A visually impressive still is only half the decision; the movement into and out of it matters.
 
+### Edition V · Outer Rim
+
+Ride through a capital ship flyby, a probe working an ice fissure, a desert freight convoy and an orbital eclipse. The bottom knob on strip 1 brings a fifth subject into the flyby, a swimming mechanical cuttlefish. Fader 5 changes the lens in the scene. Pull it down to see more of the same world. The seven banks include the twenty Synesthesia pairings and the original chapters. [Outer Rim performance guide](edition5/README.md)
+
 ### Edition IV · Space Opera
 
 Twenty new scenes each have two authored faces and a playable middle. Start on **Twin Suns**. Press **Bank Right** or **Bank Left** to cycle the six banks. Fader 1 selects one of four scenes within the bank. Use the bottom stop, one third, two thirds and the top stop. Fader 2 plays the opposite. The bottom knob on strip 8 brings in the scene’s Synesthesia archive shader. Turn the bottom knob on strip 1 for **Structure**, then hit **Mute 7** for the beat-timed Supernova. The Bank Monitor tab names the selected scene. The first scene tab carries the finished program.
@@ -65,9 +69,9 @@ These are future rehearsal candidates. The one-bar timing experiment and the slu
 
 ## Open the instrument
 
-A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current project is **Night Orchard IV**. Bank Left from its opening bank reaches the original four chapters. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
+A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current project is **Night Orchard V**. Bank Left from its opening bank reaches the original four chapters. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
 
-Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition4/Night%20Orchard%20IV%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition4/Night%20Orchard%20IV%20MIDImix.magic) or [MIDI Learn project](edition4/Night%20Orchard%20IV.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
+Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition5/Night%20Orchard%20V%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition5/Night%20Orchard%20V%20MIDImix.magic) or [MIDI Learn project](edition5/Night%20Orchard%20V.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
 
 On this Mac, [Play Night Orchard.command](Play%20Night%20Orchard.command) opens the factory-mapped audio bridge edition and listens to BlackHole. Leave its Terminal window open for the set. It measures the five bands and volume in each stereo channel, plus brightness, and sends them over localhost to Magic. Magic runs the kick, snare, hat, beat, build, drop, breakdown and routing logic. Ctrl-C stops the bridge. The launcher uses this checkout’s Python venv and ffmpeg.
 

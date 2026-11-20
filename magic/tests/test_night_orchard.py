@@ -150,6 +150,31 @@ class NightOrchardTests(unittest.TestCase):
                 exec(program, env)
                 self.assertAlmostEqual(env["__r"], expected)
 
+    def test_outer_rim_ships_a_scene_lens_on_both_decks_and_the_archive(self):
+        root = show.build(edition=5, midimix="MIDI Mix", bridge=True)
+        self.assertEqual(mp.check(root), [])
+        self.assertEqual(len(show.banks_for_edition(5)), 7)
+        self.assertEqual(show.banks_for_edition(5)[0], show.CINEMA_BANK)
+        nodes = root.findall(".//Node[@isfFilename]")
+        generators = [node for node in nodes if Path(node.get("isfFilename")).stem.endswith("Lens")]
+        self.assertEqual(len(generators), 53)  # 5 new, 20 original/archive pairs, 8 chapters/studies.
+        for node in generators:
+            for pin, global_name in show.lens.PINS.items():
+                iv = mp.param(node, pin[:1].upper() + pin[1:])
+                self.assertEqual(mp.describe_source(iv, root), "global:" + global_name)
+        stage = next(n for n in nodes if Path(n.get("isfFilename")).stem == "OrchardStage")
+        for pin in ("Zoom", "CenterX", "CenterY", "Rotation"):
+            self.assertAlmostEqual(float(mp.param(stage, pin).get("value")), .5)
+        self.assertEqual(mp.describe_source(mp.find_global(root, "CCZoom"), root), "midi:MIDImix:Control Change:49")
+        for device, bridge, suffix in ((None, False, ""), ("MIDI Mix", False, " MIDImix"),
+                                       ("MIDI Mix", True, " MIDImix Audio Bridge")):
+            built = show.build(edition=5, midimix=device, bridge=bridge)
+            saved = mp.read(show.EDITION5 / ("Night Orchard V"+suffix+".magic"))
+            for project in (built,saved):
+                for node in project.findall(".//Node[@isfFilename]"):
+                    node.set("isfFilename", Path(node.get("isfFilename")).name)
+            self.assertEqual(mp.serialize(built), mp.serialize(saved))
+
     def test_kick_bends_stem_then_tip_and_both_settle(self):
         # An isolated kick with travel stopped. Check ordering and recovery at
         # stage-frame and high GUI calculation rates, using the generated equations.

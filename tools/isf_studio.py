@@ -72,7 +72,7 @@ def png_info(data):
     return width, height
 
 
-def shader(path, asset_prefix, finish=False):
+def shader(path, asset_prefix, finish=False, *, expected_images=None):
     original, head, metadata = source_metadata(path)
     if metadata.get("PASSES"):
         raise ValueError(f"{path.name} requires multiple passes; this studio supports single-pass ISFs")
@@ -87,8 +87,9 @@ def shader(path, asset_prefix, finish=False):
             image_inputs.append(name)
         elif "DEFAULT" not in item:
             item["DEFAULT"] = DEFAULTS[kind]
-    if len(image_inputs) != int(finish):
-        raise ValueError(f"{path.name} must have {'one image input' if finish else 'no image inputs'}")
+    count = int(finish) if expected_images is None else expected_images
+    if len(image_inputs) != count:
+        raise ValueError(f"{path.name} expects {count} image inputs, found {len(image_inputs)}")
     body = re.sub(r"^\s*#version[^\n]*(?:\n|$)", "", original[head.end():], count=1)
     imports = []
     source_digest = hashlib.sha256(original.encode())
