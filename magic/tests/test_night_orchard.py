@@ -159,7 +159,7 @@ class NightOrchardTests(unittest.TestCase):
         nodes = root.findall(".//Node[@isfFilename]")
         generators = [node for node in nodes if Path(node.get("isfFilename")).stem.endswith("Lens")]
         self.assertEqual(len({n.get("isfFilename") for n in generators}), 53)
-        # The four dissolving shots have two lanes; Dune morphs its terrain in one camera.
+        # Four shots have two lanes. Dune keeps one camera on its surveyed route.
         depth_nodes = [n for n in generators if mp.param(n, "DepthView") is not None]
         for lane in ("A", "B"):
             same_clock = [n for n in depth_nodes if mp.describe_source(mp.param(n,"MotionClock"),root)
@@ -168,6 +168,10 @@ class NightOrchardTests(unittest.TestCase):
             for node in same_clock:
                 self.assertEqual(mp.describe_source(mp.param(node,"WorldSeed"),root),"global:WorldSeed"+lane)
         self.assertEqual(len(depth_nodes),18)
+        fleet = [n for n in depth_nodes if Path(n.get("isfFilename")).stem=="DestroyerPassageLens"]
+        self.assertEqual(len(fleet),4)
+        for n in fleet:
+            self.assertEqual(mp.describe_source(mp.param(n,"EclipsePhase"),root),"global:EclipsePhase")
         dune = next(scene for scene in mp.scenes(root) if scene.get("name")=="Dune Freight")
         prop = [n for n in depth_nodes if Path(n.get("isfFilename")).stem=="DuneFreightLens"]
         self.assertEqual(len(prop),2)

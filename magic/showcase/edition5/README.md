@@ -4,6 +4,18 @@ Play a capital ship, six-legged ice walker, freight crawler and orbital station 
 
 [Open the MIDImix / BlackHole project](Night%20Orchard%20V%20MIDImix%20Audio%20Bridge.magic) · [Controller map](../README.md#midimix-strip-card) · [Listen to the rehearsal on this Mac](../review/local/edition5/Cinema%20performance%20with%20music.mp4)
 
+## Destroyer Passage · solar eclipse
+
+The opening capital ship coasts bow-first above the planet. The camera flies alongside and lets the ship overtake it. Watch the prow against the blue limb. The two patrols cross on separate headings, while the inspection tender keeps station beside the armour. The shader calculates how much sunlight reaches the camera, the hull and each visible point on the planet. The direct sunlight on the hull falls away and the windows, running lights and engines remain visible.
+
+Select **Outer Rim**, set **fader 1** to the bottom, keep **Structure** below 0.70 and pull **Zoom** wide. **Fader 4** controls travel. **EclipsePhase** defaults to **−1** for automatic passage. With a spare knob mapped, **0** puts the moon before contact, **0.5** holds totality and **1** restores the full sun. Set it back to **−1** for automatic travel. The camera, field of view and ship’s heading stay independent of this control.
+
+The 43-second rehearsal uses Gregor Tresher’s *Goliath*. The lens stays wide through ingress and egress. The moon crosses the solar face and the corona emerges behind its silhouette. [Watch with music on this Mac](../review/local/edition5/Destroyer%20solar%20eclipse%20with%20music.mp4) · [Watch the silent film](review/Destroyer%20solar%20eclipse.mp4) · [Six moments from Magic](review/Destroyer%20solar%20eclipse.jpg) · [Measured visibility of the solar disk](review/Destroyer%20solar%20eclipse%20geometry.json)
+
+Hold the shot from **0:16 to 0:28**. A crescent on the right closes, the corona clears the upper limb at **0:22.4**, and a crescent returns on the left. At contact the very last bead is subtle at 480 px. The solar disc in the actual recording measures 239, 5 and 237 on an 8-bit luminance scale at approach, totality and departure. The Syphon take delivered 1,022 fresh frames in 1,032 samples. [Music, camera and pixel measurements](review/Destroyer%20solar%20eclipse.json)
+
+The thin crescent, last point of light and pale streamers were staged from eclipse photographs. This fictional moon and orbit use enlarged angular sizes and accelerated time. [NASA’s 2017 diamond-ring photograph](https://science.nasa.gov/resource/putting-a-ring-on-it-2017-total-solar-eclipse/) · [NASA’s guide to the phases](https://science.nasa.gov/feature/solar-eclipse-guide/)
+
 ## Dune Freight · the bend
 
 Watch the **old road on the left and the new road on the right**. Both panels share one stereo playback of Alex Stein’s *The Pull* from 1:52, one travel clock and one wide lens setting. Start the approach at **0:53**. Follow the sandstone shoulder across the skyline, then look down at the tread marks to see where the crawler has turned. [Open the paired player](review/comparisons.html#bend) · [Watch with music on this Mac](../review/local/edition5/Dune%20Freight%20bend%20comparison%20with%20music.mp4) · [Silent film](review/Dune%20Freight%20bend%20comparison.mp4) · [Matched frames](review/Dune%20Freight%20bend%20comparison.jpg)
@@ -44,7 +56,7 @@ The previous Dune rehearsal recorded nine full-picture dissolves in 24 seconds. 
 
 | Fader 1 | Subject | Gesture |
 |---|---|---|
-| Bottom | Destroyer Passage | Pull zoom to its wide stop to put the hull in orbit. Ride Opposite toward the engines. Turn strip 8’s bottom knob to see their heat. |
+| Bottom | Destroyer Passage | Pull zoom wide for the orbital eclipse. Turn EclipsePhase to cue totality by hand. Ride Opposite toward the engines and use strip 8’s bottom knob for their heat. |
 | One third | Echo Sounding | Hold a wide view while the walker plants its feet across the fissure. Ride Opposite to expose the vent, then lift the laser level while the searchlight crosses the plume. |
 | Two thirds | Dune Freight | Hold the wide view as the near sandstone wall passes the cab. Follow the undercarriage against a roadside boulder. Turn up the science view to see friction and engine heat. |
 | Top | Occultation Station | Look through a moving orbital structure. Ride Opposite across stellar contact into the annulus. Turn the survey knob to see the two stellar limbs in Doppler colours. |

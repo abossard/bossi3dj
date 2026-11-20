@@ -1,6 +1,6 @@
 /*{
   "ISFVSN": "2.0",
-  "DESCRIPTION": "A real-time fly-around of an Imperial Star Destroyer above an atmosphere. Thermal observation resolves armor, machinery, bridge windows and thruster bells.",
+  "DESCRIPTION": "A capital ship in a coasting orbital formation. A transiting moon casts a moving solar shadow over the hull and the planet below.",
   "CREDIT": "Original artwork for bossi3dj by Codex, November 2026",
   "CATEGORIES": [
     "Generator"
@@ -115,9 +115,10 @@
       "NAME": "depthView",
       "TYPE": "float",
       "MIN": 0,
-      "MAX": 1,
+      "MAX": 2,
       "DEFAULT": 0
     },
+    {"NAME":"eclipsePhase","TYPE":"float","MIN":-1,"MAX":1,"DEFAULT":-1},
     {
       "NAME": "worldSeed",
       "TYPE": "float",
@@ -218,36 +219,40 @@ void solarWing(vec3 ro,vec3 rd,vec3 ctr,float sc,inout Hit h){
     if(edge.a<edge.b&&edge.a>.002){h.t=edge.a;h.n=normalize(edge.n);h.id=22.;}
 }
 // Small flight silhouettes have real bearings and can pass behind either hull.
-vec3 passageAt(float t){
-    float f=.48*(t-2.2);
-    vec3 lane=vec3(routeField(t*.052,3.),routeField(t*.044,7.),routeField(t*.061,13.))-.5;
-    return vec3(-2.16*sin(f),.26*(cos(f)-1.),.23*sin(f))+lane*vec3(.76,.54,.51);
+// The fleet coasts along a circular orbit about the planet. Its local frame
+// carries the camera, patrols and hull together. The stars remain inertial.
+const vec3 planetCenter=vec3(28.,273.,-420.);
+const float planetRadius=434., tau=6.283185307;
+vec3 orbitAxis(){return normalize(cross(-planetCenter,vec3(-1,0,0)));}
+vec3 orbitTurn(vec3 v,float phase){
+    vec3 k=orbitAxis();
+    return v*cos(phase)+cross(k,v)*sin(phase)+k*dot(k,v)*(1.-cos(phase));
 }
-vec3 intoHull(vec3 v,float t){
-    float bank=.132*sin(.43*t-.75),yaw=.10*sin(.39*t-.66);
-    v.xy=mat2(cos(yaw),-sin(yaw),sin(yaw),cos(yaw))*v.xy;
-    v.yz=mat2(cos(bank),-sin(bank),sin(bank),cos(bank))*v.yz;
-    return v;
-}
+vec3 passageAt(float t){return planetCenter+orbitTurn(-planetCenter,.00043*t);}
 float shipScale(float k){return k<.5?.102:(k>1.5?.112:.048);}
+vec3 patrolBearing(float k){
+    return normalize(k<.5?vec3(-1.,.16,.045):vec3(1.,.12,-.06));
+}
 vec3 squadron(float k,float t){
-    // The inspection tender keeps station. Two other ships cross through an
-    // inertial orbital frame. Their bearings change against the capital ship.
-    if(k>.5&&k<1.5)return vec3(-.68+.43*sin(.24*t+2.)+.11*snare,-1.34+.30*cos(.31*t+1.)-.078*bass,.51+.121*sin(.34*t+1.)+.048*kick);
-    vec3 flight=k<.5?vec3(-.78+2.47*sin(.76*t-2.20),-1.02+.48*sin(.43*t+.3),.62+.30*sin(.69*t-.4))
-                        :vec3(.51+2.54*cos(.60*t-.62),-1.44+.40*sin(.55*t+.45),.96+.34*sin(.63*t+.1));
-    vec3 waypoint=vec3(routeField(t*.089,k+1.),routeField(t*.094,k+9.),routeField(t*.063,k+21.))-.5;
-    flight+=waypoint*vec3(1.55,.78,.82);
-    return intoHull(flight-passageAt(t),t);
+    if(k>.5&&k<1.5){
+        // Hull inspection is station-keeping. Only the gimbal responds to music.
+        return vec3(-.46-.31*sin(t*.041),-1.31+.12*cos(t*.044),.48+.055*sin(t*.037));
+    }
+    // Successive ships pass on reciprocal straight corridors. Each replacement
+    // happens beyond the camera and the laser range.
+    float circuit=168., offset=k<.5?56.:102.;
+    float station=floor((t+offset)/circuit);
+    float travel=mod(t+offset,circuit)-circuit*.5;
+    vec3 port=k<.5?vec3(-.60,-1.72,.72):vec3(.98,-2.55,1.13);
+    port.yz+=(vec2(sectorKey(station,k+2.),sectorKey(station,k+8.))-.5)*vec2(.46,.22);
+    return port+patrolBearing(k)*travel*(k<.5?.23:.27);
 }
 // Inbound customs cutter and a twin-pod patrol ship bank into their world
 // velocities. The third silhouette is the capital ship's panel-wing tender.
 void patrol(vec3 ro,vec3 rd,vec3 center,float k,float t,float sc,inout Hit h){
-    vec3 v=k<.5?vec3(1.877*cos(.76*t-2.20),.206*cos(.43*t+.3),.21*cos(.69*t-.4))
-                 :vec3(-1.524*sin(.60*t-.62),.22*cos(.55*t+.45),.214*cos(.63*t+.1));
-    vec3 x=-normalize(intoHull(v,t));
+    vec3 x=-patrolBearing(k);
     vec3 y=normalize(cross(vec3(0,0,1),x));vec3 z=cross(x,y);
-    float bank=.35+.46*sin(.73*t+1.7*k);
+    float bank=k<.5?.095:-.14;
     vec3 side=y*cos(bank)+z*sin(bank),up=z*cos(bank)-y*sin(bank);
     vec3 rel=ro-center;
     vec3 eye=vec3(dot(rel,x),dot(rel,side),dot(rel,up));
@@ -280,13 +285,81 @@ Hit trace(vec3 ro,vec3 rd,float farT,float t,bool flights){
     if(flights)escorts(ro,rd,t,h);
     return h;
 }
-vec3 atmosphere(vec3 ro,vec3 rd,vec3 light,float t){
+const float solarRadius=.055,moonRadius=100.,moonRange=1500.;
+vec3 sunDirection(){return normalize(vec3(.34,.93,.153));}
+vec3 moonAt(float t){
+    vec3 sun=sunDirection();
+    // Anchor each conjunction to the observer's orbit. A manual cue can stage
+    // a transit from the current location. The moon still traces a circular arc.
+    float rate=.0034, phase=(t-44.)*rate;
+    float eventTime=44.+tau/rate*floor(phase/tau+.5);
+    if(eclipsePhase>=0.){phase=(eclipsePhase-.5)*.36;eventTime=t;}
+    vec3 east=normalize(cross(sun,vec3(0,0,1))),north=cross(east,sun);
+    vec3 atContact=passageAt(eventTime)+sun*moonRange+north*3.5;
+    vec3 radius=atContact-planetCenter;
+    vec3 tangent=normalize(east-radius*dot(east,radius)/dot(radius,radius));
+    return planetCenter+radius*cos(phase)+tangent*length(radius)*sin(phase);
+}
+// Exact overlap of apparent circular discs. Evaluate at each surface point
+// to project the penumbra across the planet and the illumination onto armour.
+float sunVisible(vec3 position,vec3 moon){
+    vec3 v=moon-position,sun=sunDirection();
+    if(dot(v,sun)<0.)return 1.;
+    float ratio=asin(clamp(moonRadius/length(v),0.,.99))/solarRadius;
+    float d=atan(length(cross(normalize(v),sun)),dot(normalize(v),sun))/solarRadius;
+    if(d>=1.+ratio)return 1.;
+    if(d<=abs(1.-ratio))return 1.-min(1.,ratio*ratio);
+    float a=acos(clamp((d*d+1.-ratio*ratio)/(2.*d),-1.,1.));
+    float b=acos(clamp((d*d+ratio*ratio-1.)/(2.*d*ratio),-1.,1.));
+    return clamp(1.-(a+ratio*ratio*b-d*sin(a))/3.14159265,0.,1.);
+}
+vec3 eclipseSky(vec3 eye,vec3 ray,vec3 moon,vec3 stars,out vec2 discs){
+    vec3 sun=sunDirection(),east=normalize(cross(sun,vec3(0,0,1))),north=cross(east,sun);
+    vec2 xy=vec2(dot(ray,east),dot(ray,north))/(max(.1,dot(ray,sun))*tan(solarRadius));
+    float r=length(xy),ang=atan(xy.y,xy.x+.000001);
+    float aa=clamp(fwidth(r),.002,.10);
+    float disk=(1.-smoothstep(1.-aa,1.+aa,r))*step(.1,dot(ray,sun));
+    vec3 lunar=normalize(moon-eye);
+    float radius=asin(moonRadius/length(moon-eye));
+    float lunR=atan(length(cross(ray,lunar)),dot(ray,lunar))/radius;
+    vec2 face=vec2(dot(ray-lunar,east),dot(ray-lunar,north))/radius;
+    float az=atan(face.y,face.x+.000001);
+    float mountains=.0024*sin(37.*az)+.0013*sin(79.*az+.7)+.0009*sin(129.*az-1.4);
+    float moonAA=clamp(fwidth(lunR)*.62,.001,.08);
+    float opaque=1.-smoothstep(1.+mountains-moonAA,1.+mountains+moonAA,lunR);
+    discs=vec2(disk*(1.-opaque),disk);
+    float exposed=sunVisible(eye,moon);
+    float distanceOut=max(0.,r-1.);
+    vec2 radial=xy/max(r,.001);
+    float bend=ang+.115*sin(2.*ang+.6+distanceOut*.84);
+    float plume=pow(abs(cos(bend-.25)),5.)+.31*pow(abs(sin(3.*bend+.42)),12.);
+    float filaments=fleck(radial*vec2(42.,66.)+distanceOut*.69);
+    float threads=.46+.54*pow(.5+.5*cos(ang*109.+5.*filaments+2.*distanceOut),2.);
+    float veil=exp(-distanceOut*(3.5-1.58*min(plume,1.)))*(.25+.59*plume)*threads;
+    vec3 corona=vec3(.82,.89,1.)*veil*(.22+.96*pow(1.-exposed,3.));
+    float arc=exp(-abs(r-1.023-.029*cos(ang*19.)) * 86.)*pow(.5+.5*sin(ang*7.+.9),15.);
+    corona+=vec3(.93,.15,.19)*arc*(1.-.65*exposed);
+    float limb=sqrt(max(0.,1.-r*r));
+    float granular=fleck(xy*52.+fleck(xy*11.)*1.8);
+    vec3 photo=vec3(1.,.91,.73)*(.83+.13*limb+.05*granular);
+    float lightLeak=exp(-distanceOut*2.9)*(.038+.13*exposed);
+    float forwardSun=smoothstep(0.,.1,dot(ray,sun));
+    vec3 luminous=stars+forwardSun*(corona+vec3(1.,.71,.42)*lightLeak);
+    vec3 darkSide=vec3(.009,.013,.021)*(.76+.27*fleck(face*7.));
+    vec2 separation=vec2(dot(lunar,east),dot(lunar,north));
+    vec2 farLimb=-separation/max(.00001,length(separation));
+    vec2 fromContact=xy-farLimb;
+    float lastLight=smoothstep(.0002,.014,exposed)*(1.-smoothstep(.035,.15,exposed));
+    float glare=exp(-18.*dot(fromContact,fromContact))+.27*exp(-2.9*length(fromContact));
+    return mix(mix(luminous,photo,disk),darkSide,opaque)+forwardSun*lastLight*glare*vec3(1.,.84,.64);
+}
+vec3 atmosphere(vec3 ro,vec3 rd,vec3 light,float t,vec3 moon,out vec2 discs){
     vec2 v=rd.xy*333.+rd.z*53.;float dotS=randomCell(floor(v));
-    vec3 sky=vec3(.003,.005,.011)+vec3(.44,.51,.61)*smoothstep(.986,.998,dotS)*(1.-smoothstep(.06,.23,length(fract(v)-.5)));
-    vec3 planet=vec3(4.,39.,-60.);float radius=62.;
-    vec3 w=ro-planet;float along=dot(-w,rd);float miss=length(w+rd*along)-radius;
+    vec3 stars=vec3(.006,.008,.015)+vec3(.47,.53,.67)*smoothstep(.984,.998,dotS)*(1.-smoothstep(.06,.24,length(fract(v)-.5)));
+    vec3 sky=eclipseSky(ro,rd,moon,stars,discs);
+    vec3 w=ro-planetCenter;float along=dot(-w,rd);float miss=(length(w+rd*along)-planetRadius)/7.;
     if(along<0.)return sky;
-    float d=ball(ro,rd,planet,radius);float thin=exp(-max(0.,miss)*2.23);
+    float d=ball(ro,rd,planetCenter,planetRadius);float thin=exp(-max(0.,miss)*2.23);
     vec3 haze=tint(vec3(.17,.53,.87),accentHue*.45);
     vec3 limbNormal=normalize(w+rd*along);
     vec2 air=vec2(dot(limbNormal,vec3(.96,.22,.07)),dot(limbNormal,vec3(-.19,.83,.45)));
@@ -296,7 +369,10 @@ vec3 atmosphere(vec3 ro,vec3 rd,vec3 light,float t){
     float front=routeField(t*.031,33.);
     vec3 veil=mix(vec3(.07,.24,.42),vec3(.13,.38,.32),cirrus)*shell*smoothstep(.36-.20*front,.79,cirrus)*(.65+front);
     if(d>800.)return sky+haze*.60*thin+veil;
-    vec3 n=normalize(ro+rd*d-planet);
+    discs=vec2(0);
+    vec3 surface=ro+rd*d;
+    vec3 n=normalize(surface-planetCenter);
+    float insolation=sunVisible(surface,moon);
     vec2 uv=vec2(atan(n.y,n.x)*.78+.99+.00044*t,.46+asin(clamp(n.z,-1.,1.))*.69);
     // Follow different weather belts of the photographed planet without
     // dissolving the terrain or switching plates.
@@ -307,8 +383,8 @@ vec3 atmosphere(vec3 ro,vec3 rd,vec3 light,float t){
        +IMG_NORM_PIXEL(worldMap,mirrored(uv+vec2(0,.003))).rgb
        +IMG_NORM_PIXEL(worldMap,mirrored(uv-vec2(0,.003))).rgb);
     ground=mix(ground,vec3(.18,.33,.37),.18);
-    float daylight=max(0.,dot(n,light));float fres=pow(1.-clamp(dot(-rd,n),0.,1.),5.);
-    return tint(ground,bodyHue*.33)*(.22+.56*daylight)*(1.-.48*fres)+haze*(.055+.39*fres)+veil*.46+vec3(.32,.59,.75)*exp(-abs(miss)*2.8);
+    float daylight=max(0.,dot(n,light))*insolation;float fres=pow(1.-clamp(dot(-rd,n),0.,1.),5.);
+    return tint(ground,bodyHue*.33)*(.22+.56*daylight)*(1.-.48*fres)+(haze*(.055+.39*fres)+veil*.46+vec3(.32,.59,.75)*exp(-abs(miss)*2.8))*(.32+.68*insolation);
 }
 float bands(float v,float repeat,float width){float d=abs(fract(v*repeat)-.5);return 1.-smoothstep(width,width+max(.008,fwidth(v*repeat)),d);}
 vec3 radiometry(float heat){vec3 cool=vec3(.025,.033,.087),mid=vec3(.43,.13,.32),hot=vec3(1.0,.66,.29);return mix(mix(cool,mid,smoothstep(.04,.60,heat)),mix(hot,vec3(1.,.96,.75),smoothstep(.72,1.,heat)),smoothstep(.50,.86,heat));}
@@ -354,30 +430,33 @@ vec3 deckScanPoint(float x,float side){
 void main(){
     vec2 p=(gl_FragCoord.xy-.5*RENDERSIZE)/RENDERSIZE.y;
     float t=motionClock,o=smoothstep(.015,.985,opposite);
-    float path=.115*t;float zoom=.16*(shape-.5);
-    // Photograph a passing body from the planet frame. At the stern the
-    // observer keeps pace, retaining the intimate reverse angle.
-    vec3 passage=passageAt(t);
-    vec3 tracking=passage*(.94*o);
-    vec3 ro=mix(vec3(-2.82,-4.52,2.12),vec3(2.56,-2.56,-.48),o);
-    ro+=tracking+(.10+.90*o)*vec3(.44*sin(path),-.17*cos(path*.91),.14*sin(path*.83));
-    vec3 aim=mix(vec3(-.36,.02,.20),vec3(.51,-.045,-.03),o)+vec3(.18*(structure-.5),.04*sin(path),.046*(width-.5));
-    aim+=tracking;
+    float zoom=.16*(shape-.5);
+    // A camera paces the bow from a neighboring formation slot. Its small
+    // along-track lead increases once and settles. It never loops around the hull.
+    float along=(t-34.)/sqrt((t-34.)*(t-34.)+65.*65.);
+    vec3 ro=mix(vec3(-4.3,-7.05,1.38),vec3(2.76,-2.84,-.37),o);
+    float lead=along*1.62*(1.-.89*o);
+    ro.x+=lead;
+    vec3 aim=mix(vec3(-.24,.06,1.23),vec3(.40,-.06,.04),o)+vec3(lead+.16*(structure-.5),0,.03*(width-.5));
     vec3 forward=normalize(aim-ro),right=normalize(cross(forward,vec3(0,0,1))),up=cross(right,forward);
-    float roll=(.12+.88*o)*.068*sin(.082*t)-.116+.18*o;
+    float roll=-.028+.069*o;
     p=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*p;
     vec3 rd=normalize(forward*(2.15-.35*o+zoom)+right*p.x+up*p.y);
-    vec3 worldSun=normalize(vec3(-.64,-.48,.69));vec3 sun=worldSun;
-    vec3 worldEye=ro,worldRay=rd;
-    ro=intoHull(ro-passage,t);rd=intoHull(rd,t);sun=intoHull(sun,t);
+    vec3 passage=passageAt(t),worldEye=passage+orbitTurn(ro,.00043*t);
+    vec3 worldRay=orbitTurn(rd,.00043*t),worldSun=sunDirection(),sun=orbitTurn(worldSun,-.00043*t);
+    vec3 moon=moonAt(t);
     Hit h=trace(ro,rd,80.,t,true);
-    if(depthView>.5){
-        float heroRange=length(worldEye-(passage+vec3(-.17,0,.16)));
-        float range=h.id>.5?h.t:ball(worldEye,worldRay,vec3(4.,39.,-60.),62.);
-        float z=range<85.?clamp(.5*heroRange/max(.01,range),0.,1.):0.;
+    if(depthView>.5 && depthView<1.5){
+        float heroRange=length(ro-vec3(-.17,0,.16));
+        float range=h.id>.5?h.t:ball(worldEye,worldRay,planetCenter,planetRadius);
+        float z=clamp(.5*heroRange/max(.01,range),0.,1.)*float(range<800.);
         gl_FragColor=vec4(vec3(z),1.);return;
     }
-    vec3 col=atmosphere(worldEye,worldRay,worldSun,t);
+    vec2 discs;
+    vec3 col=atmosphere(worldEye,worldRay,worldSun,t,moon,discs);
+    if(depthView>1.5){
+        gl_FragColor=vec4(float(h.id>.5&&h.id<20.),discs*float(h.id<.5),1.);return;
+    }
     if(h.id>.5){
         vec3 q=ro+rd*h.t,n=h.n;vec2 uv;
         if(abs(n.z)>.42)uv=vec2(q.x*.85,q.y*.74);
@@ -386,15 +465,21 @@ void main(){
         float magnify=.65+.58*detail;uv*=magnify;
         vec2 uvA=mirrored(uv+vec2(.24,.55));vec3 plate=IMG_NORM_PIXEL(armorMap,uvA).rgb;
         float l=dot(plate,vec3(.21,.72,.07));float g=dot(IMG_NORM_PIXEL(armorMap,mirrored(uv+vec2(.2422,.551))).rgb,vec3(.21,.72,.07))-l;
-        float nw=max(0.,dot(n,sun));Hit shade=trace(q+n*.007,sun,5.,t,false);float visible=shade.id>.5?.11:1.;
+        float irradianceSun=sunVisible(passage+orbitTurn(q,.00043*t),moon);
+        float nw=max(0.,dot(n,sun))*irradianceSun;Hit shade=trace(q+n*.007,sun,5.,t,false);float visible=shade.id>.5?.11:1.;
         float albedo=.45+.56*l;float rough=.69+.31*plate.g;
         if(h.id==3.)albedo*=.47;
         if(h.id>6.5&&h.id<9.5)albedo*=1.07;
         if(h.id>20.)albedo*=h.id>21.5?.32:.72;
-        vec3 key=vec3(1.,.91,.78),bounce=vec3(.17,.246,.282);
+        vec3 key=vec3(1.,.91,.78),bounce=vec3(.24,.31,.37)*(.67+.33*irradianceSun);
         float bevel=dot(n,-rd);float spec=pow(max(.0,dot(reflect(-sun,n),-rd)),17.);
         vec3 base=mix(vec3(l),plate,.57)*.52+vec3(.27,.30,.31);
-        col=tint(base,bodyHue)*(albedo*(bounce*(.94+.20*n.z)+key*(nw+.28*g)*visible)) +key*(spec/(1.+.8*spec))*rough*.18*visible;
+        col=tint(base,bodyHue)*(albedo*(bounce*(.94+.20*n.z)+key*(nw+.28*g*irradianceSun)*visible)) +key*(spec/(1.+.8*spec))*rough*.18*visible*irradianceSun;
+        // Blue planetshine catches the chamfer of the prow when the solar key
+        // has gone. The window banks keep their own electrical illumination.
+        vec3 earthward=orbitTurn(normalize(planetCenter-passage),-.00043*t);
+        float earthshine=max(0.,dot(n,earthward))+.34*pow(1.-clamp(bevel,0.,1.),3.);
+        col+=base*vec3(.095,.18,.25)*earthshine;
         if(h.id>20.&&h.id<23.){
             for(int i=0;i<3;i++){
                 float k=float(i),scale=shipScale(k);
@@ -486,9 +571,9 @@ void main(){
             }
         }
     }
-    col+=driftCloud(worldEye,worldRay,h.t,vec3(-.80+.24*sin(t*.22),-.67,.18),
+    col+=driftCloud(ro,rd,h.t,vec3(-.80+.24*sin(t*.22),-.67,.18),
                     vec3(3.2,.58,.31),t,vec3(.19,.34,.42));
-    col+=driftCloud(worldEye,worldRay,h.t,vec3(.83,-1.73+.15*cos(.24*t),.59),
+    col+=driftCloud(ro,rd,h.t,vec3(.83,-1.73+.15*cos(.24*t),.59),
                     vec3(2.44,.45,.31),t+13.,vec3(.33,.20,.16));
     float pixelAngle=length(fwidth(rd));
     if(laserGain>.0001){
@@ -521,6 +606,7 @@ void main(){
             vec3 direction=normalize(last-first);
             first+=direction*(i==0?.094:.116);last-=direction*(i==0?.116:.094);
             float range=length(last-first);
+            if(range>8.5)continue;
             Hit obstruction=trace(first,direction,range,t,false);
             float visible=min(range,obstruction.t);
             float progress=fract(t*(.76+.17*side)+.39*side+.04);

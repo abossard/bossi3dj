@@ -32,6 +32,7 @@
   "scenes": [
     {
       "name": "Destroyer Passage",
+      "controls": ["lensZoom", "opposite", "eclipsePhase", "instrumentMix", "structure", "detail", "shape", "bodyHue", "accentHue", "worldSeed", "laserGain"],
       "current": {
         "shader": "optics/DestroyerPassageLens.fs",
         "finish": "shaders/PracticalBloom.fs"

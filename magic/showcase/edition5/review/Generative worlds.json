@@ -24,19 +24,19 @@
       "long_clock_lit_share": 1.0
     },
     "Destroyer Passage": {
-      "shader_sha256": "79bf278226503eecfba53ea36fd3a0c43dbf49c02f8ed49b13a5d412441a7fd0",
-      "long_clock_quarter_step_rgb": 11.2869,
-      "seed_lattice_boundary_rgb": 1.0209,
-      "fresh_seed_rgb": 17.4071,
-      "seed_changed_pixel_share_gt8": 0.74639,
+      "shader_sha256": "35138cd367232b3b460b36cac556ae667458448524b26fd586c36ea31aa5b136",
+      "long_clock_quarter_step_rgb": 0.3734,
+      "seed_lattice_boundary_rgb": 0.0,
+      "fresh_seed_rgb": 2.4344,
+      "seed_changed_pixel_share_gt8": 0.11157,
       "same_seed_and_clock_identical": true,
       "same_seed_rgb": 0.0,
       "repeat_max_channel_error": 0,
-      "to_1803_rgb": 23.7911,
-      "to_999990_rgb": 19.7462,
+      "to_1803_rgb": 17.0063,
+      "to_999990_rgb": 28.0789,
       "boundary_clock": 19.2308,
-      "boundary_step_rgb": 4.5554,
-      "long_clock_lit_share": 1.0
+      "boundary_step_rgb": 0.1418,
+      "long_clock_lit_share": 0.84475
     },
     "Dune Freight": {
       "shader_sha256": "692b8eb216b6c0ae5c90a06f62da46bc5565eec5a78e6e92cf3981c8de5424f8",

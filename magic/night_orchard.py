@@ -347,6 +347,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
 
     if edition >= 5:
         b.glob("PracticalGlow", 0.72)
+        b.glob("EclipsePhase", -1, "osc:/orchard/EclipsePhase" if probe else None)
         b.glob("WorldSeed", .37, "osc:/orchard/WorldSeed" if probe else None)
         worlds.add_globals(b, short=short_worlds)
         b.glob("ChromaticAberration", .26, "osc:/orchard/ChromaticAberration" if probe else None)
@@ -379,6 +380,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             if title in LASER_SCENES:
                 pins["laserGain"] = "LaserDrive"
             if title == "Destroyer Passage":
+                pins["eclipsePhase"] = "EclipsePhase"
                 fleet = focused_artwork(scene, path, pins, enabled="EncounterMix<1")
                 visitor = scene.scene_module(animal, power=("calc", [("Expression", "if(EncounterMix>0,1,0)")]))
                 scene.output(scene.node("Mix", {"Amount": ("global:EncounterMix",)}, inputs=[visitor, fleet]))
@@ -480,7 +482,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         if edition >= 4:
             outputs.extend(("BankIndex", "RouteTarget", "ArchivePrintMix"))
         if edition >= 5:
-            outputs.extend(("Zoom", "EncounterMix", "LaserLevel", "LaserDrive", "Aperture", "FocusPlane", "WorldSeed"))
+            outputs.extend(("Zoom", "EncounterMix", "LaserLevel", "LaserDrive", "Aperture", "FocusPlane", "WorldSeed", "EclipsePhase"))
             if not comparison:
                 outputs.extend(("WorldClockA", "WorldClockB", "WorldSeedA", "WorldSeedB",
                                 "WorldMix", "WorldPowerA", "WorldPowerB", "HoldFreeze"))

@@ -53,6 +53,8 @@ METERS = (*FIXED, "DuneClock", "DuneLap", "DuneMix", "DuneSeedA", "DuneSeedB", "
 
 
 class Desk:
+    meters = METERS
+
     def __init__(self, udp):
         self.udp = udp
         self.last = {}
@@ -61,7 +63,7 @@ class Desk:
     def poll(self):
         batch = defaultdict(list)
         telemetry(self.udp,batch)
-        for name in METERS:
+        for name in self.meters:
             values = batch.get("/orchard/probe/"+name, ())
             if values:
                 self.last[name] = values[-1]
@@ -94,7 +96,7 @@ class Desk:
         raise RuntimeError("Dune route or lens did not settle: "+str({k:self.last.get(k) for k in FIXED}))
 
 
-def capture(pcm, folder, video, server=SERVER):
+def capture(pcm, folder, video, server=SERVER, *, desk_type=Desk, seconds=DURATION, speed=SPEED):
     binary = folder/"player"
     flags = subprocess.check_output(["pkg-config","--cflags","--libs","portaudio-2.0"],text=True).split()
     subprocess.run(["cc","-std=c11",str(ROOT/"tools/orchard_music_player.c"),*flags,"-o",str(binary)],check=True)
@@ -105,10 +107,10 @@ def capture(pcm, folder, video, server=SERVER):
         udp.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,524288)
         udp.bind(("127.0.0.1",19347))
         udp.setblocking(False)
-        desk = Desk(udp)
+        desk = desk_type(udp)
         bridge = launch(stack,[sys.executable,str(ROOT/"tools/orchard_audio_input.py"),"--port","19346"])
         recorder = launch(stack,[sys.executable,str(ROOT/"tools/syphon_record.py"),"--app","Magic","--server",server,
-                          "--ready",str(ready),"--flag",str(start_file),"--seconds",str(DURATION),"--fps",str(FPS),
+                          "--ready",str(ready),"--flag",str(start_file),"--seconds",str(seconds),"--fps",str(FPS),
                           "--size",f"{SIZE[0]}x{SIZE[1]}","--hardware-h264","--vflip","--wall-clock","--out",str(video)],
                           env=env,stdout=subprocess.PIPE,text=True)
         deadline = time.monotonic()+25
@@ -121,7 +123,7 @@ def capture(pcm, folder, video, server=SERVER):
         if not select.select([player.stdout],[],[],12)[0]:
             raise RuntimeError("Missing BlackHole DAC timestamp")
         audio_start = float(player.stdout.readline().strip())
-        send(udp,MotionSpeed=SPEED)
+        send(udp,MotionSpeed=speed)
         desk.history = defaultdict(list,{k:[v] for k,v in desk.last.items()})
         start_file.touch()
         begin = time.monotonic()
@@ -131,7 +133,7 @@ def capture(pcm, folder, video, server=SERVER):
             now = time.monotonic()
             if not trace or now-trace[-1][0]>=.15:
                 trace.append((now,desk.last.copy()))
-            if bridge.poll() is not None or now-begin>DURATION+20:
+            if bridge.poll() is not None or now-begin>seconds+20:
                 raise RuntimeError("Audio bridge or Syphon capture stopped responding")
             time.sleep(.008)
         raw,_ = recorder.communicate()
@@ -141,7 +143,7 @@ def capture(pcm, folder, video, server=SERVER):
     start = syphon.pop("start_monotonic")
     syphon.pop("out",None)
     trace = [{"sec":round(t-start,3),**{k:round(v,5) for k,v in values.items()}}
-             for t,values in trace if 0<=t-start<=DURATION]
+             for t,values in trace if 0<=t-start<=seconds]
     ranges = {k:{"min":round(min(v),6),"max":round(max(v),6),"observations":len(v)}
               for k,v in desk.history.items() if v}
     return start,audio_start,syphon,trace,ranges
