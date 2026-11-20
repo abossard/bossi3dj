@@ -7,6 +7,7 @@ import edm_analysis_magic as edm
 import magicproj as mp
 import orchard_instrument as instrument
 import orchard_lens as lens
+import orchard_worlds as worlds
 
 HERE = Path(__file__).resolve().parent
 SHOW = HERE / "showcase"
@@ -41,6 +42,12 @@ SPACE_SCENES = {title: EDITION4 / "shaders" / (title.replace(" ", "") + ".fs")
 EDITION5 = SHOW / "edition5"
 CINEMA_BANK = ("Outer Rim", ("Destroyer Passage", "Echo Sounding", "Dune Freight", "Occultation Station"))
 CINEMA_SCENES = {title: EDITION5 / "shaders" / (title.replace(" ", "") + ".fs") for title in CINEMA_BANK[1]}
+CINEMA_SCENES["Echo Sounding"] = EDITION5 / "shaders/EchoCrossing.fs"
+COMPARISONS = {
+    "echo": ("Echo Sounding", EDITION5 / "shaders/EchoSounding.fs"),
+    "destroyer": ("Destroyer Passage", EDITION5 / "shaders/DestroyerPassageOriginal.fs"),
+}
+LASER_SCENES = {"Destroyer Passage", "Echo Sounding", "Dune Freight"}
 
 
 def banks_for_edition(edition):
@@ -237,8 +244,8 @@ def add_space_controls(b, probe, midimix, edition):
     b.glob("SpaceInkLift", 0)
     b.glob("StageInkLift", 0, "calc", [("Expression",
            f"var w := (1-Crossfade)*if(DeckA>={4*(count-1)},1,0)+Crossfade*if(DeckB>={4*(count-1)},1,0); SpaceInkLift*(1-w)+InkLift*w")])
-    for path in (SPACE_SCENES | (CINEMA_SCENES if edition >= 5 else {})).values():
-        stem = path.stem
+    for title in (SPACE_SCENES | (CINEMA_SCENES if edition >= 5 else {})):
+        stem = title.replace(" ", "")
         # A manual -1 follows strip 2; a learned 0..1 input owns the entire sweep.
         b.glob(stem + "Fader", -1)
         target = f"if({stem}Fader < 0, FaceMix, min(1,{stem}Fader))"
@@ -262,10 +269,15 @@ def bank_monitor(b, edition):
 
 
 def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", probe_outputs=PROBE_OUTPUTS,
-          bridge=False, edition=1):
+          bridge=False, edition=1, comparison=None, short_worlds=False):
+    if short_worlds and (edition != 5 or not probe or comparison):
+        raise ValueError("Short worlds require the standalone Edition V rehearsal")
+    if comparison is not None and (edition != 5 or not probe or comparison not in COMPARISONS):
+        raise ValueError("Comparison requires a named Edition V rehearsal")
     if edition not in EDITIONS:
         raise ValueError("Unknown Night Orchard edition")
-    b = mp.Builder(syphon="Night Orchard Rehearsal" if probe else "Night Orchard",
+    syphon = "Night Orchard Echo Comparison" if comparison else "Night Orchard Rehearsal" if probe else "Night Orchard"
+    b = mp.Builder(syphon=syphon,
                    size=(1920, 1080), audio_device=device, osc_in=19346 if probe else 19345 if bridge else None)
     probe_inputs = (*PROBE_INPUTS, "Structure") if edition >= 3 else PROBE_INPUTS
     if edition >= 5:
@@ -299,26 +311,66 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             pins = {**pins, **lens.PINS}
         return shader(scene, path, pins, **kwargs)
 
+    def focus_pass(scene, path, pins, power):
+        color = artwork(scene, path, {**pins, "depthView": 0}, power=power)
+        depth = artwork(scene, path, {**pins, "depthView": 1}, power=power)
+        depth = scene.node("Resolution", {"Width": 960, "Height": 540, "Scale": 1}, inputs=[depth])
+        return shader(scene, EDITION5 / "shaders/CinemaFocus.fs", {"aperture": "Aperture",
+                      "focusPlane": "FocusPlane"}, [color, depth], power=power)
+
+    def focused_artwork(scene, path, pins, enabled=None):
+        # The 28-second simultaneous comparison uses one shared take clock on both sides.
+        power = ("calc", [("Expression", f"if({enabled},1,0)")]) if enabled else None
+        if comparison:
+            return focus_pass(scene, path, {**pins, "worldSeed": "WorldSeed"}, power)
+        lanes = []
+        for lane in ("B", "A"):
+            lane_power = (("calc", [("Expression", f"if({enabled},WorldPower{lane},0)")]) if enabled
+                          else ("global:WorldPower" + lane,))
+            lane_pins = {**pins, "worldSeed": "WorldSeed" + lane, "motionClock": "WorldClock" + lane}
+            lanes.append(focus_pass(scene, path, lane_pins, lane_power))
+        return scene.node("Mix", {"Amount": ("global:WorldMix",)}, inputs=lanes, power=power)
+
     if edition >= 5:
         b.glob("PracticalGlow", 0.72)
+        b.glob("WorldSeed", .37, "osc:/orchard/WorldSeed" if probe else None)
+        if not comparison:
+            worlds.add_globals(b, short=short_worlds)
+        b.glob("ChromaticAberration", .26, "osc:/orchard/ChromaticAberration" if probe else None)
+        # When the zone fader is closed, its knobs form a small camera/laser desk.
+        # Latch each value so opening the zone (or turning its knobs there) leaves
+        # the performing lens alone. MIDI Learn can replace any named source.
+        for name, knob, default in (("FocusPlane", "ZonePosition", .50),
+                                   ("Aperture", "ZoneWidth", .42), ("LaserLevel", "ZoneAngle", .62)):
+            if midimix:
+                latch = name + "PickedUp"
+                b.glob(latch, 0, "calc", [("Expression", f"max(y,if(ZoneMix<0.015 and Touched{knob},1,0))")])
+                b.glob(name, default, "calc", [("Expression",
+                       f"if({latch}<0.5,{default},if(ZoneMix<0.015,CC{knob},y))")])
+            else:
+                b.glob(name, default, "osc:/orchard/"+name if probe else None)
+        b.glob("LaserDrive", .62, "calc", [("Expression",
+               "min(1,max(0,LaserLevel)+0.58*Flare+0.34*Blast)")])
         b.glob("EncounterFader", -1)
         b.glob("EncounterMix", 0, "calc", [("Expression",
                "var target := if(EncounterFader<0,min(1,max(0,(Structure-0.70)/0.26)),EncounterFader); "
                "y+min(max(target-y,-Dt*2),Dt*2)")])
         animal = b.scene("Bathyal Engine")
         animal_path = EDITION5 / "shaders/BathyalEngine.fs"
-        animal.output(artwork(animal, animal_path, {**FAMILY_PINS, "structure": "Structure",
+        animal.output(focused_artwork(animal, animal_path, {**FAMILY_PINS, "structure": "Structure",
                                                    "instrumentMix": "ArchivePrintMix"}))
         for title, path in CINEMA_SCENES.items():
             scene = b.scene(title)
-            pins = {**FAMILY_PINS, "opposite": path.stem + "Face", "structure": "Structure",
+            pins = {**FAMILY_PINS, "opposite": title.replace(" ", "") + "Face", "structure": "Structure",
                     "instrumentMix": "ArchivePrintMix"}
+            if title in LASER_SCENES:
+                pins["laserGain"] = "LaserDrive"
             if title == "Destroyer Passage":
-                fleet = artwork(scene, path, pins, power=("calc", [("Expression", "if(EncounterMix<1,1,0)")]))
+                fleet = focused_artwork(scene, path, pins, enabled="EncounterMix<1")
                 visitor = scene.scene_module(animal, power=("calc", [("Expression", "if(EncounterMix>0,1,0)")]))
                 scene.output(scene.node("Mix", {"Amount": ("global:EncounterMix",)}, inputs=[visitor, fleet]))
             else:
-                scene.output(artwork(scene, path, pins))
+                scene.output(focused_artwork(scene, path, pins))
             chapters.append(scene)
     if edition >= 4:
         for title, path in SPACE_SCENES.items():
@@ -363,13 +415,32 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
     finish_pins = {**BUS_PINS, **instrument.STAGE_PINS} if edition >= 2 else BUS_PINS
     if edition >= 4:
         finish_pins["inkLift"] = "StageInkLift"
-    stage = master.scene_module(router)
     if edition >= 5:
         # The lens already ran on each generator, including both sides of a cut.
         finish_pins = {**finish_pins, "zoom": 0.5, "centerX": 0.5, "centerY": 0.5, "rotation": 0.5}
-        stage = shader(master, EDITION5 / "shaders/PracticalBloom.fs",
-                       {"gain": "PracticalGlow", "pulse": "Flare"}, [stage])
-    master.output(shader(master, finish, finish_pins, [stage]))
+
+    def finish_image(stage, revised=True):
+        if edition >= 5:
+            stage = shader(master, EDITION5 / "shaders/PracticalBloom.fs",
+                           {"gain": "PracticalGlow", "pulse": "Flare"}, [stage])
+            if revised:
+                stage = shader(master, EDITION5 / "shaders/SpectralGlass.fs",
+                               {"aberration": "ChromaticAberration", "aperture": "Aperture"}, [stage])
+        return shader(master, finish, finish_pins, [stage])
+
+    if comparison:
+        title, original_path = COMPARISONS[comparison]
+        pins = {**FAMILY_PINS, "opposite": title.replace(" ", "")+"Face", "structure": "Structure",
+                "instrumentMix": "ArchivePrintMix"}
+        previous = artwork(master, original_path, pins)
+        current = master.scene_module(chapters[CINEMA_BANK[1].index(title)])
+        images = [finish_image(previous, revised=False), finish_image(current)]
+        # Each branch sees a complete 16:9 camera, then occupies one 960x540 panel.
+        images = [master.node("Resolution", {"Width": 960, "Height": 540, "Scale": 1}, inputs=[node])
+                  for node in images]
+        master.output(shader(master, EDITION5 / "shaders/ComparisonPair.fs", {}, images))
+    else:
+        master.output(finish_image(master.scene_module(router)))
     monitor(b)
     if edition >= 2:
         instrument_monitor(b, edition)
@@ -388,7 +459,10 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         if edition >= 4:
             outputs.extend(("BankIndex", "RouteTarget", "ArchivePrintMix"))
         if edition >= 5:
-            outputs.extend(("Zoom", "EncounterMix"))
+            outputs.extend(("Zoom", "EncounterMix", "LaserLevel", "LaserDrive", "Aperture", "FocusPlane", "WorldSeed"))
+            if not comparison:
+                outputs.extend(("WorldClockA", "WorldClockB", "WorldSeedA", "WorldSeedB",
+                                "WorldMix", "WorldPowerA", "WorldPowerB", "HoldFreeze"))
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))
@@ -428,9 +502,11 @@ def main():
     audio_source.add_argument("--bridge", action="store_true", help="receive raw bands from tools/orchard_audio_input.py")
     p.add_argument("--device", default="BlackHole 2ch", help="live stereo input in Magic")
     p.add_argument("--edition", type=int, choices=EDITIONS, default=1, help="artwork edition")
+    p.add_argument("--compare", choices=COMPARISONS, help="two simultaneous images from a shared Edition V probe")
+    p.add_argument("--short-worlds", action="store_true", help="accelerate location handoffs in the Edition V rehearsal")
     args = p.parse_args()
     root = build(probe=args.probe, midimix=args.midimix, audio=args.audio, device=args.device, bridge=args.bridge,
-                 edition=args.edition)
+                 edition=args.edition, comparison=args.compare, short_worlds=args.short_worlds)
     suffix = (" MIDImix" if args.midimix else "") + (" Audio Bridge" if args.bridge else "")
     title, directory = EDITIONS[args.edition]
     default_project = directory / (title + suffix + ".magic")

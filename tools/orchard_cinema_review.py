@@ -126,8 +126,9 @@ def run(output):
     output.mkdir(exist_ok=True, parents=True)
     paths = {name: compile_lens(path,show.EDITION5/"optics") for name,path in ART.items()}
     all_shaders = sorted((show.EDITION5/"optics").glob("*.fs"))
-    all_shaders.extend([show.EDITION5/"shaders/PracticalBloom.fs", show.EDITION4/"shaders/ArchivePrint.fs",
-                        show.EDITION2/"shaders/OrchardStage.fs"])
+    for name in ("PracticalBloom", "CinemaFocus", "SpectralGlass", "ComparisonPair"):
+        all_shaders.append(show.EDITION5/"shaders"/(name+".fs"))
+    all_shaders.extend([show.EDITION4/"shaders/ArchivePrint.fs", show.EDITION2/"shaders/OrchardStage.fs"])
     strict(all_shaders)
     lenses, movement, result = [], [], {}
     with OffscreenRenderer(accelerated=True) as gpu:

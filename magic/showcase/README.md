@@ -14,7 +14,7 @@ Play an entire DJ set from one AKAI MIDImix. A listener at the back of the room 
 
 ### Edition V · Outer Rim
 
-Ride through a capital ship flyby, a probe working an ice fissure, a desert freight convoy and an orbital eclipse. The bottom knob on strip 1 brings a fifth subject into the flyby, a swimming mechanical cuttlefish. Fader 5 changes the lens in the scene. Pull it down to see more of the same world. The seven banks include the twenty Synesthesia pairings and the original chapters. [Outer Rim performance guide](edition5/README.md)
+Fly past an escorted capital ship, cross a glacier with a six-legged walker, follow a desert freight convoy or align a station with an eclipse. The bottom knob on strip 1 brings a swimming mechanical cuttlefish into the flyby. Fader 5 pulls the camera wide enough to see the surrounding terrain. The five Outer Rim subjects have generative environments, focus and aperture. The seven banks include the twenty Synesthesia pairings and the original chapters. [Outer Rim performance guide](edition5/README.md) · [Watch the ice crossing and orbital patrol with music](edition5/review/comparisons.html)
 
 ### Edition IV · Space Opera
 

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Orchard · Matched performances</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:clamp(18px,4vw,55px);background:#111518;color:#f1efe9;font:17px/1.5 "Helvetica Neue",sans-serif}
+h1{font-size:clamp(37px,5vw,65px);font-weight:500;letter-spacing:-.06em;margin:.05em 0}h2{font-size:24px;font-weight:500;margin:1.3em 0 .25em}
+p{max-width:78ch;margin:.65em 0}a{color:#beddde}video{display:block;background:#0a0b0c;width:100%;aspect-ratio:32/9;margin:.6em 0}small{color:#bfc5bd}
+</style>
+<h1>Matched performances</h1>
+<p>The original is on the left and the revision is on the right. Magic rendered both on the same frame as a single stereo excerpt played. The opening eleven seconds hold the lens steady.</p>
+<h2>Echo Sounding</h2>
+<video controls playsinline preload="metadata" data-title="Echo Sounding"></video>
+<small>Maxim Lany · Renaissance. Follow one planted foot against a range stake. Watch for the light suspended in the plume and for the cracks responding beneath it.</small>
+<p><a href="Echo%20Sounding%20comparison.jpg">Read the six matched frames</a></p>
+<h2>Destroyer Passage</h2>
+<video controls playsinline preload="metadata" data-title="Destroyer Passage"></video>
+<small>Gregor Tresher · Goliath. Watch the escorts move across the planet’s limb and the volley disappear behind the nearer hull.</small>
+<p><a href="Destroyer%20Passage%20comparison.jpg">Read the six matched frames</a></p>
+<h2>Generative scenery</h2>
+<p>Compare two seeds at a fixed camera position, then follow the changing locations through a freeze and release in Magic.</p>
+<p><a href="Generative%20worlds.jpg">Five scenes at four locations</a> · <a href="World%20handoffs.jpg">Live desert dissolves</a> · <a href="optics/Focus%20rack.jpg">Focus pulls</a></p>
+<script>
+for(const video of document.querySelectorAll('video')){
+ const title=video.dataset.title;
+ video.src='../../review/local/edition5/'+title+' comparison with music.mp4';
+ video.addEventListener('error',()=>{video.src=title+' comparison.mp4';},{once:true});
+ video.addEventListener('play',()=>{for(const other of document.querySelectorAll('video'))if(other!==video)other.pause();});
+}
+</script>
+</html>

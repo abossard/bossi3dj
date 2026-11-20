@@ -1,0 +1,326 @@
+{
+  "resolution": [
+    960,
+    540
+  ],
+  "controls": {
+    "TIME": 8.0,
+    "motionClock": 8.0,
+    "opposite": 0.23,
+    "structure": 0.48,
+    "instrumentMix": 0.28,
+    "lensZoom": 0.43,
+    "lensX": 0.5,
+    "lensY": 0.5,
+    "lensRoll": 0.5,
+    "worldSeed": 0.37,
+    "shape": 0.5,
+    "detail": 0.55,
+    "bass": 0,
+    "kick": 0,
+    "snare": 0,
+    "hats": 0,
+    "width": 0,
+    "energy": 0
+  },
+  "aperture": 1,
+  "subject_plane": 0.5,
+  "far_plane": 0.06,
+  "lighting": "The five focus/aberration shots use silent bands. Authored laser intensity is 0.62 where available.",
+  "depth": "Unitless inverse range from each scene's production depthView. Larger values are closer.",
+  "edge_measure": "Mean magnitude of neighboring luminance differences on pinhole edges >=2 codes, in 8-bit units.",
+  "glass_method": "Published SpectralGlass body, aberration 0 vs 1, aperture 0 in both; its input is subject focus at aperture 1.",
+  "focus_sha256": "c1fbcb7222138a6e37d0342ced9fac65feaef19641174c3edac8eb9a1ff8c9d1",
+  "glass_sha256": "c34168d8db1452097e6a0e61a4cb130045f4485b89cc925285eedf2a106294d5",
+  "scenes": {
+    "Destroyer Passage": {
+      "source": "DestroyerPassage.fs",
+      "source_sha256": "79bf278226503eecfba53ea36fd3a0c43dbf49c02f8ed49b13a5d412441a7fd0",
+      "lens_sha256": "84c02e912a932a59ea965586d77a6fdb681e2c2647a1d72c6560aa8cc028ab8f",
+      "depth_p0_p10_p50_p90_p100": [
+        0.0,
+        0.0784,
+        0.1176,
+        0.5451,
+        0.8431
+      ],
+      "pinhole_input_roundtrip_mean_delta": 0.0,
+      "focus_rack_mean_rgb_delta": 4.473,
+      "focus": {
+        "subject": {
+          "depth_pixel_share": 0.3014,
+          "measured_edge_pixels": 145777,
+          "edge_contrast_pinhole": 17.7366,
+          "edge_contrast_subject_focus": 14.1547,
+          "edge_contrast_far_focus": 2.8289
+        },
+        "far": {
+          "depth_pixel_share": 0.6279,
+          "measured_edge_pixels": 144178,
+          "edge_contrast_pinhole": 5.304,
+          "edge_contrast_subject_focus": 1.5532,
+          "edge_contrast_far_focus": 4.6505
+        }
+      },
+      "aberration": {
+        "green_max_delta": 0,
+        "center": {
+          "pixel_mean_rgb_delta": 0.0394,
+          "edge_pixels": 30079,
+          "mean_rgb_delta_on_edges": 0.0476,
+          "mean_red_blue_delta_on_edges": 0.0714
+        },
+        "periphery": {
+          "pixel_mean_rgb_delta": 0.9059,
+          "edge_pixels": 48660,
+          "mean_rgb_delta_on_edges": 3.0501,
+          "mean_red_blue_delta_on_edges": 4.5751
+        },
+        "crop_xywh_top_left": [
+          0,
+          360,
+          240,
+          135
+        ]
+      }
+    },
+    "Echo Sounding": {
+      "source": "EchoCrossing.fs",
+      "source_sha256": "9367597fc78b83d78e7cca76adffeb75601330c7a7a14c05abb00ef56cc59185",
+      "lens_sha256": "544b8363d4272645fee0c6bda80d9c886e03b4694151ab2cd61e10ed57854905",
+      "depth_p0_p10_p50_p90_p100": [
+        0.0,
+        0.0,
+        0.4,
+        0.9882,
+        1.0
+      ],
+      "pinhole_input_roundtrip_mean_delta": 0.0,
+      "focus_rack_mean_rgb_delta": 2.8411,
+      "focus": {
+        "subject": {
+          "depth_pixel_share": 0.1418,
+          "measured_edge_pixels": 50205,
+          "edge_contrast_pinhole": 12.5162,
+          "edge_contrast_subject_focus": 8.5694,
+          "edge_contrast_far_focus": 3.3876
+        },
+        "far": {
+          "depth_pixel_share": 0.3611,
+          "measured_edge_pixels": 15597,
+          "edge_contrast_pinhole": 10.3271,
+          "edge_contrast_subject_focus": 5.7176,
+          "edge_contrast_far_focus": 6.6753
+        }
+      },
+      "aberration": {
+        "green_max_delta": 0,
+        "center": {
+          "pixel_mean_rgb_delta": 0.0082,
+          "edge_pixels": 23739,
+          "mean_rgb_delta_on_edges": 0.0125,
+          "mean_red_blue_delta_on_edges": 0.0187
+        },
+        "periphery": {
+          "pixel_mean_rgb_delta": 0.2438,
+          "edge_pixels": 30109,
+          "mean_rgb_delta_on_edges": 0.8532,
+          "mean_red_blue_delta_on_edges": 1.2799
+        },
+        "crop_xywh_top_left": [
+          720,
+          405,
+          240,
+          135
+        ]
+      },
+      "echo_light_isolation": {
+        "bass_only": {
+          "mean_abs_rgb_delta": 6.922,
+          "mean_abs_channels": [
+            4.8787,
+            7.8046,
+            8.0827
+          ],
+          "share_over_four_rgb_codes": 0.2125,
+          "mean_upper_half_delta": 5.3884,
+          "mean_lower_half_delta": 8.4555
+        },
+        "laser_only": {
+          "mean_abs_rgb_delta": 0.39,
+          "mean_abs_channels": [
+            0.4231,
+            0.3876,
+            0.3594
+          ],
+          "share_over_four_rgb_codes": 0.0202,
+          "mean_upper_half_delta": 0.1308,
+          "mean_lower_half_delta": 0.6492
+        },
+        "active_pixel_jaccard": 0.0265,
+        "fault_material": {
+          "method": "Difference of signed bass-minus-quiet images with faultLight enabled and bypassed; all other shader paths remain active.",
+          "mean_abs_rgb_delta": 3.9588,
+          "share_over_four_rgb_codes": 0.124,
+          "lower_half_share_of_abs_delta": 0.9909,
+          "remaining_bass_response_mean_abs_rgb": 2.9769
+        }
+      }
+    },
+    "Dune Freight": {
+      "source": "DuneFreight.fs",
+      "source_sha256": "7d863ff2e30874b8a05e5fff2170b7b9b3701866bf445470e11974b077615a27",
+      "lens_sha256": "1e23e289f3ebad04fd2bdd8dfb274c15e47f2c71961db33350bcb3e19a8cb49f",
+      "depth_p0_p10_p50_p90_p100": [
+        0.0,
+        0.0,
+        0.3569,
+        0.7333,
+        1.0
+      ],
+      "pinhole_input_roundtrip_mean_delta": 0.0,
+      "focus_rack_mean_rgb_delta": 4.1161,
+      "focus": {
+        "subject": {
+          "depth_pixel_share": 0.1895,
+          "measured_edge_pixels": 79164,
+          "edge_contrast_pinhole": 13.3243,
+          "edge_contrast_subject_focus": 10.5439,
+          "edge_contrast_far_focus": 2.7902
+        },
+        "far": {
+          "depth_pixel_share": 0.3962,
+          "measured_edge_pixels": 91084,
+          "edge_contrast_pinhole": 8.9729,
+          "edge_contrast_subject_focus": 2.2198,
+          "edge_contrast_far_focus": 5.9735
+        }
+      },
+      "aberration": {
+        "green_max_delta": 0,
+        "center": {
+          "pixel_mean_rgb_delta": 0.0301,
+          "edge_pixels": 31396,
+          "mean_rgb_delta_on_edges": 0.0338,
+          "mean_red_blue_delta_on_edges": 0.0506
+        },
+        "periphery": {
+          "pixel_mean_rgb_delta": 0.5313,
+          "edge_pixels": 75543,
+          "mean_rgb_delta_on_edges": 1.1219,
+          "mean_red_blue_delta_on_edges": 1.6828
+        },
+        "crop_xywh_top_left": [
+          0,
+          405,
+          240,
+          135
+        ]
+      }
+    },
+    "Occultation Station": {
+      "source": "OccultationStation.fs",
+      "source_sha256": "8f412be97e310d6aeac4f96b7395c38f92fa87bb5ec72791925bce02fd898e19",
+      "lens_sha256": "b3510344f8498f994c5d9ff6bd273f638d434f930bd55bcf1673c94dbc3c7431",
+      "depth_p0_p10_p50_p90_p100": [
+        0.0,
+        0.0,
+        0.0,
+        0.8824,
+        1.0
+      ],
+      "pinhole_input_roundtrip_mean_delta": 0.0,
+      "focus_rack_mean_rgb_delta": 2.3344,
+      "focus": {
+        "subject": {
+          "depth_pixel_share": 0.0535,
+          "measured_edge_pixels": 18413,
+          "edge_contrast_pinhole": 12.4278,
+          "edge_contrast_subject_focus": 9.5489,
+          "edge_contrast_far_focus": 3.1198
+        },
+        "far": {
+          "depth_pixel_share": 0.754,
+          "measured_edge_pixels": 66547,
+          "edge_contrast_pinhole": 14.093,
+          "edge_contrast_subject_focus": 3.603,
+          "edge_contrast_far_focus": 7.7405
+        }
+      },
+      "aberration": {
+        "green_max_delta": 0,
+        "center": {
+          "pixel_mean_rgb_delta": 0.0032,
+          "edge_pixels": 13790,
+          "mean_rgb_delta_on_edges": 0.0076,
+          "mean_red_blue_delta_on_edges": 0.0113
+        },
+        "periphery": {
+          "pixel_mean_rgb_delta": 0.483,
+          "edge_pixels": 50835,
+          "mean_rgb_delta_on_edges": 1.6228,
+          "mean_red_blue_delta_on_edges": 2.4342
+        },
+        "crop_xywh_top_left": [
+          80,
+          0,
+          240,
+          135
+        ]
+      }
+    },
+    "Bathyal Engine": {
+      "source": "BathyalEngine.fs",
+      "source_sha256": "0195ab756f3d7ac54ae65b20cc62c41133cb53f4c51b55ae85f5b2933ee27b40",
+      "lens_sha256": "495012ba99b76fab091abf99b373ba72a45a73b16cb9948c633e3c8c9e5aeeb6",
+      "depth_p0_p10_p50_p90_p100": [
+        0.0353,
+        0.0353,
+        0.1647,
+        0.5059,
+        0.5608
+      ],
+      "pinhole_input_roundtrip_mean_delta": 0.0,
+      "focus_rack_mean_rgb_delta": 4.4463,
+      "focus": {
+        "subject": {
+          "depth_pixel_share": 0.2325,
+          "measured_edge_pixels": 116426,
+          "edge_contrast_pinhole": 24.4993,
+          "edge_contrast_subject_focus": 20.5689,
+          "edge_contrast_far_focus": 5.8508
+        },
+        "far": {
+          "depth_pixel_share": 0.4924,
+          "measured_edge_pixels": 23265,
+          "edge_contrast_pinhole": 12.1923,
+          "edge_contrast_subject_focus": 6.1123,
+          "edge_contrast_far_focus": 7.8706
+        }
+      },
+      "aberration": {
+        "green_max_delta": 0,
+        "center": {
+          "pixel_mean_rgb_delta": 0.036,
+          "edge_pixels": 30644,
+          "mean_rgb_delta_on_edges": 0.0427,
+          "mean_red_blue_delta_on_edges": 0.0641
+        },
+        "periphery": {
+          "pixel_mean_rgb_delta": 0.1548,
+          "edge_pixels": 4128,
+          "mean_rgb_delta_on_edges": 3.0421,
+          "mean_red_blue_delta_on_edges": 4.5631
+        },
+        "crop_xywh_top_left": [
+          720,
+          135,
+          240,
+          135
+        ]
+      }
+    }
+  },
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "failures": []
+}

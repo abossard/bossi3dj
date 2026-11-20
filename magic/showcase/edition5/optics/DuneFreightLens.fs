@@ -105,6 +105,27 @@
    "DEFAULT": 0
   },
   {
+   "NAME": "laserGain",
+   "TYPE": "float",
+   "MIN": 0.0,
+   "MAX": 1.0,
+   "DEFAULT": 0.55
+  },
+  {
+   "NAME": "depthView",
+   "TYPE": "float",
+   "MIN": 0,
+   "MAX": 1,
+   "DEFAULT": 0
+  },
+  {
+   "NAME": "worldSeed",
+   "TYPE": "float",
+   "MIN": 0,
+   "MAX": 1,
+   "DEFAULT": 0.37
+  },
+  {
    "NAME": "lensZoom",
    "TYPE": "float",
    "DEFAULT": 0.5,
@@ -168,17 +189,81 @@ vec2 mirrorUV(vec2 p){return 1.-abs(2.*fract(.5*p)-1.);}
 // In absolute road coordinates the crawler always heads nose-first down -X.
  // The camera is almost still while it passes a marker, then rolls on to
  // the next viewpoint. Rebase by the camera's X position for long sets.
+
+// A journey is indexed by its signed sector number. Splitting the number into
+// two small coordinates preserves different addresses far from the origin.
+// Interpolate adjacent seed settings so an assigned MIDI knob remains playable.
+float sectorKey(float sector,float lane) {
+    vec2 cell=vec2(mod(sector,373.),floor(sector/373.))+vec2(lane*11.3,lane*.917);
+    float seed=worldSeed*61.;
+    vec2 address=cell+floor(seed)*vec2(.753,3.31);
+    return mix(hsh(address),hsh(address+vec2(.753,3.31)),smoothstep(0.,1.,fract(seed)));
+}
+float routeField(float position,float lane){
+    float a=floor(position);
+    return mix(sectorKey(a,lane),sectorKey(a+1.,lane),smoothstep(0.,1.,fract(position)));
+}
+
 float freightX(float t){return -1.90*sin(.49*(t-2.2));}
 float roadOrigin(float t){return -.95*t-freightX(t);}
 float laneHeight(float x){return .014*sin(x*2.2);}
 vec3 freight(float t){return vec3(freightX(t),0.,laneHeight(-.95*t)-.012);}
-float markerX(float t){return mod(-2.09-roadOrigin(t)+9.,18.)-9.;}
+// As the camera tracks the convoy, new route cells bring their own geology.
+float roadCell(float t){return floor((roadOrigin(t)+9.)/18.);}
+float markerX(float t,float id){return id*18.-roadOrigin(t)-2.09+1.48*(sectorKey(id,1.)-.5);}
 float ride(float t){return .021*sin(2.73*t)+.011*sin(4.61*t-1.2)+.031*bass+.040*kick;}
 void plane(vec3 ro,vec3 rd,vec3 n,float b,inout Slab s){
  float c=b-dot(n,ro),a=dot(n,rd);if(abs(a)<.00001){if(c<0.)s.hi=-1.;return;}
  float d=c/a;if(a<0.){if(d>s.lo){s.lo=d;s.n=n;}}else s.hi=min(s.hi,d);
 }
 void stamp(float t,vec3 n,float id,vec3 local,inout Surface h){if(t>.003&&t<h.t){h.t=t;h.n=normalize(n);h.id=id;h.local=local;}}
+
+// Jointed sandstone cap over a sloping alluvial fan. The notch and the
+// bedding heights belong to the locality; they stay fixed as the rig passes.
+float mesaHeight(vec2 q,float peak,float fissure){
+    float erosion=.105*sandNoise(q*6.+fissure*37.)+.042*sandNoise(q*18.+3.);
+    float rim=1.-max(abs(q.x)*.98+.23*abs(q.y),abs(q.y)*.92+.18*abs(q.x))+erosion;
+    float cut=.22*exp(-abs(q.x-.80*fissure+.32)*8.)*smoothstep(-.1,.65,q.y);
+    float slab=smoothstep(.26,.36,rim-cut)*(.39+.07*sandNoise(q*10.));
+    float cap=smoothstep(.40,.47,rim-cut)*(.25+.02*sin(q.x*17.+q.y*4.));
+    return peak*(.26*smoothstep(0.,.42,rim)+slab+cap)-.29;
+}
+void bluff(vec3 eye,vec3 rd,float t,float id,inout Surface h){
+    float fault=sectorKey(id,32.);
+    float province=worldSeed+.85*(sectorKey(id,36.)-.5);
+    float peak=.44+(2.55+5.94*fault)*smoothstep(.31,.84,province);
+    vec2 size=vec2(3.4+6.4*sectorKey(id,34.),3.5+3.1*fault);
+    vec2 center=vec2(34.*id-roadOrigin(t)+12.+10.*(sectorKey(id,35.)-.5),
+                     26.+7.4*sectorKey(id,31.));
+    float begin=max(.01,(center.y-size.y*1.12-eye.y)/rd.y);
+    float end=min(h.t,(center.y+size.y*1.12-eye.y)/rd.y);
+    if(end<=begin)return;
+    vec2 a=eye.xy+rd.xy*begin-center,b=eye.xy+rd.xy*end-center;
+    if(min(a.x,b.x)>size.x*1.15||max(a.x,b.x)<-size.x*1.15||
+       min(eye.z+begin*rd.z,eye.z+end*rd.z)>peak)return;
+    float split=sectorKey(id,33.);
+    float last=begin;
+    for(int j=0;j<14;j++){
+        float far=mix(begin,end,(float(j)+1.)/14.);
+        vec3 q=eye+far*rd;
+        if(q.z<mesaHeight((q.xy-center)/size,peak,split)){
+            float near=last;
+            for(int k=0;k<5;k++){
+                float d=.5*(near+far);q=eye+d*rd;
+                if(q.z<mesaHeight((q.xy-center)/size,peak,split))far=d;else near=d;
+            }
+            q=eye+far*rd;
+            vec2 uv=(q.xy-center)/size;
+            vec2 dx=vec2(.045/size.x,0),dy=vec2(0,.045/size.y);
+            vec3 n=vec3(mesaHeight(uv-dx,peak,split)-mesaHeight(uv+dx,peak,split),
+                        mesaHeight(uv-dy,peak,split)-mesaHeight(uv+dy,peak,split),.09);
+            stamp(far,n,18.,vec3(q.xy-center,q.z),h);
+            return;
+        }
+        last=far;
+    }
+}
+
 void box(vec3 ro,vec3 rd,vec3 ctr,vec3 r,float id,inout Surface h){
  vec3 inv=(2.*step(vec3(0),rd)-1.)/max(abs(rd),vec3(.00001));vec3 mid=(ctr-ro)*inv,e=r*abs(inv);
  vec3 near=mid-e,far=mid+e;float t=max(near.x,max(near.y,near.z));
@@ -193,6 +278,11 @@ void rod(vec3 ro,vec3 rd,vec3 a,vec3 b,float radius,float id,inout Surface h){
  float aa=bl-k*k,bb=bl*dot(rd,oa)-m*k,cc=bl*dot(oa,oa)-m*m-radius*radius*bl;
  float disc=bb*bb-aa*cc;if(disc<0.||aa<.0000001)return;float t=(-bb-sqrt(disc))/aa;float y=m+t*k;
  if(y>0.&&y<bl){vec3 q=oa+rd*t-ba*y/bl;stamp(t,q,id,vec3(y/bl,length(q),0),h);}
+}
+void craneJoints(float t,out vec3 a,out vec3 b,out vec3 c){
+ a=vec3(-.54,-.612,1.09);
+ b=a+vec3(-.13,-.33,.27+.09*sin(.55*t)+.048*kick);
+ c=b+vec3(.01+.15*sin(.28*t),-.31-.25*structure,-.27+.07*sin(.91*t+.2));
 }
 void hull(vec3 ro,vec3 rd,float t,inout Surface h){
  float lift=ride(t); vec3 o=ro-vec3(0,0,lift);
@@ -219,9 +309,7 @@ void hull(vec3 ro,vec3 rd,float t,inout Surface h){
  box(o,rd,vec3(.46,-.623,.82),vec3(.28,.040,.210),4.,h);
  box(o,rd,vec3(-.005,-.63,.69),vec3(.158,.038,.14),3.,h);
  // Salvage crane: perched joint, separately travelling piston and grippers.
- vec3 a=vec3(-.54,-.612,1.09);
- vec3 b=a+vec3(-.13,-.33,.27+.09*sin(.55*t)+.048*kick);
- vec3 c=b+vec3(.01+.15*sin(.28*t),-.31-.25*structure,-.27+.07*sin(.91*t+.2));
+ vec3 a,b,c;craneJoints(t,a,b,c);
  vec3 e=c+vec3(.024,0,-.17);
  rod(o,rd,a,b,.055,5.,h);rod(o,rd,b,c,.040,6.,h);rod(o,rd,c,e,.016,5.,h);
  rod(o,rd,a+vec3(.064,0,-.072),b+vec3(.039,0,-.06),.015,6.,h);
@@ -243,14 +331,19 @@ void track(vec3 ro,vec3 rd,vec3 ctr,float t,inout Surface h){
  // Replace the box-local UVs and side tangents with continuous track space.
  if(h.id==10.&&h.t<prior)h.local=ro+rd*h.t-ctr;
 }
-void surveyBot(vec3 ro,vec3 rd,float t,inout Surface h){
- float station=markerX(t);
- vec3 pilot=vec3(station-.82+.065*sin(.28*t),-1.48+.04*cos(.43*t),.073+.009*sin(3.2*t));
+void surveySite(vec3 ro,vec3 rd,float t,float id,inout Surface h){
+ float station=markerX(t,id);
+ float shelter=1.-smoothstep(12.,16.,abs(station));
+ if(shelter<.001)return;
+ float erosion=.76+.70*sectorKey(id,3.);
+ float lean=sectorKey(id,6.)-.5;
+ vec3 pilot=vec3(station-.82+.065*sin(.28*t),-1.48+.19*lean+.04*cos(.43*t),
+                 .073+.009*sin(3.2*t)-(.40*(1.-shelter)));
  // Eroded survey markers in the gravel are fixed to the road. The walking
  // surveyor stays among these while the much larger freight rig passes.
- ellipsoid(ro,rd,vec3(station+1.87,-1.49,.069),vec3(.226,.129,.109),16.,h);
- ellipsoid(ro,rd,vec3(station+1.64,-1.56,.025),vec3(.106,.076,.057),16.,h);
- ellipsoid(ro,rd,vec3(station-2.63,-.94,.092),vec3(.184,.126,.133),16.,h);
+ ellipsoid(ro,rd,vec3(station+1.57+.60*lean,-1.49,.069),vec3(.226,.129,.109)*erosion*shelter,16.,h);
+ ellipsoid(ro,rd,vec3(station+1.39+.59*lean,-1.56,.025),vec3(.106,.076,.057)*erosion*shelter,16.,h);
+ ellipsoid(ro,rd,vec3(station-2.63,-.94,.092),vec3(.184,.126,.133)*(.71+.68*sectorKey(id,7.))*shelter,16.,h);
  ellipsoid(ro,rd,pilot+vec3(0,0,.113),vec3(.056,.046,.081),13.,h);
  ellipsoid(ro,rd,pilot+vec3(-.016,0,.217),vec3(.062,.052,.040),14.,h);
  box(ro,rd,pilot+vec3(-.046,-.037,.222),vec3(.022,.009,.010),7.,h);
@@ -275,13 +368,18 @@ Surface machine(vec3 ro,vec3 rd,float t,float limit,bool robot){
       box(ro,rd,upper,vec3(.155,.055,.095),5.,h);
       box(ro,rd,vec3(x,side*.45,.405+ride(t)*.30),vec3(.29,.11,.083),5.,h);
    }}
- if(robot)surveyBot(worldRay,rd,t,h);return h;
+ if(robot){
+     float cell=roadCell(t);
+     for(int i=0;i<3;i++)surveySite(worldRay,rd,t,cell+float(i)-1.,h);
+ }
+ return h;
 }
 float terrain(vec2 p,float t){
  p.x+=roadOrigin(t);float farF=smoothstep(1.8,9.,abs(p.y));
- vec2 a=p*.12+vec2(0.,4.7);
+ vec2 a=p*.12+vec2((worldSeed-.37)*7.,4.7);
+ float geology=sandNoise(vec2(.123*a.x,2.3+worldSeed*5.));
  float wind=sin(a.x*2.6+a.y*4.1+1.84*sin(a.y*.8)+.71*sandNoise(a*3.));
- return laneHeight(p.x)+farF*(.17+.65*wind+.54*(dunes(a*2.)-.43));
+ return laneHeight(p.x)+farF*(.17+(.36+.61*geology)*wind+.66*(dunes(a*2.)-.43));
 }
 float floorHit(vec3 ro,vec3 rd,float t){
  if(rd.z>-.005)return 150.;float d=clamp(-ro.z/rd.z,.02,110.);
@@ -290,6 +388,21 @@ float floorHit(vec3 ro,vec3 rd,float t){
 }
 vec3 dustColor(float h){return mix(vec3(.68,.389,.225),vec3(.28,.39,.52),smoothstep(-.023,.56,h));}
 vec3 heat(float v){return mix(mix(vec3(.037,.044,.091),vec3(.38,.11,.29),smoothstep(.06,.49,v)),mix(vec3(1.,.55,.19),vec3(1.,.96,.69),smoothstep(.72,1.,v)),smoothstep(.36,.82,v));}
+// Closest approach of the viewing ray to a finite, depth-tested light shaft.
+// Solid foreground objects also mask the glow around the beam.
+vec3 beamProfile(vec3 eye,vec3 ray,float depth,vec3 a,vec3 b,float radius,float pixelAngle){
+    vec3 segment=b-a,rel=eye-a;
+    float extent=max(.0001,length(segment));vec3 axis=segment/extent;
+    float skew=dot(ray,axis);
+    float u=clamp((dot(rel,axis)-skew*dot(rel,ray))/max(.0001,1.-skew*skew),0.,extent);
+    vec3 sampleAt=a+u*axis;float view=dot(sampleAt-eye,ray);
+    if(view<.001||view>depth+.008)return vec3(0);
+    vec3 off=eye+ray*view-sampleAt;float rr=dot(off,off);
+    float aa=max(radius,view*pixelAngle*.65);
+    float core=exp(-rr/(aa*aa))*min(1.,radius/aa);
+    float mantle=exp(-rr/(7.*aa*aa))*min(1.,radius/aa);
+    return vec3(core,mantle,u/extent);
+}
 void main(){
  vec2 p=(orchardLensPixel().xy-.5*RENDERSIZE)/RENDERSIZE.y;float t=motionClock,o=smoothstep(.015,.985,opposite);
  vec3 eye=mix(vec3(-3.86,-5.86,1.48),vec3(-1.91,-2.76,.62),o);
@@ -300,23 +413,47 @@ void main(){
  vec3 f=normalize(aim-eye),r=normalize(cross(f,vec3(0,0,1))),u=cross(r,f);
  vec3 rd=normalize(f*(1.77-.35*o)+r*p.x+u*p.y);
  vec3 sun=normalize(vec3(-.75,-.34,.56)),col=dustColor(rd.z);float ground=floorHit(eye,rd,t);
+ Surface h=machine(eye,rd,t,min(ground,100.),true);
+ if(rd.y>.20&&h.t>18.){
+    // Pick neighbours at the ray's intersection with the escarpment belt.
+    float xRay=eye.x+rd.x*(29.-eye.y)/rd.y+roadOrigin(t);
+    float bluffCell=floor((xRay-12.)/34.+.5);
+    for(int i=0;i<3;i++)bluff(eye,rd,t,bluffCell+float(i)-1.,h);
+ }
+ if(depthView>.5){
+    float heroRange=length(eye-(vehicle+vec3(-.10,0,.83)));
+    float range=h.id>.5?h.t:ground;
+    float z=range<89.?clamp(.5*heroRange/max(.01,range),0.,1.):0.;
+    gl_FragColor=vec4(vec3(z),1.);return;
+ }
  // Distant mesas lie on a fixed angular horizon. Their elevation stays
  // independent of the approaching bogies and of the analytic near dunes.
  float az=atan(rd.y,rd.x);
- vec2 basinUv=vec2(mirrorUV(vec2(.5+.75*(az-.98),0)).x,clamp(.403+1.53*rd.z,.012,.988));
+ float facies=.58*(worldSeed-.37)+.25*(routeField(-roadOrigin(t)*.008,24.)-sectorKey(0.,24.));
+ float bearing=.75*(az-.98)+facies;
+ // Retain the central lens scale; outer bearings approach the edge of the
+ // surveyed panorama continuously as a wider lens reveals more terrain.
+ float tail=max(abs(bearing)-.34,0.);
+ float longitude=.5+sign(bearing)*(min(abs(bearing),.34)+tail/(1.+6.6*tail));
+ vec2 basinUv=vec2(longitude,clamp(.403+1.53*rd.z,.012,.988));
  vec3 basin=IMG_NORM_PIXEL(basinMap,basinUv).rgb;
- col=pigments(basin,bodyHue*.40);
- Surface h=machine(eye,rd,t,min(ground,100.),true);
+ float passage=routeField((-roadOrigin(t))*.022,7.);
+ vec3 distanceDust=vec3(.70,.43,.29)*(.85+.22*passage);
+ col=pigments(mix(basin,distanceDust,(.055+.17*passage)*exp(-abs(rd.z)*4.)),bodyHue*.40);
+ vec3 groundPoint=eye+rd*min(ground,110.);
+ // A ray footprint expands along the ground at grazing angles. Compute it
+ // analytically so silhouettes retain stable grain with the transport held.
+ float footprint=ground*42./(RENDERSIZE.y*(1.77-.35*o)*max(.08,abs(rd.z)));
+ float filterAA=1.-smoothstep(.40,1.93,footprint);
  if(h.id<.5&&ground<89.){
-    vec3 q=eye+rd*ground;float stepD=.038;
+    vec3 q=groundPoint;float stepD=.038;
     vec3 normal=normalize(vec3(terrain(q.xy-vec2(stepD,0),t)-terrain(q.xy+vec2(stepD,0),t),terrain(q.xy-vec2(0,stepD),t)-terrain(q.xy+vec2(0,stepD),t),2.*stepD));
     vec2 w=q.xy+vec2(roadOrigin(t),0.);
     float dune=.53+.41*dot(normal,sun),swale=dunes(w*vec2(.28,.87));
     float gr=sin(w.x*28.+w.y*33.+4.5*sandNoise(w*.87));
-    float filterAA=1.-smoothstep(.40,1.93,fwidth(q.x*28.+q.y*33.));
     vec3 sand=mix(vec3(.55,.30,.17),vec3(.94,.66,.38),.24+.63*dune+.19*swale);
     sand+=vec3(.065,.037,.018)*(gr*filterAA+2.*dunes(w*12.)-1.);
-    float tread=exp(-pow((abs(q.y)-.51)*6.8,2.))*smoothstep(.31,2.1,q.x-vehicle.x);
+    float tread=exp(-pow(abs(abs(q.y)-.51)*6.8,2.))*smoothstep(.31,2.1,q.x-vehicle.x);
     tread*=.31+.69*abs(sin(w.x*26.));
     sand*=1.-.32*tread;
     Surface shade=machine(q+normal*.024,sun,t,7.,true);
@@ -329,7 +466,16 @@ void main(){
     sand=mix(pigments(sand,bodyHue),earth,instrumentMix*hotSand);
     col=mix(sand,basin,smoothstep(8.,56.,ground));
  }
- if(h.id>.5){
+ if(h.id==18.){
+    vec3 rock=h.local;
+    float grain=dunes(rock.xy*vec2(1.7,2.3)+rock.z*.32);
+    float seams=.5+.5*cos(rock.z*22.+2.1*grain+.27*rock.x);
+    float sunlight=.38+.62*max(0.,dot(h.n,sun));
+    vec3 stone=mix(vec3(.51,.288,.196),vec3(.87,.62,.40),.21+.38*grain+.24*seams)*sunlight;
+    float aerial=clamp(.32+.010*h.t,.46,.78);
+    col=mix(pigments(stone,bodyHue*.32),basin*.52+distanceDust*.48,aerial);
+ }
+ if(h.id>.5&&h.id<18.){
     vec3 world=eye+rd*h.t,n=h.n;vec3 local=h.local;float id=h.id;
     vec3 pos=world-vehicle;
     vec2 uv=abs(n.z)>.67?pos.xy:abs(n.y)>.36?vec2(pos.x,pos.z-ride(t)):vec2(pos.y,pos.z-ride(t));
@@ -402,5 +548,46 @@ void main(){
     if(along>0.&&along<depth+.027)flare+=exp(-dot(d,d)/(radius*radius))*(.30-.053*j);
  }
  col+=mix(pigments(vec3(1.,.50,.115),accentHue),vec3(1.,.45,.17),instrumentMix)*flare*(.34+1.9*kick+.22*hats);
+ float pixelAngle=length(fwidth(rd));
+ if(laserGain>.0001){
+    vec3 a,b,c;craneJoints(t,a,b,c);
+    vec3 emitter=vehicle+c+vec3(.027,-.014,ride(t)-.173);
+    // The crane ranges three roadside points through blowing sand.
+    float scanX=vehicle.x-1.01+.64*sin(.83*t)+.12*snare;
+    vec2 strip=vec2(-1.20,-2.17)+vehicle.y;
+    float drive=.58+1.05*kick+.65*snare+.32*energy;
+    vec3 turquoise=pigments(vec3(.038,.91,.58),accentHue);
+    for(int i=0;i<3;i++){
+        float side=float(i)*.5,gy=mix(strip.x,strip.y,side);
+        float gx=scanX+.18*sin(side*4.25+.33*t)-.055*(side-.5);
+        vec3 foot=vec3(gx,gy,terrain(vec2(gx,gy),t)+.007);
+        vec3 lobe=beamProfile(eye,rd,depth,emitter,foot,.007,pixelAngle);
+        vec3 sampleAt=mix(emitter,foot,lobe.z);
+        vec2 drift=vec2(sampleAt.x+.6*sampleAt.y-.29*t,sampleAt.z+.14*sampleAt.y);
+        float cloud=.62*sandNoise(drift*vec2(3.8,8.5))+.38*sandNoise(drift*vec2(7.2,14.)+.20*t);
+        float extinction=exp(-.58*lobe.z*length(foot-emitter));
+        float scatter=.035+.91*smoothstep(.30,.72,cloud)+.19*exp(-9.*abs(sampleAt.z-foot.z));
+        float channel=i==1?.55:(i==0?1.:.71);
+        col+=turquoise*(.72*lobe.x+.46*lobe.y)*drive*laserGain*scatter*extinction*channel;
+        if(h.id<.5||h.id>=13.){
+            vec3 q=eye+rd*(h.id>.5?h.t:ground);
+            vec2 offset=q.xy-foot.xy;
+            float core=exp(-dot(offset,offset)/.00030);
+            float grit=sandNoise((q.xy+vec2(roadOrigin(t),0.))*97.);
+            vec2 blown=(offset-vec2(.018,.003))*vec2(.70,1.4);
+            float disturbed=exp(-dot(blown,blown)/.0027)*(.16+.84*grit);
+            col+=laserGain*drive*(mix(turquoise,vec3(.97,.87,.58),.58)*core+
+                   mix(turquoise,vec3(.81,.47,.19),.37)*disturbed*.40);
+        }
+        // Two tiny illuminated sand grains arc downwind from each landing.
+        for(int j=0;j<2;j++){
+            float grain=float(j),age=fract(t*(1.11+.20*side)+.51*grain+.71*side);
+            vec3 landing=foot+vec3((.052+.094*grain)*age,.030*sin(7.*side+3.*grain)*age,
+                        (.19+.13*kick+.08*side)*age*(1.-age));
+            vec3 point=beamProfile(eye,rd,depth,landing,landing+vec3(.007,.001,-.002),.006,pixelAngle);
+            col+=mix(turquoise,vec3(.96,.66,.29),.62)*point.x*drive*laserGain*(1.-age)*.71;
+        }
+    }
+ }
  col*=.97+.045*energy;gl_FragColor=vec4(clamp(col,0.,1.),1.);
 }

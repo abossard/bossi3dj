@@ -25,7 +25,9 @@
     "detail",
     "shape",
     "bodyHue",
-    "accentHue"
+    "accentHue",
+    "worldSeed",
+    "laserGain"
   ],
   "scenes": [
     {
@@ -35,19 +37,27 @@
         "finish": "shaders/PracticalBloom.fs"
       },
       "previous": {
-        "shader": "optics/AsteroidFoundryLens.fs",
+        "shader": "optics/DestroyerPassageOriginalLens.fs",
         "finish": "shaders/PracticalBloom.fs"
+      },
+      "labels": {
+        "current": "Current generator",
+        "previous": "Original Edition V"
       }
     },
     {
       "name": "Echo Sounding",
       "current": {
-        "shader": "optics/EchoSoundingLens.fs",
+        "shader": "optics/EchoCrossingLens.fs",
         "finish": "shaders/PracticalBloom.fs"
       },
       "previous": {
-        "shader": "optics/ReefEngineLens.fs",
+        "shader": "optics/EchoSoundingLens.fs",
         "finish": "shaders/PracticalBloom.fs"
+      },
+      "labels": {
+        "current": "Current generator",
+        "previous": "Original Edition V"
       }
     },
     {

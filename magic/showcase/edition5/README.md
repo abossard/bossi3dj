@@ -1,15 +1,33 @@
 # Night Orchard V · Outer Rim
 
-Play a capital ship, ice probe, freight crawler and orbital station from the first bank. A fifth subject, **Bathyal Engine**, swims into the opening cue when you turn Structure up. The other six banks carry the previous show's 24 routes and 20 Synesthesia partners.
+Play a capital ship, six-legged ice walker, freight crawler and orbital station from the first bank. A fifth subject, **Bathyal Engine**, swims into the opening cue when you turn Structure up. The other six banks carry the previous show's 24 routes and 20 Synesthesia partners.
 
 [Open the MIDImix / BlackHole project](Night%20Orchard%20V%20MIDImix%20Audio%20Bridge.magic) · [Controller map](../README.md#midimix-strip-card) · [Listen to the rehearsal on this Mac](../review/local/edition5/Cinema%20performance%20with%20music.mp4)
+
+## The crossing and the patrol
+
+[Watch both revisions beside the originals, with matched music](review/comparisons.html). The Echo film uses *Renaissance* by Maxim Lany. The Destroyer film uses *Goliath* by Gregor Tresher. Each pair shares the same musical clock, audio features, camera framing and performer gestures on a single Magic output frame. The label below each half identifies the version.
+
+Echo's six-footed walker plants its feet on the two shoulders of the fissure. A scanning searchlight intersects moving ice grains. Bass widens and illuminates a network of fractures, and the smaller instrument lasers terminate at points on the actual terrain. On the destroyer, two independent patrol ships move above the planet, the third escort inspects the hull and the firing lines pass through orbital dust. The desert crawler projects its survey fan onto the sand.
+
+**Close the Zone Mix fader on strip 6.** Its top knob racks focus from infinity toward the foreground, the middle knob opens the aperture, and the bottom knob sets laser level. Raise the fader to use the knobs for zoning again. The learnable Globals are **FocusPlane**, **Aperture** and **LaserLevel**. Mute 6 and Supernova accent the lasers. **ChromaticAberration** sets edge colour separation. Put it and Aperture at zero for clean comparison. Every bank passes through the shared lens. The five Outer Rim looks also have registered depth passes. Bathyal measures depth from its overlapping body and scenery layers. [Rack focus in each scene](review/optics/Focus%20rack.jpg) · [Compare the colour separation at the edges](review/optics/Chromatic%20aberration.jpg) · [Isolate the cracks and lasers](review/optics/Echo%20fault%20and%20lasers.jpg)
+
+## Play a changing location
+
+**WorldSeed** chooses the geography. Its starting value is 0.37. Learn it to a spare control, then try 0.81 with the lens wide. Fader 4 sets how fast the world travels. Hold **Rec Arm 8** to stop that travel and release to carry on from the same place. The audio and lighting controls remain playable while travel is held.
+
+On the ice, look past the walker at the near wall of the fissure and the survey stakes. In Dune Freight the same crawler passes a fluted mesa in one basin and a low open valley in another. In orbit, watch the patrol trajectories and the station tender's overlap with the gas giant. In Bathyal the vents move into view at different depths behind the swimmer. The authoring check renders each of these at two seeds and at travel values 1,803 and 999,990. Each of the five repeated fixed inputs produced an identical frame. [Compare the twenty GPU frames](review/Generative%20worlds.jpg) · [Long-travel and continuity measurements](review/Generative%20worlds.json)
+
+For a long set, the show keeps two local clocks. Every 2,048 travel units Magic prepares a fresh location offscreen, runs it for four travel units behind the current picture, then dissolves into it over twelve. Both locations travel forward through the dissolve. Each local clock stays below 4,096. An integer counter visits 4,194,304 location indices before cycling. Each scene interprets the seed in its own way, so a recognisable hero or terrain motif can recur much sooner. Holding Rec Arm 8 also holds a dissolve in progress. The six earlier banks retain their original transport.
+
+The accelerated Dune Freight rehearsal made nine transfers in 24 seconds on Magic’s Syphon output. It captured 432 frames, with one repeated sample and zero black frames. Both clocks and the mix held their values during the freeze and resumed on release. You can see two silhouettes briefly overlap as the crawler in one landscape gives way to the next. [See the live transfers and freeze](review/World%20handoffs.jpg) · [Inspect the telemetry and frame measurements](review/World%20handoffs.json)
 
 ## Play it
 
 | Fader 1 | Subject | Gesture |
 |---|---|---|
 | Bottom | Destroyer Passage | Pull zoom to its wide stop to put the hull in orbit. Ride Opposite toward the engines. Turn strip 8’s bottom knob to see their heat. |
-| One third | Echo Sounding | Watch the probe’s articulated tools over the fissure. Ride Opposite to open the vent and bring ice and gas into the searchlight. |
+| One third | Echo Sounding | Hold a wide view while the walker plants its feet across the fissure. Ride Opposite to expose the vent, then lift the laser level while the searchlight crosses the plume. |
 | Two thirds | Dune Freight | Follow the tread units through the sand. The headlamp, tracks and suspended dust give the beat three different timescales. Try thermal vision on the undercarriage. |
 | Top | Occultation Station | Look through a moving orbital structure. Ride Opposite across stellar contact into the annulus. Turn the survey knob to see the two stellar limbs in Doppler colours. |
 | Bottom, then Structure above 70% | Bathyal Engine | The capital ship dissolves into a swimming mechanical cuttlefish. At 96% Structure the animal has the frame. Follow the traveling light down its gills on a sustained note. |
@@ -36,7 +54,9 @@ The lens sheet freezes time and all sound inputs within each row. The motion she
 
 Run `make orchard-studio` to explore the five subjects beside an earlier scene. Run `.venv/bin/python tools/orchard_cinema_review.py` to reproduce the fixed-camera sheets. Build the rehearsal project with `python3 magic/night_orchard.py --edition 5 --probe --bridge -o /tmp/outer-rim-rehearsal.magic`. With that copy loaded, `.venv/bin/python tools/orchard_space_rehearsal.py --cinema` records a fresh five-track take.
 
-## What made the final cut
+For a paired music take, build the probe with `--compare echo` or `--compare destroyer`, load it and run `.venv/bin/python tools/orchard_echo_comparison.py --scene echo --project /tmp/outer-rim-rehearsal.magic` with the matching scene and project. For a fast location test, build the probe with `--short-worlds`, load it and run `.venv/bin/python tools/orchard_world_rehearsal.py`. The offscreen checks are `tools/orchard_world_review.py` for seeds and long travel, and `tools/orchard_optics_review.py` for focus and light.
+
+## The earlier five-track rehearsal
 
 **Bathyal Engine** is the strongest release shot. The mantle holds its shape as the lower fin hangs, curls and extends. Fine filaments bend on another rhythm. The warm gill signal stays inside the body and the seabed vents give the eye a fixed reference. The maquette is a deformed image with separately rendered surroundings, so a full orbit around the animal would require a different asset.
 

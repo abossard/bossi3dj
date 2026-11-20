@@ -85,6 +85,8 @@ class Rehearsal:
 
     def warm(self, cinema=False):
         send(self.udp, Chapter=1/3, Opposite=0, Structure=.5, React=1, MotionSpeed=.48, ArchiveMix=0)
+        if cinema:
+            send(self.udp, Aperture=.42, FocusPlane=.50, ChromaticAberration=.26, LaserLevel=.62, WorldSeed=.37)
         # The editor window can appear before the GPU has compiled the initial
         # bank. A fresh change is needed since OSCSender only reports changed values.
         for attempt in range(25):

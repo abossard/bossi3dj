@@ -105,6 +105,20 @@
    "DEFAULT": 0.0
   },
   {
+   "NAME": "depthView",
+   "TYPE": "float",
+   "MIN": 0,
+   "MAX": 1,
+   "DEFAULT": 0
+  },
+  {
+   "NAME": "worldSeed",
+   "TYPE": "float",
+   "MIN": 0,
+   "MAX": 1,
+   "DEFAULT": 0.37
+  },
+  {
    "NAME": "lensZoom",
    "TYPE": "float",
    "DEFAULT": 0.5,
@@ -169,6 +183,21 @@ vec3 dye(vec3 c,float h) {
     return max(vec3(0.),c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a)));
 }
 struct Hit {float t; vec3 n;float mat;};
+
+// A journey is indexed by its signed sector number. Splitting the number into
+// two small coordinates preserves different addresses far from the origin.
+// Interpolate adjacent seed settings so an assigned MIDI knob remains playable.
+float sectorKey(float sector,float lane) {
+    vec2 cell=vec2(mod(sector,373.),floor(sector/373.))+vec2(lane*11.3,lane*.917);
+    float seed=worldSeed*61.;
+    vec2 address=cell+floor(seed)*vec2(.753,3.31);
+    return mix(hash21(address),hash21(address+vec2(.753,3.31)),smoothstep(0.,1.,fract(seed)));
+}
+float routeField(float position,float lane){
+    float a=floor(position);
+    return mix(sectorKey(a,lane),sectorKey(a+1.,lane),smoothstep(0.,1.,fract(position)));
+}
+
 void hitAt(float t,vec3 n,float mat,inout Hit h) {
     if(t>.002 && t<h.t){h.t=t;h.n=n;h.mat=mat;}
 }
@@ -322,6 +351,11 @@ vec3 stellar(vec3 rd,vec3 sun,float angular,float t,float m,out float corona,out
     discColor=mix(discColor,chromosphere,instrumentMix);
     return mix(cor,discColor,disc);
 }
+vec3 orbitCenter(float m,float t) {
+    vec2 arc=vec2(routeField(t*.029,2.),routeField(t*.034,6.))-.5;
+    return vec3(mix(16.9,10.48,m)+.32*sin(.12*t)+arc.x*(1.7-.9*m),
+                mix(1.54,3.61,m)+arc.y*(1.6-.88*m),33.);
+}
 vec3 distant(vec3 rd,float m,float t,vec3 sun) {
     // The gas giant crosses the photosphere in three dimensions. A separate
     // tilted particle plane may occult its limb or be shadowed by the planet.
@@ -332,7 +366,7 @@ vec3 distant(vec3 rd,float m,float t,vec3 sun) {
     float s=hash21(floor(field));
     col+=vec3(.37,.50,.66)*smoothstep(.985,1.,s)*exp(-dot(fract(field)-.5,fract(field)-.5)*17.)
          *(1.-smoothstep(.008,.16,corona+disk));
-    vec3 planet=vec3(mix(16.9,10.48,m)+.32*sin(.12*t),mix(1.54,3.61,m),33.0);
+    vec3 planet=orbitCenter(m,t);
     float radius=3.93+.15*shape;
     vec2 roots=sphereTimes(vec3(0.),rd,planet,radius);
     bool hitPlanet=roots.x>0. && roots.x<1.e3;
@@ -340,7 +374,7 @@ vec3 distant(vec3 rd,float m,float t,vec3 sun) {
         vec3 n=normalize(rd*roots.x-planet);
         float sunlight=max(0.,dot(n,sun)),limb=pow(1.-max(0.,dot(n,-rd)),2.9);
         vec2 geo=vec2(atan(n.z,n.x+.0001)/6.2831853+.018*t,asin(clamp(n.y,-1.,1.)));
-        float storms=fb(geo*vec2(25.,7.));
+        float storms=fb(geo*vec2(25.,7.)+vec2(9.*worldSeed,1.7*routeField(t*.05,4.)));
         float band=.50+.50*sin(geo.y*33.+storms*4.1+.54*sin(geo.x*29.));
         vec3 atmosphere=dye(mix(vec3(.096,.084,.090),vec3(.37,.28,.19),band),bodyHue);
         col=atmosphere*(.22+.71*sunlight)+dye(vec3(.72,.41,.20),accentHue)*limb*(.27+.67*sunlight);
@@ -398,12 +432,29 @@ void main() {
     vec3 ro=vec3(.14*sin(t*.21)+.28*(width-.5),.064*cos(t*.30),-.09);
     vec3 rd=normalize(vec3(uv*.49+vec2(.018*sin(t*.15),.023),1.));
     vec3 sun=normalize(vec3(.316,.113,1.));
-    vec3 col=distant(rd,m,t,sun);
+
     vec3 axis=vec3(-1.57+.26*m,-.39+.19*m,4.68);
     float roll=-.40+.10*sin(t*.19),tick=t*.17+.46*m+.08*bass;
     vec3 local=wheelFrame(ro-axis,roll,tick),dir=wheelFrame(rd,roll,tick);
     Hit h;h.t=1000.;h.n=vec3(0.,1.,0.);h.mat=0.;
     station(local,dir,t,m,h);
+    // Each docking pass is a separate flight plan. Smooth adjoining sector
+    // endpoints keep the tender on a continuous 3D path at every tempo.
+    float docking=t*.13;
+    vec3 plan=vec3(routeField(docking,11.),routeField(docking,17.),routeField(docking,23.));
+    vec3 tender=vec3(4.8*(plan.x-.5)+.66*sin(.33*t),.32+1.21*plan.y+.15*sin(t*.53),
+                     2.41+1.15*plan.z+.16*cos(t*.34));
+    Hit ship;ship.t=h.t;ship.mat=0.;ship.n=vec3(0.,1.,0.);
+    shuttle(ro,rd,tender,t,ship);
+    if(depthView>.5){
+        float farPlane=0.;
+        vec3 planet=orbitCenter(m,t);
+        vec2 planetHits=sphereTimes(vec3(0.),rd,planet,3.93+.15*shape);
+        if(planetHits.x>0. && planetHits.x<100.)farPlane=2.38/(planetHits.x*max(.2,rd.z));
+        float z=ship.t<900.?2.38/(ship.t*max(.2,rd.z)):farPlane;
+        gl_FragColor=vec4(vec3(clamp(z,0.,1.)),1.);return;
+    }
+    vec3 col=distant(rd,m,t,sun);
     if(h.t<900.) {
         vec3 q=local+dir*h.t,n=wheelWorld(h.n,roll,tick),v=-rd;
         vec3 stLight=normalize(vec3(.47,.46,.75)),bounce=normalize(vec3(-.58,.16,-.49));
@@ -428,9 +479,6 @@ void main() {
         }
         if(h.mat>4.5)col+=dye(vec3(.89,.31,.09),accentHue)*(.57+.46*kick);
     }
-    vec3 tender=vec3(mix(-1.9,2.1,.5+.5*sin(t*.34)),.78+.34*sin(t*.53+.45),2.98+.42*cos(t*.34));
-    Hit ship;ship.t=h.t;ship.mat=0.;ship.n=vec3(0.,1.,0.);
-    shuttle(ro,rd,tender,t,ship);
     if(ship.mat>0.){
         float sunlit=max(0.,dot(ship.n,normalize(vec3(-.38,.84,.27))));
         col=dye(vec3(.41,.44,.45),bodyHue)*(.33+.71*sunlit);

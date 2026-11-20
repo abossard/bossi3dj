@@ -157,7 +157,22 @@ class NightOrchardTests(unittest.TestCase):
         self.assertEqual(show.banks_for_edition(5)[0], show.CINEMA_BANK)
         nodes = root.findall(".//Node[@isfFilename]")
         generators = [node for node in nodes if Path(node.get("isfFilename")).stem.endswith("Lens")]
-        self.assertEqual(len(generators), 53)  # 5 new, 20 original/archive pairs, 8 chapters/studies.
+        self.assertEqual(len({n.get("isfFilename") for n in generators}), 53)
+        # Each travelling location has matching beauty and range on each handoff lane.
+        depth_nodes = [n for n in generators if mp.param(n, "DepthView") is not None]
+        for lane in ("A", "B"):
+            same_clock = [n for n in depth_nodes if mp.describe_source(mp.param(n,"MotionClock"),root)
+                          == "global:WorldClock"+lane]
+            self.assertEqual(sorted(float(mp.param(n,"DepthView").get("value")) for n in same_clock), [0]*5+[1]*5)
+            for node in same_clock:
+                self.assertEqual(mp.describe_source(mp.param(node,"WorldSeed"),root),"global:WorldSeed"+lane)
+        self.assertEqual(len(depth_nodes),20)
+        for n in nodes:
+            if Path(n.get("isfFilename")).stem == "CinemaFocus":
+                children = list(n.iter("Child"))
+                self.assertEqual(len(children),2)
+                self.assertEqual(mp.describe_source(mp.param(n,"FocusPlane"),root),"global:FocusPlane")
+                self.assertEqual(mp.describe_source(mp.param(n,"Aperture"),root),"global:Aperture")
         for node in generators:
             for pin, global_name in show.lens.PINS.items():
                 iv = mp.param(node, pin[:1].upper() + pin[1:])
@@ -174,6 +189,27 @@ class NightOrchardTests(unittest.TestCase):
                 for node in project.findall(".//Node[@isfFilename]"):
                     node.set("isfFilename", Path(node.get("isfFilename")).name)
             self.assertEqual(mp.serialize(built), mp.serialize(saved))
+
+    def test_comparison_shares_the_performance_globals_and_preserves_old_shader(self):
+        for key, (title, previous) in show.COMPARISONS.items():
+            tree = show.build(edition=5, bridge=True, probe=True, comparison=key)
+            self.assertEqual(mp.check(tree), [])
+            self.assertEqual(tree.get("videoSharingName"), "Night Orchard Echo Comparison")
+            scenes = {s.get("name"): s for s in mp.scenes(tree)}
+            def generators(scene, stem):
+                return [n for n in scene.findall(".//Node[@isfFilename]")
+                        if Path(n.get("isfFilename")).stem == stem + "Lens"]
+            before, = generators(scenes["Night Orchard V"], previous.stem)
+            now = generators(scenes[title], show.CINEMA_SCENES[title].stem)
+            self.assertEqual(len(now), 2)
+            for pin in ("MotionClock","Opposite","LensZoom","Bass","Kick","Snare","Hats","Energy","Width"):
+                wire = mp.describe_source(mp.param(before,pin),tree)
+                self.assertTrue(wire.startswith("global:"))
+                for n in now:
+                    self.assertEqual(mp.describe_source(mp.param(n,pin),tree),wire)
+            pair, = [n for n in scenes["Night Orchard V"].findall(".//Node[@isfFilename]")
+                     if Path(n.get("isfFilename")).stem == "ComparisonPair"]
+            self.assertEqual(len(list(pair.iter("Child"))),2)
 
     def test_kick_bends_stem_then_tip_and_both_settle(self):
         # An isolated kick with travel stopped. Check ordering and recovery at
