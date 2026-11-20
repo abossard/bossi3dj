@@ -23,7 +23,7 @@ help:
 	@echo "  osc-test          contract table, CONTROLS.md and sweep tests"
 	@echo "  blender-test      the bridge's wire-to-scene scaling, without Blender"
 	@echo "  robot-test        Robot Manifest, Clip Graph, Magic generator and Move build tests, without Blender or Magic"
-	@echo "  magic-build       regenerate magic/projects/*.magic from the generators (synthwave_pyramids for Blender, show for both scenes), then the generated tables of docs/handbook.md"
+	@echo "  magic-build       rebuild the scene projects, EDM analysis, Night Orchard projects and handbook tables"
 	@echo "  osc-sync          rewrite the CONTROLS.md table and the bridge's SCALES block from osc/contract.json"
 	@echo "  qlc-fixture       write the QLC+ fixture and workspace (qlc/) for Art-Net and the channel table in docs/artnet-qlc.md from the contract"
 	@echo "  qlc-install       copy the fixture into QLC+'s user fixtures folder (~/Library/Application Support/QLC+/Fixtures); prints what it did, never starts QLC+"
@@ -109,6 +109,9 @@ magic-build:
 	python3 magic/synthwave_magic.py
 	python3 magic/show_magic.py
 	python3 magic/edm_analysis_magic.py
+	python3 magic/night_orchard.py
+	python3 magic/night_orchard.py --midimix
+	python3 magic/night_orchard.py --midimix --bridge
 	python3 magic/magic_manual.py sync
 
 godot-test:

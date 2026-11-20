@@ -381,7 +381,7 @@ def diff(a, b):
 
 def expression_identifiers(expr):
     expr = re.sub(r"'[^']*'", " ", expr)
-    expr = re.sub(r"(?<![A-Za-z_])\d+\.?\d*(e[+-]?\d+)?|\.\d+(e[+-]?\d+)?", " ", expr, flags=re.I)
+    expr = re.sub(r"(?<![A-Za-z_0-9])(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?", " ", expr, flags=re.I)
     locals_ = set(re.findall(r"\bvar\s+([A-Za-z_]\w*)", expr))
     return {w for w in re.findall(r"[A-Za-z_]\w*", expr)} - locals_
 
@@ -477,7 +477,11 @@ def check(root, base_dir="."):
             plugin = n.get("pluginName")
             if n.get("sceneID") is not None or plugin in snames:
                 continue
-            if plugin in REMOVED_V3:
+            if n.get("isfFilename"):
+                path = os.path.join(base_dir, n.get("isfFilename"))
+                if not os.path.isfile(path):
+                    err("scene %r: shader file not found: %s" % (s.get("name"), path))
+            elif plugin in REMOVED_V3:
                 warn("scene %r node %s: %r was %s" % (s.get("name"), n.get("id"), plugin, REMOVED_V3[plugin]))
             elif plugin in RENAMED_V3:
                 warn("scene %r node %s: %r is the pre-3.0 name; Magic 3 saves %r" % (s.get("name"), n.get("id"), plugin, RENAMED_V3[plugin]))
@@ -904,18 +908,21 @@ class Builder:
 
 
 class _NodeSpec:
-    def __init__(self, builder, plugin, values, inputs, scene_id=None, bypass=None, power=None):
+    def __init__(self, builder, plugin, values, inputs, scene_id=None, bypass=None, power=None, isf=None):
         self.id = builder.new_id()
         self.b, self.plugin, self.values, self.inputs = builder, plugin, values, inputs
         self.scene_id, self.bypass, self.power = scene_id, bypass, power
+        self.isf = isf
 
     def element(self, root, pending):
         e = _node_el(root, self.id, self.plugin, scene_id=self.scene_id, bypass=self.bypass, power=self.power)
+        if self.isf:
+            e.set("isfFilename", os.path.abspath(self.isf))
         for i in self.inputs:
             ET.SubElement(e.find("Children"), "Child", id=str(i.id))
         ivs = e.find("InputValues")
         items = list(self.values.items())
-        if self.scene_id is None and has_bypass(self.plugin) and "Bypass" not in self.values:
+        if self.scene_id is None and (self.inputs if self.isf else has_bypass(self.plugin)) and "Bypass" not in self.values:
             items.append(("Bypass", self.bypass or 0))
         if "Power" not in self.values:
             items.append(("Power", self.power or 1))
@@ -937,9 +944,9 @@ class _SceneBuilder:
         self.b, self.name, self.index = builder, name, index
         self.nodes, self.outputs = [], []
 
-    def node(self, plugin, values=None, inputs=(), bypass=None, power=None):
+    def node(self, plugin, values=None, inputs=(), bypass=None, power=None, isf=None):
         """bypass/power: a constant or (source, [mods]) like any param."""
-        n = _NodeSpec(self.b, plugin, dict(values or {}), list(inputs), bypass=bypass, power=power)
+        n = _NodeSpec(self.b, plugin, dict(values or {}), list(inputs), bypass=bypass, power=power, isf=isf)
         self.nodes.append(n)
         return n
 

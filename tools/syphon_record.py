@@ -88,7 +88,8 @@ def main():
     ff.wait()
     c.stop()
     print(json.dumps({"out": a.out, "frames": n, "new_frames": new, "repeats": rep, "size": a.size,
-                      "seconds_wall": round(time.perf_counter() - start, 2), "bytes": os.path.getsize(a.out)}))
+                      "start_monotonic": start, "seconds_wall": round(time.perf_counter() - start, 2),
+                      "bytes": os.path.getsize(a.out)}))
     return 0
 
 

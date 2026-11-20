@@ -2,6 +2,10 @@
 
 Generators and tooling for `.magic` files. The skill `.claude/skills/magic-projects` says when to use which command.
 
+## Night Orchard
+
+Eight original audio-reactive looks for disco/jungle, buildup, peak and release. The two-deck router publishes a 1080p Syphon program. Open the factory-mapped MIDImix project or the MIDI Learn edition. [Projects, strip card and rehearsal guide](showcase/README.md)
+
 ## Synthwave project
 
 `projects/synthwave_pyramids.magic` plays `blender/scenes/synthwave_pyramids.blend` and `synthwave_planet.blend`. It is generated: edit `synthwave_magic.py` and run `python3 magic/synthwave_magic.py` (`--port 9200` to go through the optional lab relay, `--syphon "<sender> - Blender"` for another Syphon name, `--synthetic --out FILE` for a test build that replaces audio and controls with a scripted EDM loop and timers, `--audio FILE` to play and analyse an audio file in a loop instead of BlackHole). Defaults: OSC to the bridge on 127.0.0.1:9201, Syphon server `CAM_OUT - Blender`, audio from BlackHole 2ch, OSC in on 11111. Every address, its wire range (0..1 for a continuous control) and its wire default come from `osc/contract.json`; the generator sends wire units and each scene scales them.
