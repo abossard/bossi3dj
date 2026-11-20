@@ -150,6 +150,8 @@ The four-song Syphon recording is 36 seconds at 24 fps. All eight looks responde
 
 The live button rehearsal passed 20 checks. It measured each of the six effects in Syphon, simultaneous hits, Clear, tap tempo at 120 and 150 BPM, all three travel rates, freeze and release, quantization, half-beat rolls, and Supernova's four stages. These repeated checks use the dedicated OSC rehearsal inputs. The factory project binds the same gesture Globals to MIDI notes. [Button measurements](edition2/review/buttons.json)
 
+During the hands-on soundcheck on 20 November 2026, the performer pressed and released **Mute 7** on the physical MIDImix and confirmed that Supernova worked.
+
 ## First-edition rehearsal
 
 [Watch the 36-second rehearsal with the songs](review/local/Night%20Orchard%20with%20music.mp4) or [open the silent Syphon capture](review/Night%20Orchard.mp4). The music copy stays in the local checkout. [Eight endpoint frames](review/contact-sheet.jpg)
