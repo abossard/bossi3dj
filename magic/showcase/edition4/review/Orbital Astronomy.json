@@ -1,0 +1,114 @@
+{
+  "Ring Shepherd": {
+    "silhouette": [
+      {
+        "mean_luma": 18.74,
+        "p95_minus_p05": 130.48,
+        "lit_share": 0.1733,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 37.99,
+        "p95_minus_p05": 161.0,
+        "lit_share": 0.3831,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 64.67,
+        "p95_minus_p05": 168.93,
+        "lit_share": 0.8086,
+        "white_share": 0.0
+      }
+    ],
+    "A_to_B": 56.048,
+    "A_to_middle": 29.534,
+    "middle_to_B": 55.495,
+    "clock": 5.296,
+    "audio": 5.254,
+    "structure": 1.132
+  },
+  "Solar Sail": {
+    "silhouette": [
+      {
+        "mean_luma": 63.27,
+        "p95_minus_p05": 183.0,
+        "lit_share": 0.9618,
+        "white_share": 0.009
+      },
+      {
+        "mean_luma": 50.11,
+        "p95_minus_p05": 162.76,
+        "lit_share": 0.9698,
+        "white_share": 0.0022
+      },
+      {
+        "mean_luma": 42.93,
+        "p95_minus_p05": 121.31,
+        "lit_share": 0.9698,
+        "white_share": 0.0
+      }
+    ],
+    "A_to_B": 33.376,
+    "A_to_middle": 29.614,
+    "middle_to_B": 20.129,
+    "clock": 3.979,
+    "audio": 3.543,
+    "structure": 2.927
+  },
+  "Singularity": {
+    "silhouette": [
+      {
+        "mean_luma": 19.23,
+        "p95_minus_p05": 75.77,
+        "lit_share": 0.4716,
+        "white_share": 0.0045
+      },
+      {
+        "mean_luma": 17.81,
+        "p95_minus_p05": 68.55,
+        "lit_share": 0.4585,
+        "white_share": 0.0006
+      },
+      {
+        "mean_luma": 10.17,
+        "p95_minus_p05": 23.48,
+        "lit_share": 0.3139,
+        "white_share": 0.0002
+      }
+    ],
+    "A_to_B": 13.634,
+    "A_to_middle": 11.946,
+    "middle_to_B": 11.525,
+    "clock": 1.73,
+    "audio": 4.836,
+    "structure": 4.559
+  },
+  "Magnetar": {
+    "silhouette": [
+      {
+        "mean_luma": 24.22,
+        "p95_minus_p05": 86.9,
+        "lit_share": 0.4751,
+        "white_share": 0.0003
+      },
+      {
+        "mean_luma": 17.77,
+        "p95_minus_p05": 60.46,
+        "lit_share": 0.4022,
+        "white_share": 0.0007
+      },
+      {
+        "mean_luma": 20.75,
+        "p95_minus_p05": 82.82,
+        "lit_share": 0.4366,
+        "white_share": 0.0003
+      }
+    ],
+    "A_to_B": 28.952,
+    "A_to_middle": 19.582,
+    "middle_to_B": 23.372,
+    "clock": 6.608,
+    "audio": 7.844,
+    "structure": 7.003
+  }
+}

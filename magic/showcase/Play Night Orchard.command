@@ -7,9 +7,9 @@ if [[ ! -x .venv/bin/python ]] || ! command -v ffmpeg >/dev/null; then
   print -u2 'Night Orchard needs the project venv (make venv) and ffmpeg in PATH.'
   exit 1
 fi
-open -a /Applications/Magic.app "magic/showcase/edition3/Night Orchard III MIDImix Audio Bridge.magic"
+open -a /Applications/Magic.app "magic/showcase/edition4/Night Orchard IV MIDImix Audio Bridge.magic"
 if pgrep -u "$UID" -f '[ /]tools/orchard_audio_input[.]py$' >/dev/null; then
-  print 'Night Orchard III is using the running BlackHole bridge.'
+  print 'Night Orchard IV is using the running BlackHole bridge.'
   exit 0
 fi
 print 'Night Orchard is listening to BlackHole 2ch. Press Ctrl-C in this window to stop the audio bridge.'

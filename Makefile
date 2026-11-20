@@ -14,7 +14,7 @@ BLENDER_RUNS   = pgrep -f "Blender.app/Contents/MacOS/Blender" >/dev/null
 GODOT_GUI_RUNS = pgrep -lf "Godot_mono.app/Contents/MacOS/Godot" | grep -v -e "--headless" >/dev/null
 
 help:
-	@echo "  orchard-studio    compare live shader edits and artist references outside Magic"
+	@echo "  orchard-studio    play the twenty Edition IV shaders outside Magic (STUDIO=tools/orchard_studio.json for III)"
 	@echo "bossi3dj: Magic -> OSC -> Blender scene + Godot scene -> Syphon -> Magic"
 	@echo ""
 	@echo "  status            what runs now: Blender, bridge, Syphon, Godot, Magic, relay, lock, load"
@@ -106,8 +106,9 @@ qlc-install:
 osc-sweep:
 	python3 osc/sweep.py $(ARGS)
 
+STUDIO ?= magic/showcase/edition4/studio.json
 orchard-studio:
-	python3 tools/isf_studio.py tools/orchard_studio.json
+	python3 tools/isf_studio.py "$(STUDIO)"
 
 magic-build:
 	python3 magic/synthwave_magic.py
@@ -122,6 +123,9 @@ magic-build:
 	python3 magic/night_orchard.py --edition 3
 	python3 magic/night_orchard.py --edition 3 --midimix
 	python3 magic/night_orchard.py --edition 3 --midimix --bridge
+	python3 magic/night_orchard.py --edition 4
+	python3 magic/night_orchard.py --edition 4 --midimix
+	python3 magic/night_orchard.py --edition 4 --midimix --bridge
 	python3 magic/magic_manual.py sync
 
 godot-test:

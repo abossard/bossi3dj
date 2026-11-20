@@ -26,13 +26,29 @@ EDITION2_SHADERS = {
 }
 EDITION3 = SHOW / "edition3"
 EDITION3_SHADERS = {chapter: EDITION3 / "shaders" / path.name for chapter, path in EDITION2_SHADERS.items()}
+EDITION4 = SHOW / "edition4"
+BANKS = (
+    ("Space Opera", ("Twin Suns", "Trench Run", "Hyperdrive", "Cloud City")),
+    ("Orbital Astronomy", ("Ring Shepherd", "Solar Sail", "Singularity", "Magnetar")),
+    ("Alien Biology", ("Mycelium Relay", "Reef Engine", "Glass Hive", "Spore Fleet")),
+    ("Orbital Machines", ("Asteroid Foundry", "Gravity Loom", "Ion Choir", "Clockwork Eclipse")),
+    ("Material Collisions", ("Lava Ballet", "Paper Comet", "Velvet Radar", "Porcelain Storm")),
+    ("Night Orchard", tuple(title for title, _ in FAMILIES)),
+)
+SPACE_SCENES = {title: EDITION4 / "shaders" / (title.replace(" ", "") + ".fs")
+                for _, titles in BANKS[:-1] for title in titles}
+BANK_NOTES = {"BankLeft": 25, "BankRight": 26}
+# Calibrated against the live 51% Syphon view. A dense source leaves more
+# silhouette exposed, while the godray lattice needs help through the dark pipes.
+ARCHIVE_BIAS = {"Cloud City": -0.55, "Porcelain Storm": -0.65, "Ion Choir": 0.60, "Lava Ballet": -0.24}
 MACRO_STUDIES = {
     "Disco Jungle": EDITION3 / "shaders/Drosera.fs",
     "Dark Buildup": EDITION3 / "shaders/Relief.fs",
     "Peak": EDITION3 / "shaders/FoldStage.fs",
     "Release": EDITION3 / "shaders/Aurelia.fs",
 }
-EDITIONS = {1: ("Night Orchard", SHOW), 2: ("Night Orchard II", EDITION2), 3: ("Night Orchard III", EDITION3)}
+EDITIONS = {1: ("Night Orchard", SHOW), 2: ("Night Orchard II", EDITION2), 3: ("Night Orchard III", EDITION3),
+            4: ("Night Orchard IV", EDITION4)}
 BOTANICAL_PINS = {"stemBend": "StemBend", "tipBend": "TipBend",
                   "stemVelocity": "StemVelocity", "tipVelocity": "TipVelocity"}
 # One column per physical strip: fader and the three knobs from top to bottom.
@@ -104,7 +120,7 @@ def performance_signals(b, bridge, edition):
     signal("TravelClock", instrument.TRAVEL if edition >= 2 else
            "y + Dt*4*MotionSpeed*MotionSpeed*(1 + MotionSwing*KickDrive*0.8)")
     signal("FaceMix", "y + min(max(Opposite - y, -Dt*3), Dt*3)")
-    if edition == 3:
+    if edition >= 3:
         # Use the last two-fifths of Strip 1's Structure knob to travel into the macro.
         # Opposite still reaches the lacquer and press, even with Structure at maximum.
         signal("StudyDepth", "var u := min(1,max(0,(Structure-0.58)/0.34)); u*u*(3-2*u)")
@@ -115,7 +131,8 @@ def performance_signals(b, bridge, edition):
     signal("AutoChapter", "if(AutoDirector < 0.5, round(3*Chapter), if(Live < 0.5 or Run < 8, y, "
            "if(bDrop > 0.85, 2, if(aTick > 0.5 and aBarPos == 0, "
            "if(bBuild > 0.28, 1, if(bBreak > 0.62, 3, y)), y))))")
-    signal("RouteTarget", "if(AutoDirector < 0.5, round(3*min(1, max(0, Chapter))), AutoChapter)")
+    slot = "if(AutoDirector < 0.5, round(3*min(1, max(0, Chapter))), AutoChapter)"
+    signal("RouteTarget", ("4*BankIndex+" if edition == 4 else "") + slot)
     # Load a new chapter only into the hidden deck. A request made during a fade
     # is picked up at the next endpoint. The two drawn scenes stay stable in between.
     signal("DeckA", "if(Crossfade >= 1 and ToDeckB > 0.5, RouteTarget, y)")
@@ -152,7 +169,7 @@ def shader(scene, path, pins, inputs=(), power=None):
     values = {}
     for name, source in pins.items():
         label = exposed[name].get("LABEL", name)
-        values[label[:1].upper() + label[1:]] = ("global:" + source,)
+        values[label[:1].upper() + label[1:]] = ("global:" + source,) if isinstance(source, str) else source
     return scene.node(path.stem, values, inputs=inputs, isf=path, power=power)
 
 
@@ -172,10 +189,11 @@ def monitor(b):
     scene.output(*draw.outs)
 
 
-def instrument_monitor(b):
+def instrument_monitor(b, edition=2):
     scene = b.scene("Performance Monitor")
     d = edm.Draw(scene)
-    d.text(-1.55, 0.82, "NIGHT ORCHARD II   /   PERFORMANCE", 3)
+    d.text(-1.55, 0.82, "NIGHT ORCHARD IV   /   PERFORMANCE" if edition == 4 else
+           "NIGHT ORCHARD II   /   PERFORMANCE", 3)
     d.text(0.85, 0.63, "BPM", 2.4)
     bpm_lines = "\\\\".join(str(i) for i in range(60, 216))
     d.text(0.85, 0.44, bpm_lines, 5, 1, ("global:BeatSeconds", [("Expression", "round(60/max(0.28,x))-60")]))
@@ -195,13 +213,50 @@ def instrument_monitor(b):
     scene.output(*d.outs)
 
 
+def add_space_controls(b, probe, midimix):
+    """Bank keys fire on their leading edge. A dedicated fader can own any one scene."""
+    for name in BANK_NOTES:
+        b.glob(name, 0, "osc:/orchard/pad/" + name if probe and not midimix else None)
+        b.glob("Prev" + name, 0, "calc", [("Expression", name)])
+    count = len(BANKS)
+    step = ("var n := y + if(BankRight > 0 and PrevBankRight <= 0,1,0) "
+            "- if(BankLeft > 0 and PrevBankLeft <= 0,1,0); ")
+    b.glob("BankIndex", 0, "calc", [("Expression", step + f"n-{count}*floor(n/{count})")])
+    b.glob("ArchiveMix", 0, "osc:/orchard/ArchiveMix" if probe and not midimix else "global:InkLift")
+    b.glob("ArchivePrintMix", 0, "calc", [("Expression", "y+min(max(min(1,max(0,ArchiveMix))-y,-Dt*4),Dt*4)")])
+    b.glob("SpaceInkLift", 0)
+    b.glob("StageInkLift", 0, "calc", [("Expression",
+           "var w := (1-Crossfade)*if(DeckA>=20,1,0)+Crossfade*if(DeckB>=20,1,0); SpaceInkLift*(1-w)+InkLift*w")])
+    for path in SPACE_SCENES.values():
+        stem = path.stem
+        # A manual -1 follows strip 2; a learned 0..1 input owns the entire sweep.
+        b.glob(stem + "Fader", -1)
+        target = f"if({stem}Fader < 0, FaceMix, min(1,{stem}Fader))"
+        b.glob(stem + "Face", 0, "calc", [("Expression",
+               f"var target := {target}; y + min(max(target-y,-Dt*3),Dt*3)")])
+
+
+def bank_monitor(b):
+    scene = b.scene("Bank Monitor")
+    d = edm.Draw(scene)
+    d.text(-1.50, 0.81, "NIGHT ORCHARD IV", 3)
+    for row, (name, titles) in enumerate(BANKS):
+        y = 0.56 - row * 0.20
+        d.lamp(-1.5, y, 0.075, 0.075, 0.10, "BankIndex", f"if(x=={row},1,0.08)")
+        d.text(-1.34, y + 0.035, name.upper(), 2)
+    names = "\\\\".join(t for _, titles in BANKS for t in titles)
+    d.text(0, 0.42, "SELECTED SCENE", 1.8)
+    d.text(0, 0.24, names, 2.8, 1, ("global:RouteTarget",))
+    scene.output(*d.outs)
+
+
 def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", probe_outputs=PROBE_OUTPUTS,
           bridge=False, edition=1):
     if edition not in EDITIONS:
         raise ValueError("Unknown Night Orchard edition")
     b = mp.Builder(syphon="Night Orchard Rehearsal" if probe else "Night Orchard",
                    size=(1920, 1080), audio_device=device, osc_in=19346 if probe else 19345 if bridge else None)
-    probe_inputs = (*PROBE_INPUTS, "Structure") if edition == 3 else PROBE_INPUTS
+    probe_inputs = (*PROBE_INPUTS, "Structure") if edition >= 3 else PROBE_INPUTS
     for name, default, _ in SURFACE:
         source = "osc:/orchard/" + name if probe and name in probe_inputs else None
         if midimix:
@@ -219,17 +274,30 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         instrument.add_buttons(b, osc=probe and not midimix)
         for name, source, mods in botanical_springs():
             b.glob(name, 0, source, mods)
+    if edition == 4:
+        add_space_controls(b, probe, midimix)
     performance_signals(b, bridge, edition)
     master = b.scene(EDITIONS[edition][0])
     router = b.scene("Chapter Router")
     chapters = []
+    if edition == 4:
+        for title, path in SPACE_SCENES.items():
+            scene = b.scene(title)
+            pins = {**FAMILY_PINS, "opposite": path.stem + "Face", "structure": "Structure"}
+            original = shader(scene, path, pins, power=("calc", [("Expression", "if(ArchivePrintMix<1,1,0)")]))
+            paired = EDITION4 / "archive" / (path.stem + "Archive.fs")
+            library = shader(scene, paired, pins, power=("calc", [("Expression", "if(ArchivePrintMix>0,1,0)")]))
+            scene.output(shader(scene, EDITION4 / "shaders/ArchivePrint.fs",
+                                {"archiveMix": "ArchivePrintMix", "archiveBias": ARCHIVE_BIAS.get(title, 0)},
+                                [original, library]))
+            chapters.append(scene)
     for title, stem in FAMILIES:
         scene = b.scene(title)
         path = SHADERS / (stem + ".fs")
         if edition >= 2:
-            path = (EDITION3_SHADERS if edition == 3 else EDITION2_SHADERS)[title]
+            path = (EDITION3_SHADERS if edition >= 3 else EDITION2_SHADERS)[title]
         pins = {**FAMILY_PINS, **BOTANICAL_PINS} if edition >= 2 and title == "Disco Jungle" else FAMILY_PINS
-        if edition == 3:
+        if edition >= 3:
             mix = "ImmersionFocus" if title == "Release" else "MacroFocus"
             wide = shader(scene, path, pins, power=("calc", [("Expression", f"if({mix} < 1,1,0)")]))
             macro = shader(scene, MACRO_STUDIES[title], pins,
@@ -252,10 +320,14 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
     router.output(mixed)
     finish = EDITION2 / "shaders" / "OrchardStage.fs" if edition >= 2 else SHADERS / "OrchardPrint.fs"
     finish_pins = {**BUS_PINS, **instrument.STAGE_PINS} if edition >= 2 else BUS_PINS
+    if edition == 4:
+        finish_pins["inkLift"] = "StageInkLift"
     master.output(shader(master, finish, finish_pins, [master.scene_module(router)]))
     monitor(b)
     if edition >= 2:
-        instrument_monitor(b)
+        instrument_monitor(b, edition)
+    if edition == 4:
+        bank_monitor(b)
     if probe:
         tap = b.scene("Rehearsal meters")
         outputs = list(probe_outputs)
@@ -264,15 +336,17 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             outputs.extend(BOTANICAL_PINS.values())
             if midimix:
                 outputs.append("HitSupernova")
-        if edition == 3:
+        if edition >= 3:
             outputs.extend(("Structure", "MacroFocus", "ImmersionFocus"))
+        if edition == 4:
+            outputs.extend(("BankIndex", "RouteTarget", "ArchivePrintMix"))
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))
         master.output(master.scene_module(tap))
     root = b.build()
     for s in mp.scenes(root):
-        if s.get("name") in dict(FAMILIES):
+        if s.get("name") in dict(FAMILIES) or (edition == 4 and s.get("name") in SPACE_SCENES):
             s.set("keepInGfxMem", "1")
     if midimix:
         root = mp.add_midi_in(root, midimix, channel=1, name="MIDImix")
@@ -280,6 +354,9 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             mp.set_source(root, mp.find_global(root, "CC" + name), f"midi:MIDImix:Control Change:{cc}")
         if edition >= 2:
             for name, note in instrument.NOTES.items():
+                mp.set_source(root, mp.find_global(root, name), f"midi:MIDImix:Note Velocity:{note}")
+        if edition == 4:
+            for name, note in BANK_NOTES.items():
                 mp.set_source(root, mp.find_global(root, name), f"midi:MIDImix:Note Velocity:{note}")
     if audio:
         root = mp.add_audio(root, str(Path(audio).resolve()), source="Source 0", loop=True)

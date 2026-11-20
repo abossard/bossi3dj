@@ -169,6 +169,80 @@ def unrelated_pair(context, directory):
             process.terminate()
 
 
+EDITION_IV = (
+    ("Twin Suns", "Fractal Mountain"), ("Trench Run", "Pixel Tunnel"),
+    ("Hyperdrive", "Interstellar"), ("Cloud City", "Brown Smoke"), ("Ring Shepherd", "Circle"),
+    ("Solar Sail", "Circuit Cells"), ("Singularity", "LOPYFrac 3D · Orthographic Evolution"),
+    ("Magnetar", "Spiked Ball"), ("Mycelium Relay", "Fork Truchet"),
+    ("Reef Engine", "Taste of Noise 7 (Flowers)"), ("Glass Hive", "Glass Fractal Flight Twist"),
+    ("Spore Fleet", "Ethereal Waves – Star"), ("Asteroid Foundry", "Rhodium Liquid Carbon"),
+    ("Gravity Loom", "The Weave"), ("Ion Choir", "Ring Lattice Godrays"), ("Clockwork Eclipse", "Chains"),
+    ("Lava Ballet", "Procedural Fire"), ("Paper Comet", "Fireball"),
+    ("Velvet Radar", "Carbon Lattice"), ("Porcelain Storm", "Polyhedral Lens"),
+)
+
+
+def rendered_pair(page):
+    """Read both framebuffers, including actual image contrast and any GL error."""
+    return page.locator("#current, #previous").evaluate_all("""async canvases =>
+        Promise.all(canvases.map(async canvas => {
+            const gl = canvas.getContext('webgl');
+            const bytes = new Uint8Array(canvas.width * canvas.height * 4);
+            gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+            let low = 255, high = 0;
+            for (let i = 0; i < bytes.length; i += 4) {
+                const level = Math.max(bytes[i], bytes[i + 1], bytes[i + 2]);
+                low = Math.min(low, level);
+                high = Math.max(high, level);
+            }
+            const hash = await crypto.subtle.digest('SHA-256', bytes);
+            const digest = Array.from(new Uint8Array(hash).slice(0, 8),
+                                      x => x.toString(16).padStart(2, '0')).join('');
+            return { side: canvas.id, digest, range: high - low, error: gl.getError() };
+        }))""")
+
+
+def edition_four_pairs(page, names):
+    assert names == [name for name, _ in EDITION_IV], names
+    page.locator("#resolution").select_option("320")
+    failures = []
+    for i, (name, expected_archive) in enumerate(EDITION_IV):
+        try:
+            page.locator("#scene").select_option(str(i))
+            ready(page)
+            assert page.locator("#labelCurrent").inner_text() == name
+            archive = page.locator("#labelPrevious").inner_text()
+            assert archive == expected_archive, f"Expected {expected_archive}, found {archive}"
+            assert page.locator("#finish").is_visible()
+            # Isolate the individual generators so the shared stage cannot mask
+            # a failed control or animate an otherwise static source.
+            page.locator("#finish").uncheck()
+            set_slider(page, "Opposite", 0.12)
+            set_slider(page, "Structure", 0.20)
+            set_slider(page, "Playhead seconds", 0.75)
+            frames = [("initial", rendered_pair(page))]
+            for label, value in (("Opposite", 0.84), ("Structure", 0.83), ("Playhead seconds", 4.75)):
+                set_slider(page, label, value)
+                frames.append((label, rendered_pair(page)))
+            page.locator("#finish").check()
+            frames.append(("stage", rendered_pair(page)))
+            for event, pair in frames:
+                left, right = pair
+                assert left["side"] == "current" and right["side"] == "previous"
+                assert left["digest"] != right["digest"], f"{event}: original equals archive"
+                for frame in pair:
+                    assert frame["error"] == 0 and frame["range"] > 3, (event, frame)
+            for (_, before), (event, after) in zip(frames, frames[1:4]):
+                for old, new in zip(before, after):
+                    assert old["digest"] != new["digest"], f"{new['side']} unchanged on {event}"
+            print(f"{name} / {archive}: original {frames[-1][1][0]['digest']}, "
+                  f"archive {frames[-1][1][1]['digest']}; both controls and playhead passed", flush=True)
+        except (AssertionError, RuntimeError) as error:
+            failures.append(f"{name}: {error}")
+            print(f"FAIL {failures[-1]}", flush=True)
+    assert not failures, "\n".join(failures)
+
+
 def orchard_pairs(context, url, screenshot):
     page = context.new_page()
     page.goto(url, wait_until="domcontentloaded")
@@ -176,9 +250,12 @@ def orchard_pairs(context, url, screenshot):
     if screenshot:
         page.screenshot(path=str(screenshot))
     names = page.locator("#scene option").all_text_contents()
+    if page.locator("#title").inner_text() == "Night Orchard IV":
+        edition_four_pairs(page, names)
+        return
     studies = {"Drosera", "Fold", "Relief", "Aurelia", "Fold Stage"}
     chapters = {"Heliconia / Cutting Room", "Sluice Hall / Black Quarry", "Torsion / Strike Press", "Tidal Glass / Night Bloom"}
-    assert chapters | studies <= set(names), (chapters | studies) - set(names)
+    assert len(names) == 9 and set(names) == chapters | studies, names
     for index, name in enumerate(names):
         if index:
             page.locator("#scene").select_option(str(index))

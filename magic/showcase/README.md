@@ -12,6 +12,23 @@ Play an entire DJ set from one AKAI MIDImix. A listener at the back of the room 
 4. **Rehearse it like an instrument.** Play one real 2026 crate track per chapter. Check hits, chords, quick repeats, silence, release, clear and master blackout. Read the pixels at the Syphon output and record a short performance with its audio. Verify the physical controller separately from simulated notes.
 5. **Iterate one cue at a time.** After a set, note the track, chapter, control gesture and what looked wrong. Pick one new idea, keep the previous edition playable, capture the same musical phrase before and after, and decide what earns a spot. A visually impressive still is only half the decision; the movement into and out of it matters.
 
+### Edition IV · Space Opera
+
+Twenty new scenes each have two authored faces and a playable middle. Start on **Twin Suns**. Press **Bank Right** or **Bank Left** to cycle the six banks. Fader 1 selects one of four scenes within the bank. Use the bottom stop, one third, two thirds and the top stop. Fader 2 plays the opposite. The bottom knob on strip 8 brings in the scene’s Synesthesia archive shader. Turn the bottom knob on strip 1 for **Structure**, then hit **Mute 7** for the beat-timed Supernova. The Bank Monitor tab names the selected scene. The first scene tab carries the finished program.
+
+| Bank | Fader 1 down | One third | Two thirds | Fader 1 up |
+|---|---|---|---|---|
+| Space Opera | Twin Suns | Trench Run | Hyperdrive | Cloud City |
+| Orbital Astronomy | Ring Shepherd | Solar Sail | Singularity | Magnetar |
+| Alien Biology | Mycelium Relay | Reef Engine | Glass Hive | Spore Fleet |
+| Orbital Machines | Asteroid Foundry | Gravity Loom | Ion Choir | Clockwork Eclipse |
+| Material Collisions | Lava Ballet | Paper Comet | Velvet Radar | Porcelain Storm |
+| Night Orchard | Disco Jungle | Dark Buildup | Peak | Release |
+
+For twenty independent controls, use the Magic Globals named after each scene, such as **TwinSunsFader**, **ReefEngineFader** and **PorcelainStormFader**. A value from 0 to 1 sets that scene's opposite independently, even while the scene is off air. The authored value of −1 hands control to the shared Opposite fader. Unlink a learned input and reset to −1 to give it back. Bank Left and Right use MIDI notes 25 and 26 on channel 1. Holding a bank button selects once. The performance buttons keep their original functions.
+
+[Play the five-bank rehearsal and jump to any scene](edition4/review/index.html) · [Read the scene and fader guide](edition4/README.md)
+
 ### Edition III rehearsal
 
 The musical goal is to move from a room-scale silhouette into a close view where the material still holds up. In Disco Jungle, leave **Opposite** down and turn **Structure** (strip 1, bottom knob) clockwise from 58% to 92%. The red heliconia gives way to a sundew. A kick bends its blade and the tiny drops follow the hairs. In Peak, the same turn takes the teal and copper braid into a hollow lined with folded ivory fibres. Raise Opposite for the cutting lathe or the strike press. Centre Structure to return to the wide views.
@@ -20,7 +37,7 @@ In Dark Buildup, bass moves the shutter across the sluice gate. Turn Structure u
 
 [Compare the artist references with both editions](edition3/review/references/index.html) · [Play the set with the four tracks](review/local/edition3/Night%20Orchard%20with%20music.mp4) · [Play the four material studies with music](review/local/edition3/studies/Night%20Orchard%20with%20music.mp4)
 
-For development run `make orchard-studio` and open its loopback URL. Pause at a crossing or a glint, move Opposite, then edit the ISF. Both canvases share the playhead and stage finish. On the Aurelia comparison, set Opposite to 1 to bring the earlier underwater scene into view. The browser supplies repeatable impulses. The two music recordings above use Magic’s live analysis of the four tracks.
+For the Edition III comparisons run `make orchard-studio STUDIO=tools/orchard_studio.json` and open its loopback URL. Pause at a crossing or a glint, move Opposite, then edit the ISF. Both canvases share the playhead and stage finish. On the Aurelia comparison, set Opposite to 1 to bring the earlier underwater scene into view. The browser supplies repeatable impulses. The two music recordings above use Magic’s live analysis of the four tracks.
 
 **What the reference comparison showed.** Fold’s clipped foreground strands, middle crossings and dark central opening come closest to the depth in *Chromos*. Its front strands are thicker and smoother. Drosera’s highlights stay with the bending hairs, though the drops are larger and more golden than the Biolapse footage. Relief’s lines turn across the front block and break in its shadow. The ISAM stage leaves more darkness between its lit edges. [Five artist comparisons](edition3/review/references/index.html) · [Four live frames](edition3/review/Live%20studies.jpg)
 
@@ -48,13 +65,13 @@ These are future rehearsal candidates. The one-bar timing experiment and the slu
 
 ## Open the instrument
 
-A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current artwork is **Night Orchard III**. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
+A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current project is **Night Orchard IV**. Bank Left from its opening bank reaches the original four chapters. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
 
-Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition3/Night%20Orchard%20III%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition3/Night%20Orchard%20III%20MIDImix.magic) or [MIDI Learn project](edition3/Night%20Orchard%20III.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
+Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition4/Night%20Orchard%20IV%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition4/Night%20Orchard%20IV%20MIDImix.magic) or [MIDI Learn project](edition4/Night%20Orchard%20IV.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
 
 On this Mac, [Play Night Orchard.command](Play%20Night%20Orchard.command) opens the factory-mapped audio bridge edition and listens to BlackHole. Leave its Terminal window open for the set. It measures the five bands and volume in each stereo channel, plus brightness, and sends them over localhost to Magic. Magic runs the kick, snare, hat, beat, build, drop, breakdown and routing logic. Ctrl-C stops the bridge. The launcher uses this checkout’s Python venv and ffmpeg.
 
-## Play the set
+## Play the original Night Orchard bank
 
 [Compare the eight stage looks](edition3/review/Edition%20comparison.jpg) or [inspect the four material studies](edition3/review/Macro%20studies.jpg). Fader 1 selects the chapter. Fader 2 plays the transition within it.
 

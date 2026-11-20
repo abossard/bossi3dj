@@ -100,6 +100,56 @@ class NightOrchardTests(unittest.TestCase):
             for asset in header.get("IMPORTED", {}).values():
                 self.assertTrue((path.parent / asset["PATH"]).is_file())
 
+    def test_space_banks_wrap_once_per_press_and_keep_the_chapter_slot(self):
+        root = show.build(edition=4, midimix="MIDI Mix")
+        program = edm.py_code(mp.modifiers(mp.find_global(root, "BankIndex"))[0][2])
+        route = edm.py_code(mp.modifiers(mp.find_global(root, "RouteTarget"))[0][2])
+        bank = left = right = 0
+        for pressed_left, pressed_right, expected in (
+                (1, 0, 5), (1, 0, 5), (0, 0, 5), (0, 1, 0), (0, 1, 0),
+                (0, 0, 0), (1, 1, 0), (0, 0, 0), (0, 1, 1)):
+            env = dict(edm.FUNCS, BankLeft=pressed_left, BankRight=pressed_right,
+                       PrevBankLeft=left, PrevBankRight=right, y=bank)
+            exec(program, env)
+            bank = env["__r"]
+            self.assertEqual(bank, expected)
+            for slot in range(4):
+                env.update(AutoDirector=0, AutoChapter=0, BankIndex=bank, Chapter=slot/3)
+                exec(route, env)
+                self.assertEqual(env["__r"], 4*expected+slot)
+            left, right = pressed_left, pressed_right
+        for name, note in show.BANK_NOTES.items():
+            self.assertEqual(mp.describe_source(mp.find_global(root, name), root), f"midi:MIDImix:Note Velocity:{note}")
+
+    def test_twenty_scene_faders_and_all_three_shipped_space_projects(self):
+        self.assertEqual(len(show.SPACE_SCENES), 20)
+        for suffix, device, bridge in (("", None, False), (" MIDImix", "MIDI Mix", False),
+                                       (" MIDImix Audio Bridge", "MIDI Mix", True)):
+            root = show.build(edition=4, midimix=device, bridge=bridge)
+            self.assertEqual(mp.check(root), [])
+            saved = mp.read(show.EDITION4 / ("Night Orchard IV"+suffix+".magic"))
+            for tree in root, saved:
+                for node in tree.findall(".//Node[@isfFilename]"):
+                    node.set("isfFilename", node.get("isfFilename").rsplit("/showcase/", 1)[1])
+            self.assertEqual(mp.serialize(root), mp.serialize(saved))
+        scenes = {s.get("name"): s for s in mp.scenes(root)}
+        self.assertTrue(all(name in scenes for _, bank in show.BANKS for name in bank))
+        for name, path in show.SPACE_SCENES.items():
+            fader = path.stem+"Fader"
+            default_fader = mp.find_global(root, fader)
+            self.assertEqual(mp.describe_source(default_fader, root), "manual")
+            self.assertEqual(float(default_fader.get("value")), -1)
+            nodes = {Path(n.get("isfFilename")).stem: n for n in scenes[name].findall(".//Node[@isfFilename]")}
+            self.assertEqual(set(nodes), {path.stem, path.stem+"Archive", "ArchivePrint"})
+            print_inputs = [c.get("id") for c in nodes["ArchivePrint"].iter("Child")]
+            self.assertEqual(print_inputs, [nodes[stem].get("id") for stem in (path.stem, path.stem+"Archive")])
+            iv = mp.find_global(root, path.stem+"Face")
+            program = edm.py_code(mp.modifiers(iv)[0][2])
+            for dedicated, shared, expected in ((-1, .75, .75), (.25, .75, .25), (0, .75, 0), (1, 0, 1)):
+                env = dict(edm.FUNCS, y=0.3, Dt=1, FaceMix=shared, **{fader: dedicated})
+                exec(program, env)
+                self.assertAlmostEqual(env["__r"], expected)
+
     def test_kick_bends_stem_then_tip_and_both_settle(self):
         # An isolated kick with travel stopped. Check ordering and recovery at
         # stage-frame and high GUI calculation rates, using the generated equations.
