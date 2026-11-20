@@ -122,6 +122,7 @@ class WorldTravelTests(unittest.TestCase):
             step = (now["DuneClock"]-old["DuneClock"]) % worlds.DUNE_PERIOD
             self.assertAlmostEqual(step,.4,delta=.0003)
             crossings += now["DuneClock"]<old["DuneClock"]
+            self.assertEqual(now["DuneLap"],crossings)
             for name, hidden in (("DuneSeedA",1),("DuneSeedB",0)):
                 if now[name]!=old[name]:
                     self.assertEqual(now["DuneMix"],hidden)
@@ -130,11 +131,18 @@ class WorldTravelTests(unittest.TestCase):
             self.assertLess(abs(now["DuneMix"]-old["DuneMix"]),.044)
             if 0.4<now["DuneMix"]<0.6:
                 held = frame.next(HoldFreeze=1)
-                for key in ("DuneClock","DuneSeedA","DuneSeedB","DuneMix"):
+                for key in ("DuneClock","DuneLap","DuneSeedA","DuneSeedB","DuneMix"):
                     self.assertEqual(held[key],now[key])
                 frame.inputs["HoldFreeze"]=0
         self.assertEqual(crossings,1)
         self.assertGreater(replacements,64)
+
+    def test_last_dune_lap_rolls_to_zero_in_sync_with_the_clock(self):
+        frame = Frames(short=False)
+        frame.state.update(DuneWhole=4095,WorldFraction=.95,DuneClock=4095.95,DuneLap=worlds.SITES-1)
+        step = frame.next(FreeSpeedMode=1,MotionSpeed=1,RateFactor=1,MotionSwing=0,Dt=.05)
+        self.assertAlmostEqual(step["DuneClock"],.15,places=5)
+        self.assertEqual(step["DuneLap"],0)
 
     def test_smallest_fader_speed_is_not_lost_to_float_roundoff(self):
         frame = Frames(short=False)

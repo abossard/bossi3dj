@@ -46,6 +46,7 @@ CINEMA_SCENES["Echo Sounding"] = EDITION5 / "shaders/EchoCrossing.fs"
 COMPARISONS = {
     "echo": ("Echo Sounding", EDITION5 / "shaders/EchoSounding.fs"),
     "destroyer": ("Destroyer Passage", EDITION5 / "shaders/DestroyerPassageOriginal.fs"),
+    "dune": ("Dune Freight", EDITION5 / "optics/DuneFreightValleyLens.fs"),
 }
 LASER_SCENES = {"Destroyer Passage", "Echo Sounding", "Dune Freight"}
 
@@ -278,15 +279,16 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         raise ValueError("Comparison requires a named Edition V rehearsal")
     if edition not in EDITIONS:
         raise ValueError("Unknown Night Orchard edition")
+    dune_camera = dune_take or comparison == "dune"
     syphon = "Night Orchard Echo Comparison" if comparison else "Night Orchard Rehearsal" if probe else "Night Orchard"
-    if dune_take:
-        syphon = "Night Orchard Dune Long Take"
+    if dune_camera:
+        syphon = "Night Orchard Dune Comparison" if comparison else "Night Orchard Dune Long Take"
     b = mp.Builder(syphon=syphon,
                    size=(1920, 1080), audio_device=device, osc_in=19346 if probe else 19345 if bridge else None)
     probe_inputs = (*PROBE_INPUTS, "Structure") if edition >= 3 else PROBE_INPUTS
     if edition >= 5:
         probe_inputs = (*probe_inputs, "Zoom")
-    if dune_take:
+    if dune_camera:
         probe_inputs = (*probe_inputs, "CenterX", "CenterY", "Rotation")
     for name, default, _ in SURFACE:
         source = "osc:/orchard/" + name if probe and name in probe_inputs else None
@@ -313,9 +315,15 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
     chapters = []
     def artwork(scene, path, pins, **kwargs):
         if edition >= 5:
-            path = lens.compile_lens(path, EDITION5 / "optics")
+            if path.parent != EDITION5 / "optics":
+                path = lens.compile_lens(path, EDITION5 / "optics")
             pins = {**pins, **lens.PINS}
         return shader(scene, path, pins, **kwargs)
+
+    def dune_pins(pins):
+        prefix = "World" if short_worlds else "Dune"
+        return {**pins, "motionClock": "DuneClock", "worldSeed": prefix+"SeedA",
+                "worldSeedB": prefix+"SeedB", "worldMix": prefix+"Mix", "laserGain":"LaserDrive"}
 
     def focus_pass(scene, path, pins, power):
         color = artwork(scene, path, {**pins, "depthView": 0}, power=power)
@@ -377,9 +385,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             elif title == "Dune Freight":
                 # The accelerated freeze rehearsal injects its short terrain
                 # schedule into the same shader. The vehicle always keeps its clock.
-                prefix = "World" if short_worlds else "Dune"
-                landscape = {**pins, "motionClock": "DuneClock", "worldSeed": prefix+"SeedA",
-                             "worldSeedB": prefix+"SeedB", "worldMix": prefix+"Mix"}
+                landscape = {**dune_pins(pins), "routeSeed":"WorldSeed", "routeLap":"DuneLap"}
                 scene.output(focus_pass(scene, path, landscape, None))
             else:
                 scene.output(focused_artwork(scene, path, pins))
@@ -444,9 +450,12 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         title, original_path = COMPARISONS[comparison]
         pins = {**FAMILY_PINS, "opposite": title.replace(" ", "")+"Face", "structure": "Structure",
                 "instrumentMix": "ArchivePrintMix"}
-        previous = artwork(master, original_path, pins)
+        if comparison == "dune":
+            previous = focus_pass(master, original_path, dune_pins(pins), None)
+        else:
+            previous = artwork(master, original_path, pins)
         current = master.scene_module(chapters[CINEMA_BANK[1].index(title)])
-        images = [finish_image(previous, revised=False), finish_image(current)]
+        images = [finish_image(previous, revised=comparison == "dune"), finish_image(current)]
         # Each branch sees a complete 16:9 camera, then occupies one 960x540 panel.
         images = [master.node("Resolution", {"Width": 960, "Height": 540, "Scale": 1}, inputs=[node])
                   for node in images]
@@ -475,8 +484,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             if not comparison:
                 outputs.extend(("WorldClockA", "WorldClockB", "WorldSeedA", "WorldSeedB",
                                 "WorldMix", "WorldPowerA", "WorldPowerB", "HoldFreeze"))
-            if dune_take:
-                outputs.extend(("DuneClock", "DuneMix", "DuneSeedA", "DuneSeedB", "CenterX", "CenterY", "Rotation"))
+            if dune_camera:
+                outputs.extend(("DuneClock", "DuneLap", "DuneMix", "DuneSeedA", "DuneSeedB", "CenterX", "CenterY", "Rotation"))
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))

@@ -276,12 +276,16 @@ def check_player(folder):
         page.goto((folder/"comparisons.html").resolve().as_uri(), wait_until="domcontentloaded")
         videos = page.locator("video")
         for video in videos.all():
+            duration = int(video.get_attribute("data-seconds"))
             video.evaluate("v => v.play()")
-            page.wait_for_function("() => [...document.querySelectorAll('video')].some(v => !v.paused && v.currentTime > 0)")
+            page.wait_for_function("v => !v.paused && v.currentTime > 0", arg=video.element_handle())
             info = video.evaluate("v => [v.duration, v.videoWidth, v.videoHeight, v.currentSrc, v.paused]")
-            if info[:3] != [SECONDS, 1920, 540] or "with%20music.mp4" not in info[3] or info[4]:
+            if info[:3] != [duration, 1920, 540] or "with%20music.mp4" not in info[3] or info[4]:
                 raise ValueError(f"Paired music player failed: {info}")
-        assert videos.count() == 2 and videos.first.evaluate("v => v.paused")
+        assert videos.count() == 3 and videos.first.evaluate("v => v.paused")
+        page.locator("#replay-bend").click()
+        page.wait_for_function("() => { const v = document.querySelector('#bend'); return !v.paused && v.currentTime >= 53 && v.currentTime < 55; }")
+        assert videos.last.evaluate("v => v.paused")
         browser.close()
 
 

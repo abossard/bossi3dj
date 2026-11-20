@@ -1,0 +1,594 @@
+{
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "lens_sha256": "a5866ad575a7d2227a8c1c3c3d60a2991a642aced27ad8e5da15de9346cad827",
+  "size": [
+    480,
+    270
+  ],
+  "samples": [
+    {
+      "travel": 96,
+      "visible": 908,
+      "full": 6309,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -3.53,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 97,
+      "visible": 2271,
+      "full": 9992,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -3.53,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 98,
+      "visible": 4330,
+      "full": 14497,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -4.94,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 99,
+      "visible": 6436,
+      "full": 19087,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -4.94,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 100,
+      "visible": 8476,
+      "full": 23478,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -6.35,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 101,
+      "visible": 10226,
+      "full": 27467,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -6.35,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 102,
+      "visible": 11687,
+      "full": 30783,
+      "masked_by_spur": 15,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -7.76,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 103,
+      "visible": 12271,
+      "full": 33533,
+      "masked_by_spur": 879,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -9.18,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 104,
+      "visible": 11478,
+      "full": 35813,
+      "masked_by_spur": 2851,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -10.59,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 105,
+      "visible": 10327,
+      "full": 37702,
+      "masked_by_spur": 5015,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -10.59,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 106,
+      "visible": 9252,
+      "full": 39141,
+      "masked_by_spur": 6789,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -12.0,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 107,
+      "visible": 8387,
+      "full": 40449,
+      "masked_by_spur": 8249,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -13.41,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 108,
+      "visible": 6930,
+      "full": 41535,
+      "masked_by_spur": 9580,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -14.82,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 109,
+      "visible": 4738,
+      "full": 42599,
+      "masked_by_spur": 10885,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -17.65,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 110,
+      "visible": 2690,
+      "full": 43515,
+      "masked_by_spur": 11750,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -19.06,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 111,
+      "visible": 1766,
+      "full": 44190,
+      "masked_by_spur": 11293,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -20.47,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 112,
+      "visible": 1366,
+      "full": 44982,
+      "masked_by_spur": 11124,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -21.88,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 113,
+      "visible": 641,
+      "full": 43811,
+      "masked_by_spur": 11331,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -23.29,
+      "camera_yaw_deg": -0.71
+    },
+    {
+      "travel": 114,
+      "visible": 49,
+      "full": 41821,
+      "masked_by_spur": 11857,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -26.12,
+      "camera_yaw_deg": -2.12
+    },
+    {
+      "travel": 115,
+      "visible": 0,
+      "full": 40139,
+      "masked_by_spur": 11984,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -27.53,
+      "camera_yaw_deg": -2.12
+    },
+    {
+      "travel": 116,
+      "visible": 0,
+      "full": 39296,
+      "masked_by_spur": 12098,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -28.94,
+      "camera_yaw_deg": -2.12
+    },
+    {
+      "travel": 117,
+      "visible": 0,
+      "full": 38014,
+      "masked_by_spur": 12015,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -30.35,
+      "camera_yaw_deg": -2.12
+    },
+    {
+      "travel": 118,
+      "visible": 0,
+      "full": 37411,
+      "masked_by_spur": 11744,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -31.76,
+      "camera_yaw_deg": -2.12
+    },
+    {
+      "travel": 119,
+      "visible": 0,
+      "full": 37021,
+      "masked_by_spur": 11304,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -33.18,
+      "camera_yaw_deg": -2.12
+    },
+    {
+      "travel": 120,
+      "visible": 0,
+      "full": 36865,
+      "masked_by_spur": 10762,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -34.59,
+      "camera_yaw_deg": -3.53
+    },
+    {
+      "travel": 121,
+      "visible": 0,
+      "full": 36817,
+      "masked_by_spur": 9998,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -36.0,
+      "camera_yaw_deg": -3.53
+    },
+    {
+      "travel": 122,
+      "visible": 0,
+      "full": 36946,
+      "masked_by_spur": 8921,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -36.0,
+      "camera_yaw_deg": -3.53
+    },
+    {
+      "travel": 123,
+      "visible": 6,
+      "full": 37158,
+      "masked_by_spur": 7357,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -37.41,
+      "camera_yaw_deg": -3.53
+    },
+    {
+      "travel": 124,
+      "visible": 60,
+      "full": 37501,
+      "masked_by_spur": 6849,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -37.41,
+      "camera_yaw_deg": -4.94
+    },
+    {
+      "travel": 125,
+      "visible": 446,
+      "full": 37848,
+      "masked_by_spur": 8180,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -38.82,
+      "camera_yaw_deg": -4.94
+    },
+    {
+      "travel": 126,
+      "visible": 1157,
+      "full": 38078,
+      "masked_by_spur": 9390,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -38.82,
+      "camera_yaw_deg": -4.94
+    },
+    {
+      "travel": 127,
+      "visible": 1686,
+      "full": 38126,
+      "masked_by_spur": 10398,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -38.82,
+      "camera_yaw_deg": -6.35
+    },
+    {
+      "travel": 128,
+      "visible": 3761,
+      "full": 37912,
+      "masked_by_spur": 9942,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -37.41,
+      "camera_yaw_deg": -6.35
+    },
+    {
+      "travel": 129,
+      "visible": 6297,
+      "full": 37418,
+      "masked_by_spur": 7764,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -37.41,
+      "camera_yaw_deg": -6.35
+    },
+    {
+      "travel": 130,
+      "visible": 8414,
+      "full": 36748,
+      "masked_by_spur": 5191,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -36.0,
+      "camera_yaw_deg": -6.35
+    },
+    {
+      "travel": 131,
+      "visible": 9706,
+      "full": 35860,
+      "masked_by_spur": 2972,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -34.59,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 132,
+      "visible": 10174,
+      "full": 34663,
+      "masked_by_spur": 1402,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -33.18,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 133,
+      "visible": 9921,
+      "full": 33570,
+      "masked_by_spur": 662,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -30.35,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 134,
+      "visible": 9367,
+      "full": 32311,
+      "masked_by_spur": 294,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -28.94,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 135,
+      "visible": 8974,
+      "full": 31226,
+      "masked_by_spur": 90,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -26.12,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 136,
+      "visible": 8454,
+      "full": 30296,
+      "masked_by_spur": 14,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -21.88,
+      "camera_yaw_deg": -9.18
+    },
+    {
+      "travel": 137,
+      "visible": 8314,
+      "full": 29455,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -19.06,
+      "camera_yaw_deg": -9.18
+    },
+    {
+      "travel": 138,
+      "visible": 8372,
+      "full": 28694,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -14.82,
+      "camera_yaw_deg": -9.18
+    },
+    {
+      "travel": 139,
+      "visible": 8492,
+      "full": 28203,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -10.59,
+      "camera_yaw_deg": -9.18
+    },
+    {
+      "travel": 140,
+      "visible": 8554,
+      "full": 27669,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -4.94,
+      "camera_yaw_deg": -9.18
+    },
+    {
+      "travel": 141,
+      "visible": 8393,
+      "full": 27372,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": -0.71,
+      "camera_yaw_deg": -9.18
+    },
+    {
+      "travel": 142,
+      "visible": 8187,
+      "full": 27091,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": 4.94,
+      "camera_yaw_deg": -9.18
+    },
+    {
+      "travel": 143,
+      "visible": 8011,
+      "full": 26691,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": 9.18,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 144,
+      "visible": 7833,
+      "full": 26393,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": 13.41,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 145,
+      "visible": 7559,
+      "full": 25976,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": 17.65,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 146,
+      "visible": 7373,
+      "full": 25565,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": 21.88,
+      "camera_yaw_deg": -7.76
+    },
+    {
+      "travel": 147,
+      "visible": 7076,
+      "full": 25092,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": 24.71,
+      "camera_yaw_deg": -6.35
+    },
+    {
+      "travel": 148,
+      "visible": 6808,
+      "full": 24579,
+      "masked_by_spur": 0,
+      "outside_full": 0,
+      "outside_one_pixel": 0,
+      "vehicle_yaw_deg": 28.94,
+      "camera_yaw_deg": -6.35
+    }
+  ],
+  "legend": "R visible target mesa, G same mesa with foreground removed, B visible near spur. Yellow is visible target; cyan is target blocked by spur.",
+  "selected_travel": [
+    116,
+    124,
+    132
+  ],
+  "frozen": [
+    {
+      "travel": 105.0,
+      "old_changed_depth_pixels": 47805,
+      "new_max_depth_channel_difference": 0
+    },
+    {
+      "travel": 114.0,
+      "old_changed_depth_pixels": 47509,
+      "new_max_depth_channel_difference": 0
+    },
+    {
+      "travel": 121.0,
+      "old_changed_depth_pixels": 28799,
+      "new_max_depth_channel_difference": 0
+    },
+    {
+      "travel": 128.0,
+      "old_changed_depth_pixels": 27195,
+      "new_max_depth_channel_difference": 0
+    },
+    {
+      "travel": 140.0,
+      "old_changed_depth_pixels": 43400,
+      "new_max_depth_channel_difference": 0
+    }
+  ],
+  "rollover": [
+    {
+      "lap": 0,
+      "in_step": 1.0635,
+      "out_step": 1.0448
+    },
+    {
+      "lap": 4194303,
+      "in_step": 1.1536,
+      "out_step": 1.1472
+    }
+  ],
+  "checks": {
+    "solid_range_unchanged_during_weather_transitions": true,
+    "earlier_solid_changed_at_fixed_camera": true,
+    "vehicle_heading_changes": true,
+    "mesa_hidden_behind_nearer_rock": true,
+    "visible_mesa_after_occlusion": true,
+    "visibility_within_one_pixel_of_full_silhouette": true,
+    "continuous_lap_carry": true
+  }
+}

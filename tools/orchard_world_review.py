@@ -50,6 +50,9 @@ def run(out):
             times = (6.2, 6.2, 6.2, 1803., 999990., boundary-.012, boundary+.012, 999990.25, 6.2, 6.2)
             seeds = (.37, .81, .37, .37, .37, .37, .37, .37, 23/61.-.00001, 23/61.+.00001)
             settings = [{**base,"motionClock":t,"worldSeed":seed} for t,seed in zip(times,seeds)]
+            if title == "Dune Freight":
+                for sample,t,seed in zip(settings,times,seeds):
+                    sample.update(routeSeed=seed,routeLap=int(t)//4096,motionClock=t%4096)
             frames = gpu.render(path,settings,size=(480,270))
             def delta(a,b):
                 return np.abs(frames[a].astype(np.int16)-frames[b].astype(np.int16))

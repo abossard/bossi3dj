@@ -93,8 +93,8 @@ def rows(short=False):
                              f"if({offset}==0,base,1-abs(1-(z-2*floor(z/2))))",.37))
 
     # One freight vehicle travels on one clock through a series of basins.
-    # Only the land changes key. The two key slots alternate so the unused key
-    # can be replaced at zero weight. Dynamics and focus never switch branches.
+    # The two atmosphere keys alternate so the unused key can be replaced at
+    # zero weight. Route geometry uses the enduring WorldSeed and DuneLap.
     road = tick+"var whole := DuneWhole+floor(tick); "
     sector = road+f"var region := floor(whole/{DUNE_LEG}); var odd := region-2*floor(region/2); "
     crossed_region = f"region>floor(DuneWhole/{DUNE_LEG})"
@@ -102,6 +102,9 @@ def rows(short=False):
     result.extend((
         signal("DuneWhole",road+f"whole-{DUNE_PERIOD}*floor(whole/{DUNE_PERIOD})"),
         signal("DuneClock",road+f"if(tick==WorldFraction,y,(whole-{DUNE_PERIOD}*floor(whole/{DUNE_PERIOD}))+(tick-floor(tick)))"),
+        # Label successive stretches of road without feeding a large odometer to
+        # GLSL. The lap and local clock advance from the same transport sample.
+        signal("DuneLap",road+f"var lap := y+floor(whole/{DUNE_PERIOD}); lap-{SITES}*floor(lap/{SITES})"),
         signal("DuneSite",site+"site"),
         signal("DuneMix",sector+f"var age := whole-{DUNE_LEG}*region+(tick-floor(tick)); "
                f"var w := min(1,max(0,(age-{DUNE_LEG-DUNE_TRANSITION})/{DUNE_TRANSITION})); "

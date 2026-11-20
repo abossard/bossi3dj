@@ -62,14 +62,18 @@
     },
     {
       "name": "Dune Freight",
-      "controls": ["lensZoom", "opposite", "instrumentMix", "structure", "detail", "shape", "bodyHue", "accentHue", "worldSeed", "worldSeedB", "worldMix", "laserGain"],
+      "controls": ["lensZoom", "opposite", "instrumentMix", "structure", "detail", "shape", "bodyHue", "accentHue", "routeSeed", "worldSeed", "worldSeedB", "worldMix", "laserGain"],
       "current": {
         "shader": "optics/DuneFreightLens.fs",
         "finish": "shaders/PracticalBloom.fs"
       },
       "previous": {
-        "shader": "optics/TwinSunsLens.fs",
+        "shader": "optics/DuneFreightValleyLens.fs",
         "finish": "shaders/PracticalBloom.fs"
+      },
+      "labels": {
+        "current": "Mesa bend",
+        "previous": "Earlier valley run"
       }
     },
     {

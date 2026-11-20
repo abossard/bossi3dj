@@ -1,4 +1,4 @@
-"""Check the shipping Dune lens at fixed vehicle poses, changing only the geography."""
+"""Reproduce the fixed-pose terrain-morph study from the earlier Dune valley run."""
 import argparse
 import json
 from pathlib import Path
@@ -12,7 +12,7 @@ from orchard_revision_review import sheet
 
 def run(folder):
     folder.mkdir(exist_ok=True, parents=True)
-    source = show.EDITION5/"optics/DuneFreightLens.fs"
+    source = show.EDITION5/"optics/DuneFreightValleyLens.fs"
     strict([source])
     base = dict(lensZoom=.18, lensX=.5, lensY=.5, lensRoll=.5, worldSeed=.37,
                 worldSeedB=.81, opposite=.15, structure=.48, instrumentMix=.12)

@@ -115,7 +115,7 @@
       "NAME": "depthView",
       "TYPE": "float",
       "MIN": 0,
-      "MAX": 2,
+      "MAX": 4,
       "DEFAULT": 0
     },
     {
@@ -130,6 +130,12 @@
     },
     {
       "NAME":"worldMix","TYPE":"float","MIN":0,"MAX":1,"DEFAULT":0
+    },
+    {
+      "NAME":"routeSeed","TYPE":"float","MIN":0,"MAX":1,"DEFAULT":0.37
+    },
+    {
+      "NAME":"routeLap","TYPE":"float","MIN":0,"MAX":4194303,"DEFAULT":0
     }
   ],
   "IMPORTED": {
@@ -165,15 +171,17 @@ float keyAt(vec2 cell,float seed){
     vec2 scale=vec2(.753,3.31);
     return mix(hsh(cell+scale*anchor),hsh(cell+scale*(anchor+1.)),smoothstep(0.,1.,fract(index)));
 }
-float sectorKey(float sector,float lane){
-    vec2 cell=vec2(sector+lane*11.3,lane*.917);
-    if(worldMix<=0.)return keyAt(cell,worldSeed);
-    if(worldMix>=1.)return keyAt(cell,worldSeedB);
-    return mix(keyAt(cell,worldSeed),keyAt(cell,worldSeedB),worldMix);
+// Give the same physical site the same address on either side of a clock
+// rollover, including sites visible over the boundary before we reach them.
+float siteKey(float id,float count,float lane){
+    float lap=mod(floor(routeLap+.5)-floor(id/count+.5),4194304.);
+    vec2 epoch=vec2(mod(lap,1024.),floor(lap/1024.));
+    vec2 cell=vec2(mod(id,count)+lane*11.3,lane*.917)+epoch*vec2(.83,.57);
+    return keyAt(cell,routeSeed);
 }
 float routeField(float distance,float count,float lane){
     float position=distance*count/roadLength,cell=floor(position);
-    return mix(sectorKey(mod(cell,count),lane),sectorKey(mod(cell+1.,count),lane),
+    return mix(siteKey(cell,count,lane),siteKey(cell+1.,count,lane),
                smoothstep(0.,1.,fract(position)));
 }
 // This unrolled cylinder gives the road textures a continuous value and
@@ -192,7 +200,7 @@ float roadOrigin(float t){return absoluteRoad(t)-freightX(t);}
 float laneHeight(float x){return .013*sin(turn*fract(x*(1286./roadLength)));}
 vec3 freight(float t){return vec3(freightX(t),0.,laneHeight(absoluteRoad(t))-.012);}
 float roadCell(float t){return floor((roadOrigin(t)+9.)/18.);}
-float markerKey(float id,float lane){return hsh(vec2(mod(id,204.),lane+.19));}
+float markerKey(float id,float lane){return siteKey(id,204.,lane+42.);}
 float markerX(float t,float id){return id*18.-roadOrigin(t)-2.09+1.48*(markerKey(id,1.)-.5);}
 float ride(float t){return .016*sin(cycle(t,2.73))+.008*sin(cycle(t,4.61)-1.2)+.021*bass+.034*kick;}
 // Eighteen broad rock basins around the circuit. Different seed locations
@@ -201,11 +209,51 @@ float valleyFor(float road,float seed){
     float arc=turn*fract((road+76.)*17./roadLength+(seed-.37)*.84);
     return smoothstep(.20,.89,cos(arc)+.13*cos(2.*arc-1.17));
 }
-float valleyAt(float road){
-    if(worldMix<=0.)return valleyFor(road,worldSeed);
-    if(worldMix>=1.)return valleyFor(road,worldSeedB);
-    return mix(valleyFor(road,worldSeed),valleyFor(road,worldSeedB),worldMix);
+float valleyAt(float road){return valleyFor(road,routeSeed);}
+
+// The grade is surveyed in a fixed east/north coordinate system. Each bend
+// has an offset and radius of its own. Both vanish before the next interval.
+float bendCell(float x){return floor((x+126.)/216.+.5);}
+vec3 previousBend,currentBend,nextBend;
+float cellOfBend;
+vec3 bendProfile(float site){
+    float center=216.*site-126.+4.*(siteKey(site,17.,29.)-.5);
+    return vec3(center,12.5+2.4*siteKey(site,17.,34.),17.2+3.2*siteKey(site,17.,31.));
 }
+vec3 profileAt(float x){
+    float cell=bendCell(x);
+    return cell<cellOfBend?previousBend:(cell>cellOfBend?nextBend:currentBend);
+}
+float roadBend(float x){
+    vec3 b=profileAt(x);float u=x-b.x;
+    float gentle=.48*sin(turn*fract(x*23./roadLength));
+    return gentle+b.z*exp(-.5*u*u/(b.y*b.y))*(1.-smoothstep(48.,65.,abs(u)));
+}
+float roadSlope(float x){
+    vec3 b=profileAt(x);float u=x-b.x,n=clamp((abs(u)-48.)/17.,0.,1.);
+    float bank=b.z*exp(-.5*u*u/(b.y*b.y));
+    float slope=bank*(-u/(b.y*b.y))*(1.-n*n*(3.-2.*n))-bank*sign(u)*6.*n*(1.-n)/17.;
+    return slope+.48*(turn*23./roadLength)*cos(turn*fract(x*23./roadLength));
+}
+float roadYaw(float x){return atan(roadSlope(x));}
+mat2 rotation(float a){float c=cos(a),sn=sin(a);return mat2(c,sn,-sn,c);}
+mat2 bodyToMap,mapToBody;
+vec2 surveyOrigin,roadAnchor;
+float vehicleYaw,cameraYaw;
+void setCoordinates(float t){
+    float x=absoluteRoad(t);
+    cellOfBend=bendCell(x);
+    previousBend=bendProfile(cellOfBend-1.);currentBend=bendProfile(cellOfBend);nextBend=bendProfile(cellOfBend+1.);
+    vehicleYaw=roadYaw(x);
+    // The camera runs on a parallel line. Its pan is deliberately slower
+    // than the hull's turn, so the changing bearing is visible in the cab.
+    cameraYaw=.23*roadYaw(x+12.);
+    bodyToMap=rotation(vehicleYaw);mapToBody=rotation(-vehicleYaw);
+    surveyOrigin=vec2(roadOrigin(t),roadBend(x));roadAnchor=vec2(freightX(t),0.);
+}
+vec3 mapPosition(vec3 p){return vec3(roadAnchor+bodyToMap*(p.xy-roadAnchor),p.z);}
+vec3 mapDirection(vec3 d){return vec3(bodyToMap*d.xy,d.z);}
+vec3 bodyDirection(vec3 d){return vec3(mapToBody*d.xy,d.z);}
 void plane(vec3 ro,vec3 rd,vec3 n,float b,inout Slab s){
  float c=b-dot(n,ro),a=dot(n,rd);if(abs(a)<.00001){if(c<0.)s.hi=-1.;return;}
  float d=c/a;if(a<0.){if(d>s.lo){s.lo=d;s.n=n;}}else s.hi=min(s.hi,d);
@@ -238,29 +286,28 @@ float mesaHeight(vec2 q,float peak,float fissure){
     float topRuin=.033*(sandNoise(survey*10.3+deposit)-.5)+.052*fold;
     return peak*(.29*pedestal+.31*lower+.24*upper+.11*crown+upper*topRuin)-.33;
 }
-void bluff(vec3 eye,vec3 rd,float t,float id,inout Surface h){
-    float site=mod(id,108.),fault=sectorKey(site,32.);
-    float continent=valleyAt(id*34.+12.);
-    float peak=mix(6.7+5.2*fault,.18+.61*fault,continent);
-    vec2 size=vec2(8.8+8.7*sectorKey(site,34.),4.7+3.8*fault);
-    vec2 center=vec2(34.*id-roadOrigin(t)+7.+5.*(sectorKey(site,35.)-.5),
-                     mix(12.8+2.4*sectorKey(site,31.),32.+5.*sectorKey(site,31.),continent));
-    float begin=max(.01,(center.y-size.y*1.12-eye.y)/rd.y);
-    float end=min(h.t,(center.y+size.y*1.12-eye.y)/rd.y);
-    if(end<=begin)return;
+void massif(vec3 eye,vec3 rd,vec2 center,vec2 size,float peak,float split,float material,inout Surface h){
+    if(abs(rd.y)<.00001)return;
+    float side0=(center.y-size.y*1.12-eye.y)/rd.y,side1=(center.y+size.y*1.12-eye.y)/rd.y;
+    // Sample a fixed grid across this rock, even when a closer object is in
+    // the ray. Occlusion can then hide its edge without changing its shape.
+    float begin=max(.01,min(side0,side1)),end=max(side0,side1);
+    if(end<=begin||begin>=h.t)return;
     vec2 a=eye.xy+rd.xy*begin-center,b=eye.xy+rd.xy*end-center;
     if(min(a.x,b.x)>size.x*1.15||max(a.x,b.x)<-size.x*1.15||
        min(eye.z+begin*rd.z,eye.z+end*rd.z)>peak)return;
-    float split=sectorKey(site,33.);
     float last=begin;
     for(int j=0;j<23;j++){
+        if(last>=h.t)break;
         float far=mix(begin,end,(float(j)+1.)/23.);
         vec3 q=eye+far*rd;
-        if(q.z<mesaHeight((q.xy-center)/size,peak,split)){
+        float rockHeight=mesaHeight((q.xy-center)/size,peak,split);
+        if(rockHeight>-.30&&q.z<rockHeight){
             float near=last;
             for(int k=0;k<5;k++){
                 float d=.5*(near+far);q=eye+d*rd;
-                if(q.z<mesaHeight((q.xy-center)/size,peak,split))far=d;else near=d;
+                float sampleHeight=mesaHeight((q.xy-center)/size,peak,split);
+                if(sampleHeight>-.30&&q.z<sampleHeight)far=d;else near=d;
             }
             q=eye+far*rd;
             vec2 uv=(q.xy-center)/size;
@@ -268,7 +315,7 @@ void bluff(vec3 eye,vec3 rd,float t,float id,inout Surface h){
             vec3 n=vec3(mesaHeight(uv-dx,peak,split)-mesaHeight(uv+dx,peak,split),
                         mesaHeight(uv-dy,peak,split)-mesaHeight(uv+dy,peak,split),.09);
             if(far<h.t){
-                stamp(far,n,18.,vec3(q.xy-center,q.z),h);
+                stamp(far,bodyDirection(n),material,vec3(q.xy-center,q.z),h);
                 vec2 towards=vec2(-.946,-.323)/size;
                 float shelter=0.;
                 for(int m=1;m<=3;m++){
@@ -284,6 +331,32 @@ void bluff(vec3 eye,vec3 rd,float t,float id,inout Surface h){
     }
 }
 
+void bluff(vec3 eye,vec3 rd,float id,inout Surface h){
+    float fault=siteKey(id,108.,32.),continent=valleyAt(id*34.+12.);
+    float peak=mix(6.7+5.2*fault,.18+.61*fault,continent);
+    vec2 size=vec2(8.8+8.7*siteKey(id,108.,34.),4.7+3.8*fault);
+    float x=34.*id+7.+5.*(siteKey(id,108.,35.)-.5);
+    // On the outside of a bend the background headwalls belong to the
+    // far terrace. Keep this cut open for the shoulder and its witness mesa.
+    float pass=1.-smoothstep(11.,51.,abs(x-(216.*bendCell(x)-116.)));
+    float north=mix(12.8+2.4*siteKey(id,108.,31.),32.+5.*siteKey(id,108.,31.),continent);
+    vec2 center=vec2(x,north+roadBend(x)+24.*pass)-surveyOrigin;
+    peak*=1.-.44*pass;
+    massif(eye,rd,center,size,peak,siteKey(id,108.,33.),18.,h);
+}
+void bendRocks(vec3 eye,vec3 rd,float cell,bool onlyLandmark,inout Surface h){
+    // The near shoulder and distant witness mesa are separate fixed solids.
+    // Their position, eroded shape and elevation never read WorldMix or time.
+    float station=216.*cell;
+    float variation=siteKey(cell,17.,18.);
+    vec2 farCenter=vec2(station-97.+2.*(variation-.5),26.+1.6*variation)-surveyOrigin;
+    massif(eye,rd,farCenter,vec2(7.4+variation,5.1),9.6+.9*variation,
+           siteKey(cell,17.,19.),19.,h);
+    if(!onlyLandmark){
+        vec2 spur=vec2(station-104.2,13.2+.60*variation)-surveyOrigin;
+        massif(eye,rd,spur,vec2(5.5,3.9),6.8+.7*variation,siteKey(cell,17.,20.),20.,h);
+    }
+}
 void box(vec3 ro,vec3 rd,vec3 ctr,vec3 r,float id,inout Surface h){
  vec3 inv=(2.*step(vec3(0),rd)-1.)/max(abs(rd),vec3(.00001));vec3 mid=(ctr-ro)*inv,e=r*abs(inv);
  vec3 near=mid-e,far=mid+e;float t=max(near.x,max(near.y,near.z));
@@ -419,14 +492,17 @@ Surface machine(vec3 ro,vec3 rd,float t,float limit,bool robot){
       box(ro,rd,vec3(x,side*.45,.405+ride(t)*.30),vec3(.29,.11,.083),5.,h);
    }}
  if(robot){
-     float cell=roadCell(t);
-     for(int i=0;i<3;i++)surveySite(worldRay,rd,t,cell+float(i)-1.,h);
+     float cell=roadCell(t);vec3 dir=mapDirection(rd);
+     for(int i=0;i<3;i++){
+         float site=cell+float(i)-1.;
+         vec3 survey=mapPosition(worldRay);
+         survey.y-=roadBend(site*18.-2.1)-surveyOrigin.y;
+         float before=h.t;
+         surveySite(survey,dir,t,site,h);
+         if(h.t<before)h.n=bodyDirection(h.n);
+     }
  }
  return h;
-}
-float roadBend(float x){
-    float a=turn*fract(23.*x/roadLength);
-    return 3.8*sin(a)+1.55*sin(2.*a+.53);
 }
 float grade(float x){return -.80*valleyFor(x,.37)+laneHeight(x);}
 float wash(vec2 w,float y){
@@ -436,18 +512,22 @@ float wash(vec2 w,float y){
     return max(exp(-north*north),.73*exp(-south*south));
 }
 float terrain(vec2 p,float t){
-    p.x+=roadOrigin(t);float road=absoluteRoad(t);
-    float y=p.y-(roadBend(p.x)-roadBend(road));
+    p=mapPosition(vec3(p,0.)).xy+surveyOrigin;float road=absoluteRoad(t);
+    float slope=roadSlope(p.x);
+    float y=(p.y-roadBend(p.x))*inversesqrt(1.+slope*slope);
     vec2 w=roadChart(p);
     // The raised verge and wheel beds stay on the common road throughout a
     // weather/geology transition. Distant drainage can change with location.
     float curb=.06+.12*sandNoise(w*.72);
-    float shoulder=curb*exp(-.5*(y+2.05)*(y+2.05));
+    float verge=(abs(y)-1.36)*3.35;
+    float rut=(abs(y)-.515)*9.8;
+    float shoulder=curb*exp(-.52*verge*verge) + .075*exp(-.67*(y+2.18)*(y+2.18))
+                  -.022*exp(-rut*rut);
     float nearFloor=grade(p.x)-grade(road)+laneHeight(road)+shoulder;
-    float farF=smoothstep(6.5,16.,abs(p.y));
+    float farF=smoothstep(6.5,16.,abs(y));
     if(farF<=0.)return nearFloor;
-    vec2 a=w*.12+vec2((blendedSeed()-.37)*4.,4.7);
-    float geology=sandNoise(vec2(.123*a.x,2.3+blendedSeed()*5.));
+    vec2 a=w*.12+vec2((routeSeed-.37)*4.,4.7);
+    float geology=sandNoise(vec2(.123*a.x,2.3+routeSeed*5.));
     float wind=sin(a.x*2.6+a.y*4.1+1.84*sin(a.y*.8)+.71*sandNoise(a*3.));
     return nearFloor+farF*(.17+(.36+.61*geology)*wind+.66*(dunes(a*2.)-.43)
                            -.67*wash(w,y)*valleyAt(p.x));
@@ -501,22 +581,34 @@ vec3 beamProfile(vec3 eye,vec3 ray,float depth,vec3 a,vec3 b,float radius,float 
 }
 void main(){
  vec2 p=(gl_FragCoord.xy-.5*RENDERSIZE)/RENDERSIZE.y;float t=mod(motionClock,period),o=smoothstep(.015,.985,opposite);
+ setCoordinates(t);
  vec3 eye=mix(vec3(-3.19,-4.87,.85),vec3(-1.91,-2.76,.62),o);
  vec3 vehicle=freight(t);vec3 tracking=vehicle*(.95*o);
  eye+=tracking+(.07+.93*o)*vec3(.39*sin(cycle(t,.13)),.167*cos(cycle(t,.14)),.083*sin(cycle(t,.17)))+vec3(0,.17*(shape-.5),0);
  vec3 aim=mix(vec3(-.10,0,.80),vec3(-.39,-.43,.78),o)+vec3(.092*sin(cycle(t,.15)),.057*(width-.5),.052*(structure-.5));
  aim+=tracking;
+ mat2 chase=rotation(cameraYaw-vehicleYaw);
+ eye.xy=vehicle.xy+chase*(eye.xy-vehicle.xy);
+ aim.xy=vehicle.xy+chase*(aim.xy-vehicle.xy);
  vec3 f=normalize(aim-eye),r=normalize(cross(f,vec3(0,0,1))),u=cross(r,f);
  vec3 rd=normalize(f*(1.85-.43*o)+r*p.x+u*p.y);
- vec3 sun=normalize(vec3(-.85,-.29,.44)),col=dustColor(rd.z);
+ vec3 sun=bodyDirection(normalize(vec3(-.85,-.29,.44))),col=dustColor(rd.z);
+ if(depthView>3.5){gl_FragColor=vec4(.5+vehicleYaw/turn,.5+cameraYaw/turn,0.,1.);return;}
+ vec3 surveyEye=mapPosition(eye),surveyRay=mapDirection(rd);
  Surface h=machine(eye,rd,t,100.,true);
  float ground=floorHit(eye,rd,t,h.t);
  if(ground<h.t){h.t=ground;h.id=0.;}
- if(rd.y>.10&&h.t>7.){
-    // Pick neighbours at the ray's intersection with the escarpment belt.
-    float xRay=eye.x+rd.x*(17.-eye.y)/rd.y+roadOrigin(t);
+ if(h.t>5.){
+    float slope=surveyRay.x/(sign(surveyRay.y+.00001)*max(.14,abs(surveyRay.y)));
+    float xRay=surveyEye.x+slope*(17.-surveyOrigin.y-surveyEye.y)+surveyOrigin.x;
     float bluffCell=floor((xRay-7.)/34.+.5);
-    for(int i=0;i<3;i++)bluff(eye,rd,t,bluffCell+float(i)-1.,h);
+    for(int i=0;i<3;i++)bluff(surveyEye,surveyRay,bluffCell+float(i)-1.,h);
+    bendRocks(surveyEye,surveyRay,cellOfBend,false,h);
+ }
+ if(depthView>2.5){
+    Surface isolated;isolated.t=100.;isolated.id=0.;isolated.n=vec3(0);isolated.local=vec3(0);isolated.relief=1.;
+    bendRocks(surveyEye,surveyRay,cellOfBend,true,isolated);
+    gl_FragColor=vec4(h.id==19.?1.:0.,isolated.id==19.?1.:0.,h.id==20.?1.:0.,1.);return;
  }
  if(depthView>1.5){
     gl_FragColor=vec4(vec3(h.id>.5&&h.id<13.?1.:0.),1.);return;
@@ -529,17 +621,17 @@ void main(){
  }
  // Distant mesas lie on a fixed angular horizon. Their elevation stays
  // independent of the approaching bogies and of the analytic near dunes.
- float az=atan(rd.y,rd.x);
+ float az=atan(surveyRay.y,surveyRay.x);
  float openBasin=valleyAt(roadOrigin(t));
- float facies=.50*(blendedSeed()-.37)+.33*openBasin+.21*(routeField(-roadOrigin(t),29.,24.)-sectorKey(0.,24.));
+ float facies=.50*(routeSeed-.37);
  float bearing=.75*(az-.98)+facies;
  // Retain the central lens scale; outer bearings approach the edge of the
  // surveyed panorama continuously as a wider lens reveals more terrain.
  float tail=max(abs(bearing)-.34,0.);
  float longitude=.5+sign(bearing)*(min(abs(bearing),.34)+tail/(1.+6.6*tail));
- vec2 basinUv=vec2(longitude,clamp(.403+mix(1.40,1.92,openBasin)*rd.z,.012,.988));
+ vec2 basinUv=vec2(longitude,clamp(.403+1.63*surveyRay.z,.012,.988));
  vec3 basin=IMG_NORM_PIXEL(basinMap,basinUv).rgb;
- float passage=routeField(-roadOrigin(t),81.,7.);
+ float passage=.58*routeField(roadOrigin(t),81.,7.)+.42*blendedSeed();
  vec3 distanceDust=vec3(.70,.43,.29)*(.85+.22*passage);
  col=pigments(mix(basin,distanceDust,(.055+.17*passage)*exp(-abs(rd.z)*4.)),bodyHue*.40);
  vec3 groundPoint=eye+rd*min(ground,110.);
@@ -550,9 +642,10 @@ void main(){
  if(h.id<.5&&ground<89.){
     vec3 q=groundPoint;float stepD=.038;
     vec3 normal=normalize(vec3(terrain(q.xy-vec2(stepD,0),t)-terrain(q.xy+vec2(stepD,0),t),terrain(q.xy-vec2(0,stepD),t)-terrain(q.xy+vec2(0,stepD),t),2.*stepD));
-    vec2 w=roadChart(q.xy+vec2(roadOrigin(t),0.));
-    float road=absoluteRoad(t);
-    float trackY=q.y-roadBend(q.x+roadOrigin(t))+roadBend(road);
+    vec2 fixedGround=mapPosition(q).xy+surveyOrigin;
+    vec2 w=roadChart(fixedGround);
+    float slope=roadSlope(fixedGround.x);
+    float trackY=(fixedGround.y-roadBend(fixedGround.x))*inversesqrt(1.+slope*slope);
     float basinWash=wash(w,trackY)*smoothstep(2.8,8.,abs(trackY));
     float dune=.53+.41*dot(normal,sun),swale=dunes(w*vec2(.28,.87));
     float gr=sin(w.x*28.+w.y*33.+4.5*sandNoise(w*.87));
@@ -560,7 +653,22 @@ void main(){
     sand+=vec3(.065,.037,.018)*(gr*filterAA+2.*dunes(w*12.)-1.);
     vec3 hardpan=mix(vec3(.48,.33,.24),vec3(.78,.60,.43),.35+.6*swale);
     sand=mix(sand,hardpan,basinWash*openBasin*.82);
-    float lines=exp(-pow(abs(abs(trackY)-.51)*6.8,2.));
+    // Repeated axles scour an asymmetric dirt corridor far beyond the truck.
+    // Its twin steel runs, gravel crown and spoil follow the tangent to the
+    // actual centreline, so the bend is readable right up to the bogies.
+    float crossRoad=abs(trackY);
+    float roughness=sandNoise(w*vec2(.74,2.6));
+    float edge=crossRoad+.075*(roughness-.5);
+    float compaction=1.-smoothstep(.94,1.27,edge);
+    float oldRuts=exp(-pow(abs(crossRoad-.515)*4.75,2.));
+    float wheelBar=sin(w.x*15.+.9*trackY+2.1*roughness);
+    vec3 baked=vec3(.57,.358,.215)*(.82+.29*roughness+.12*swale);
+    baked+=vec3(.079,.055,.030)*exp(-trackY*trackY*9.)*(.3+.7*roughness);
+    baked*=1.-oldRuts*(.24+.090*wheelBar*filterAA);
+    float gravel=exp(-pow(abs(edge-1.33)*4.5,2.));
+    sand=mix(sand,baked,.85*compaction);
+    sand+=vec3(.14,.099,.051)*gravel*(.60+.59*roughness);
+    float lines=exp(-pow(abs(crossRoad-.51)*6.8,2.));
     float tread=lines*smoothstep(.31,1.76,q.x-vehicle.x);
     tread*=.31+.69*abs(sin(w.x*26.));
     sand*=1.-.32*tread;
@@ -576,7 +684,7 @@ void main(){
     sand*=1.-occlusion;
     col=mix(sand,basin,.88*smoothstep(20.,74.,ground));
  }
- if(h.id==18.){
+ if(h.id>=18.){
     vec3 rock=h.local;
     vec3 pos=eye+rd*h.t;
     vec2 outcrop=vec2(.82*rock.x+.37*rock.y,rock.z+.16*rock.y);
@@ -723,7 +831,7 @@ void main(){
             vec3 q=eye+rd*(h.id>.5?h.t:ground);
             vec2 offset=q.xy-foot.xy;
             float core=exp(-dot(offset,offset)/.00030);
-            float grit=sandNoise(roadChart(q.xy+vec2(roadOrigin(t),0.))*97.);
+            float grit=sandNoise(roadChart(mapPosition(q).xy+surveyOrigin)*97.);
             vec2 blown=(offset-vec2(.018,.003))*vec2(.70,1.4);
             float disturbed=exp(-dot(blown,blown)/.0027)*(.16+.84*grit);
             col+=laserGain*drive*(mix(turquoise,vec3(.97,.87,.58),.58)*core+

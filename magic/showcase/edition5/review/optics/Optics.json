@@ -169,46 +169,46 @@
     },
     "Dune Freight": {
       "source": "DuneFreight.fs",
-      "source_sha256": "ea00290b6d0e9252c497481004e1220ee48a76764b912e85887537d651144cb2",
-      "lens_sha256": "98093be328f0c13e9a897de2cdec2a1d94c709e0dc7fe11dfede21c37a267560",
+      "source_sha256": "692b8eb216b6c0ae5c90a06f62da46bc5565eec5a78e6e92cf3981c8de5424f8",
+      "lens_sha256": "a5866ad575a7d2227a8c1c3c3d60a2991a642aced27ad8e5da15de9346cad827",
       "depth_p0_p10_p50_p90_p100": [
         0.0,
-        0.1059,
+        0.102,
         0.4863,
-        0.7529,
-        0.9882
+        0.7608,
+        0.9529
       ],
       "pinhole_input_roundtrip_mean_delta": 0.0,
-      "focus_rack_mean_rgb_delta": 4.1431,
+      "focus_rack_mean_rgb_delta": 4.027,
       "focus": {
         "subject": {
-          "depth_pixel_share": 0.1714,
-          "measured_edge_pixels": 72323,
-          "edge_contrast_pinhole": 14.4683,
-          "edge_contrast_subject_focus": 10.8923,
-          "edge_contrast_far_focus": 2.9985
+          "depth_pixel_share": 0.1686,
+          "measured_edge_pixels": 66631,
+          "edge_contrast_pinhole": 14.9975,
+          "edge_contrast_subject_focus": 11.2274,
+          "edge_contrast_far_focus": 3.342
         },
         "far": {
-          "depth_pixel_share": 0.2824,
-          "measured_edge_pixels": 75199,
-          "edge_contrast_pinhole": 6.2157,
-          "edge_contrast_subject_focus": 1.6769,
-          "edge_contrast_far_focus": 3.5056
+          "depth_pixel_share": 0.3029,
+          "measured_edge_pixels": 81274,
+          "edge_contrast_pinhole": 6.1182,
+          "edge_contrast_subject_focus": 1.6405,
+          "edge_contrast_far_focus": 3.4421
         }
       },
       "aberration": {
         "green_max_delta": 0,
         "center": {
-          "pixel_mean_rgb_delta": 0.0133,
-          "edge_pixels": 20546,
-          "mean_rgb_delta_on_edges": 0.0224,
-          "mean_red_blue_delta_on_edges": 0.0335
+          "pixel_mean_rgb_delta": 0.0129,
+          "edge_pixels": 20728,
+          "mean_rgb_delta_on_edges": 0.0212,
+          "mean_red_blue_delta_on_edges": 0.0318
         },
         "periphery": {
-          "pixel_mean_rgb_delta": 0.9618,
-          "edge_pixels": 82713,
-          "mean_rgb_delta_on_edges": 1.8753,
-          "mean_red_blue_delta_on_edges": 2.8129
+          "pixel_mean_rgb_delta": 0.987,
+          "edge_pixels": 86523,
+          "mean_rgb_delta_on_edges": 1.8583,
+          "mean_red_blue_delta_on_edges": 2.7874
         },
         "crop_xywh_top_left": [
           0,

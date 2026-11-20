@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -174,7 +175,8 @@ class NightOrchardTests(unittest.TestCase):
         self.assertFalse(any(n.get("pluginName")=="Mix" for n in dune.iter("Node")))
         for n in prop:
             for pin, live in (("MotionClock","DuneClock"),("WorldSeed","DuneSeedA"),
-                              ("WorldSeedB","DuneSeedB"),("WorldMix","DuneMix")):
+                              ("WorldSeedB","DuneSeedB"),("WorldMix","DuneMix"),
+                              ("RouteSeed","WorldSeed"),("RouteLap","DuneLap")):
                 self.assertEqual(mp.describe_source(mp.param(n,pin),root),"global:"+live)
         for n in nodes:
             if Path(n.get("isfFilename")).stem == "CinemaFocus":
@@ -203,18 +205,26 @@ class NightOrchardTests(unittest.TestCase):
         for key, (title, previous) in show.COMPARISONS.items():
             tree = show.build(edition=5, bridge=True, probe=True, comparison=key)
             self.assertEqual(mp.check(tree), [])
-            self.assertEqual(tree.get("videoSharingName"), "Night Orchard Echo Comparison")
+            server = "Night Orchard Dune Comparison" if key == "dune" else "Night Orchard Echo Comparison"
+            self.assertEqual(tree.get("videoSharingName"), server)
             scenes = {s.get("name"): s for s in mp.scenes(tree)}
             def generators(scene, stem):
                 return [n for n in scene.findall(".//Node[@isfFilename]")
                         if Path(n.get("isfFilename")).stem == stem + "Lens"]
-            before, = generators(scenes["Night Orchard V"], previous.stem)
+            before_stem = previous.stem.removesuffix("Lens")
+            before = generators(scenes["Night Orchard V"], before_stem)
+            self.assertEqual(len(before), 2 if key == "dune" else 1)
             now = generators(scenes[title], show.CINEMA_SCENES[title].stem)
             self.assertEqual(len(now), 2)
-            for pin in ("MotionClock","Opposite","LensZoom","Bass","Kick","Snare","Hats","Energy","Width"):
-                wire = mp.describe_source(mp.param(before,pin),tree)
+            pins = ("MotionClock","Opposite","LensZoom","Bass","Kick","Snare","Hats","Energy","Width")
+            if key == "dune":
+                pins += ("WorldSeed","WorldSeedB","WorldMix","LensX","LensY","LensRoll","LaserGain")
+                self.assertEqual(hashlib.sha256(previous.read_bytes()).hexdigest(),
+                                 "98093be328f0c13e9a897de2cdec2a1d94c709e0dc7fe11dfede21c37a267560")
+            for pin in pins:
+                wire = mp.describe_source(mp.param(before[0],pin),tree)
                 self.assertTrue(wire.startswith("global:"))
-                for n in now:
+                for n in now+before[1:]:
                     self.assertEqual(mp.describe_source(mp.param(n,pin),tree),wire)
             pair, = [n for n in scenes["Night Orchard V"].findall(".//Node[@isfFilename]")
                      if Path(n.get("isfFilename")).stem == "ComparisonPair"]
