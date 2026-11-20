@@ -44,6 +44,7 @@ def main():
     ap.add_argument("--fps", type=float, default=30.0)
     ap.add_argument("--size", default="960x540")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--wall-clock", action="store_true", help="hold the last picture across missed capture deadlines")
     ap.add_argument("--flag")
     ap.add_argument("--ready", help="touch this file once the live texture is available")
     ap.add_argument("--vflip", action="store_true")
@@ -74,16 +75,29 @@ def main():
     n = int(round(a.seconds * a.fps))
     start = time.perf_counter()
     new = rep = 0
-    for i in range(n):
+    i = 0
+    while i < n:
         due = start + i / a.fps
         while time.perf_counter() < due:
             pump(min(0.004, max(due - time.perf_counter(), 0.0)))
         if c.has_new_frame:
-            raw = copy_mtl_texture_to_bytes(c.new_frame_image)
+            fresh = copy_mtl_texture_to_bytes(c.new_frame_image)
+            if a.wall_clock:
+                # A synchronous GPU read can finish several presentation ticks late.
+                # Fill those ticks with the last available picture before publishing it.
+                arrived = min(n, int((time.perf_counter()-start)*a.fps))
+                while i < arrived:
+                    ff.stdin.write(raw)
+                    rep += 1
+                    i += 1
+                if i == n:
+                    break
+            raw = fresh
             new += 1
         else:
             rep += 1
         ff.stdin.write(raw)
+        i += 1
     ff.stdin.close()
     ff.wait()
     c.stop()

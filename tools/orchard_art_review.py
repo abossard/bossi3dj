@@ -32,16 +32,26 @@ uniform float TIME;
 """
 
 
-def fragment(path):
+def fragment(path, textures=None, load_image=None):
     """Expand the scalar generator and one-image finish subset used by the show."""
     source = Path(path).read_text()
     match = HEADER.match(source)
     if not match:
         raise ValueError(f"{path}: expected ISF header")
     meta = json.loads(match[1])
-    if meta.get("PASSES") or meta.get("IMPORTED"):
+    if meta.get("PASSES"):
         raise ValueError(f"{path}: this renderer supports single-pass ISFs")
     declarations = []
+    if meta.get("IMPORTED"):
+        if textures is None or load_image is None:
+            raise ValueError(f"{path}: rendering imported samplers requires texture bindings")
+        for name, spec in meta["IMPORTED"].items():
+            if not re.fullmatch(r"[A-Za-z_]\w*", name):
+                raise ValueError(f"Invalid imported sampler {name!r}")
+            image = load_image(Path(path).parent / spec["PATH"])
+            textures[name] = image
+            declarations.extend([f"uniform sampler2D {name};",
+                                 f"#define {name}_size vec2({image['width']}.0,{image['height']}.0)"])
     defaults = {"TIME": 0.0}
     for item in meta["INPUTS"]:
         name, kind = item["NAME"], item["TYPE"]
@@ -52,7 +62,15 @@ def fragment(path):
             declarations.append("uniform sampler2D inputImage;")
         else:
             raise ValueError(f"{path}: unsupported input {name} ({kind})")
-    return ISF_PREFIX + "\n".join(declarations) + "\n" + source[match.end():], defaults, hashlib.sha256(source.encode()).hexdigest()
+    body = source[match.end():]
+    for name in ["inputImage", *meta.get("IMPORTED", {})]:
+        size_name = "RENDERSIZE" if name == "inputImage" else name + "_size"
+        body = re.sub(r"\bIMG_SIZE\s*\(\s*" + name + r"\s*\)", size_name, body)
+        pattern = r"\bIMG_PIXEL\s*\(\s*" + name + r"\s*,"
+        if re.search(pattern, body):
+            declarations.append(f"vec4 {name}_atPixel(vec2 p) {{ return texture2D({name},p/{size_name}); }}")
+            body = re.sub(pattern, name + "_atPixel(", body)
+    return ISF_PREFIX + "\n".join(declarations) + "\n" + body, defaults, hashlib.sha256(source.encode()).hexdigest()
 
 
 def values(defaults, overrides):
@@ -75,6 +93,21 @@ class OffscreenRenderer:
         subprocess.run(["cc", "-fobjc-arc", "-framework", "Foundation", "-framework", "OpenGL",
                         str(HERE / "orchard_offscreen.m"), "-o", str(self.binary)], check=True)
         self.renderer_name = ""
+        self.images = {}
+
+    def load_image(self, path):
+        # Large layered plates cost hundreds of megabytes when expanded. Decode
+        # once per edit, then memory-map the raw file on each CGL invocation.
+        path = path.resolve()
+        stat = path.stat()
+        fingerprint = (path, stat.st_mtime_ns, stat.st_size)
+        if fingerprint not in self.images:
+            raw = Path(self.temp.name) / f"sampler-{len(self.images)}.rgba"
+            with Image.open(path) as source:
+                rgba = source.convert("RGBA").transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+                raw.write_bytes(rgba.tobytes())
+            self.images[fingerprint] = {"width": rgba.width, "height": rgba.height, "path": str(raw)}
+        return self.images[fingerprint]
 
     def __enter__(self):
         return self
@@ -87,12 +120,14 @@ class OffscreenRenderer:
         w, h = size
         if w < 1 or h < 1 or not frames:
             raise ValueError("At least one frame and a positive canvas size are required")
-        generator, defaults, self.shader_sha256 = fragment(shader)
+        scene_images = {}
+        generator, defaults, self.shader_sha256 = fragment(shader, scene_images, self.load_image)
         self.finish_sha256 = None
         job = {"width": w, "height": h, "generator": generator, "accelerated": self.accelerated,
-               "frames": [values(defaults, frame) for frame in frames]}
+               "frames": [values(defaults, frame) for frame in frames], "generatorImages": scene_images}
         if finish is not None:
-            job["finish"], post_defaults, self.finish_sha256 = fragment(finish)
+            job["finishImages"] = {}
+            job["finish"], post_defaults, self.finish_sha256 = fragment(finish, job["finishImages"], self.load_image)
             if finish_values is None or isinstance(finish_values, Mapping):
                 job["finishValues"] = values(post_defaults, finish_values or {})
             else:

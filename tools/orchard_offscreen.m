@@ -56,6 +56,30 @@ static void createTexture(GLuint texture, int w, int h) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
+// Imported image samplers get their own texture units. Unit zero remains available
+// for the previous stage. Bytes were decoded without a display colour transform.
+static NSArray<NSNumber *> *bindImages(GLuint id, NSDictionary *images, int *nextUnit) {
+    NSMutableArray<NSNumber *> *allocated = [NSMutableArray array];
+    glUseProgram(id);
+    for (NSString *name in images) {
+        NSDictionary *image = images[name];
+        int width = [image[@"width"] intValue], height = [image[@"height"] intValue];
+        NSData *rgba = [NSData dataWithContentsOfFile:image[@"path"] options:NSDataReadingMappedIfSafe error:nil];
+        if (width < 1 || height < 1 || rgba.length != (size_t)width * height * 4)
+            fail(@"Invalid RGBA texture data");
+        GLuint texture;
+        glGenTextures(1, &texture);
+        glActiveTexture(GL_TEXTURE0 + *nextUnit);
+        createTexture(texture, width, height);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.bytes);
+        glUniform1i(glGetUniformLocation(id, name.UTF8String), *nextUnit);
+        ++(*nextUnit);
+        [allocated addObject:@(texture)];
+    }
+    glActiveTexture(GL_TEXTURE0);
+    return allocated;
+}
+
 static void draw(GLuint id, GLuint target, GLuint input, NSDictionary *uniforms, int w, int h) {
     glFramebufferTexture2DEXT(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_TEXTURE_2D, target, 0);
     if (glCheckFramebufferStatusEXT(GL_FRAMEBUFFER_EXT) != GL_FRAMEBUFFER_COMPLETE_EXT)
@@ -99,6 +123,9 @@ int main(void) {
         glGenTextures(2, textures);
         createTexture(textures[0], w, h);
         createTexture(textures[1], w, h);
+        int unit = 1;
+        NSArray *genImages = bindImages(scene, job[@"generatorImages"], &unit);
+        NSArray *postImages = finish ? bindImages(finish, job[@"finishImages"], &unit) : @[];
         glDisable(GL_DITHER);
         size_t bytes = (size_t)w * h * 4;
         NSMutableData *pixels = [NSMutableData dataWithLength:bytes];
@@ -117,6 +144,10 @@ int main(void) {
         }
         glDeleteProgram(scene);
         if (finish) glDeleteProgram(finish);
+        for (NSNumber *number in [genImages arrayByAddingObjectsFromArray:postImages]) {
+            GLuint texture = number.unsignedIntValue;
+            glDeleteTextures(1, &texture);
+        }
         glDeleteTextures(2, textures);
         glDeleteFramebuffersEXT(1, &fbo);
         CGLSetCurrentContext(NULL);

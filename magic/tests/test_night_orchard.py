@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -56,25 +57,48 @@ class NightOrchardTests(unittest.TestCase):
         self.assertEqual(values["DeckA"], 2)
         self.assertEqual(values["Crossfade"], 0)
 
-    def test_second_edition_ships_all_routes_and_uses_its_own_artwork(self):
-        for device, bridge, suffix in ((None, False, ""), ("MIDI Mix", False, " MIDImix"),
-                                       ("MIDI Mix", True, " MIDImix Audio Bridge")):
-            path = show.EDITION2 / ("Night Orchard II" + suffix + ".magic")
-            root = show.build(edition=2, bridge=bridge, midimix=device)
-            self.assertEqual(mp.check(root), [])
-            saved = mp.read(path)
-            for tree in (root, saved):
-                for node in tree.findall(".//Node[@isfFilename]"):
-                    relative = node.get("isfFilename").rsplit("/showcase/", 1)[1]
-                    node.set("isfFilename", relative)
-            self.assertEqual(mp.serialize(root), mp.serialize(saved))
-            assets = {n.get("isfFilename") for n in saved.findall(".//Node[@isfFilename]")}
-            self.assertEqual(assets, {p.relative_to(show.SHOW).as_posix() for p in show.EDITION2_SHADERS.values()}
-                             | {"edition2/shaders/OrchardStage.fs"})
-            for name, note in instrument.NOTES.items():
-                raw = mp.find_global(saved, name)
-                self.assertEqual(mp.describe_source(raw, saved),
-                                 f"midi:MIDImix:Note Velocity:{note}" if device else "manual")
+    def test_instrument_editions_ship_all_routes_and_use_their_own_artwork(self):
+        for edition, shaders in ((2, show.EDITION2_SHADERS), (3, show.EDITION3_SHADERS)):
+            for device, bridge, suffix in ((None, False, ""), ("MIDI Mix", False, " MIDImix"),
+                                           ("MIDI Mix", True, " MIDImix Audio Bridge")):
+                title, directory = show.EDITIONS[edition]
+                path = directory / (title + suffix + ".magic")
+                root = show.build(edition=edition, bridge=bridge, midimix=device)
+                self.assertEqual(mp.check(root), [])
+                saved = mp.read(path)
+                for tree in (root, saved):
+                    for node in tree.findall(".//Node[@isfFilename]"):
+                        relative = node.get("isfFilename").rsplit("/showcase/", 1)[1]
+                        node.set("isfFilename", relative)
+                self.assertEqual(mp.serialize(root), mp.serialize(saved))
+                assets = {n.get("isfFilename") for n in saved.findall(".//Node[@isfFilename]")}
+                expected = list(shaders.values())
+                if edition == 3:
+                    expected.extend(show.MACRO_STUDIES.values())
+                    self.assertIsNotNone(mp.find_global(saved, "MacroFocus"))
+                self.assertEqual(assets, {p.relative_to(show.SHOW).as_posix() for p in expected}
+                                 | {"edition2/shaders/OrchardStage.fs"})
+                for name, note in instrument.NOTES.items():
+                    raw = mp.find_global(saved, name)
+                    self.assertEqual(mp.describe_source(raw, saved),
+                                     f"midi:MIDImix:Note Velocity:{note}" if device else "manual")
+
+    def test_macro_knob_selects_each_study_and_keeps_the_other_face_available(self):
+        root = show.build(edition=3)
+        names = ("StudyDepth", "MacroFocus", "ImmersionFocus")
+        programs = {n: edm.py_code(mp.modifiers(mp.find_global(root, n))[0][2]) for n in names}
+        for knob, face, wanted in ((.5, 0, (0, 0)), (1, 0, (1, 0)), (.75, 0, (.5, 0)),
+                                   (1, .52, (0, 0)), (1, 1, (0, 1)), (.5, 1, (0, 0))):
+            env = dict(edm.FUNCS, Structure=knob, FaceMix=face)
+            for n in names:
+                exec(programs[n], env)
+                env[n] = env["__r"]
+            for n, value in zip(names[1:], wanted):
+                self.assertAlmostEqual(env[n], value)
+        for path in show.MACRO_STUDIES.values():
+            header = json.loads(path.read_text().split("/*", 1)[1].split("*/", 1)[0])
+            for asset in header.get("IMPORTED", {}).values():
+                self.assertTrue((path.parent / asset["PATH"]).is_file())
 
     def test_kick_bends_stem_then_tip_and_both_settle(self):
         # An isolated kick with travel stopped. Check ordering and recovery at

@@ -12,6 +12,7 @@ from collections import defaultdict
 import json
 import os
 from pathlib import Path
+import select
 import socket
 import subprocess
 import sys
@@ -275,7 +276,7 @@ def sync_stereo(pcm, video_start, audio_start, seconds):
     return samples.tobytes()
 
 
-def audit_music(movie, library, seconds):
+def audit_music(movie, library, seconds, cues=CUES):
     """Check the recorded audio against the original at three points per cue. Offset includes player startup latency."""
     rate = 6000
 
@@ -285,7 +286,7 @@ def audit_music(movie, library, seconds):
         return np.frombuffer(subprocess.check_output(cmd), dtype="<f4").astype(float)
 
     result = {}
-    for index, (cue, track, seek) in enumerate(CUES):
+    for index, (cue, track, seek) in enumerate(cues):
         recording = decode(movie, index * seconds, seconds)
         original = decode(library / track, seek - 1, seconds + 2)
         anchors = []
@@ -309,7 +310,10 @@ def record_motion(args, udp, device, first_onset):
     """Record four real-time Syphon excerpts without an audio stream. No music is copied to the project."""
     from syphon_record import pump
 
-    length = min(args.seconds - 1, 9)
+    macro = args.macro_studies
+    holds = args.hold_b or ([row[0] for row in CUES] if macro else [])
+    cues = [row for row in CUES if not holds or row[0] in holds]
+    length = args.seconds if holds else min(args.seconds - 1, 9)
     cycle = (args.seconds + PRE_ROLL) * len(CUES)
     first = first_onset + cycle if first_onset is not None else None
     environment = dict(os.environ, PYTHONPATH=os.environ.get("SYPHON_PYTHONPATH", str(Path.home() / ".local/lib/python3.13/site-packages")))
@@ -323,14 +327,19 @@ def record_motion(args, udp, device, first_onset):
             flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "portaudio-2.0"], text=True).split()
             subprocess.run(["cc", "-std=c11", str(ROOT / "tools/orchard_music_player.c"),
                             *flags, "-o", str(player_binary)], check=True)
-        for index, (cue, path, seek) in enumerate(CUES):
-            send(udp, Chapter=index / 3, Opposite=0, MotionSpeed=0.55, React=1)
+        for index, (cue, path, seek) in enumerate(cues):
+            chapter = CUES.index((cue, path, seek))
+            face = float(cue == "Release") if macro else float(bool(holds))
+            send(udp, Chapter=chapter / 3, Opposite=face, MotionSpeed=0.55, React=1,
+                 Structure=1.0 if macro else 0.5)
+            if holds:
+                pump(0.8)
             armed, flag = folder / f"{index}.ready", folder / f"{index}.start"
             movie = folder / f"{index}.mp4"
             recorder = subprocess.Popen([sys.executable, str(ROOT / "tools/syphon_record.py"), "--app", "Magic",
                                          "--server", "Night Orchard Rehearsal", "--ready", str(armed), "--flag", str(flag),
                                          "--seconds", str(length), "--fps", "24", "--size", "960x540",
-                                         "--vflip", "--crf", "20", "--out", str(movie)], env=environment,
+                                         "--vflip", "--wall-clock", "--crf", "20", "--out", str(movie)], env=environment,
                                         stdout=subprocess.PIPE, text=True)
             player = None
             try:
@@ -351,6 +360,14 @@ def record_motion(args, udp, device, first_onset):
                     pump(max(0, first + index * (PRE_ROLL + args.seconds) - time.monotonic()))
                 elif args.local_audio:
                     player = subprocess.Popen([str(player_binary), str(raw_audio)], stdout=subprocess.PIPE, text=True)
+                    # Core Audio device startup can take over a second on a busy machine.
+                    # Arm the picture on the first DAC timestamp, not the process launch.
+                    if not select.select([player.stdout], [], [], 12)[0]:
+                        raise RuntimeError(f"{cue}: BlackHole supplied no start timestamp")
+                    timestamp = player.stdout.readline().strip()
+                    if not timestamp:
+                        raise RuntimeError(f"{cue}: BlackHole closed before sample zero")
+                    audio_start = float(timestamp)
                 else:
                     player = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(seek), "-re",
                                                "-i", str(args.music / path), "-t", str(length), "-vn", "-ac", "2",
@@ -358,7 +375,7 @@ def record_motion(args, udp, device, first_onset):
                 flag.touch()
                 if args.play_buttons:
                     gestures = play_gestures(udp, cue, length, pump)
-                else:
+                elif not holds:
                     pump(length / 2)
                     send(udp, Opposite=1)
                 raw, _ = recorder.communicate(timeout=length + 12)
@@ -368,10 +385,8 @@ def record_motion(args, udp, device, first_onset):
                 if args.local_audio:
                     if player is None:
                         raise RuntimeError("A clock-matched listening copy requires the live BlackHole playback path")
-                    device_clock, _ = player.communicate(timeout=8)
-                    if player.returncode:
+                    if player.wait(timeout=8):
                         raise RuntimeError(f"{cue}: clocked audio playback failed")
-                    audio_start = float(device_clock.strip())
                     music.append(sync_stereo(raw_audio.read_bytes(), stats["start_monotonic"], audio_start, length))
                 elif player is not None and player.wait(timeout=8):
                     raise RuntimeError(f"{cue}: audio playback failed")
@@ -408,7 +423,7 @@ def record_motion(args, udp, device, first_onset):
                             "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(local)], check=True)
     report = {"file": target.name, "audio_streams": 0, "segments": segments}
     if args.local_audio:
-        report["local_audio_match"] = audit_music(local, args.music, length)
+        report["local_audio_match"] = audit_music(local, args.music, length, cues)
     return report
 
 
@@ -502,14 +517,49 @@ def live(args, profile):
             if player is not None and player.poll() is None:
                 player.terminate()
                 player.wait(timeout=8)
-            send(udp, Chapter=0, Opposite=0, MotionSpeed=0.5, React=1)
+            send(udp, Chapter=0, Opposite=0, Structure=0.5, MotionSpeed=0.5, React=1)
             client.stop()
     return report
 
 
+def macro_check(out):
+    """Hold the clock and audio still. Check both MacroFocus routes and return to the B look."""
+    sys.path.append(os.environ.get("SYPHON_PYTHONPATH", str(Path.home()/".local/lib/python3.13/site-packages")))
+    import syphon
+    from syphon_record import find, pump
+
+    result = {"looks": {}, "failures": []}
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+        udp.bind(("127.0.0.1", 19347))
+        udp.setblocking(False)
+        client = syphon.SyphonMetalClient(find("Magic", "Night Orchard Rehearsal"))
+        try:
+            for cue, chapter, face in (("Drosera", 0, 0), ("Relief", 1/3, 0), ("Fold", 2/3, 0), ("Aurelia", 1, 1)):
+                send(udp, Chapter=chapter, React=0, MotionSpeed=0, Opposite=face, Structure=0.5)
+                pump(1.6)
+                for name, structure, stop in (("wide", .5, face), ("macro", 1, face),
+                                              ("return", 1, 1-face), ("opposite", .5, 1-face)):
+                    send(udp, Opposite=stop, Structure=structure)
+                    pump(1.25)
+                    key = cue+"-"+name
+                    block = receive(client, udp, 2.0, out/(key+".png"))
+                    result["looks"][key] = block
+                    if block["lit_share"] < 0.015 or block["p95_minus_p05"] < 5:
+                        result["failures"].append(key+" has no readable program picture")
+                wide_delta = difference(out/(cue+"-wide.png"), out/(cue+"-macro.png"))
+                return_delta = difference(out/(cue+"-return.png"), out/(cue+"-opposite.png"))
+                result[cue] = {"macro_delta": wide_delta, "opposite_return_delta": return_delta}
+                if wide_delta < 4 or return_delta > 2:
+                    result["failures"].append(cue+" macro selection or return differs from expected")
+        finally:
+            send(udp, Chapter=0, Opposite=0, Structure=0.5, MotionSpeed=0.5, React=1)
+            client.stop()
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("profile", "score", "diagnostic", "live", "record"))
+    p.add_argument("command", choices=("profile", "score", "diagnostic", "live", "record", "macro-check"))
     p.add_argument("--music", type=Path, default=MUSIC)
     p.add_argument("--seconds", type=float, default=12, help="audition seconds per excerpt, split between paired looks")
     p.add_argument("--out", type=Path, help="directory for JSON and captured frames")
@@ -517,7 +567,14 @@ def main():
     p.add_argument("--record", action="store_true", help="after a passing test, capture four moving Syphon excerpts without audio")
     p.add_argument("--local-audio", type=Path, help="save a second local-only MP4 with clock-matched BlackHole stereo")
     p.add_argument("--play-buttons", action="store_true", help="perform the edition II button score in the recording")
+    p.add_argument("--hold-b", choices=[row[0] for row in CUES], nargs="+",
+                   help="record these opposite looks continuously for --seconds on their own music")
+    p.add_argument("--macro-studies", action="store_true", help="record all four material studies with Structure fully up")
     args = p.parse_args()
+    if args.macro_studies and (args.command != "record" or args.hold_b or args.play_buttons):
+        p.error("--macro-studies requires a continuous record run")
+    if args.hold_b and (args.command != "record" or args.play_buttons):
+        p.error("--hold-b requires record with a continuous look")
     if args.seconds < 6:
         p.error("--seconds must be at least 6")
     if args.local_audio and (args.file_playback or (args.command != "record" and not args.record)):
@@ -531,6 +588,13 @@ def main():
             p.error("diagnostic requires the score's local --out directory")
         diagnostic_project(args.out, args.file_playback)
         return 0
+    if args.command == "macro-check":
+        if not args.out:
+            p.error("macro-check requires --out")
+        result = macro_check(args.out)
+        (args.out/"macro-check.json").write_text(json.dumps(result, indent=2)+"\n")
+        print(json.dumps({k: v for k, v in result.items() if k != "looks"}, indent=2))
+        return int(bool(result["failures"]))
     profile = excerpts(args.music, args.seconds)
     if args.command == "record":
         if not args.out or args.file_playback:
@@ -540,7 +604,7 @@ def main():
             try:
                 report = record_motion(args, udp, blackhole_device(), None)
             finally:
-                send(udp, Chapter=0, Opposite=0, MotionSpeed=0.5, React=1)
+                send(udp, Chapter=0, Opposite=0, Structure=0.5, MotionSpeed=0.5, React=1)
         (args.out / "motion.json").write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps(report, indent=2))
         return 0

@@ -1,0 +1,247 @@
+{
+  "title": "Night Orchard",
+  "labels": {
+    "current": "Edition III",
+    "previous": "Edition II"
+  },
+  "duration": 12,
+  "bpm": 120,
+  "controls": [
+    "opposite",
+    "shape",
+    "detail",
+    "bodyHue",
+    "accentHue"
+  ],
+  "signals": {
+    "motionClock": "time",
+    "bass": "bass",
+    "kick": "kick",
+    "snare": "snare",
+    "hats": "hats",
+    "energy": "energy",
+    "width": "width",
+    "stemBend": "mass1",
+    "tipBend": "mass2",
+    "stemVelocity": "velocity1",
+    "tipVelocity": "velocity2",
+    "beatPhase": "phase",
+    "beatPulse": "beatPulse"
+  },
+  "scenes": [
+    {
+      "name": "Heliconia / Cutting Room",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/HeliconiaCut.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition2/shaders/HeliconiaCut.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Terracotta Drosera 2k",
+          "credit": "Biolapse · film poster",
+          "image": "https://i.vimeocdn.com/video/692223751-04fee2470534255380b8cfb36bbf27c9ad3303989be82131da1007e923827904-d_640?region=us",
+          "url": "https://vimeo.com/262848171",
+          "alt": "Fine red hairs tipped with transparent beads surround narrow green sundew leaves."
+        }
+      ]
+    },
+    {
+      "name": "Sluice Hall / Black Quarry",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/QuarryHall.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition2/shaders/QuarryHall.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Amon Tobin · ISAM Live",
+          "credit": "V Squared Labs, Leviathan and Vita Motus · Xite Labs stage photograph",
+          "image": "https://xitelabs.com/wp-content/uploads/2026/11/amontobin_isam2_f.jpg",
+          "url": "https://xitelabs.com/work/amon-tobin/",
+          "alt": "Bright white bands wrap a staggered cluster of physical blocks. Large areas of the stage disappear into black."
+        }
+      ]
+    },
+    {
+      "name": "Torsion / Strike Press",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/TorsionPress.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition2/shaders/TorsionPress.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Chromos",
+          "credit": "Andy Lomas and Max Cooper · film poster",
+          "image": "https://i.vimeocdn.com/video/635178991-98778f2a86bf419aef2675f8de1a4b101f995bb09ebc7c48f47aa9d408217b2d-d_2400?region=us",
+          "url": "https://vimeo.com/217857104",
+          "alt": "White loops at the outer edges recede into a dense, dark tangle around an opening."
+        }
+      ]
+    },
+    {
+      "name": "Tidal Glass / Night Bloom",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/PelagicTides.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition2/shaders/PelagicTides.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Order From Chaos",
+          "credit": "Maxime Causeret · image from his production study for Max Cooper’s film",
+          "image": "https://static.wixstatic.com/media/7f056e_1b3998f324254a9794180dd05e00e102~mv2.png",
+          "url": "https://www.gridmarkets.com/maxime-causeret",
+          "alt": "Green, violet and cyan organisms extend long, curled filaments over a dimmer field of tiny cellular shapes."
+        },
+        {
+          "title": "Moon Jelly Cam",
+          "credit": "Monterey Bay Aquarium · official camera poster",
+          "image": "https://i.ytimg.com/vi/zL68biE6wAs/maxresdefault.jpg",
+          "url": "https://www.montereybayaquarium.org/cams-videos/live-cams/moon-jelly-cam",
+          "alt": "Overlapping blue-white moon jellies, with broad milky bells and fine fringe along the curled rims."
+        }
+      ]
+    },
+    {
+      "name": "Drosera",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/Drosera.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition3/shaders/HeliconiaCut.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Terracotta Drosera 2k",
+          "credit": "Biolapse · film poster",
+          "image": "https://i.vimeocdn.com/video/692223751-04fee2470534255380b8cfb36bbf27c9ad3303989be82131da1007e923827904-d_640?region=us",
+          "url": "https://vimeo.com/262848171",
+          "alt": "Fine red hairs tipped with transparent beads surround narrow green sundew leaves."
+        }
+      ],
+      "labels": {
+        "current": "Drosera",
+        "previous": "Heliconia · Edition III"
+      }
+    },
+    {
+      "name": "Fold",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/Fold.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition3/shaders/TorsionPress.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Chromos",
+          "credit": "Andy Lomas and Max Cooper · film poster",
+          "image": "https://i.vimeocdn.com/video/635178991-98778f2a86bf419aef2675f8de1a4b101f995bb09ebc7c48f47aa9d408217b2d-d_2400?region=us",
+          "url": "https://vimeo.com/217857104",
+          "alt": "White loops at the outer edges recede into a dense, dark tangle around an opening."
+        }
+      ],
+      "labels": {
+        "current": "Fold",
+        "previous": "Torsion · Edition III"
+      }
+    },
+    {
+      "name": "Relief",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/Relief.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition3/shaders/QuarryHall.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Amon Tobin · ISAM Live",
+          "credit": "V Squared Labs, Leviathan and Vita Motus · Xite Labs stage photograph",
+          "image": "https://xitelabs.com/wp-content/uploads/2026/11/amontobin_isam2_f.jpg",
+          "url": "https://xitelabs.com/work/amon-tobin/",
+          "alt": "Bright white bands wrap a staggered cluster of physical blocks. Large areas of the stage disappear into black."
+        }
+      ],
+      "labels": {
+        "current": "Relief",
+        "previous": "QuarryHall"
+      }
+    },
+    {
+      "name": "Aurelia",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/Aurelia.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition3/shaders/PelagicTides.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Order From Chaos",
+          "credit": "Maxime Causeret · image from his production study for Max Cooper’s film",
+          "image": "https://static.wixstatic.com/media/7f056e_1b3998f324254a9794180dd05e00e102~mv2.png",
+          "url": "https://www.gridmarkets.com/maxime-causeret",
+          "alt": "Green, violet and cyan organisms extend long, curled filaments over a dimmer field of tiny cellular shapes."
+        },
+        {
+          "title": "Moon Jelly Cam",
+          "credit": "Monterey Bay Aquarium · official camera poster",
+          "image": "https://i.ytimg.com/vi/zL68biE6wAs/maxresdefault.jpg",
+          "url": "https://www.montereybayaquarium.org/cams-videos/live-cams/moon-jelly-cam",
+          "alt": "Overlapping blue-white moon jellies, with broad milky bells and fine fringe along the curled rims."
+        }
+      ],
+      "labels": {
+        "current": "Aurelia",
+        "previous": "PelagicTides"
+      }
+    },
+    {
+      "name": "Fold Stage",
+      "current": {
+        "shader": "../magic/showcase/edition3/shaders/FoldStage.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "../magic/showcase/edition3/shaders/Fold.fs",
+        "finish": "../magic/showcase/edition2/shaders/OrchardStage.fs"
+      },
+      "references": [
+        {
+          "title": "Chromos",
+          "credit": "Andy Lomas and Max Cooper · film poster",
+          "image": "https://i.vimeocdn.com/video/635178991-98778f2a86bf419aef2675f8de1a4b101f995bb09ebc7c48f47aa9d408217b2d-d_2400?region=us",
+          "url": "https://vimeo.com/217857104",
+          "alt": "White loops at the outer edges recede into a dense, dark tangle around an opening."
+        }
+      ],
+      "labels": {
+        "current": "Fold Stage",
+        "previous": "Fold"
+      }
+    }
+  ]
+}

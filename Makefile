@@ -6,7 +6,7 @@ SCENE   ?= planet
 BLEND_planet = $(SCENES)/synthwave_planet.blend
 BLEND_island = $(SCENES)/synthwave_pyramids.blend
 
-.PHONY: help status lab test cache-prune magic-test osc-test blender-test robot-test osc-sync qlc-fixture qlc-install osc-sweep godot-test godot-smoke godot-check godot-page-test godot-capture godot-look godot-framing godot-hitch godot-warmup godot-ablate godot-cost godot-climb-light godot-grock-detail godot-fps godot-readme-pics godot-model-cost godot-models godot-wanderer-motion godot-wanderer-read godot-colossus-rig godot-shake-clips godot-shake-osc godot-import godot-lint \
+.PHONY: orchard-studio help status lab test cache-prune magic-test osc-test blender-test robot-test osc-sync qlc-fixture qlc-install osc-sweep godot-test godot-smoke godot-check godot-page-test godot-capture godot-look godot-framing godot-hitch godot-warmup godot-ablate godot-cost godot-climb-light godot-grock-detail godot-fps godot-readme-pics godot-model-cost godot-models godot-wanderer-motion godot-wanderer-read godot-colossus-rig godot-shake-clips godot-shake-osc godot-import godot-lint \
         godot-open godot-kill blender-open blender-kill blender-check blender-prepare blender-rebuild blender-paths magic-build venv verify robot-render
 
 # Blender and Godot share one GPU: a live window of one refuses to start while the other runs.
@@ -14,6 +14,7 @@ BLENDER_RUNS   = pgrep -f "Blender.app/Contents/MacOS/Blender" >/dev/null
 GODOT_GUI_RUNS = pgrep -lf "Godot_mono.app/Contents/MacOS/Godot" | grep -v -e "--headless" >/dev/null
 
 help:
+	@echo "  orchard-studio    compare live shader edits and artist references outside Magic"
 	@echo "bossi3dj: Magic -> OSC -> Blender scene + Godot scene -> Syphon -> Magic"
 	@echo ""
 	@echo "  status            what runs now: Blender, bridge, Syphon, Godot, Magic, relay, lock, load"
@@ -105,6 +106,9 @@ qlc-install:
 osc-sweep:
 	python3 osc/sweep.py $(ARGS)
 
+orchard-studio:
+	python3 tools/isf_studio.py tools/orchard_studio.json
+
 magic-build:
 	python3 magic/synthwave_magic.py
 	python3 magic/show_magic.py
@@ -115,6 +119,9 @@ magic-build:
 	python3 magic/night_orchard.py --edition 2
 	python3 magic/night_orchard.py --edition 2 --midimix
 	python3 magic/night_orchard.py --edition 2 --midimix --bridge
+	python3 magic/night_orchard.py --edition 3
+	python3 magic/night_orchard.py --edition 3 --midimix
+	python3 magic/night_orchard.py --edition 3 --midimix --bridge
 	python3 magic/magic_manual.py sync
 
 godot-test:

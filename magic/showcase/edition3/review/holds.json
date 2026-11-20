@@ -1,0 +1,66 @@
+{
+  "file": "Night Orchard.mp4",
+  "audio_streams": 0,
+  "segments": [
+    {
+      "cue": "Peak",
+      "decoded_frames": 288,
+      "longest_static_sec": 0.083,
+      "rgb_step_p95": 5.694,
+      "max_mean_luma_jump": 4.966,
+      "audio_start_minus_video_ms": -6.12,
+      "new_frames": 283,
+      "repeats": 5,
+      "frames": 288,
+      "seconds_wall": 12.34
+    },
+    {
+      "cue": "Release",
+      "decoded_frames": 288,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 2.002,
+      "max_mean_luma_jump": 0.777,
+      "audio_start_minus_video_ms": -15.73,
+      "new_frames": 288,
+      "repeats": 0,
+      "frames": 288,
+      "seconds_wall": 12.2
+    }
+  ],
+  "local_audio_match": {
+    "Peak": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 6,
+        "correlation": 0.996
+      },
+      {
+        "at_sec": 6.0,
+        "source_minus_video_ms": 6,
+        "correlation": 0.995
+      },
+      {
+        "at_sec": 10.75,
+        "source_minus_video_ms": 6,
+        "correlation": 0.995
+      }
+    ],
+    "Release": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 16,
+        "correlation": 0.998
+      },
+      {
+        "at_sec": 6.0,
+        "source_minus_video_ms": 16,
+        "correlation": 0.994
+      },
+      {
+        "at_sec": 10.75,
+        "source_minus_video_ms": 16,
+        "correlation": 0.998
+      }
+    ]
+  }
+}

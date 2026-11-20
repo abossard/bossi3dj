@@ -1,0 +1,188 @@
+{
+  "file": "Night Orchard.mp4",
+  "audio_streams": 0,
+  "segments": [
+    {
+      "cue": "Starter",
+      "decoded_frames": 216,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 6.367,
+      "max_mean_luma_jump": 11.117,
+      "audio_start_minus_video_ms": -13.0,
+      "new_frames": 216,
+      "repeats": 0,
+      "frames": 216,
+      "seconds_wall": 9.11,
+      "gestures": [
+        {
+          "seconds": 1.628,
+          "control": "pad/HitFlare"
+        },
+        {
+          "seconds": 5.767,
+          "control": "Opposite"
+        },
+        {
+          "seconds": 6.579,
+          "control": "pad/HitEcho"
+        }
+      ]
+    },
+    {
+      "cue": "Build",
+      "decoded_frames": 216,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 6.526,
+      "max_mean_luma_jump": 20.605,
+      "audio_start_minus_video_ms": -16.0,
+      "new_frames": 215,
+      "repeats": 1,
+      "frames": 216,
+      "seconds_wall": 9.1,
+      "gestures": [
+        {
+          "seconds": 1.715,
+          "control": "pad/HitIris"
+        },
+        {
+          "seconds": 4.5,
+          "control": "Opposite"
+        },
+        {
+          "seconds": 6.127,
+          "control": "pad/HitShards"
+        }
+      ]
+    },
+    {
+      "cue": "Peak",
+      "decoded_frames": 216,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 23.578,
+      "max_mean_luma_jump": 10.812,
+      "audio_start_minus_video_ms": -6.59,
+      "new_frames": 216,
+      "repeats": 0,
+      "frames": 216,
+      "seconds_wall": 9.14,
+      "gestures": [
+        {
+          "seconds": 0.81,
+          "control": "pad/HitBlast"
+        },
+        {
+          "seconds": 2.169,
+          "control": "pad/HitShards"
+        },
+        {
+          "seconds": 4.506,
+          "control": "Opposite"
+        },
+        {
+          "seconds": 5.858,
+          "control": "pad/HitSupernova"
+        },
+        {
+          "seconds": 8.38,
+          "control": "pad/ClearHits"
+        }
+      ]
+    },
+    {
+      "cue": "Release",
+      "decoded_frames": 216,
+      "longest_static_sec": 0.042,
+      "rgb_step_p95": 10.376,
+      "max_mean_luma_jump": 6.196,
+      "audio_start_minus_video_ms": -12.94,
+      "new_frames": 215,
+      "repeats": 1,
+      "frames": 216,
+      "seconds_wall": 9.17,
+      "gestures": [
+        {
+          "seconds": 1.982,
+          "control": "pad/HitOrbit"
+        },
+        {
+          "seconds": 3.879,
+          "control": "pad/ClearHits"
+        },
+        {
+          "seconds": 5.767,
+          "control": "Opposite"
+        }
+      ]
+    }
+  ],
+  "local_audio_match": {
+    "Starter": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 13,
+        "correlation": 1.0
+      },
+      {
+        "at_sec": 4.5,
+        "source_minus_video_ms": 13,
+        "correlation": 0.999
+      },
+      {
+        "at_sec": 7.75,
+        "source_minus_video_ms": 13,
+        "correlation": 1.0
+      }
+    ],
+    "Build": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 16,
+        "correlation": 1.0
+      },
+      {
+        "at_sec": 4.5,
+        "source_minus_video_ms": 16,
+        "correlation": 1.0
+      },
+      {
+        "at_sec": 7.75,
+        "source_minus_video_ms": 16,
+        "correlation": 0.999
+      }
+    ],
+    "Peak": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 6,
+        "correlation": 0.988
+      },
+      {
+        "at_sec": 4.5,
+        "source_minus_video_ms": 6,
+        "correlation": 0.981
+      },
+      {
+        "at_sec": 7.75,
+        "source_minus_video_ms": 6,
+        "correlation": 0.986
+      }
+    ],
+    "Release": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 13,
+        "correlation": 0.998
+      },
+      {
+        "at_sec": 4.5,
+        "source_minus_video_ms": 13,
+        "correlation": 0.998
+      },
+      {
+        "at_sec": 7.75,
+        "source_minus_video_ms": 13,
+        "correlation": 0.998
+      }
+    ]
+  }
+}

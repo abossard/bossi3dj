@@ -4,6 +4,7 @@
 #include <mach/mach_time.h>
 #include <portaudio.h>
 #include <stdio.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,6 +14,7 @@ typedef struct {
     float *pcm;
     size_t frames, cursor;
     double start;
+    atomic_int started;
 } Playback;
 
 static int render(const void *in, void *out, unsigned long count,
@@ -20,8 +22,10 @@ static int render(const void *in, void *out, unsigned long count,
     (void)in;
     (void)flags;
     Playback *p = userdata;
-    if (p->cursor == 0)
+    if (p->cursor == 0) {
         p->start = clock->outputBufferDacTime;
+        atomic_store_explicit(&p->started, 1, memory_order_release);
+    }
     size_t left = p->frames - p->cursor;
     size_t n = left < count ? left : count;
     float *target = out;
@@ -76,13 +80,21 @@ int main(int argc, char **argv) {
     double before = host_time();
     double device_time = Pa_GetStreamTime(stream);
     double offset = (before + host_time()) * 0.5 - device_time;
+    atomic_init(&p.started, 0);
     check(Pa_StartStream(stream));
+    while (!atomic_load_explicit(&p.started, memory_order_acquire)) {
+        int running = Pa_IsStreamActive(stream);
+        check(running);
+        if (!running) return 1;
+        Pa_Sleep(1);
+    }
+    printf("%.9f\n", p.start + offset);
+    fflush(stdout);
     int active;
     while ((active = Pa_IsStreamActive(stream)) == 1) Pa_Sleep(20);
     check(active);
     check(Pa_CloseStream(stream));
     check(Pa_Terminate());
-    printf("%.9f\n", p.start + offset);
     free(p.pcm);
     return 0;
 }

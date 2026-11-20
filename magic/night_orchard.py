@@ -24,6 +24,15 @@ EDITION2_SHADERS = {
     "Peak": EDITION2 / "shaders" / "TorsionPress.fs",
     "Release": EDITION2 / "shaders" / "PelagicTides.fs",
 }
+EDITION3 = SHOW / "edition3"
+EDITION3_SHADERS = {chapter: EDITION3 / "shaders" / path.name for chapter, path in EDITION2_SHADERS.items()}
+MACRO_STUDIES = {
+    "Disco Jungle": EDITION3 / "shaders/Drosera.fs",
+    "Dark Buildup": EDITION3 / "shaders/Relief.fs",
+    "Peak": EDITION3 / "shaders/FoldStage.fs",
+    "Release": EDITION3 / "shaders/Aurelia.fs",
+}
+EDITIONS = {1: ("Night Orchard", SHOW), 2: ("Night Orchard II", EDITION2), 3: ("Night Orchard III", EDITION3)}
 BOTANICAL_PINS = {"stemBend": "StemBend", "tipBend": "TipBend",
                   "stemVelocity": "StemVelocity", "tipVelocity": "TipVelocity"}
 # One column per physical strip: fader and the three knobs from top to bottom.
@@ -92,9 +101,15 @@ def performance_signals(b, bridge, edition):
     ):
         signal(target, f"min(1, max(0, 2*{gain}*React*Live*{source}))")
     signal("PrintShape", "min(1, max(0, Shape + React*Structure*(0.22*bBuild + 0.17*bDrop - 0.16*bBreak)))")
-    signal("TravelClock", instrument.TRAVEL if edition == 2 else
+    signal("TravelClock", instrument.TRAVEL if edition >= 2 else
            "y + Dt*4*MotionSpeed*MotionSpeed*(1 + MotionSwing*KickDrive*0.8)")
     signal("FaceMix", "y + min(max(Opposite - y, -Dt*3), Dt*3)")
+    if edition == 3:
+        # Use the last two-fifths of Strip 1's Structure knob to travel into the macro.
+        # Opposite still reaches the lacquer and press, even with Structure at maximum.
+        signal("StudyDepth", "var u := min(1,max(0,(Structure-0.58)/0.34)); u*u*(3-2*u)")
+        signal("MacroFocus", "var v := min(1,max(0,(FaceMix-0.04)/0.48)); StudyDepth*(1-v*v*(3-2*v))")
+        signal("ImmersionFocus", "var v := min(1,max(0,(FaceMix-0.52)/0.44)); StudyDepth*v*v*(3-2*v)")
     # An opt-in phrase director. Latch the chapter between musical events and through silence.
     # The manual route always takes over as soon as AutoDirector is turned off.
     signal("AutoChapter", "if(AutoDirector < 0.5, round(3*Chapter), if(Live < 0.5 or Run < 8, y, "
@@ -129,7 +144,7 @@ def botanical_springs():
     return rows
 
 
-def shader(scene, path, pins, inputs=()):
+def shader(scene, path, pins, inputs=(), power=None):
     meta = json.loads(path.read_text().split("/*", 1)[1].split("*/", 1)[0])
     exposed = {item["NAME"]: item for item in meta["INPUTS"] if item["TYPE"] != "image"}
     if set(pins) != set(exposed):
@@ -138,7 +153,7 @@ def shader(scene, path, pins, inputs=()):
     for name, source in pins.items():
         label = exposed[name].get("LABEL", name)
         values[label[:1].upper() + label[1:]] = ("global:" + source,)
-    return scene.node(path.stem, values, inputs=inputs, isf=path)
+    return scene.node(path.stem, values, inputs=inputs, isf=path, power=power)
 
 
 def monitor(b):
@@ -182,12 +197,13 @@ def instrument_monitor(b):
 
 def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", probe_outputs=PROBE_OUTPUTS,
           bridge=False, edition=1):
-    if edition not in (1, 2):
-        raise ValueError("Night Orchard edition must be 1 or 2")
+    if edition not in EDITIONS:
+        raise ValueError("Unknown Night Orchard edition")
     b = mp.Builder(syphon="Night Orchard Rehearsal" if probe else "Night Orchard",
                    size=(1920, 1080), audio_device=device, osc_in=19346 if probe else 19345 if bridge else None)
+    probe_inputs = (*PROBE_INPUTS, "Structure") if edition == 3 else PROBE_INPUTS
     for name, default, _ in SURFACE:
-        source = "osc:/orchard/" + name if probe and name in PROBE_INPUTS else None
+        source = "osc:/orchard/" + name if probe and name in probe_inputs else None
         if midimix:
             # An untouched MIDI CC reads zero. Keep the authored preset until its first nonzero
             # move, then follow the entire physical range, including subsequent zeros.
@@ -199,21 +215,30 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         for name, _, _ in SURFACE:
             b.glob("CC" + name)
             b.glob("Touched" + name, 0, "calc", [("Expression", f"max(y, if(CC{name} > 0, 1, 0))")])
-    if edition == 2:
+    if edition >= 2:
         instrument.add_buttons(b, osc=probe and not midimix)
         for name, source, mods in botanical_springs():
             b.glob(name, 0, source, mods)
     performance_signals(b, bridge, edition)
-    master = b.scene("Night Orchard II" if edition == 2 else "Night Orchard")
+    master = b.scene(EDITIONS[edition][0])
     router = b.scene("Chapter Router")
     chapters = []
     for title, stem in FAMILIES:
         scene = b.scene(title)
         path = SHADERS / (stem + ".fs")
-        if edition == 2:
-            path = EDITION2_SHADERS.get(title, path)
-        pins = {**FAMILY_PINS, **BOTANICAL_PINS} if edition == 2 and title == "Disco Jungle" else FAMILY_PINS
-        scene.output(shader(scene, path, pins))
+        if edition >= 2:
+            path = (EDITION3_SHADERS if edition == 3 else EDITION2_SHADERS)[title]
+        pins = {**FAMILY_PINS, **BOTANICAL_PINS} if edition >= 2 and title == "Disco Jungle" else FAMILY_PINS
+        if edition == 3:
+            mix = "ImmersionFocus" if title == "Release" else "MacroFocus"
+            wide = shader(scene, path, pins, power=("calc", [("Expression", f"if({mix} < 1,1,0)")]))
+            macro = shader(scene, MACRO_STUDIES[title], pins,
+                           power=("calc", [("Expression", f"if({mix} > 0,1,0)")]))
+            if title == "Release":
+                macro = scene.node("Resolution", {"Width": 1280, "Height": 720, "Scale": 1}, inputs=[macro])
+            scene.output(scene.node("Mix", {"Amount": ("global:" + mix,)}, inputs=[macro, wide]))
+        else:
+            scene.output(shader(scene, path, pins))
         chapters.append(scene)
     # The Mix shader shipped with Magic multiplies its FIRST input by Amount.
     # Keep each selector's nodes separate, so Magic can power off its hidden branch.
@@ -225,20 +250,22 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                                  power=("calc", [("Expression", f"if({enabled}, 1, 0)")])))
     mixed = router.node("Mix", {"Amount": ("global:Crossfade",)}, inputs=decks)
     router.output(mixed)
-    finish = EDITION2 / "shaders" / "OrchardStage.fs" if edition == 2 else SHADERS / "OrchardPrint.fs"
-    finish_pins = {**BUS_PINS, **instrument.STAGE_PINS} if edition == 2 else BUS_PINS
+    finish = EDITION2 / "shaders" / "OrchardStage.fs" if edition >= 2 else SHADERS / "OrchardPrint.fs"
+    finish_pins = {**BUS_PINS, **instrument.STAGE_PINS} if edition >= 2 else BUS_PINS
     master.output(shader(master, finish, finish_pins, [master.scene_module(router)]))
     monitor(b)
-    if edition == 2:
+    if edition >= 2:
         instrument_monitor(b)
     if probe:
         tap = b.scene("Rehearsal meters")
         outputs = list(probe_outputs)
-        if edition == 2:
+        if edition >= 2:
             outputs.extend(n for n in instrument.PROBE_OUTPUTS if n not in outputs)
             outputs.extend(BOTANICAL_PINS.values())
             if midimix:
                 outputs.append("HitSupernova")
+        if edition == 3:
+            outputs.extend(("Structure", "MacroFocus", "ImmersionFocus"))
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))
@@ -251,7 +278,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         root = mp.add_midi_in(root, midimix, channel=1, name="MIDImix")
         for name, _, cc in SURFACE:
             mp.set_source(root, mp.find_global(root, "CC" + name), f"midi:MIDImix:Control Change:{cc}")
-        if edition == 2:
+        if edition >= 2:
             for name, note in instrument.NOTES.items():
                 mp.set_source(root, mp.find_global(root, name), f"midi:MIDImix:Note Velocity:{note}")
     if audio:
@@ -269,13 +296,13 @@ def main():
     audio_source.add_argument("--audio", type=Path, help="use a local stereo file in place of the live DJ feed")
     audio_source.add_argument("--bridge", action="store_true", help="receive raw bands from tools/orchard_audio_input.py")
     p.add_argument("--device", default="BlackHole 2ch", help="live stereo input in Magic")
-    p.add_argument("--edition", type=int, choices=(1, 2), default=1, help="artwork edition")
+    p.add_argument("--edition", type=int, choices=EDITIONS, default=1, help="artwork edition")
     args = p.parse_args()
     root = build(probe=args.probe, midimix=args.midimix, audio=args.audio, device=args.device, bridge=args.bridge,
                  edition=args.edition)
     suffix = (" MIDImix" if args.midimix else "") + (" Audio Bridge" if args.bridge else "")
-    default_project = (EDITION2 / ("Night Orchard II" + suffix + ".magic") if args.edition == 2
-                       else SHOW / ("Night Orchard" + suffix + ".magic"))
+    title, directory = EDITIONS[args.edition]
+    default_project = directory / (title + suffix + ".magic")
     path = args.out or (Path("/tmp/night-orchard-rehearsal.magic") if args.probe else
                         default_project)
     problems = mp.check(root, path.parent)

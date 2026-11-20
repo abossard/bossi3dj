@@ -12,6 +12,20 @@ Play an entire DJ set from one AKAI MIDImix. A listener at the back of the room 
 4. **Rehearse it like an instrument.** Play one real 2026 crate track per chapter. Check hits, chords, quick repeats, silence, release, clear and master blackout. Read the pixels at the Syphon output and record a short performance with its audio. Verify the physical controller separately from simulated notes.
 5. **Iterate one cue at a time.** After a set, note the track, chapter, control gesture and what looked wrong. Pick one new idea, keep the previous edition playable, capture the same musical phrase before and after, and decide what earns a spot. A visually impressive still is only half the decision; the movement into and out of it matters.
 
+### Edition III rehearsal
+
+The musical goal is to move from a room-scale silhouette into a close view where the material still holds up. In Disco Jungle, leave **Opposite** down and turn **Structure** (strip 1, bottom knob) clockwise from 58% to 92%. The red heliconia gives way to a sundew. A kick bends its blade and the tiny drops follow the hairs. In Peak, the same turn takes the teal and copper braid into a hollow lined with folded ivory fibres. Raise Opposite for the cutting lathe or the strike press. Centre Structure to return to the wide views.
+
+In Dark Buildup, bass moves the shutter across the sluice gate. Turn Structure up to see a wooden stage relief catch the projected drawings. In Release, raise Opposite to pass below the waterline, then raise Structure to move into the overlapping moon jellies. Lower Opposite to surface again. Mute 7 still plays Supernova on every chapter.
+
+[Compare the artist references with both editions](edition3/review/references/index.html) · [Play the set with the four tracks](review/local/edition3/Night%20Orchard%20with%20music.mp4) · [Play the four material studies with music](review/local/edition3/studies/Night%20Orchard%20with%20music.mp4)
+
+For development run `make orchard-studio` and open its loopback URL. Pause at a crossing or a glint, move Opposite, then edit the ISF. Both canvases share the playhead and stage finish. On the Aurelia comparison, set Opposite to 1 to bring the earlier underwater scene into view. The browser supplies repeatable impulses. The two music recordings above use Magic’s live analysis of the four tracks.
+
+**What the reference comparison showed.** Fold’s clipped foreground strands, middle crossings and dark central opening come closest to the depth in *Chromos*. Its front strands are thicker and smoother. Drosera’s highlights stay with the bending hairs, though the drops are larger and more golden than the Biolapse footage. Relief’s lines turn across the front block and break in its shadow. The ISAM stage leaves more darkness between its lit edges. [Five artist comparisons](edition3/review/references/index.html) · [Four live frames](edition3/review/Live%20studies.jpg)
+
+The final Aurelia take shows a continuous curled rim and clean water between the bells. Its even violet lip and bright organs still look more graphic than the aquarium footage. The show publishes at 1920×1080. Aurelia renders internally at 1280×720. In the 960×540, 24 fps Syphon recording, Drosera, Relief and Fold each supplied 288 fresh frames over 12 seconds. Aurelia supplied 177. All four routes returned to their opposing wide view with zero measured pixel difference at a held clock. [Frame and audio measurements](edition3/review/macro-motion.json) · [Routing measurements](edition3/review/macro-routing.json)
+
 **Next ideas to audition**
 
 - **One-bar recall.** Record a four-beat phrase of hand-played hits, then replay it while both hands ride colour and framing. At 128 BPM, a pair struck together must stay together, and an eighth-note answer must land 234 ms later. Clear must silence a scheduled hit even when the roll is held.
@@ -26,7 +40,7 @@ These are future rehearsal candidates. The one-bar timing experiment and the slu
 - **Give each organism its own movement.** In Maxime Causeret’s marine sequence, living forms develop and gather as the percussion finds a grid. Watch how the group changes while individual silhouettes stay readable. [Watch *Order From Chaos*](https://maxcooper.net/order-from-chaos)
 - **Study the actual materials.** Watch a moon jelly contract while its fringe follows the current. Look at where beads cling to a sundew and how little light it takes to reveal their curvature. [Monterey Bay Aquarium’s Moon Jelly Cam](https://www.montereybayaquarium.org/cams-videos/live-cams/moon-jelly-cam) · [Biolapse’s *Terracotta Drosera*](https://vimeo.com/262848171)
 
-[Compare five reference images side by side with the recorded Night Orchard cues.](edition2/review/references/index.html)
+[Open the earlier Edition II reference review.](edition2/review/references/index.html)
 
 **Iteration log · 20 November 2026.** The first pass rebuilt the record, hall, quarry and peak. The second exposed the stylus and made the press pinch the ribbon halfway up the fader. The third added both button rows and a performance clock. The current pass gives the flower two coupled springs and takes the release below a moving waterline. The sunset matched the previous version byte-for-byte in six comparisons. [Eight looks](edition2/looks.jpg) · [Play the button solo on “The Pull”](review/local/Night%20Orchard%20II%20-%20Button%20Solo.mp4)
 
@@ -34,15 +48,15 @@ These are future rehearsal candidates. The one-bar timing experiment and the slu
 
 ## Open the instrument
 
-A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current artwork is **Night Orchard II**. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
+A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current artwork is **Night Orchard III**. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
 
-Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition2/Night%20Orchard%20II%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition2/Night%20Orchard%20II%20MIDImix.magic) or [MIDI Learn project](edition2/Night%20Orchard%20II.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
+Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition3/Night%20Orchard%20III%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition3/Night%20Orchard%20III%20MIDImix.magic) or [MIDI Learn project](edition3/Night%20Orchard%20III.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
 
 On this Mac, [Play Night Orchard.command](Play%20Night%20Orchard.command) opens the factory-mapped audio bridge edition and listens to BlackHole. Leave its Terminal window open for the set. It measures the five bands and volume in each stereo channel, plus brightness, and sends them over localhost to Magic. Magic runs the kick, snare, hat, beat, build, drop, breakdown and routing logic. Ctrl-C stops the bridge. The launcher uses this checkout’s Python venv and ffmpeg.
 
 ## Play the set
 
-[See the eight edition II looks](edition2/looks.jpg). Fader 1 selects the chapter. Fader 2 plays the transition within it.
+[Compare the eight stage looks](edition3/review/Edition%20comparison.jpg) or [inspect the four material studies](edition3/review/Macro%20studies.jpg). Fader 1 selects the chapter. Fader 2 plays the transition within it.
 
 | Chapter fader | Opposite down | Opposite up | A gesture to try |
 |---|---|---|---|
