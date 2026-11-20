@@ -111,6 +111,31 @@ class WorldTravelTests(unittest.TestCase):
         self.assertGreater(max(values)-min(values),.49)
         self.assertNotEqual(values[1],values[0])
 
+    def test_dune_landscape_handoffs_keep_one_forward_clock(self):
+        frame = Frames(short=False)
+        moving = dict(Dt=.05,MotionSpeed=1,FreeSpeedMode=1,MotionSwing=0,RateFactor=2)
+        frame.next(**moving)
+        replacements = crossings = 0
+        for _ in range(11000):
+            old = frame.state
+            now = frame.next()
+            step = (now["DuneClock"]-old["DuneClock"]) % worlds.DUNE_PERIOD
+            self.assertAlmostEqual(step,.4,delta=.0003)
+            crossings += now["DuneClock"]<old["DuneClock"]
+            for name, hidden in (("DuneSeedA",1),("DuneSeedB",0)):
+                if now[name]!=old[name]:
+                    self.assertEqual(now["DuneMix"],hidden)
+                    self.assertLess(abs(hidden-old["DuneMix"]),.003)
+                    replacements += 1
+            self.assertLess(abs(now["DuneMix"]-old["DuneMix"]),.044)
+            if 0.4<now["DuneMix"]<0.6:
+                held = frame.next(HoldFreeze=1)
+                for key in ("DuneClock","DuneSeedA","DuneSeedB","DuneMix"):
+                    self.assertEqual(held[key],now[key])
+                frame.inputs["HoldFreeze"]=0
+        self.assertEqual(crossings,1)
+        self.assertGreater(replacements,64)
+
     def test_smallest_fader_speed_is_not_lost_to_float_roundoff(self):
         frame = Frames(short=False)
         frame.state.update(WorldWhole=1536,WorldFraction=.25,WorldClockA=1536.25,TravelClock=1536.25)

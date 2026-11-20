@@ -39,19 +39,19 @@
       "long_clock_lit_share": 1.0
     },
     "Dune Freight": {
-      "shader_sha256": "7d863ff2e30874b8a05e5fff2170b7b9b3701866bf445470e11974b077615a27",
-      "long_clock_quarter_step_rgb": 8.7705,
-      "seed_lattice_boundary_rgb": 2.0285,
-      "fresh_seed_rgb": 7.9915,
-      "seed_changed_pixel_share_gt8": 0.3392,
+      "shader_sha256": "ea00290b6d0e9252c497481004e1220ee48a76764b912e85887537d651144cb2",
+      "long_clock_quarter_step_rgb": 12.8819,
+      "seed_lattice_boundary_rgb": 0.0005,
+      "fresh_seed_rgb": 10.6438,
+      "seed_changed_pixel_share_gt8": 0.32442,
       "same_seed_and_clock_identical": true,
       "same_seed_rgb": 0.0,
       "repeat_max_channel_error": 0,
-      "to_1803_rgb": 27.1732,
-      "to_999990_rgb": 32.6081,
-      "boundary_clock": 9.0486,
-      "boundary_step_rgb": 4.5858,
-      "long_clock_lit_share": 0.99981
+      "to_1803_rgb": 36.1466,
+      "to_999990_rgb": 46.1735,
+      "boundary_clock": 10.8122,
+      "boundary_step_rgb": 5.1817,
+      "long_clock_lit_share": 0.99968
     },
     "Occultation Station": {
       "shader_sha256": "8f412be97e310d6aeac4f96b7395c38f92fa87bb5ec72791925bce02fd898e19",

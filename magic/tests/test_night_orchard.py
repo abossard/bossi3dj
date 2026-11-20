@@ -158,15 +158,24 @@ class NightOrchardTests(unittest.TestCase):
         nodes = root.findall(".//Node[@isfFilename]")
         generators = [node for node in nodes if Path(node.get("isfFilename")).stem.endswith("Lens")]
         self.assertEqual(len({n.get("isfFilename") for n in generators}), 53)
-        # Each travelling location has matching beauty and range on each handoff lane.
+        # The four dissolving shots have two lanes; Dune morphs its terrain in one camera.
         depth_nodes = [n for n in generators if mp.param(n, "DepthView") is not None]
         for lane in ("A", "B"):
             same_clock = [n for n in depth_nodes if mp.describe_source(mp.param(n,"MotionClock"),root)
                           == "global:WorldClock"+lane]
-            self.assertEqual(sorted(float(mp.param(n,"DepthView").get("value")) for n in same_clock), [0]*5+[1]*5)
+            self.assertEqual(sorted(float(mp.param(n,"DepthView").get("value")) for n in same_clock), [0]*4+[1]*4)
             for node in same_clock:
                 self.assertEqual(mp.describe_source(mp.param(node,"WorldSeed"),root),"global:WorldSeed"+lane)
-        self.assertEqual(len(depth_nodes),20)
+        self.assertEqual(len(depth_nodes),18)
+        dune = next(scene for scene in mp.scenes(root) if scene.get("name")=="Dune Freight")
+        prop = [n for n in depth_nodes if Path(n.get("isfFilename")).stem=="DuneFreightLens"]
+        self.assertEqual(len(prop),2)
+        self.assertEqual(sorted(float(mp.param(n,"DepthView").get("value")) for n in prop),[0,1])
+        self.assertFalse(any(n.get("pluginName")=="Mix" for n in dune.iter("Node")))
+        for n in prop:
+            for pin, live in (("MotionClock","DuneClock"),("WorldSeed","DuneSeedA"),
+                              ("WorldSeedB","DuneSeedB"),("WorldMix","DuneMix")):
+                self.assertEqual(mp.describe_source(mp.param(n,pin),root),"global:"+live)
         for n in nodes:
             if Path(n.get("isfFilename")).stem == "CinemaFocus":
                 children = list(n.iter("Child"))

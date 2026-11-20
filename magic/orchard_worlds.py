@@ -32,6 +32,9 @@ SHORT = Timing(8, 2.25, 2.25, 2)
 # exact integer range of a 32-bit float. At 1 travel unit/s, one tour is 272 years.
 SITES = 2**22
 STRIDE = 2_592_223
+DUNE_PERIOD = 4096
+DUNE_LEG = 64
+DUNE_TRANSITION = 14
 
 
 def rows(short=False):
@@ -88,6 +91,26 @@ def rows(short=False):
         result.append(signal("WorldSeed"+name,
                              f"var base := min(1,max(0,WorldSeed)); var z := base+{offset}; "
                              f"if({offset}==0,base,1-abs(1-(z-2*floor(z/2))))",.37))
+
+    # One freight vehicle travels on one clock through a series of basins.
+    # Only the land changes key. The two key slots alternate so the unused key
+    # can be replaced at zero weight. Dynamics and focus never switch branches.
+    road = tick+"var whole := DuneWhole+floor(tick); "
+    sector = road+f"var region := floor(whole/{DUNE_LEG}); var odd := region-2*floor(region/2); "
+    crossed_region = f"region>floor(DuneWhole/{DUNE_LEG})"
+    site = sector+f"var rawSite := DuneSite+if({crossed_region},{STRIDE},0); var site := rawSite-{SITES}*floor(rawSite/{SITES}); "
+    result.extend((
+        signal("DuneWhole",road+f"whole-{DUNE_PERIOD}*floor(whole/{DUNE_PERIOD})"),
+        signal("DuneClock",road+f"if(tick==WorldFraction,y,(whole-{DUNE_PERIOD}*floor(whole/{DUNE_PERIOD}))+(tick-floor(tick)))"),
+        signal("DuneSite",site+"site"),
+        signal("DuneMix",sector+f"var age := whole-{DUNE_LEG}*region+(tick-floor(tick)); "
+               f"var w := min(1,max(0,(age-{DUNE_LEG-DUNE_TRANSITION})/{DUNE_TRANSITION})); "
+               "var ease := w*w*(3-2*w); if(tick==WorldFraction,y,if(odd>0.5,1-ease,ease))"),
+    ))
+    for index,lane in enumerate(("A","B")):
+        key = site+f"var rawKey := site+if(odd=={index},0,{STRIDE}); var key := rawKey-{SITES}*floor(rawKey/{SITES}); "
+        fold = f"var z := min(1,max(0,WorldSeed))+2*key/{SITES}; 1-abs(1-(z-2*floor(z/2)))"
+        result.append(signal("DuneSeed"+lane, key+fold, .37))
     return result
 
 

@@ -269,7 +269,9 @@ def bank_monitor(b, edition):
 
 
 def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", probe_outputs=PROBE_OUTPUTS,
-          bridge=False, edition=1, comparison=None, short_worlds=False):
+          bridge=False, edition=1, comparison=None, short_worlds=False, dune_take=False):
+    if dune_take and (edition != 5 or not probe or comparison or short_worlds or midimix):
+        raise ValueError("The Dune take requires the Edition V OSC rehearsal")
     if short_worlds and (edition != 5 or not probe or comparison):
         raise ValueError("Short worlds require the standalone Edition V rehearsal")
     if comparison is not None and (edition != 5 or not probe or comparison not in COMPARISONS):
@@ -277,11 +279,15 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
     if edition not in EDITIONS:
         raise ValueError("Unknown Night Orchard edition")
     syphon = "Night Orchard Echo Comparison" if comparison else "Night Orchard Rehearsal" if probe else "Night Orchard"
+    if dune_take:
+        syphon = "Night Orchard Dune Long Take"
     b = mp.Builder(syphon=syphon,
                    size=(1920, 1080), audio_device=device, osc_in=19346 if probe else 19345 if bridge else None)
     probe_inputs = (*PROBE_INPUTS, "Structure") if edition >= 3 else PROBE_INPUTS
     if edition >= 5:
         probe_inputs = (*probe_inputs, "Zoom")
+    if dune_take:
+        probe_inputs = (*probe_inputs, "CenterX", "CenterY", "Rotation")
     for name, default, _ in SURFACE:
         source = "osc:/orchard/" + name if probe and name in probe_inputs else None
         if midimix:
@@ -334,8 +340,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
     if edition >= 5:
         b.glob("PracticalGlow", 0.72)
         b.glob("WorldSeed", .37, "osc:/orchard/WorldSeed" if probe else None)
-        if not comparison:
-            worlds.add_globals(b, short=short_worlds)
+        worlds.add_globals(b, short=short_worlds)
         b.glob("ChromaticAberration", .26, "osc:/orchard/ChromaticAberration" if probe else None)
         # When the zone fader is closed, its knobs form a small camera/laser desk.
         # Latch each value so opening the zone (or turning its knobs there) leaves
@@ -369,6 +374,13 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                 fleet = focused_artwork(scene, path, pins, enabled="EncounterMix<1")
                 visitor = scene.scene_module(animal, power=("calc", [("Expression", "if(EncounterMix>0,1,0)")]))
                 scene.output(scene.node("Mix", {"Amount": ("global:EncounterMix",)}, inputs=[visitor, fleet]))
+            elif title == "Dune Freight":
+                # The accelerated freeze rehearsal injects its short terrain
+                # schedule into the same shader. The vehicle always keeps its clock.
+                prefix = "World" if short_worlds else "Dune"
+                landscape = {**pins, "motionClock": "DuneClock", "worldSeed": prefix+"SeedA",
+                             "worldSeedB": prefix+"SeedB", "worldMix": prefix+"Mix"}
+                scene.output(focus_pass(scene, path, landscape, None))
             else:
                 scene.output(focused_artwork(scene, path, pins))
             chapters.append(scene)
@@ -463,6 +475,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             if not comparison:
                 outputs.extend(("WorldClockA", "WorldClockB", "WorldSeedA", "WorldSeedB",
                                 "WorldMix", "WorldPowerA", "WorldPowerB", "HoldFreeze"))
+            if dune_take:
+                outputs.extend(("DuneClock", "DuneMix", "DuneSeedA", "DuneSeedB", "CenterX", "CenterY", "Rotation"))
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))
@@ -504,9 +518,10 @@ def main():
     p.add_argument("--edition", type=int, choices=EDITIONS, default=1, help="artwork edition")
     p.add_argument("--compare", choices=COMPARISONS, help="two simultaneous images from a shared Edition V probe")
     p.add_argument("--short-worlds", action="store_true", help="accelerate location handoffs in the Edition V rehearsal")
+    p.add_argument("--dune-take", action="store_true", help="use a dedicated Syphon output and monitor the Dune camera and landscape")
     args = p.parse_args()
     root = build(probe=args.probe, midimix=args.midimix, audio=args.audio, device=args.device, bridge=args.bridge,
-                 edition=args.edition, comparison=args.compare, short_worlds=args.short_worlds)
+                 edition=args.edition, comparison=args.compare, short_worlds=args.short_worlds, dune_take=args.dune_take)
     suffix = (" MIDImix" if args.midimix else "") + (" Audio Bridge" if args.bridge else "")
     title, directory = EDITIONS[args.edition]
     default_project = directory / (title + suffix + ".magic")

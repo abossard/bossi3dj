@@ -1,0 +1,132 @@
+{
+  "shader": "DuneFreightLens.fs",
+  "sha256": "98093be328f0c13e9a897de2cdec2a1d94c709e0dc7fe11dfede21c37a267560",
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "size": [
+    480,
+    270
+  ],
+  "frozen_poses": [
+    {
+      "clock": 8.0,
+      "geometry_weights": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "crawler_pixels": 19542,
+      "crawler_frame_width": 0.4542,
+      "crawler_frame_height": 0.5,
+      "changed_silhouette_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "landscape_changed_fraction_gt8": 0.379
+    },
+    {
+      "clock": 57.0,
+      "geometry_weights": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "crawler_pixels": 17087,
+      "crawler_frame_width": 0.4125,
+      "crawler_frame_height": 0.4667,
+      "changed_silhouette_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "landscape_changed_fraction_gt8": 0.3974
+    },
+    {
+      "clock": 121.0,
+      "geometry_weights": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "crawler_pixels": 9465,
+      "crawler_frame_width": 0.2938,
+      "crawler_frame_height": 0.3296,
+      "changed_silhouette_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "landscape_changed_fraction_gt8": 0.2858
+    },
+    {
+      "clock": 2033.0,
+      "geometry_weights": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "crawler_pixels": 11357,
+      "crawler_frame_width": 0.3229,
+      "crawler_frame_height": 0.3704,
+      "changed_silhouette_pixels": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "landscape_changed_fraction_gt8": 0.4371
+    }
+  ],
+  "hidden_seed_resets": [
+    {
+      "weight": 0.0,
+      "depth_view": 0,
+      "max_channel_error": 0
+    },
+    {
+      "weight": 0.0,
+      "depth_view": 1,
+      "max_channel_error": 0
+    },
+    {
+      "weight": 1.0,
+      "depth_view": 0,
+      "max_channel_error": 0
+    },
+    {
+      "weight": 1.0,
+      "depth_view": 1,
+      "max_channel_error": 0
+    }
+  ],
+  "clock_wrap": [
+    {
+      "pass": "beauty",
+      "at_period_mean_rgb_error": 0.0,
+      "before_wrap_step": 1.0506,
+      "after_wrap_step": 1.0485
+    },
+    {
+      "pass": "crawler matte",
+      "at_period_mean_rgb_error": 0.0,
+      "before_wrap_step": 0.0708,
+      "after_wrap_step": 0.0885
+    }
+  ],
+  "failures": []
+}

@@ -49,6 +49,7 @@ def main():
     ap.add_argument("--ready", help="touch this file once the live texture is available")
     ap.add_argument("--vflip", action="store_true")
     ap.add_argument("--crf", default="23")
+    ap.add_argument("--hardware-h264", action="store_true", help="use the Mac's hardware encoder for native 1080p captures")
     a = ap.parse_args()
     c = syphon.SyphonMetalClient(find(a.app, a.server))
     t = time.time()
@@ -68,9 +69,11 @@ def main():
                 raw = copy_mtl_texture_to_bytes(c.new_frame_image)
     vf = ("crop=%d:%d:0:0," % (w, h) if stride // 4 != w else "") + ("vflip," if a.vflip else "") \
         + "scale=%s:flags=bicubic" % a.size.replace("x", ":")      # rows may carry padding: cropped first
+    encoder = (["-c:v", "h264_videotoolbox", "-profile:v", "high", "-b:v", "8M", "-realtime", "1"]
+               if a.hardware_h264 else ["-c:v", "libx264", "-preset", "medium", "-crf", a.crf])
     ff = subprocess.Popen([FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra",
                            "-s", "%dx%d" % (stride // 4, h), "-r", "%g" % a.fps, "-i", "-", "-vf", vf,
-                           "-c:v", "libx264", "-preset", "medium", "-crf", a.crf, "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                           *encoder, "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                            a.out], stdin=subprocess.PIPE)
     n = int(round(a.seconds * a.fps))
     start = time.perf_counter()
@@ -98,11 +101,15 @@ def main():
             rep += 1
         ff.stdin.write(raw)
         i += 1
+    acquisition_seconds = time.perf_counter()-start
     ff.stdin.close()
-    ff.wait()
+    status = ff.wait()
     c.stop()
-    print(json.dumps({"out": a.out, "frames": n, "new_frames": new, "repeats": rep, "size": a.size,
-                      "start_monotonic": start, "seconds_wall": round(time.perf_counter() - start, 2),
+    if status:
+        raise RuntimeError(f"ffmpeg could not finish the Syphon movie (exit {status})")
+    print(json.dumps({"out": a.out, "frames": n, "new_frames": new, "repeats": rep, "size": a.size, "source_size": [w,h],
+                      "start_monotonic": start, "acquisition_seconds": round(acquisition_seconds, 4),
+                      "seconds_wall": round(time.perf_counter() - start, 2),
                       "bytes": os.path.getsize(a.out)}))
     return 0
 

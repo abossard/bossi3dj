@@ -4,6 +4,14 @@ Play a capital ship, six-legged ice walker, freight crawler and orbital station 
 
 [Open the MIDImix / BlackHole project](Night%20Orchard%20V%20MIDImix%20Audio%20Bridge.magic) · [Controller map](../README.md#midimix-strip-card) · [Listen to the rehearsal on this Mac](../review/local/edition5/Cinema%20performance%20with%20music.mp4)
 
+## Dune Freight · the valley run
+
+One crawler drives past jointed sandstone into an open valley. Watch the near bank cover the distant ridgeline, pass the service balcony and slide clear of the cab. Smaller rocks, rotating bogies, the shadow under the treads and the survey lamp give independent cues to the movement and scale.
+
+The route uses one camera and one vehicle. Every 64 travel units it picks the next landscape. Over the last 14 units, the shader changes the mesa profile, valley width and wash before intersecting the view rays. The vehicle, crane, wheels and their shadows keep the same clock throughout. Colour and focus use the same geometry. Select **Outer Rim**, move **fader 1** two thirds up and set **Zoom** around 0.18 to play the wide shot. **Fader 4** controls travel. [Watch the uncut take with music on this Mac](../review/local/edition5/Dune%20Freight%20long%20take%20with%20music.mp4) · [Watch the silent copy](review/Dune%20Freight%20long%20take.mp4) · [See the terrain and crawler at fixed poses](review/Dune%20landscape%20geometry.jpg)
+
+The 90-second film uses Alex Stein’s *The Pull*, starting at 1:52 in the track. Play **0:19–0:41** for the clearest reveal. The close bluff fills the left edge, a roadside rock passes the tread, then open sky appears beside the cab. At **1:00–1:07** a new ridge forms behind the crawler. Its growth is more visible than the gradual retreat of the first bluff. The 1080p Syphon recording contains 2,160 frames at 24 fps, including 51 repeated samples. The longest hold was 0.125 seconds. [Timed frames](review/Dune%20Freight%20long%20take.jpg) · [Camera, terrain and music readback](review/Dune%20Freight%20long%20take.json)
+
 ## The crossing and the patrol
 
 [Watch both revisions beside the originals, with matched music](review/comparisons.html). The Echo film uses *Renaissance* by Maxim Lany. The Destroyer film uses *Goliath* by Gregor Tresher. Each pair shares the same musical clock, audio features, camera framing and performer gestures on a single Magic output frame. The label below each half identifies the version.
@@ -18,9 +26,9 @@ Echo's six-footed walker plants its feet on the two shoulders of the fissure. A 
 
 On the ice, look past the walker at the near wall of the fissure and the survey stakes. In Dune Freight the same crawler passes a fluted mesa in one basin and a low open valley in another. In orbit, watch the patrol trajectories and the station tender's overlap with the gas giant. In Bathyal the vents move into view at different depths behind the swimmer. The authoring check renders each of these at two seeds and at travel values 1,803 and 999,990. Each of the five repeated fixed inputs produced an identical frame. [Compare the twenty GPU frames](review/Generative%20worlds.jpg) · [Long-travel and continuity measurements](review/Generative%20worlds.json)
 
-For a long set, the show keeps two local clocks. Every 2,048 travel units Magic prepares a fresh location offscreen, runs it for four travel units behind the current picture, then dissolves into it over twelve. Both locations travel forward through the dissolve. Each local clock stays below 4,096. An integer counter visits 4,194,304 location indices before cycling. Each scene interprets the seed in its own way, so a recognisable hero or terrain motif can recur much sooner. Holding Rec Arm 8 also holds a dissolve in progress. The six earlier banks retain their original transport.
+Echo, Destroyer, Occultation and Bathyal keep two local clocks. Every 2,048 travel units Magic prepares a fresh location offscreen, runs it for four travel units behind the current picture, then dissolves into it over twelve. Both locations travel forward through the dissolve. Each local clock stays below 4,096. An integer counter visits 4,194,304 location indices before cycling. Each scene interprets the seed in its own way, so a recognisable hero or terrain motif can recur much sooner. Holding Rec Arm 8 also holds a transition in progress. The six earlier banks retain their original transport.
 
-The accelerated Dune Freight rehearsal made nine transfers in 24 seconds on Magic’s Syphon output. It captured 432 frames, with one repeated sample and zero black frames. Both clocks and the mix held their values during the freeze and resumed on release. You can see two silhouettes briefly overlap as the crawler in one landscape gives way to the next. [See the live transfers and freeze](review/World%20handoffs.jpg) · [Inspect the telemetry and frame measurements](review/World%20handoffs.json)
+The previous Dune rehearsal recorded nine full-picture dissolves in 24 seconds. Two crawler silhouettes overlap at the midpoint. It is preserved as the comparison for the single-vehicle valley run. [See the earlier overlap](review/World%20handoffs.jpg)
 
 ## Play it
 
@@ -28,7 +36,7 @@ The accelerated Dune Freight rehearsal made nine transfers in 24 seconds on Magi
 |---|---|---|
 | Bottom | Destroyer Passage | Pull zoom to its wide stop to put the hull in orbit. Ride Opposite toward the engines. Turn strip 8’s bottom knob to see their heat. |
 | One third | Echo Sounding | Hold a wide view while the walker plants its feet across the fissure. Ride Opposite to expose the vent, then lift the laser level while the searchlight crosses the plume. |
-| Two thirds | Dune Freight | Follow the tread units through the sand. The headlamp, tracks and suspended dust give the beat three different timescales. Try thermal vision on the undercarriage. |
+| Two thirds | Dune Freight | Hold the wide view as the near sandstone wall passes the cab. Follow the undercarriage against a roadside boulder. Turn up the science view to see friction and engine heat. |
 | Top | Occultation Station | Look through a moving orbital structure. Ride Opposite across stellar contact into the annulus. Turn the survey knob to see the two stellar limbs in Doppler colours. |
 | Bottom, then Structure above 70% | Bathyal Engine | The capital ship dissolves into a swimming mechanical cuttlefish. At 96% Structure the animal has the frame. Follow the traveling light down its gills on a sustained note. |
 
@@ -55,6 +63,8 @@ The lens sheet freezes time and all sound inputs within each row. The motion she
 Run `make orchard-studio` to explore the five subjects beside an earlier scene. Run `.venv/bin/python tools/orchard_cinema_review.py` to reproduce the fixed-camera sheets. Build the rehearsal project with `python3 magic/night_orchard.py --edition 5 --probe --bridge -o /tmp/outer-rim-rehearsal.magic`. With that copy loaded, `.venv/bin/python tools/orchard_space_rehearsal.py --cinema` records a fresh five-track take.
 
 For a paired music take, build the probe with `--compare echo` or `--compare destroyer`, load it and run `.venv/bin/python tools/orchard_echo_comparison.py --scene echo --project /tmp/outer-rim-rehearsal.magic` with the matching scene and project. For a fast location test, build the probe with `--short-worlds`, load it and run `.venv/bin/python tools/orchard_world_rehearsal.py`. The offscreen checks are `tools/orchard_world_review.py` for seeds and long travel, and `tools/orchard_optics_review.py` for focus and light.
+
+To repeat the Dune take, build with `python3 magic/night_orchard.py --edition 5 --probe --bridge --dune-take -o /tmp/Dune-Freight-Long-Take.magic`, load that project and run `.venv/bin/python tools/orchard_dune_long_take.py --project /tmp/Dune-Freight-Long-Take.magic`. The recorder holds the performance camera at Zoom 0.18. The solo geometry check runs offscreen with `.venv/bin/python tools/orchard_dune_geometry.py`.
 
 ## The earlier five-track rehearsal
 

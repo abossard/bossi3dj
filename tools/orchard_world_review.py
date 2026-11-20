@@ -14,9 +14,12 @@ SHOW = Path(__file__).resolve().parents[1] / "magic/showcase/edition5"
 # Each clock sits at an actual sector transition in the shader. Dune's camera
 # also oscillates relative to the road, so find a nearby absolute road crossing.
 def dune_boundary():
+    def rate(radians):
+        return 2*np.pi*np.floor(4096*radians/(2*np.pi)+.5)/4096
     def coordinate(t):
-        return -.95*t + 1.90*np.sin(.49*(t-2.2))+9.
-    lo, hi = 6., 12.
+        freight = -1.35*np.sin(rate(.36)*t-.83)-.62*np.sin(rate(.15)*t+.24)
+        return -(3672/4096)*t-freight+9.
+    lo, hi = 4., 16.
     for _ in range(32):
         mid = (lo+hi)/2
         if coordinate(mid) > 0.:

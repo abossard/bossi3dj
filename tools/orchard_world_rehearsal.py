@@ -3,7 +3,7 @@
     .venv/bin/python tools/orchard_world_rehearsal.py --server "Night Orchard Rehearsal"
 
 The capture holds the wide Dune Freight camera and seed, pauses the transport
-during a dissolve, and measures both deck directions on the recorded pictures.
+during a terrain transition, and measures both directions against the Syphon pictures.
 """
 import argparse
 from collections import defaultdict
@@ -212,7 +212,7 @@ def summarize(movie, stats, trace, freeze, args):
         rows.append(entries)
     rows.append([(frames[int(np.clip(round(t*FPS),0,len(frames)-1))],f"{label}   {t:.2f}s")
                  for t,label in ((press+.4,"Freeze engaged"),(release-.15,"Still held"),(release+.8,"Resumed"))])
-    sheet(args.out/"World handoffs.jpg",rows)
+    sheet(args.out/"Dune terrain handoffs.jpg",rows)
     checks = {"both_deck_directions":directions=={("A","B"),("B","A")},
               "wide_camera_seed_and_route_observed":fixed_ok,
               "hidden_resets_observed":bool(resets) and max(x["visible_weight"] for x in resets)<.035,
@@ -234,10 +234,10 @@ def summarize(movie, stats, trace, freeze, args):
               "moving_step_p95":round(baseline,3),"handoff_step_max":round(peak_handoff,3)},
               "telemetry_poll":"Values received from Magic, held between changed-only OSC packets.",
               "trace":captured}
-    (args.out/"World handoffs.json").write_text(json.dumps(report,indent=2)+"\n")
+    (args.out/"Dune terrain handoffs.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({"checks":checks,"transfers":len(events),"freeze":report["freeze"],"picture":report["picture"]},indent=2))
     if not all(checks.values()):
-        raise SystemExit("World handoff rehearsal did not pass all checks; inspect World handoffs.json")
+        raise SystemExit("World handoff rehearsal did not pass all checks; inspect Dune terrain handoffs.json")
 
 
 if __name__ == "__main__":

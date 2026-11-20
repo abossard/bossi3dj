@@ -13,4 +13,4 @@ if pgrep -u "$UID" -f '[ /]tools/orchard_audio_input[.]py$' >/dev/null; then
   exit 0
 fi
 print 'Night Orchard is listening to BlackHole 2ch. Press Ctrl-C in this window to stop the audio bridge.'
-exec /usr/bin/lockf -kn -t 0 "${TMPDIR:-/tmp}/night-orchard-bridge-$UID.lock" .venv/bin/python tools/orchard_audio_input.py
+exec /usr/bin/lockf -k -t 0 "${TMPDIR:-/tmp}/night-orchard-bridge-$UID.lock" .venv/bin/python tools/orchard_audio_input.py
