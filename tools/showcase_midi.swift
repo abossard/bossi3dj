@@ -1,5 +1,6 @@
 // A temporary MIDI 1.0 source for the Night Orchard factory-map check.
-// With --list it only enumerates sources. Otherwise send "CC VALUE" lines on stdin.
+// --list enumerates sources. --listen passively monitors the physical MIDI Mix for 100 s.
+// With no arguments, send "CC VALUE" lines to the virtual test source on stdin.
 import Foundation
 import CoreMIDI
 
@@ -29,6 +30,28 @@ func publish(_ cc: UInt8, _ value: UInt8, _ endpoint: MIDIEndpointRef) {
     }
 }
 
+func monitorHardware(_ client: MIDIClientRef) {
+    let sources = (0..<MIDIGetNumberOfSources()).map { MIDIGetSource($0) }
+    guard let hardware = sources.first(where: { displayName($0) == "MIDI Mix" }) else {
+        FileHandle.standardError.write(Data("CoreMIDI source MIDI Mix is unavailable.\n".utf8))
+        exit(1)
+    }
+    var input = MIDIPortRef()
+    check(MIDIInputPortCreateWithProtocol(client, "Physical CC monitor" as CFString, ._1_0, &input) { events, _ in
+        MIDIEventListForEachEvent(events, { _, _, message in
+            guard message.type.rawValue == 0x2, message.channelVoice1.status.rawValue == 0xB else { return }
+            let voice = message.channelVoice1
+            print("Channel \(voice.channel + 1) CC \(voice.controlChange.index) value \(voice.controlChange.data)")
+            fflush(stdout)
+        }, nil)
+    }, "Create physical input port")
+    defer { MIDIPortDispose(input) }
+    check(MIDIPortConnectSource(input, hardware, nil), "Subscribe to MIDI Mix")
+    print("Listening to MIDI Mix for 100 seconds")
+    fflush(stdout)
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 100))
+}
+
 func main() {
     var client = MIDIClientRef()
     check(MIDIClientCreateWithBlock("Night Orchard map test" as CFString, &client, nil), "Create client")
@@ -36,6 +59,10 @@ func main() {
     let inputs = (0..<MIDIGetNumberOfSources()).map { displayName(MIDIGetSource($0)) }
     if CommandLine.arguments.dropFirst().elementsEqual(["--list"]) {
         inputs.forEach { print($0) }
+        return
+    }
+    if CommandLine.arguments.dropFirst().elementsEqual(["--listen"]) {
+        monitorHardware(client)
         return
     }
     guard CommandLine.arguments.count == 1, !inputs.contains(endpointName) else {

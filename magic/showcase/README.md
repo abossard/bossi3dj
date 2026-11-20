@@ -57,7 +57,7 @@ python3 magic/night_orchard.py --midimix "My MIDI Port" --device "My Audio Inter
 python3 magic/night_orchard.py --audio "/path/to/song.wav" -o /tmp/song-rehearsal.magic
 ```
 
-For the file rehearsal, open the generated project and press Shift–Cmd–Space to play or pause. The live projects listen directly to their assigned device. If BlackHole carries audio and the Soundcheck input meter stays dark, use **Restart Input Device(s)** in Magic's Input Sources window, then confirm the meter responds to a kick.
+For a file rehearsal, open the generated project and press Shift–Cmd–Space to play or pause. If playback shows Playing but stays at 0:00, open the small **▼** menu beside the speaker in **Input Sources** and choose **Restart Output Device**. For live input, play a track into BlackHole and watch **INPUT** in the native project's **Soundcheck** scene. If the meter stays dark, launch [Play Night Orchard.command](Play%20Night%20Orchard.command) to use the verified audio bridge.
 
 ## Rehearsing with the 2026 crates
 
@@ -91,6 +91,8 @@ The first run compares the eight fixed-clock images during silence and music. Th
 
 All eight looks changed between silence and music with their travel clock held still. The average RGB change ranged from 2.30/255 on Tidal Glass to 20.39/255 on Strike Press. The moving preview was captured from a 1920×1080 program and encoded at 960×540. Its longest held image within a chapter was 83 ms. The recording tool uses PortAudio to match the excerpts to the device playback clock. [Music measurements](review/live.json) · [Recording measurements](review/motion.json)
 
-A virtual CoreMIDI source exercised all 33 factory CCs, including returns to zero. MasterLight at zero produced a black Syphon frame and restoring it brought the image back. The physical controller connected during testing was an APC mini mk2. [MIDI measurements](review/midi.json)
+A virtual CoreMIDI source exercised all 33 factory CCs, including returns to zero. MasterLight at zero produced a black Syphon frame and restoring it brought the image back. In a separate live check with the physical AKAI MIDImix, **Re-Scan MIDI Devices** picked up the hot-plugged controller. Moving fader 2 sent channel 1 CC 23 through its full range. Magic reported 0–1 on `CCOpposite`, `Opposite` and `FaceMix`, the value that reaches the shader. [Full virtual map check](review/midi.json)
 
-Magic's direct BlackHole inputs read zero and its file playback clock stayed at 0:00 during the rehearsal. The launcher uses the verified BlackHole bridge. Percussion responds while the tempo clock acquires a new track. At the end of the four short excerpts, the clock read 117.6, 129.9, 130.4 and 129.5 BPM. On the transition into the 123 BPM release it briefly held the previous tempo. A separate 36-second pass of Renaissance measured 123.0 BPM independently and 122.95 BPM in Magic over seconds 24–30. [Release tempo check](review/release-tempo.json)
+During the first rehearsal, Magic's file playback clock stayed at 0:00. After **Restart Output Device**, the live BlackHole feed measured 0.443 left and 0.446 right RMS during music, while Magic's native input readings stayed at their silence baseline. The launcher uses the verified BlackHole bridge. A repeat of “Stayin Alive” through the bridge drove `KickDrive` to 0.935 and `HatDrive` to 0.927 in Magic.
+
+Percussion responds while the tempo clock acquires a new track. At the end of the four short excerpts, the clock read 117.6, 129.9, 130.4 and 129.5 BPM. On the transition into the 123 BPM release it briefly held the previous tempo. A separate 36-second pass of Renaissance measured 123.0 BPM independently and 122.95 BPM in Magic over seconds 24–30. [Release tempo check](review/release-tempo.json)
