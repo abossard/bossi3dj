@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import edm_analysis_magic as edm
 import magicproj as mp
 import night_orchard as show
+import orchard_instrument as instrument
 
 
 class NightOrchardTests(unittest.TestCase):
@@ -54,6 +55,52 @@ class NightOrchardTests(unittest.TestCase):
             values = result
         self.assertEqual(values["DeckA"], 2)
         self.assertEqual(values["Crossfade"], 0)
+
+    def test_second_edition_ships_all_routes_and_uses_its_own_artwork(self):
+        for device, bridge, suffix in ((None, False, ""), ("MIDI Mix", False, " MIDImix"),
+                                       ("MIDI Mix", True, " MIDImix Audio Bridge")):
+            path = show.EDITION2 / ("Night Orchard II" + suffix + ".magic")
+            root = show.build(edition=2, bridge=bridge, midimix=device)
+            self.assertEqual(mp.check(root), [])
+            saved = mp.read(path)
+            for tree in (root, saved):
+                for node in tree.findall(".//Node[@isfFilename]"):
+                    relative = node.get("isfFilename").rsplit("/showcase/", 1)[1]
+                    node.set("isfFilename", relative)
+            self.assertEqual(mp.serialize(root), mp.serialize(saved))
+            assets = {n.get("isfFilename") for n in saved.findall(".//Node[@isfFilename]")}
+            self.assertEqual(assets, {p.relative_to(show.SHOW).as_posix() for p in show.EDITION2_SHADERS.values()}
+                             | {"shaders/ReleaseTides.fs", "edition2/shaders/OrchardStage.fs"})
+            for name, note in instrument.NOTES.items():
+                raw = mp.find_global(saved, name)
+                self.assertEqual(mp.describe_source(raw, saved),
+                                 f"midi:MIDImix:Note Velocity:{note}" if device else "manual")
+
+    def test_clear_cancels_pending_compound_tail_and_held_roll(self):
+        root = show.build(edition=2, probe=True)
+        names = [iv.get("name") for iv in mp.global_ivs(root)]
+        rows = []
+        for name in names:
+            iv = mp.find_global(root, name)
+            source = mp.describe_source(iv, root)
+            mods = [(kind, expr if kind == "Expression" else value)
+                    for kind, value, expr, bypassed in mp.modifiers(iv) if not bypassed]
+            rows.append((name, source, mods))
+        raw = {name: [(0, 0), (3.5, 0)] for name in instrument.NOTES}
+        raw.update({"HitSupernova": [(0, 0), (0.25, 1), (0.35, 0), (1.63, 1), (1.72, 0)],
+                    "HoldRoll": [(0, 0), (0.34, 1), (1.22, 0)],
+                    "ClearHits": [(0, 0), (0.48, 1), (0.59, 0), (1.76, 1), (1.83, 0)],
+                    "ToggleQuantize": [(0, 0), (1.42, 1), (1.50, 0)]})
+        keep = ("Blast", "Shards", "Echo", "Flare", "EnvSupernova", "PendingSupernova", "QuantizeHits")
+        out, times = edm.simulate(rows, raw, fps=120, keep=keep)
+        def peak(name, start, end):
+            return max(value for t, value in zip(times, out[name]) if start < t < end)
+        self.assertGreater(peak("Blast", 0.25, 0.47), 0.90)
+        self.assertGreater(peak("QuantizeHits", 1.5, 2.0), 0.90)
+        self.assertGreater(peak("PendingSupernova", 1.64, 1.78), 0.90)
+        for name in ("Blast", "Shards", "Echo", "Flare", "EnvSupernova"):
+            self.assertEqual(peak(name, 0.62, 1.25), 0)
+            self.assertEqual(peak(name, 1.85, 3.0), 0)
 
     def test_probe_uses_separate_endpoints(self):
         root = show.build(probe=True)

@@ -1,18 +1,44 @@
 # Night Orchard
 
-A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. Start on the **Night Orchard** tab. The project publishes its finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from the left and right channels of BlackHole 2ch.
+## Goal
 
-Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. Open [Night Orchard MIDImix.magic](Night%20Orchard%20MIDImix.magic) for the AKAI factory CC layout, channel 1, device name `MIDI Mix`. Open [Night Orchard.magic](Night%20Orchard.magic) for the same show with 33 named controls ready for MIDI Learn. In that edition, learn the names in the table below. In the factory edition, remap the corresponding `CC` names if needed. Every strip starts at the authored setting in the factory edition until it receives its first nonzero value, then follows the full physical range back to zero. Bring the master fader up before sending a hardware snapshot.
+Play an entire DJ set from one AKAI MIDImix. A listener at the back of the room should be able to see what the kick did, what the performer did, and when the track changed character. Faders shape a scene over a phrase. Buttons can fracture it on one kick, repeat an accent with the groove, and bring the unbroken picture back for the next vocal. The master fader always owns the final light level.
+
+## The plan
+
+1. **Give each chapter a recognizable world.** Work in opposites: wet heliconia and cut lacquer, a flooded sluice and a fractured quarry, suspended metal and a forging press, open water and a jellyfish bloom. Review each at five positions on the Opposite fader. A good midpoint should be playable for a whole phrase.
+2. **Make the surface playable by touch.** Keep the established eight fader strips. Put six distinct hits, a combined explosion and a clear button on the Mute row. Use the Rec Arm row for movement rate, beat sync, quantization, repeat, tap tempo and a held motion freeze. All actions get named Magic Globals so another controller can learn them.
+3. **Give motion musical timing.** Use Magic's beat detector to drive travel and effect durations. Provide half, normal and double speed, an immediate or next-beat trigger, and a manual tap for loose intros. Changing rate should change velocity without teleporting the picture. A held button must have an intentional release.
+4. **Rehearse it like an instrument.** Play one real 2026 crate track per chapter. Check hits, chords, quick repeats, silence, release, clear and master blackout. Read the pixels at the Syphon output and record a short performance with its audio. Verify the physical controller separately from simulated notes.
+5. **Iterate one cue at a time.** After a set, note the track, chapter, control gesture and what looked wrong. Pick one new idea, keep the previous edition playable, capture the same musical phrase before and after, and decide what earns a spot. A visually impressive still is only half the decision; the movement into and out of it matters.
+
+**Next ideas to audition**
+
+- **One-bar recall.** Record a four-beat phrase of hand-played hits, then replay it while both hands ride colour and framing. At 128 BPM, a pair struck together must stay together, and an eighth-note answer must land 234 ms later. Clear must silence a scheduled hit even when the roll is held.
+- **Buildup into peak.** Carry the sluice's amber floor reflection into the glowing billet as one continuous line. Audition an eight-bar approach with “Your Mind”, and land the first press stroke on the downbeat of “The Pull”.
+- **An opposite for the explosion.** Pull fragments back into the still water on “Renaissance”. Keep the horizon visible through the gather. A separate experiment could send the impact across LED zones instead of across the whole screen.
+
+These are future rehearsal candidates. The one-bar timing experiment and the sluice-to-press visual match came from independent Copilot CLI reviews with GPT-6.2 Sol and Claude Sonnet 5.5.
+
+**Iteration log · 20 November 2026.** The artwork pass rebuilt the record, hall, quarry and peak. A second pass brought the stylus out of shadow and made the press pinch the ribbon halfway up the fader. The next pass added the two button rows and performance clock. During review, each chapter was rendered at five Opposite positions. With the buttons idle, the new master matched the former colour and framing output pixel-for-pixel on two test scenes. [Eight look frames](edition2/looks.jpg)
+
+## Open the instrument
+
+A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current artwork is **Night Orchard II**. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
+
+Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition2/Night%20Orchard%20II%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition2/Night%20Orchard%20II%20MIDImix.magic) or [MIDI Learn project](edition2/Night%20Orchard%20II.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
 
 On this Mac, [Play Night Orchard.command](Play%20Night%20Orchard.command) opens the factory-mapped audio bridge edition and listens to BlackHole. Leave its Terminal window open for the set. It measures the five bands and volume in each stereo channel, plus brightness, and sends them over localhost to Magic. Magic runs the kick, snare, hat, beat, build, drop, breakdown and routing logic. Ctrl-C stops the bridge. The launcher uses this checkout’s Python venv and ffmpeg.
 
 ## Play the set
 
+[See the eight edition II looks](edition2/looks.jpg). Fader 1 selects the chapter. Fader 2 plays the transition within it.
+
 | Chapter fader | Opposite down | Opposite up | A gesture to try |
 |---|---|---|---|
-| CC 0–21 | **Palm House** | **Lacquer Club** | Start on the layered fronds. As the disco groove settles, ride Opposite and keep your eye on the sun as it becomes the spindle. Bring up HatGain for foil glints. |
-| CC 22–63 | **Sluice Hall** | **Fault Choir** | Let bass lift the floodgate. Pull MotionSpeed down as concrete gives way to rock, then bring up KickGain to heat the exposed fissure. |
-| CC 64–105 | **Corona Engine** | **Strike Press** | The bass opens the turbine vanes. Push Opposite through the first downbeat to close the steel teeth around the seam. |
+| CC 0–21 | **Heliconia** | **Cutting Room** | Ride from wet orange bracts to the lacquer under the cutting needle. Turn HatGain up to catch light in the grooves. |
+| CC 22–63 | **Sluice Hall** | **Black Quarry** | Hold the wet threshold on a sustained bass note. Open the rock face with Opposite and watch where the warm light catches each ridge. |
+| CC 64–105 | **Torsion** | **Strike Press** | Let the bass open the hanging braid. On the drop, push Opposite halfway so the jaws catch the ribbons. Complete the stroke to work the glowing billet. |
 | CC 106–127 | **Tidal Glass** | **Night Bloom** | Ease off the transient gains for the horizon. Open the jellyfish bell during the vocal or a quieter bridge, then bring up WidthGain to spread the group. |
 
 **Chapter** cues one of four destinations. Two InputSelectors alternate under a native Mix, so a jump from the opener to release crossfades those two pictures directly. **FadeTime** sets 0.12–2.12 seconds. During a fade the router holds its two sources and queues the latest request. **Opposite** travels within a chapter, including all of the intermediate images. **MotionSpeed** integrates velocity into a shared clock, so changing speed does not jump to a different point in the movement. At zero speed you can still play the artwork with percussion. With **React** and **MotionSpeed** both at zero you can hold the composition.
@@ -37,6 +63,27 @@ The CC numbers in each cell are the AKAI factory assignments. Values use Magic's
 
 BodyHue and AccentHue turn the two authored colour families around the colour wheel. ZoneHue chooses a third ink. Raise ZoneMix to print it through a slit, rotate the slit with ZoneAngle, slide it with ZonePosition, or turn ZoneShape up to close it into an iris. Detail controls the linework, Shape alters the large forms, and InkLift lifts the dark ink toward violet. MotionSwing adds a small kick-driven change in velocity. MasterLight is last in the chain and reaches full black.
 
+## Play the buttons
+
+Use the two rows without holding Solo. The top row fires on the press. The lower row changes how the clock and the gestures play. Notes below are the factory MIDI assignments on channel 1. [Akai user guide](https://cdn.inmusicbrands.com/akai/attachments/MIDIMIX/MIDImix-UserGuide-v1.0.pdf) · [Measured MIDI protocol](https://multeemedia.ca/voicemeeter/2022/%28Unofficial%29%20Communications%20Protocol%20for%20Akai%20MidiMix%20Controller.pdf)
+
+The connected physical MIDImix returned its current preset on request. All sixteen button assignments matched this table. In an off-air replay of four 36-second tracks, the instrument's estimated tempo was within 0.6 BPM of the independent onset grid on three tracks. “The Pull” ran about 2.1 BPM fast over seconds 24–30. Use Tap Tempo when the detected groove feels off. [Hardware readback](edition2/review/controller.json) · [Clock replay](edition2/review/clock-model.json)
+
+| Strip | Mute row | Rec Arm row |
+|---|---|---|
+| 1 | **Blast** · note 1. A refractive shock front tears outward through the picture. | **Half speed** · note 3. |
+| 2 | **Shards** · 4. The picture breaks into prism facets. | **Normal speed** · 6. |
+| 3 | **Echo** · 7. Three stepped zoom exposures stretch the image into depth. | **Double speed** · 9. |
+| 4 | **Iris** · 10. Six blades fold the source around the aperture. | **Sync / free** · 12. Toggles whether movement follows the beat. |
+| 5 | **Orbit** · 13. Twists the source around the frame center. | **Quantize** · 15. Toggles immediate hits or the next whole beat. |
+| 6 | **Flare** · 16. A narrow travelling slit relights edges. | **Roll** · 18. Hold to repeat the last hit every half beat. |
+| 7 | **Supernova** · 19. Blast, fracture, light and echo land in sequence. | **Tap tempo** · 21. Tap at least twice to override the detector for eight seconds. |
+| 8 | **Clear** · 22. Cancels the current hit, compound tails and waiting hits. | **Freeze** · 24. Hold to stop scene travel. Release to continue from the held position. |
+
+Beat sync starts on, quantization starts off, and the fallback clock starts at 120 BPM. During a track, Magic follows its estimated period and gently corrects phase. Through silence, the clock retains the last usable period. Fader 4 scales travel continuously in either mode. The three rate buttons affect travel only; a one-beat hit keeps its musical duration. The **Performance Monitor** tab shows the active tempo, sync, quantize, tap override, roll, freeze and six effect envelopes.
+
+Try this on “The Pull.” Select Peak, park Opposite halfway and leave the master up. Press **Blast** on a kick, add **Shards** on a snare, then hold **Roll** briefly. Release the roll, hit **Supernova** on the drop, and hit **Clear** for the first exposed vocal. Fader 2 still closes the press while the hit plays.
+
 ## What Magic hears
 
 Magic measures five frequency bands in both channels. The shared analysis bank separates a kick from sustained bass, a snare from paired midrange onsets, and hats from high-frequency onsets. A bank of 24 resonators and a beat clock track dance tempos from 90 to 180 BPM. A clock pulse supplements the kick only as confidence rises. The energy control compares current loudness with the track's own 45-second average. Width measures left/right band-level differences in the mids and highs relative to the sub. The build detector listens for receding sub and rising brightness or hit density. The drop detector listens for returning bass.
@@ -45,14 +92,18 @@ The **Soundcheck** scene contains native Magic meters for input, the six drawing
 
 ## Sources and rebuilding
 
+The second edition studies reflected strip lights on curved lacquer, occlusion between bent sheets, and raking light on mineral faces. The local Synesthesia shaders `glassblower.txt`, `moltenmetal.txt`, `TwistyColoredBars.fs` and `Coil.fs` informed those studies. A Copilot CLI critique flagged the overhead record, disconnected light sources and identical repeated blades. The new shaders use a low camera, a supported stylus and a press that visibly closes on the material. [Original edition II shaders](edition2/shaders/)
+
+The design references were how the ISAM team composed for viewing angles and depth, how ART+COM and Selux made movement part of the light source, and how Richard Serra used changes of curvature to shape a visitor's sightline. The narrow groove reflections draw on the directional roughness described in PBRT. [ISAM production interview](https://derivative.ca/community-post/visualizing-amon-tobins-isam-v-squared-team/60785) · [Manta Rhei](https://artcom.de/en/?project=manta-rhei) · [The Matter of Time](https://www.guggenheim-bilbao.eus/en/the-collection/works/the-matter-of-time) · [PBRT on roughness](https://www.pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory)
+
 All five ISFs in [shaders](shaders/) are original. The starter and buildup draw on the layering, record grooves and receding ribs studied in `junglenightcutout.txt`, `redvinylspin2.txt` and `hextunnel.txt` under `synesthesia-visuals/swift-vj/Shaders/glsl/`. The peak and release draw on angular segmentation, face tint, depth by occlusion and luminous curves studied in `BetterBitWheel.fs`, `TwistyColoredBars.fs`, `Linescape.fs` and `Wisps.fs` under `synesthesia-visuals/magic/Layers/`. Copilot's creative critique informed the sun/spindle and sun/bell matches and the choice to localize percussion accents. The Magic graph builds on the mmv-skills VJ Toolbox router and this repository's EDM analysis bank.
 
 Magic stores absolute paths to the ISFs. After moving the checkout, regenerate the projects from its root. A custom device name and a local audio file are also supported.
 
 ```sh
-python3 magic/night_orchard.py
-python3 magic/night_orchard.py --midimix
-python3 magic/night_orchard.py --midimix --bridge
+python3 magic/night_orchard.py --edition 2
+python3 magic/night_orchard.py --edition 2 --midimix
+python3 magic/night_orchard.py --edition 2 --midimix --bridge
 python3 magic/night_orchard.py --midimix "My MIDI Port" --device "My Audio Interface" -o /tmp/my-show.magic
 python3 magic/night_orchard.py --audio "/path/to/song.wav" -o /tmp/song-rehearsal.magic
 ```
@@ -73,7 +124,7 @@ The rehearsal uses four local excerpts. Each row pairs one passage with both end
 To repeat the bridge rehearsal, use separate terminals from the repository root. The generated test project has its own Syphon name and uses localhost UDP 19346 for input and 19347 for measurement. The normal show publishes only the program picture.
 
 ```sh
-python3 magic/night_orchard.py --probe --bridge -o /tmp/night-orchard-rehearsal.magic
+python3 magic/night_orchard.py --edition 2 --probe --bridge -o /tmp/night-orchard-rehearsal.magic
 open -a /Applications/Magic.app /tmp/night-orchard-rehearsal.magic
 .venv/bin/python tools/orchard_audio_input.py --port 19346
 ```
@@ -85,7 +136,7 @@ open -a /Applications/Magic.app /tmp/night-orchard-rehearsal.magic
 
 The first run compares the eight fixed-clock images during silence and music. The second records the moving program and its matching audio. Each recording segment crosses the Opposite fader halfway through. Stop the bridge after the run.
 
-## Observed on this Mac
+## First-edition rehearsal
 
 [Watch the 36-second rehearsal with the songs](review/local/Night%20Orchard%20with%20music.mp4) or [open the silent Syphon capture](review/Night%20Orchard.mp4). The music copy stays in the local checkout. [Eight endpoint frames](review/contact-sheet.jpg)
 

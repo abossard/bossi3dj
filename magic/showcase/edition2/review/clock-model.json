@@ -1,0 +1,50 @@
+[
+  {
+    "cue": "Starter",
+    "track": "2026-05hh/Richard Grey ft Lissat & Kamafro - Stayin Alive (Afro Disco Mix) (Extended Mix).mp3",
+    "window_seconds": [
+      24,
+      30
+    ],
+    "audio_grid_bpm": 117.2,
+    "instrument_bpm": 117.77,
+    "travel_units_per_second": 1.966,
+    "lock_fraction": 1.0
+  },
+  {
+    "cue": "Build",
+    "track": "2026-09/Adam Beyer, Bart Skils, Massano, Doriann (IL) - Your Mind (Massano & Doriann Remix) 2025 [128 B Major].mp3",
+    "window_seconds": [
+      24,
+      30
+    ],
+    "audio_grid_bpm": 128.0,
+    "instrument_bpm": 127.95,
+    "travel_units_per_second": 2.131,
+    "lock_fraction": 1.0
+  },
+  {
+    "cue": "Peak",
+    "track": "2026-09/Alex Stein - The Pull (Original Mix) 2026 [130 F Major].mp3",
+    "window_seconds": [
+      24,
+      30
+    ],
+    "audio_grid_bpm": 129.8,
+    "instrument_bpm": 131.94,
+    "travel_units_per_second": 2.192,
+    "lock_fraction": 1.0
+  },
+  {
+    "cue": "Release",
+    "track": "2026-09/Maxim Lany - Renaissance (Extended Mix) 2019 [123 D Minor].mp3",
+    "window_seconds": [
+      24,
+      30
+    ],
+    "audio_grid_bpm": 123.0,
+    "instrument_bpm": 122.89,
+    "travel_units_per_second": 2.045,
+    "lock_fraction": 1.0
+  }
+]

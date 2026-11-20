@@ -205,6 +205,27 @@ def send(udp, **controls):
         udp.sendto(encode_message("/orchard/" + name, [float(value)]), ("127.0.0.1", 19346))
 
 
+def play_gestures(udp, cue, length, pump):
+    """Perform one short scored passage on the same input Globals as the controller."""
+    score = {
+        "Starter": [(0.18, "HitFlare"), (0.73, "HitEcho")],
+        "Build": [(0.19, "HitIris"), (0.68, "HitShards")],
+        "Peak": [(0.09, "HitBlast"), (0.24, "HitShards"), (0.65, "HitSupernova"), (0.93, "ClearHits")],
+        "Release": [(0.22, "HitOrbit"), (0.43, "ClearHits")],
+    }
+    events = [(length/2, "Opposite", 1)]
+    for position, button in score[cue]:
+        events.extend([(position*length, "pad/" + button, 1), (position*length + 0.095, "pad/" + button, 0)])
+    start = time.monotonic()
+    performed = []
+    for seconds, control, value in sorted(events):
+        pump(max(0, start + seconds - time.monotonic()))
+        send(udp, **{control: value})
+        if value:
+            performed.append({"seconds": round(time.monotonic()-start, 3), "control": control})
+    return performed
+
+
 def difference(first, second):
     def thumbnail(path):
         with Image.open(path) as image:
@@ -326,8 +347,11 @@ def record_motion(args, udp, device, first_onset):
                                                "-i", str(args.music / path), "-t", str(length), "-vn", "-ac", "2",
                                                "-ar", "48000", "-f", "audiotoolbox", "-audio_device_index", device, "-"])
                 flag.touch()
-                pump(length / 2)
-                send(udp, Opposite=1)
+                if args.play_buttons:
+                    gestures = play_gestures(udp, cue, length, pump)
+                else:
+                    pump(length / 2)
+                    send(udp, Opposite=1)
                 raw, _ = recorder.communicate(timeout=length + 12)
                 if recorder.returncode or not movie.exists():
                     raise RuntimeError(f"{cue}: Syphon recording failed")
@@ -350,6 +374,8 @@ def record_motion(args, udp, device, first_onset):
                 if args.local_audio:
                     pixels["audio_start_minus_video_ms"] = round((audio_start - stats["start_monotonic"]) * 1000, 2)
                 segments.append({"cue": cue, **pixels, **{key: stats[key] for key in ("new_frames", "repeats", "frames", "seconds_wall")}})
+                if args.play_buttons:
+                    segments[-1]["gestures"] = gestures
                 print(f"Recorded {cue} from Syphon", flush=True)
             finally:
                 for process in (player, recorder):
@@ -481,11 +507,14 @@ def main():
     p.add_argument("--file-playback", action="store_true", help="synchronize to the audition WAV playing inside Magic")
     p.add_argument("--record", action="store_true", help="after a passing test, capture four moving Syphon excerpts without audio")
     p.add_argument("--local-audio", type=Path, help="save a second local-only MP4 with clock-matched BlackHole stereo")
+    p.add_argument("--play-buttons", action="store_true", help="perform the edition II button score in the recording")
     args = p.parse_args()
     if args.seconds < 6:
         p.error("--seconds must be at least 6")
     if args.local_audio and (args.file_playback or (args.command != "record" and not args.record)):
         p.error("--local-audio needs live BlackHole playback with record or --record")
+    if args.play_buttons and args.command != "record" and not args.record:
+        p.error("--play-buttons needs record or --record")
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
     if args.command == "diagnostic":

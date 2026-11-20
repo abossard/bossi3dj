@@ -5,6 +5,7 @@ from pathlib import Path
 
 import edm_analysis_magic as edm
 import magicproj as mp
+import orchard_instrument as instrument
 
 HERE = Path(__file__).resolve().parent
 SHOW = HERE / "showcase"
@@ -16,6 +17,12 @@ FAMILIES = (
     ("Peak", "PeakPress"),
     ("Release", "ReleaseTides"),
 )
+EDITION2 = SHOW / "edition2"
+EDITION2_SHADERS = {
+    "Disco Jungle": EDITION2 / "shaders" / "HeliconiaCut.fs",
+    "Dark Buildup": EDITION2 / "shaders" / "QuarryHall.fs",
+    "Peak": EDITION2 / "shaders" / "TorsionPress.fs",
+}
 # One column per physical strip: fader and the three knobs from top to bottom.
 STRIPS = (
     (("Chapter", 0), ("AutoDirector", 0), ("FadeTime", 0.18), ("Structure", 0.5)),
@@ -66,7 +73,7 @@ def analysis_bank():
     return [row for row in bank if row[0] in needed]
 
 
-def performance_signals(b, bridge):
+def performance_signals(b, bridge, edition):
     def signal(name, expr):
         b.glob(name, 0, "calc", [("Expression", expr)])
 
@@ -82,7 +89,8 @@ def performance_signals(b, bridge):
     ):
         signal(target, f"min(1, max(0, 2*{gain}*React*Live*{source}))")
     signal("PrintShape", "min(1, max(0, Shape + React*Structure*(0.22*bBuild + 0.17*bDrop - 0.16*bBreak)))")
-    signal("TravelClock", "y + Dt*4*MotionSpeed*MotionSpeed*(1 + MotionSwing*KickDrive*0.8)")
+    signal("TravelClock", instrument.TRAVEL if edition == 2 else
+           "y + Dt*4*MotionSpeed*MotionSpeed*(1 + MotionSwing*KickDrive*0.8)")
     signal("FaceMix", "y + min(max(Opposite - y, -Dt*3), Dt*3)")
     # An opt-in phrase director. Latch the chapter between musical events and through silence.
     # The manual route always takes over as soon as AutoDirector is turned off.
@@ -101,8 +109,7 @@ def performance_signals(b, bridge):
     signal("RouteIndex", "(1 - Crossfade)*DeckA + Crossfade*DeckB")
 
 
-def shader(scene, stem, pins, inputs=()):
-    path = SHADERS / (stem + ".fs")
+def shader(scene, path, pins, inputs=()):
     meta = json.loads(path.read_text().split("/*", 1)[1].split("*/", 1)[0])
     exposed = {item["NAME"]: item for item in meta["INPUTS"] if item["TYPE"] != "image"}
     if set(pins) != set(exposed):
@@ -111,7 +118,7 @@ def shader(scene, stem, pins, inputs=()):
     for name, source in pins.items():
         label = exposed[name].get("LABEL", name)
         values[label[:1].upper() + label[1:]] = ("global:" + source,)
-    return scene.node(stem, values, inputs=inputs, isf=path)
+    return scene.node(path.stem, values, inputs=inputs, isf=path)
 
 
 def monitor(b):
@@ -130,7 +137,33 @@ def monitor(b):
     scene.output(*draw.outs)
 
 
-def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", probe_outputs=PROBE_OUTPUTS, bridge=False):
+def instrument_monitor(b):
+    scene = b.scene("Performance Monitor")
+    d = edm.Draw(scene)
+    d.text(-1.55, 0.82, "NIGHT ORCHARD II   /   PERFORMANCE", 3)
+    d.text(0.85, 0.63, "BPM", 2.4)
+    bpm_lines = "\\\\".join(str(i) for i in range(60, 216))
+    d.text(0.85, 0.44, bpm_lines, 5, 1, ("global:BeatSeconds", [("Expression", "round(60/max(0.28,x))-60")]))
+    meters = (("BLAST","Blast"), ("SHARDS","Shards"), ("ECHO","Echo"), ("IRIS","IrisHit"),
+              ("ORBIT","OrbitHit"), ("FLARE","Flare"), ("BEAT PHASE","InstrumentPhase"))
+    for i, (label, name) in enumerate(meters):
+        y = 0.57-i*0.18
+        d.text(-1.55, y, label, 2.2)
+        d.rect(-0.98, y-0.024, 1.42, 0.065, 0.08+i*0.065, 0.9, fill=name, horiz=True)
+    for i, (label, name, expr) in enumerate((
+            ("SYNC", "FreeSpeedMode", "1-0.9*x"), ("QUANTIZE", "QuantizeHits", "0.12+0.88*x"),
+            ("TAP", "TapActive", "0.12+0.88*x"), ("ROLL", "HoldRoll", "0.12+0.88*x"),
+            ("FREEZE", "HoldFreeze", "0.12+0.88*x"))):
+        y = 0.18-i*0.18
+        d.lamp(0.85, y, 0.10, 0.072, 0.10, name, expr)
+        d.text(1.04, y+0.035, label, 2.1)
+    scene.output(*d.outs)
+
+
+def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", probe_outputs=PROBE_OUTPUTS,
+          bridge=False, edition=1):
+    if edition not in (1, 2):
+        raise ValueError("Night Orchard edition must be 1 or 2")
     b = mp.Builder(syphon="Night Orchard Rehearsal" if probe else "Night Orchard",
                    size=(1920, 1080), audio_device=device, osc_in=19346 if probe else 19345 if bridge else None)
     for name, default, _ in SURFACE:
@@ -146,13 +179,18 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         for name, _, _ in SURFACE:
             b.glob("CC" + name)
             b.glob("Touched" + name, 0, "calc", [("Expression", f"max(y, if(CC{name} > 0, 1, 0))")])
-    performance_signals(b, bridge)
-    master = b.scene("Night Orchard")
+    if edition == 2:
+        instrument.add_buttons(b, osc=probe and not midimix)
+    performance_signals(b, bridge, edition)
+    master = b.scene("Night Orchard II" if edition == 2 else "Night Orchard")
     router = b.scene("Chapter Router")
     chapters = []
     for title, stem in FAMILIES:
         scene = b.scene(title)
-        scene.output(shader(scene, stem, FAMILY_PINS))
+        path = SHADERS / (stem + ".fs")
+        if edition == 2:
+            path = EDITION2_SHADERS.get(title, path)
+        scene.output(shader(scene, path, FAMILY_PINS))
         chapters.append(scene)
     # The Mix shader shipped with Magic multiplies its FIRST input by Amount.
     # Keep each selector's nodes separate, so Magic can power off its hidden branch.
@@ -164,11 +202,18 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                                  power=("calc", [("Expression", f"if({enabled}, 1, 0)")])))
     mixed = router.node("Mix", {"Amount": ("global:Crossfade",)}, inputs=decks)
     router.output(mixed)
-    master.output(shader(master, "OrchardPrint", BUS_PINS, [master.scene_module(router)]))
+    finish = EDITION2 / "shaders" / "OrchardStage.fs" if edition == 2 else SHADERS / "OrchardPrint.fs"
+    finish_pins = {**BUS_PINS, **instrument.STAGE_PINS} if edition == 2 else BUS_PINS
+    master.output(shader(master, finish, finish_pins, [master.scene_module(router)]))
     monitor(b)
+    if edition == 2:
+        instrument_monitor(b)
     if probe:
         tap = b.scene("Rehearsal meters")
-        for name in probe_outputs:
+        outputs = list(probe_outputs)
+        if edition == 2:
+            outputs.extend(n for n in instrument.PROBE_OUTPUTS if n not in outputs)
+        for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))
         master.output(master.scene_module(tap))
@@ -180,6 +225,9 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         root = mp.add_midi_in(root, midimix, channel=1, name="MIDImix")
         for name, _, cc in SURFACE:
             mp.set_source(root, mp.find_global(root, "CC" + name), f"midi:MIDImix:Control Change:{cc}")
+        if edition == 2:
+            for name, note in instrument.NOTES.items():
+                mp.set_source(root, mp.find_global(root, name), f"midi:MIDImix:Note Velocity:{note}")
     if audio:
         root = mp.add_audio(root, str(Path(audio).resolve()), source="Source 0", loop=True)
     return root
@@ -195,11 +243,15 @@ def main():
     audio_source.add_argument("--audio", type=Path, help="use a local stereo file in place of the live DJ feed")
     audio_source.add_argument("--bridge", action="store_true", help="receive raw bands from tools/orchard_audio_input.py")
     p.add_argument("--device", default="BlackHole 2ch", help="live stereo input in Magic")
+    p.add_argument("--edition", type=int, choices=(1, 2), default=1, help="artwork edition")
     args = p.parse_args()
-    root = build(probe=args.probe, midimix=args.midimix, audio=args.audio, device=args.device, bridge=args.bridge)
+    root = build(probe=args.probe, midimix=args.midimix, audio=args.audio, device=args.device, bridge=args.bridge,
+                 edition=args.edition)
     suffix = (" MIDImix" if args.midimix else "") + (" Audio Bridge" if args.bridge else "")
+    default_project = (EDITION2 / ("Night Orchard II" + suffix + ".magic") if args.edition == 2
+                       else SHOW / ("Night Orchard" + suffix + ".magic"))
     path = args.out or (Path("/tmp/night-orchard-rehearsal.magic") if args.probe else
-                        SHOW / ("Night Orchard" + suffix + ".magic"))
+                        default_project)
     problems = mp.check(root, path.parent)
     if problems:
         p.exit(1, "\n".join(f"{level}: {message}" for level, message in problems) + "\n")

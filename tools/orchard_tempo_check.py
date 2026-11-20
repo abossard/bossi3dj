@@ -17,6 +17,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "magic"))
 from edm_analysis_magic import G, simulate
 from night_orchard import analysis_bank
+import magicproj
+import night_orchard
 from orchard_audio_input import HOP, NAMES, RATE, StereoMeter, parse_message
 from showcase_rehearsal import CUES, MUSIC
 
@@ -86,15 +88,47 @@ def live_excerpt(cue, music, seconds):
     print(json.dumps({"track": track, "independent_onset_bpm": grid, "magic_bpm": medians}, indent=2))
 
 
+def instrument_rehearsal(music, fps):
+    """Compare the instrument's scored travel with the beat grid in four actual songs, off air."""
+    root = night_orchard.build(edition=2, probe=True, bridge=True)
+    program, defaults = [], {}
+    for iv in magicproj.global_ivs(root):
+        name, source = iv.get("name"), magicproj.describe_source(iv, root)
+        if source == "manual" or name in night_orchard.PROBE_INPUTS:
+            defaults[name] = [(0, float(iv.get("value")))]
+        ops = [(kind, expr if kind == "Expression" else value)
+               for kind, value, expr, bypassed in magicproj.modifiers(iv) if not bypassed]
+        program.append((name, source, ops))
+    report = []
+    for cue, track, start in CUES:
+        measured = excerpt(music / track, start, 36)
+        times = np.arange(len(measured)) * HOP / RATE
+        raw = dict(defaults)
+        raw.update({name: list(zip(times, measured[:, i])) for i, name in enumerate(NAMES)})
+        out, _ = simulate(program, raw, fps, ["BeatSeconds", "TravelClock", "AudioLocked"])
+        window = slice(24*fps, 30*fps)
+        travel = out["TravelClock"]
+        report.append({"cue": cue, "track": track, "window_seconds": [24, 30],
+                       "audio_grid_bpm": float(onset_tempo(measured)),
+                       "instrument_bpm": round(60/float(np.median(out["BeatSeconds"][window])), 2),
+                       "travel_units_per_second": round((travel[30*fps]-travel[24*fps])/6, 3),
+                       "lock_fraction": round(float(np.mean(out["AudioLocked"][window])), 3)})
+    print(json.dumps(report, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--fps", type=int, default=240, help="Magic calculation rate, independent of 60 Hz audio updates")
     parser.add_argument("--music", type=Path, default=MUSIC)
+    parser.add_argument("--instrument", action="store_true", help="rehearse the edition II clock against four 36 s excerpts off air")
     parser.add_argument("--live-cue", choices=[row[0] for row in CUES],
                         help="verify a sustained 36 s excerpt in the open --probe --bridge project; stop other senders first")
     args = parser.parse_args()
     if args.live_cue:
         live_excerpt(args.live_cue, args.music, 36)
+        return
+    if args.instrument:
+        instrument_rehearsal(args.music, args.fps)
         return
     bank = analysis_bank()
     for cue, track, start in CUES:
