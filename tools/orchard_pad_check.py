@@ -54,6 +54,7 @@ SIGNALS = {
     "QuantizeHits",
     "FreeSpeedMode",
     "TravelClock",
+    "HitSupernova",
 }
 TARGET = ("127.0.0.1", 19346)
 SERVER = "Night Orchard Rehearsal"
@@ -380,9 +381,32 @@ def run(m, frames, report):
     frames.tiles.append(("Supernova", frame))
 
 
+def physical_supernova(m, frames, report, wait_seconds):
+    """Read the hardware-bound note and its resulting envelopes without sending any OSC."""
+    m.wait("InstrumentPhase", lambda value: True, timeout=4)
+    frames.tiles.append(("Before physical press", frames.next()))
+    print("Listening for physical Mute 7", flush=True)
+    m.wait("HitSupernova", lambda value: value > 0, timeout=wait_seconds)
+    press = next(t for t, v in m.since("HitSupernova", 0) if v > 0)
+    for label, seconds in (("Shock front", 0.14), ("Fracture", 0.32), ("Echo", 0.68)):
+        remaining = press + seconds - time.monotonic()
+        if remaining > 0:
+            frames.pump(remaining)
+        frames.tiles.append((label, frames.next()))
+    voices = ("Blast", "Shards", "Flare", "Echo")
+    offsets = {}
+    for voice in voices:
+        edge = next((t for t, v in m.since(voice, press - 0.03) if v > 0.12), None)
+        offsets[voice] = round(edge - press, 3) if edge is not None else None
+    ordered = all(t is not None for t in offsets.values()) and list(offsets.values()) == sorted(offsets.values())
+    report["checks"]["Physical Mute 7"] = {"passed": ordered, "onset_seconds_from_note": offsets}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--physical-supernova", type=float, metavar="WAIT_SECONDS",
+                        help="passively wait for Mute 7 on an open --probe --midimix rehearsal")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix=datetime.now().strftime("pad-%Y%m%d-%H%M%S-"), dir=args.out))
@@ -398,13 +422,16 @@ def main():
             meters = Meters(udp)
             meters.thread.start()
             try:
-                run(meters, frames, report)
+                if args.physical_supernova is None:
+                    run(meters, frames, report)
+                else:
+                    physical_supernova(meters, frames, report, args.physical_supernova)
             except Exception as exc:
                 report["error"] = str(exc)
                 print(f"Probe stopped: {exc}", file=sys.stderr)
             finally:
                 try:
-                    if meters.latest("InstrumentPhase") is not None:
+                    if args.physical_supernova is None and meters.latest("InstrumentPhase") is not None:
                         for pad in PADS:
                             meters.send(pad, 0)
                         meters.press("ClearHits")

@@ -22,7 +22,10 @@ EDITION2_SHADERS = {
     "Disco Jungle": EDITION2 / "shaders" / "HeliconiaCut.fs",
     "Dark Buildup": EDITION2 / "shaders" / "QuarryHall.fs",
     "Peak": EDITION2 / "shaders" / "TorsionPress.fs",
+    "Release": EDITION2 / "shaders" / "PelagicTides.fs",
 }
+BOTANICAL_PINS = {"stemBend": "StemBend", "tipBend": "TipBend",
+                  "stemVelocity": "StemVelocity", "tipVelocity": "TipVelocity"}
 # One column per physical strip: fader and the three knobs from top to bottom.
 STRIPS = (
     (("Chapter", 0), ("AutoDirector", 0), ("FadeTime", 0.18), ("Structure", 0.5)),
@@ -109,6 +112,23 @@ def performance_signals(b, bridge, edition):
     signal("RouteIndex", "(1 - Crossfade)*DeckA + Crossfade*DeckB")
 
 
+def botanical_springs():
+    """Two coupled damped masses. Normalized velocity is physical velocity / natural frequency."""
+    rows = [edm.G("StemDrive", "max(KickDrive,Blast)"), edm.G("PrevStemDrive", "StemDrive")]
+    # A rising kick imparts momentum. The second mass is driven only by the first.
+    # Solve velocity and position at the same implicit step, as all Magic Globals
+    # observe the previous frame. This keeps the stiffness stable when frames run long.
+    for part, omega, damping, target, impulse in (
+            ("Stem", 11.0, 0.36, "0.20*BassDrive", "1.65*max(0,StemDrive-PrevStemDrive)"),
+            ("Tip", 14.0, 0.32, "1.24*StemBend", "0")):
+        x, v = part + "Bend", part + "Velocity"
+        step = (f"var h := Dt*{omega}; var nv := ({v} + h*({target}-{x}) + {impulse})/"
+                f"(1+{2*damping}*h+h*h); ")
+        rows.append(edm.G(v, step + "if(HoldFreeze,y,min(1,max(-1,nv)))"))
+        rows.append(edm.G(x, step + f"if(HoldFreeze,y,min(1,max(-1,{x}+h*min(1,max(-1,nv)))))"))
+    return rows
+
+
 def shader(scene, path, pins, inputs=()):
     meta = json.loads(path.read_text().split("/*", 1)[1].split("*/", 1)[0])
     exposed = {item["NAME"]: item for item in meta["INPUTS"] if item["TYPE"] != "image"}
@@ -181,6 +201,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             b.glob("Touched" + name, 0, "calc", [("Expression", f"max(y, if(CC{name} > 0, 1, 0))")])
     if edition == 2:
         instrument.add_buttons(b, osc=probe and not midimix)
+        for name, source, mods in botanical_springs():
+            b.glob(name, 0, source, mods)
     performance_signals(b, bridge, edition)
     master = b.scene("Night Orchard II" if edition == 2 else "Night Orchard")
     router = b.scene("Chapter Router")
@@ -190,7 +212,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         path = SHADERS / (stem + ".fs")
         if edition == 2:
             path = EDITION2_SHADERS.get(title, path)
-        scene.output(shader(scene, path, FAMILY_PINS))
+        pins = {**FAMILY_PINS, **BOTANICAL_PINS} if edition == 2 and title == "Disco Jungle" else FAMILY_PINS
+        scene.output(shader(scene, path, pins))
         chapters.append(scene)
     # The Mix shader shipped with Magic multiplies its FIRST input by Amount.
     # Keep each selector's nodes separate, so Magic can power off its hidden branch.
@@ -213,6 +236,9 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         outputs = list(probe_outputs)
         if edition == 2:
             outputs.extend(n for n in instrument.PROBE_OUTPUTS if n not in outputs)
+            outputs.extend(BOTANICAL_PINS.values())
+            if midimix:
+                outputs.append("HitSupernova")
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))
@@ -236,9 +262,9 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("-o", "--out", type=Path)
-    mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--midimix", nargs="?", const="MIDI Mix", metavar="DEVICE")
-    mode.add_argument("--probe", action="store_true", help="dedicated rehearsal OSC input/output and Syphon name")
+    p.add_argument("--midimix", nargs="?", const="MIDI Mix", metavar="DEVICE")
+    p.add_argument("--probe", action="store_true", help="dedicated rehearsal OSC output and Syphon name; "
+                   "combine with --midimix to measure the hardware, or omit it for scripted OSC gestures")
     audio_source = p.add_mutually_exclusive_group()
     audio_source.add_argument("--audio", type=Path, help="use a local stereo file in place of the live DJ feed")
     audio_source.add_argument("--bridge", action="store_true", help="receive raw bands from tools/orchard_audio_input.py")

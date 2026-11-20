@@ -20,7 +20,15 @@ Play an entire DJ set from one AKAI MIDImix. A listener at the back of the room 
 
 These are future rehearsal candidates. The one-bar timing experiment and the sluice-to-press visual match came from independent Copilot CLI reviews with GPT-6.2 Sol and Claude Sonnet 5.5.
 
-**Iteration log · 20 November 2026.** The artwork pass rebuilt the record, hall, quarry and peak. A second pass brought the stylus out of shadow and made the press pinch the ribbon halfway up the fader. The next pass added the two button rows and performance clock. During review, each chapter was rendered at five Opposite positions. With the buttons idle, the new master matched the former colour and framing output pixel-for-pixel on two test scenes. [Eight look frames](edition2/looks.jpg)
+**What sets the visual bar.** The DJ picked the twisting metal braid and the sunset as the two pictures to build around. The next two cues are a single kick travelling through a wet heliconia and a descent from that sunset into a school of jellyfish. Judge both in motion at show size. A plant should carry weight after the kick ends. Underwater, it should be possible to tell which bell is close and where the surface lies, even on a quiet passage.
+
+- **Follow a continuous form.** Andy Lomas and Max Cooper let the viewer follow a chromosome as it folds. Use that kind of legible movement as the benchmark for Torsion. [Watch *Chromos*](https://www.youtube.com/watch?v=oyxwoLHFv_U)
+- **Give each organism its own movement.** In Maxime Causeret’s marine sequence, living forms develop and gather as the percussion finds a grid. Watch how the group changes while individual silhouettes stay readable. [Watch *Order From Chaos*](https://maxcooper.net/order-from-chaos)
+- **Study the actual materials.** Watch a moon jelly contract while its fringe follows the current. Look at where beads cling to a sundew and how little light it takes to reveal their curvature. [Monterey Bay Aquarium’s Moon Jelly Cam](https://www.montereybayaquarium.org/cams-videos/live-cams/moon-jelly-cam) · [Biolapse’s *Terracotta Drosera*](https://vimeo.com/262848171)
+
+**Iteration log · 20 November 2026.** The first pass rebuilt the record, hall, quarry and peak. The second exposed the stylus and made the press pinch the ribbon halfway up the fader. The third added both button rows and a performance clock. The current pass gives the flower two coupled springs and takes the release below a moving waterline. The sunset matched the previous version byte-for-byte in six comparisons. [Eight looks](edition2/looks.jpg) · [Play the button solo on “The Pull”](review/local/Night%20Orchard%20II%20-%20Button%20Solo.mp4)
+
+**Watch the revision.** The 12-second comparison plays the same “Stayin Alive” and “Renaissance” phrases on the previous and revised scenes, side by side. The 36-second performance is the actual Syphon program from Magic, with the four original track excerpts and the button score. [Side-by-side material and motion study](review/local/Night%20Orchard%20II%20-%20Motion%20Comparison.mp4) · [Music rehearsal](review/local/edition2/Night%20Orchard%20with%20music.mp4) · [Syphon capture without music](edition2/review/Night%20Orchard%20II.mp4)
 
 ## Open the instrument
 
@@ -36,10 +44,10 @@ On this Mac, [Play Night Orchard.command](Play%20Night%20Orchard.command) opens 
 
 | Chapter fader | Opposite down | Opposite up | A gesture to try |
 |---|---|---|---|
-| CC 0–21 | **Heliconia** | **Cutting Room** | Ride from wet orange bracts to the lacquer under the cutting needle. Turn HatGain up to catch light in the grooves. |
+| CC 0–21 | **Heliconia** | **Cutting Room** | Let a kick bend the flower, then watch the tips and their dewdrops rebound. Ride Opposite towards the lacquer under the cutting needle. |
 | CC 22–63 | **Sluice Hall** | **Black Quarry** | Hold the wet threshold on a sustained bass note. Open the rock face with Opposite and watch where the warm light catches each ridge. |
 | CC 64–105 | **Torsion** | **Strike Press** | Let the bass open the hanging braid. On the drop, push Opposite halfway so the jaws catch the ribbons. Complete the stroke to work the glowing billet. |
-| CC 106–127 | **Tidal Glass** | **Night Bloom** | Ease off the transient gains for the horizon. Open the jellyfish bell during the vocal or a quieter bridge, then bring up WidthGain to spread the group. |
+| CC 106–127 | **Tidal Glass** | **Night Bloom** | Hold the sunset through the vocal. On the quieter bridge, ease Opposite up through the waterline. Watch the near bell pass the distant swimmers under the light from the surface. |
 
 **Chapter** cues one of four destinations. Two InputSelectors alternate under a native Mix, so a jump from the opener to release crossfades those two pictures directly. **FadeTime** sets 0.12–2.12 seconds. During a fade the router holds its two sources and queues the latest request. **Opposite** travels within a chapter, including all of the intermediate images. **MotionSpeed** integrates velocity into a shared clock, so changing speed does not jump to a different point in the movement. At zero speed you can still play the artwork with percussion. With **React** and **MotionSpeed** both at zero you can hold the composition.
 
@@ -131,10 +139,16 @@ open -a /Applications/Magic.app /tmp/night-orchard-rehearsal.magic
 
 ```sh
 .venv/bin/python tools/showcase_rehearsal.py live --out /tmp/night-orchard-capture
-.venv/bin/python tools/showcase_rehearsal.py record --out /tmp/night-orchard-capture --local-audio magic/showcase/review/local
+.venv/bin/python tools/showcase_rehearsal.py record --play-buttons --out /tmp/night-orchard-capture --local-audio magic/showcase/review/local/edition2
 ```
 
 The first run compares the eight fixed-clock images during silence and music. The second records the moving program and its matching audio. Each recording segment crosses the Opposite fader halfway through. Stop the bridge after the run.
+
+## What the second-edition rehearsal measured
+
+The four-song Syphon recording is 36 seconds at 24 fps. All eight looks responded to music with travel held still. On “Stayin Alive,” Magic reported a signed tip displacement from −0.22 to 1.00 and a stem displacement from −0.01 to 0.88 in the opener. In a separate isolated-kick test, the tip peaked about an eighth of a second after the stem. The camera stayed still and the spring motion settled close to rest within 1.5 seconds. [Live Syphon readings](edition2/review/live.json) · [Motion comparison readings](edition2/review/materials.json)
+
+The live button rehearsal passed 20 checks. It measured each of the six effects in Syphon, simultaneous hits, Clear, tap tempo at 120 and 150 BPM, all three travel rates, freeze and release, quantization, half-beat rolls, and Supernova's four stages. These repeated checks use the dedicated OSC rehearsal inputs. The factory project binds the same gesture Globals to MIDI notes. [Button measurements](edition2/review/buttons.json)
 
 ## First-edition rehearsal
 

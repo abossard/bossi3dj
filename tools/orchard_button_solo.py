@@ -36,9 +36,9 @@ SIZE = (960, 540)
 PREROLL = 22
 
 
-def project_program(raw):
+def project_program(raw, project=PROJECT):
     """Return the shipped bridge project's executable Globals and fill any missing manual inputs in raw."""
-    root = magicproj.read(PROJECT)
+    root = magicproj.read(project)
     program = []
     for iv in magicproj.global_ivs(root):
         name, source_kind = iv.get("name"), magicproj.describe_source(iv, root)

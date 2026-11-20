@@ -153,8 +153,9 @@ def endpoint_sheet(study_dir, destination, faces=None):
     if faces is None:
         faces = json.loads((study_dir / "report.json").read_text())["opposite"]
     endpoints = [faces.index(0), faces.index(1)]
+    release = "PelagicTides" if (study_dir / f"PelagicTides-{endpoints[0]}.png").is_file() else "ReleaseTides"
     rows = (("HeliconiaCut", "Heliconia", "Cutting Room"), ("QuarryHall", "Sluice Hall", "Black Quarry"),
-            ("TorsionPress", "Torsion", "Strike Press"), ("ReleaseTides", "Tidal Glass", "Night Bloom"))
+            ("TorsionPress", "Torsion", "Strike Press"), (release, "Tidal Glass", "Night Bloom"))
     face_width, face_height = 480, 270
     margin, gutter, caption = 12, 8, 43
     canvas = Image.new("RGB", (2 * margin + face_width * 2 + gutter, margin + 4 * (face_height + caption)), "#101119")
@@ -180,7 +181,7 @@ def study(args):
     sheet = Image.new("RGB", (480 * len(faces), 300 * len(args.shaders)), "#121319")
     ink = ImageDraw.Draw(sheet)
     report = {"clock": args.clock, "opposite": faces, "finish": str(args.finish), "shaders": {}}
-    with OffscreenRenderer() as renderer:
+    with OffscreenRenderer(accelerated=args.accelerated) as renderer:
         for row, shader in enumerate(args.shaders):
             stills = renderer.render(shader, [controls(args.clock, face) for face in faces], finish=args.finish)
             stats = []
@@ -224,6 +225,7 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--look-sheet", type=Path, help="compose Edition II's eight labeled endpoints from --out")
     p.add_argument("--motion", action="store_true")
+    p.add_argument("--accelerated", action="store_true", help="use a windowless hardware OpenGL framebuffer")
     p.add_argument("--clock", type=float, default=6.22)
     p.add_argument("--opposites", type=float, nargs="+", default=[0, .25, .5, .75, 1])
     args = p.parse_args()

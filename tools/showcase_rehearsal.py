@@ -213,7 +213,16 @@ def play_gestures(udp, cue, length, pump):
         "Peak": [(0.09, "HitBlast"), (0.24, "HitShards"), (0.65, "HitSupernova"), (0.93, "ClearHits")],
         "Release": [(0.22, "HitOrbit"), (0.43, "ClearHits")],
     }
-    events = [(length/2, "Opposite", 1)]
+    # Give the flower-to-lathe transition and the descent enough time on screen
+    # to show intermediate postures as an operator would on the physical fader.
+    if cue in ("Starter", "Release"):
+        events = []
+        for i in range(61):
+            progress = i / 60
+            eased = progress * progress * (3 - 2 * progress)
+            events.append((length * (0.18 + 0.46 * progress), "Opposite", eased))
+    else:
+        events = [(length / 2, "Opposite", 1)]
     for position, button in score[cue]:
         events.extend([(position*length, "pad/" + button, 1), (position*length + 0.095, "pad/" + button, 0)])
     start = time.monotonic()
@@ -221,7 +230,7 @@ def play_gestures(udp, cue, length, pump):
     for seconds, control, value in sorted(events):
         pump(max(0, start + seconds - time.monotonic()))
         send(udp, **{control: value})
-        if value:
+        if value and (control != "Opposite" or value == 1):
             performed.append({"seconds": round(time.monotonic()-start, 3), "control": control})
     return performed
 

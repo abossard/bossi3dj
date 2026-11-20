@@ -70,11 +70,28 @@ class NightOrchardTests(unittest.TestCase):
             self.assertEqual(mp.serialize(root), mp.serialize(saved))
             assets = {n.get("isfFilename") for n in saved.findall(".//Node[@isfFilename]")}
             self.assertEqual(assets, {p.relative_to(show.SHOW).as_posix() for p in show.EDITION2_SHADERS.values()}
-                             | {"shaders/ReleaseTides.fs", "edition2/shaders/OrchardStage.fs"})
+                             | {"edition2/shaders/OrchardStage.fs"})
             for name, note in instrument.NOTES.items():
                 raw = mp.find_global(saved, name)
                 self.assertEqual(mp.describe_source(raw, saved),
                                  f"midi:MIDImix:Note Velocity:{note}" if device else "manual")
+
+    def test_kick_bends_stem_then_tip_and_both_settle(self):
+        # An isolated kick with travel stopped. Check ordering and recovery at
+        # stage-frame and high GUI calculation rates, using the generated equations.
+        for fps in (24, 60, 120, 240):
+            raw = {"KickDrive": [(0, 0), (0.30, 0.8), (0.35, 0), (3, 0)],
+                   "Dt": [(0, 1 / fps)], "HoldFreeze": [(0, 0)],
+                   "Blast": [(0, 0)], "BassDrive": [(0, 0)]}
+            rows = [(name, "manual", []) for name in raw] + show.botanical_springs()
+            curves, times = edm.simulate(rows, raw, fps, ["StemBend", "TipBend"])
+            stem, tip = curves["StemBend"], curves["TipBend"]
+            lag = times[tip.index(max(tip))] - times[stem.index(max(stem))]
+            self.assertTrue(0.08 < lag < 0.18, (fps, lag))
+            for curve in (stem, tip):
+                self.assertGreater(max(curve), 0.5)
+                self.assertLess(min(curve), -0.06)
+                self.assertLess(abs(curve[-1]), 0.002)
 
     def test_clear_cancels_pending_compound_tail_and_held_roll(self):
         root = show.build(edition=2, probe=True)
@@ -110,6 +127,13 @@ class NightOrchardTests(unittest.TestCase):
         for name in show.PROBE_INPUTS:
             self.assertEqual(mp.describe_source(mp.find_global(root, name), root), "osc:/orchard/" + name)
         self.assertEqual(len(mp.osc_senders(root)), len(show.PROBE_OUTPUTS))
+
+    def test_hardware_probe_reads_the_physical_note(self):
+        root = show.build(probe=True, edition=2, midimix="MIDI Mix", bridge=True)
+        note = mp.find_global(root, "HitSupernova")
+        self.assertEqual(mp.describe_source(note, root), "midi:MIDImix:Note Velocity:19")
+        self.assertEqual(root.get("videoSharingName"), "Night Orchard Rehearsal")
+        self.assertEqual(mp.check(root), [])
 
     def test_live_bridge_replaces_measurements_and_preserves_factory_controls(self):
         root = show.build(bridge=True, midimix="MIDI Mix")

@@ -22,3 +22,16 @@ Judge the same three dimensions of the image at the two endpoints and halfway up
 | Fader travel and contrast | The midpoint makes a coherent picture. At the authored grade the focal shape survives; detail does not fill all the negative space. |
 
 Compare Release against the approved first-edition shader. Review movement and music response separately from the stills.
+
+## Flower and water revision
+
+The DJ chose Torsion and the sunset as reference points. For this round, compare identical passages of “Stayin Alive” and “Renaissance” side by side at the same Global values. The full visual plan and its artist references are above the charts in the [show guide](README.md).
+
+| Cue | What earns a place in the show |
+|---|---|
+| Hanging flower | The inner and outer bract faces separate in shadow and backlight. The nearest water bead bends a recognizable feature on the lip. The composition reads at 480 px. |
+| Isolated kick | At a fixed travel clock the stem bends, then the tip continues past it. Both recoil and approach rest. Sample at 0, 0.13, 0.25, 0.50 and 1.50 seconds after a kick. |
+| Descent | The existing sunset reproduces exactly at the surface. Through the fader travel, the waterline crosses the viewer and the overhead light remains locatable. |
+| Underwater hold | The close bell contracts, its arms follow, and more distant animals move on independent cycles. Distance reads through overlap, loss of contrast and parallax. The near rim falls into shadow where it turns away from the light. |
+
+The comparison uses the checked-in predecessor `09d7527`. The final two refinements were selected from matched crops and 480 px full frames. The flower kept one near lens with a visible inverted lip. The jelly kept a narrow crown highlight and a shadowed flank. [Before and after, with music](review/local/Night%20Orchard%20II%20-%20Motion%20Comparison.mp4) · [Measured comparisons](edition2/review/materials.json)
