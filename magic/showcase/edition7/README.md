@@ -42,6 +42,12 @@ The last three cameras cast rays through the same 48 × 48 × 32 landmark and th
 
 The effects are theatrical. The quarry and voxel bursts retain one active breach per route at a time. The first-person and racing signature scenes use their own local impact choreography.
 
+## Scene changes
+
+A new scene needs a readable change in shape, layout, depth, or movement with the color removed. Use color to reinforce those cues. Review the cuts in grayscale at the intended camera angle and check landmark separation at audience scale. Singularity’s concentric rings give way to Magnetar’s two poles and bowed field lines from overhead. [See the cut in grayscale](review/Singularity%20to%20Magnetar.jpg).
+
+[Transition checks](review/Transition%20checks.json) compare every pair of routed subjects at the same clock in each of the four views. A channel-permuted copy of the same Signature picture is the control case and produces zero edge displacement. The report flags visually similar compositions for inspection.
+
 ## Routes and review images
 
 Every contact sheet shows Signature, Bird’s-eye, Isometric and Low perspective at a matched clock. The Lantern Run sheet includes both the original and new Signature art.
@@ -73,8 +79,11 @@ python3 magic/night_orchard.py --edition 7 --midimix --bridge
 python3 magic/magicproj.py check 'magic/showcase/edition7/Night Orchard VII MIDImix Audio Bridge.magic'
 .venv/bin/python tools/orchard_lantern_review.py
 .venv/bin/python tools/orchard_lantern_soundcheck.py
+.venv/bin/python tools/orchard_lantern_compare.py
 ```
 
 A route is ready when all four camera pictures are readable, its signature responds to Opposite and audio, zoom reveals more geometry, and its cue changes local pixels without flooding the frame. The numerical review checks the actual shader output, camera differences, texel alignment, held frames, late-travel continuity and three moments of the voxel burst. Reviewers check foreground occlusion, which landmarks survive the different viewpoints, and whether wide framing repeats scenery. The separate live soundcheck runs *Goliath* through BlackHole with Magic publishing Syphon. It launches an isolated rehearsal only when the visual apps are idle and saves music-bearing files in the local review directory.
+
+The comparison command records Briar Causeway for 96 seconds with a common audio feed and transport. Edition VI stays on the left while Edition VII switches from Signature to Bird’s-eye, Isometric and Low perspective. Its receipt records the observed switch times and the journey distance at each cut. The optional [presentation tool](../../../tools/orchard_lantern_compare_present.py) uses those times to add the camera labels and chapters, and checks the exported audio against the capture.
 
 The world traversal follows the grid-stepping method described in [Amanatides and Woo, *A Fast Voxel Traversal Algorithm for Ray Tracing*](https://www.eecs.yorku.ca/~amana/research/grid.pdf).

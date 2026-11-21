@@ -21,45 +21,45 @@
         },
         "measures": {
           "camera_spread": [
-            23.837,
-            30.959,
-            29.444
+            22.728,
+            30.15,
+            29.538
           ],
           "image_metrics": [
             {
-              "mean_luma": 58.09,
+              "mean_luma": 58.07,
               "p95_minus_p05": 90.47,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 59.73,
-              "p95_minus_p05": 101.54,
+              "mean_luma": 58.42,
+              "p95_minus_p05": 95.76,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 41.72,
-              "p95_minus_p05": 64.45,
+              "mean_luma": 41.79,
+              "p95_minus_p05": 64.66,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 28.36,
-          "projectile": 0.0253,
-          "burst": 0.132,
+          "wide": 27.569,
+          "projectile": 0.0252,
+          "burst": 0.1319,
           "debris": 0.1743,
-          "travel": 11.395,
-          "audio": 3.787,
+          "travel": 11.031,
+          "audio": 3.204,
           "exact_hold": true,
           "grid": true,
-          "focus": 5.173,
+          "focus": 4.634,
           "new_world_distances": [
-            27.012,
-            30.705,
-            25.384
+            25.147,
+            27.295,
+            23.276
           ],
-          "late_continuity": 2.3
+          "late_continuity": 2.229
         }
       },
       "signature": {
@@ -102,9 +102,9 @@
         },
         "measures": {
           "camera_spread": [
-            18.557,
-            24.437,
-            25.302
+            18.711,
+            24.704,
+            25.369
           ],
           "image_metrics": [
             {
@@ -114,31 +114,31 @@
               "white_share": 0.0
             },
             {
-              "mean_luma": 56.1,
+              "mean_luma": 56.29,
               "p95_minus_p05": 68.92,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 46.47,
+              "mean_luma": 46.5,
               "p95_minus_p05": 77.61,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 24.114,
-          "projectile": 0.027,
-          "burst": 0.1297,
-          "debris": 0.1856,
-          "travel": 9.034,
+          "wide": 24.004,
+          "projectile": 0.0271,
+          "burst": 0.1299,
+          "debris": 0.1863,
+          "travel": 9.074,
           "audio": 0.502,
           "exact_hold": true,
           "new_world_distances": [
-            18.412,
-            17.189,
-            16.939
+            17.657,
+            15.592,
+            15.841
           ],
-          "late_continuity": 2.442
+          "late_continuity": 2.389
         }
       },
       "signature": {
@@ -181,43 +181,43 @@
         },
         "measures": {
           "camera_spread": [
-            17.572,
-            25.435,
-            25.404
+            17.975,
+            24.937,
+            25.148
           ],
           "image_metrics": [
             {
-              "mean_luma": 52.99,
-              "p95_minus_p05": 68.33,
+              "mean_luma": 52.49,
+              "p95_minus_p05": 67.51,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 53.06,
-              "p95_minus_p05": 70.02,
+              "mean_luma": 52.26,
+              "p95_minus_p05": 67.96,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 39.07,
-              "p95_minus_p05": 70.72,
+              "mean_luma": 39.26,
+              "p95_minus_p05": 71.19,
               "lit_share": 0.9856,
               "white_share": 0.0
             }
           ],
-          "wide": 22.924,
-          "projectile": 0.0165,
+          "wide": 22.974,
+          "projectile": 0.0164,
           "burst": 0.1239,
-          "debris": 0.1614,
-          "travel": 8.263,
-          "audio": 0.277,
+          "debris": 0.1623,
+          "travel": 8.157,
+          "audio": 0.278,
           "exact_hold": true,
           "new_world_distances": [
-            23.078,
-            18.889,
-            21.249
+            21.726,
+            17.949,
+            20.847
           ],
-          "late_continuity": 1.746
+          "late_continuity": 1.736
         }
       },
       "signature": {
@@ -260,43 +260,43 @@
         },
         "measures": {
           "camera_spread": [
-            24.512,
-            31.337,
-            28.42
+            24.606,
+            30.968,
+            28.397
           ],
           "image_metrics": [
             {
-              "mean_luma": 60.76,
-              "p95_minus_p05": 80.85,
+              "mean_luma": 60.69,
+              "p95_minus_p05": 80.82,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 64.01,
-              "p95_minus_p05": 89.34,
+              "mean_luma": 63.61,
+              "p95_minus_p05": 86.95,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 47.92,
+              "mean_luma": 47.91,
               "p95_minus_p05": 86.3,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 35.429,
+          "wide": 35.226,
           "projectile": 0.0271,
-          "burst": 0.1159,
-          "debris": 0.1558,
-          "travel": 10.114,
-          "audio": 5.279,
+          "burst": 0.1158,
+          "debris": 0.1556,
+          "travel": 10.056,
+          "audio": 5.066,
           "exact_hold": true,
           "new_world_distances": [
-            26.133,
-            27.082,
-            26.508
+            25.422,
+            25.371,
+            24.09
           ],
-          "late_continuity": 2.625
+          "late_continuity": 2.48
         }
       },
       "signature": {
@@ -340,45 +340,45 @@
         },
         "measures": {
           "camera_spread": [
-            19.447,
-            29.622,
-            28.49
+            19.625,
+            29.926,
+            28.726
           ],
           "image_metrics": [
             {
-              "mean_luma": 63.14,
+              "mean_luma": 63.2,
               "p95_minus_p05": 94.4,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 66.08,
+              "mean_luma": 66.25,
               "p95_minus_p05": 100.27,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 51.32,
+              "mean_luma": 51.07,
               "p95_minus_p05": 108.45,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 28.892,
-          "projectile": 0.0279,
-          "burst": 0.1115,
+          "wide": 28.0,
+          "projectile": 0.0282,
+          "burst": 0.1118,
           "debris": 0.194,
-          "travel": 9.927,
+          "travel": 9.959,
           "audio": 2.651,
           "exact_hold": true,
           "grid": true,
-          "focus": 5.256,
+          "focus": 5.255,
           "new_world_distances": [
-            30.369,
-            39.233,
-            38.907
+            29.433,
+            36.399,
+            36.382
           ],
-          "late_continuity": 2.108
+          "late_continuity": 2.044
         }
       },
       "signature": {
@@ -421,43 +421,43 @@
         },
         "measures": {
           "camera_spread": [
-            17.365,
-            24.272,
-            23.509
+            17.605,
+            24.411,
+            23.513
           ],
           "image_metrics": [
             {
-              "mean_luma": 50.73,
-              "p95_minus_p05": 64.54,
+              "mean_luma": 50.7,
+              "p95_minus_p05": 64.97,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 54.75,
+              "mean_luma": 54.83,
               "p95_minus_p05": 70.05,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 44.9,
+              "mean_luma": 44.93,
               "p95_minus_p05": 85.91,
               "lit_share": 0.9982,
               "white_share": 0.0
             }
           ],
-          "wide": 26.454,
-          "projectile": 0.019,
-          "burst": 0.1193,
-          "debris": 0.1985,
-          "travel": 8.404,
+          "wide": 26.506,
+          "projectile": 0.0193,
+          "burst": 0.1195,
+          "debris": 0.1983,
+          "travel": 8.485,
           "audio": 1.792,
           "exact_hold": true,
           "new_world_distances": [
-            18.801,
-            16.908,
-            15.51
+            17.935,
+            15.832,
+            15.089
           ],
-          "late_continuity": 1.499
+          "late_continuity": 1.474
         }
       },
       "signature": {
@@ -500,43 +500,43 @@
         },
         "measures": {
           "camera_spread": [
-            22.93,
-            28.701,
-            26.542
+            23.091,
+            28.929,
+            26.591
           ],
           "image_metrics": [
             {
-              "mean_luma": 49.83,
-              "p95_minus_p05": 84.71,
+              "mean_luma": 49.77,
+              "p95_minus_p05": 83.44,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
               "mean_luma": 56.13,
-              "p95_minus_p05": 97.48,
+              "p95_minus_p05": 96.41,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 43.04,
+              "mean_luma": 43.18,
               "p95_minus_p05": 91.85,
               "lit_share": 0.9711,
               "white_share": 0.0
             }
           ],
-          "wide": 27.987,
-          "projectile": 0.0189,
-          "burst": 0.1129,
-          "debris": 0.1759,
-          "travel": 8.839,
-          "audio": 4.893,
+          "wide": 27.913,
+          "projectile": 0.0191,
+          "burst": 0.1131,
+          "debris": 0.1761,
+          "travel": 8.901,
+          "audio": 4.822,
           "exact_hold": true,
           "new_world_distances": [
-            26.195,
-            24.711,
-            25.453
+            25.176,
+            22.072,
+            23.604
           ],
-          "late_continuity": 1.53
+          "late_continuity": 1.519
         }
       },
       "signature": {
@@ -579,41 +579,41 @@
         },
         "measures": {
           "camera_spread": [
-            17.122,
-            35.357,
-            35.276
+            17.544,
+            35.481,
+            35.341
           ],
           "image_metrics": [
             {
-              "mean_luma": 51.75,
+              "mean_luma": 51.74,
               "p95_minus_p05": 49.73,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 54.79,
-              "p95_minus_p05": 53.74,
+              "mean_luma": 54.93,
+              "p95_minus_p05": 56.76,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 59.62,
+              "mean_luma": 59.61,
               "p95_minus_p05": 122.07,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 21.88,
-          "projectile": 0.018,
-          "burst": 0.0719,
-          "debris": 0.1613,
-          "travel": 8.187,
+          "wide": 21.96,
+          "projectile": 0.0182,
+          "burst": 0.0722,
+          "debris": 0.1612,
+          "travel": 8.321,
           "audio": 1.242,
           "exact_hold": true,
           "new_world_distances": [
-            17.253,
-            16.937,
-            15.517
+            17.365,
+            16.669,
+            15.06
           ],
           "late_continuity": 1.581
         }
@@ -659,45 +659,45 @@
         },
         "measures": {
           "camera_spread": [
-            18.263,
-            26.691,
-            25.858
+            17.828,
+            26.546,
+            25.634
           ],
           "image_metrics": [
             {
-              "mean_luma": 57.37,
-              "p95_minus_p05": 54.1,
+              "mean_luma": 56.89,
+              "p95_minus_p05": 53.67,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 59.1,
-              "p95_minus_p05": 68.51,
+              "mean_luma": 58.88,
+              "p95_minus_p05": 66.33,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 44.44,
+              "mean_luma": 43.98,
               "p95_minus_p05": 74.43,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 23.794,
-          "projectile": 0.0287,
-          "burst": 0.0754,
-          "debris": 0.1091,
-          "travel": 9.723,
-          "audio": 1.71,
+          "wide": 23.418,
+          "projectile": 0.0293,
+          "burst": 0.076,
+          "debris": 0.1092,
+          "travel": 9.655,
+          "audio": 1.662,
           "exact_hold": true,
           "grid": true,
-          "focus": 4.505,
+          "focus": 4.38,
           "new_world_distances": [
-            21.718,
-            22.109,
-            21.845
+            20.0,
+            20.827,
+            21.601
           ],
-          "late_continuity": 2.416
+          "late_continuity": 2.433
         }
       },
       "signature": {
@@ -740,43 +740,43 @@
         },
         "measures": {
           "camera_spread": [
-            16.965,
-            27.202,
-            27.336
+            16.279,
+            26.75,
+            26.923
           ],
           "image_metrics": [
             {
-              "mean_luma": 54.69,
+              "mean_luma": 54.37,
               "p95_minus_p05": 64.54,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 54.7,
-              "p95_minus_p05": 64.54,
+              "mean_luma": 54.44,
+              "p95_minus_p05": 64.18,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 40.87,
+              "mean_luma": 40.65,
               "p95_minus_p05": 77.18,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 23.06,
-          "projectile": 0.027,
-          "burst": 0.0844,
+          "wide": 22.988,
+          "projectile": 0.0272,
+          "burst": 0.0846,
           "debris": 0.1316,
-          "travel": 9.212,
-          "audio": 0.669,
+          "travel": 9.086,
+          "audio": 0.613,
           "exact_hold": true,
           "new_world_distances": [
-            16.469,
-            17.026,
-            17.428
+            16.277,
+            16.966,
+            16.7
           ],
-          "late_continuity": 2.56
+          "late_continuity": 2.466
         }
       },
       "signature": {
@@ -819,43 +819,43 @@
         },
         "measures": {
           "camera_spread": [
-            22.023,
-            57.004,
-            57.284
+            21.873,
+            56.861,
+            56.696
           ],
           "image_metrics": [
             {
-              "mean_luma": 60.0,
-              "p95_minus_p05": 93.21,
+              "mean_luma": 59.14,
+              "p95_minus_p05": 92.78,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 59.76,
+              "mean_luma": 59.7,
               "p95_minus_p05": 88.48,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 98.99,
+              "mean_luma": 98.13,
               "p95_minus_p05": 169.51,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 30.738,
-          "projectile": 0.0133,
-          "burst": 0.0975,
+          "wide": 30.168,
+          "projectile": 0.0136,
+          "burst": 0.0979,
           "debris": 0.1569,
-          "travel": 8.38,
-          "audio": 2.832,
+          "travel": 8.487,
+          "audio": 2.741,
           "exact_hold": true,
           "new_world_distances": [
-            22.189,
-            26.764,
-            26.599
+            21.461,
+            25.988,
+            25.265
           ],
-          "late_continuity": 2.0
+          "late_continuity": 1.919
         }
       },
       "signature": {
@@ -898,43 +898,43 @@
         },
         "measures": {
           "camera_spread": [
-            20.739,
-            28.172,
-            28.726
+            19.074,
+            26.167,
+            25.649
           ],
           "image_metrics": [
             {
-              "mean_luma": 62.54,
-              "p95_minus_p05": 84.22,
+              "mean_luma": 60.99,
+              "p95_minus_p05": 69.61,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 63.58,
-              "p95_minus_p05": 87.51,
+              "mean_luma": 62.08,
+              "p95_minus_p05": 83.14,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 52.81,
-              "p95_minus_p05": 111.73,
+              "mean_luma": 50.51,
+              "p95_minus_p05": 84.76,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 30.51,
-          "projectile": 0.0267,
-          "burst": 0.089,
-          "debris": 0.145,
-          "travel": 9.419,
-          "audio": 1.409,
+          "wide": 22.211,
+          "projectile": 0.0262,
+          "burst": 0.0607,
+          "debris": 0.1221,
+          "travel": 9.37,
+          "audio": 1.699,
           "exact_hold": true,
           "new_world_distances": [
-            19.411,
-            18.528,
-            17.485
+            17.912,
+            18.075,
+            17.013
           ],
-          "late_continuity": 2.31
+          "late_continuity": 2.293
         }
       },
       "signature": {
@@ -978,45 +978,45 @@
         },
         "measures": {
           "camera_spread": [
-            22.501,
-            27.687,
-            28.004
+            22.256,
+            27.648,
+            27.633
           ],
           "image_metrics": [
             {
-              "mean_luma": 52.97,
-              "p95_minus_p05": 106.96,
+              "mean_luma": 52.03,
+              "p95_minus_p05": 103.57,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 56.34,
-              "p95_minus_p05": 120.19,
+              "mean_luma": 55.56,
+              "p95_minus_p05": 118.39,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 42.93,
-              "p95_minus_p05": 102.62,
+              "mean_luma": 42.23,
+              "p95_minus_p05": 102.26,
               "lit_share": 0.967,
               "white_share": 0.0
             }
           ],
-          "wide": 30.112,
+          "wide": 30.066,
           "projectile": 0.0185,
           "burst": 0.0941,
           "debris": 0.1725,
-          "travel": 8.915,
+          "travel": 8.896,
           "audio": 1.413,
           "exact_hold": true,
           "grid": true,
-          "focus": 3.889,
+          "focus": 3.875,
           "new_world_distances": [
-            23.65,
-            24.585,
-            23.684
+            22.892,
+            23.197,
+            22.972
           ],
-          "late_continuity": 2.198
+          "late_continuity": 2.209
         }
       },
       "signature": {
@@ -1059,41 +1059,41 @@
         },
         "measures": {
           "camera_spread": [
-            25.91,
-            34.258,
-            30.178
+            25.695,
+            33.433,
+            29.728
           ],
           "image_metrics": [
             {
-              "mean_luma": 52.66,
-              "p95_minus_p05": 92.33,
+              "mean_luma": 52.28,
+              "p95_minus_p05": 87.61,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 62.97,
+              "mean_luma": 62.14,
               "p95_minus_p05": 109.73,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 47.55,
+              "mean_luma": 46.95,
               "p95_minus_p05": 114.34,
               "lit_share": 0.9989,
               "white_share": 0.0
             }
           ],
-          "wide": 34.188,
-          "projectile": 0.0167,
-          "burst": 0.1039,
-          "debris": 0.1739,
-          "travel": 9.94,
-          "audio": 8.458,
+          "wide": 34.17,
+          "projectile": 0.016,
+          "burst": 0.1032,
+          "debris": 0.174,
+          "travel": 9.804,
+          "audio": 8.057,
           "exact_hold": true,
           "new_world_distances": [
-            26.905,
-            29.887,
-            32.13
+            24.349,
+            28.088,
+            31.325
           ],
           "late_continuity": 1.725
         }
@@ -1138,43 +1138,43 @@
         },
         "measures": {
           "camera_spread": [
-            23.65,
-            30.022,
-            31.191
+            23.118,
+            28.901,
+            29.914
           ],
           "image_metrics": [
             {
-              "mean_luma": 52.36,
-              "p95_minus_p05": 77.96,
+              "mean_luma": 51.88,
+              "p95_minus_p05": 77.52,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 58.75,
-              "p95_minus_p05": 72.16,
+              "mean_luma": 58.0,
+              "p95_minus_p05": 70.88,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 55.26,
+              "mean_luma": 53.8,
               "p95_minus_p05": 96.54,
               "lit_share": 0.9998,
               "white_share": 0.0
             }
           ],
-          "wide": 31.303,
-          "projectile": 0.0181,
-          "burst": 0.0885,
+          "wide": 31.149,
+          "projectile": 0.0168,
+          "burst": 0.0872,
           "debris": 0.1801,
-          "travel": 9.517,
-          "audio": 10.168,
+          "travel": 9.45,
+          "audio": 9.278,
           "exact_hold": true,
           "new_world_distances": [
-            24.467,
-            30.557,
-            26.53
+            21.561,
+            28.801,
+            26.113
           ],
-          "late_continuity": 1.639
+          "late_continuity": 1.594
         }
       },
       "signature": {
@@ -1217,43 +1217,43 @@
         },
         "measures": {
           "camera_spread": [
-            28.261,
-            30.208,
-            31.88
+            27.953,
+            30.298,
+            32.241
           ],
           "image_metrics": [
             {
-              "mean_luma": 53.71,
+              "mean_luma": 53.55,
               "p95_minus_p05": 128.18,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 58.78,
+              "mean_luma": 58.4,
               "p95_minus_p05": 132.36,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 43.89,
+              "mean_luma": 44.23,
               "p95_minus_p05": 150.88,
               "lit_share": 0.9661,
               "white_share": 0.0
             }
           ],
-          "wide": 40.62,
-          "projectile": 0.0193,
-          "burst": 0.106,
-          "debris": 0.1858,
-          "travel": 9.033,
+          "wide": 40.651,
+          "projectile": 0.0195,
+          "burst": 0.1062,
+          "debris": 0.1909,
+          "travel": 9.028,
           "audio": 3.409,
           "exact_hold": true,
           "new_world_distances": [
-            26.928,
-            25.2,
-            24.203
+            26.83,
+            23.487,
+            22.99
           ],
-          "late_continuity": 1.714
+          "late_continuity": 1.718
         }
       },
       "signature": {
@@ -1297,45 +1297,45 @@
         },
         "measures": {
           "camera_spread": [
-            17.216,
-            21.381,
-            21.626
+            16.721,
+            21.288,
+            21.418
           ],
           "image_metrics": [
             {
-              "mean_luma": 44.03,
+              "mean_luma": 44.02,
               "p95_minus_p05": 54.02,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 46.97,
-              "p95_minus_p05": 54.46,
+              "mean_luma": 46.3,
+              "p95_minus_p05": 55.09,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 40.76,
-              "p95_minus_p05": 64.49,
-              "lit_share": 0.9743,
+              "mean_luma": 38.87,
+              "p95_minus_p05": 64.02,
+              "lit_share": 0.9727,
               "white_share": 0.0
             }
           ],
-          "wide": 21.254,
-          "projectile": 0.0188,
-          "burst": 0.102,
-          "debris": 0.177,
-          "travel": 7.543,
-          "audio": 0.731,
+          "wide": 21.042,
+          "projectile": 0.018,
+          "burst": 0.1054,
+          "debris": 0.1869,
+          "travel": 7.416,
+          "audio": 0.671,
           "exact_hold": true,
           "grid": true,
-          "focus": 3.663,
+          "focus": 3.658,
           "new_world_distances": [
-            17.044,
-            16.394,
-            18.625
+            16.822,
+            15.698,
+            18.473
           ],
-          "late_continuity": 1.623
+          "late_continuity": 1.65
         }
       },
       "signature": {
@@ -1378,43 +1378,43 @@
         },
         "measures": {
           "camera_spread": [
-            17.471,
-            22.711,
-            22.428
+            17.287,
+            22.571,
+            22.104
           ],
           "image_metrics": [
             {
-              "mean_luma": 60.55,
+              "mean_luma": 60.13,
+              "p95_minus_p05": 59.89,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 61.58,
               "p95_minus_p05": 64.18,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 61.91,
-              "p95_minus_p05": 64.18,
-              "lit_share": 1.0,
-              "white_share": 0.0
-            },
-            {
-              "mean_luma": 52.42,
-              "p95_minus_p05": 69.77,
+              "mean_luma": 52.07,
+              "p95_minus_p05": 70.1,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 20.075,
-          "projectile": 0.0291,
-          "burst": 0.0926,
+          "wide": 20.128,
+          "projectile": 0.0286,
+          "burst": 0.0921,
           "debris": 0.1781,
-          "travel": 9.162,
-          "audio": 0.44,
+          "travel": 9.142,
+          "audio": 0.388,
           "exact_hold": true,
           "new_world_distances": [
-            18.539,
-            19.036,
-            18.188
+            17.819,
+            18.105,
+            17.333
           ],
-          "late_continuity": 1.863
+          "late_continuity": 1.865
         }
       },
       "signature": {
@@ -1457,43 +1457,43 @@
         },
         "measures": {
           "camera_spread": [
-            19.174,
-            23.95,
-            23.412
+            19.219,
+            24.013,
+            23.229
           ],
           "image_metrics": [
             {
-              "mean_luma": 53.96,
-              "p95_minus_p05": 62.19,
+              "mean_luma": 53.69,
+              "p95_minus_p05": 61.76,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 57.34,
+              "mean_luma": 57.26,
               "p95_minus_p05": 88.17,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 46.71,
+              "mean_luma": 46.37,
               "p95_minus_p05": 86.63,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 24.313,
-          "projectile": 0.0126,
-          "burst": 0.1109,
+          "wide": 24.272,
+          "projectile": 0.0135,
+          "burst": 0.1118,
           "debris": 0.1931,
-          "travel": 7.804,
-          "audio": 0.991,
+          "travel": 7.838,
+          "audio": 0.996,
           "exact_hold": true,
           "new_world_distances": [
-            18.968,
-            17.277,
-            15.339
+            18.033,
+            16.518,
+            15.582
           ],
-          "late_continuity": 1.426
+          "late_continuity": 1.425
         }
       },
       "signature": {
@@ -1536,43 +1536,43 @@
         },
         "measures": {
           "camera_spread": [
-            20.793,
-            26.368,
-            25.717
+            20.167,
+            26.066,
+            25.965
           ],
           "image_metrics": [
             {
-              "mean_luma": 54.34,
+              "mean_luma": 54.36,
               "p95_minus_p05": 103.22,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 57.15,
-              "p95_minus_p05": 108.07,
+              "mean_luma": 56.26,
+              "p95_minus_p05": 106.43,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 45.69,
+              "mean_luma": 45.74,
               "p95_minus_p05": 112.36,
               "lit_share": 0.99,
               "white_share": 0.0
             }
           ],
-          "wide": 29.127,
-          "projectile": 0.0162,
+          "wide": 29.188,
+          "projectile": 0.0161,
           "burst": 0.078,
-          "debris": 0.1378,
-          "travel": 8.031,
-          "audio": 1.125,
+          "debris": 0.1377,
+          "travel": 7.78,
+          "audio": 1.051,
           "exact_hold": true,
           "new_world_distances": [
-            20.056,
-            18.25,
-            18.252
+            19.637,
+            17.027,
+            17.996
           ],
-          "late_continuity": 1.327
+          "late_continuity": 1.336
         }
       },
       "signature": {
@@ -1616,45 +1616,45 @@
         },
         "measures": {
           "camera_spread": [
-            18.405,
-            22.962,
-            23.085
+            19.467,
+            25.526,
+            24.841
           ],
           "image_metrics": [
             {
-              "mean_luma": 47.84,
-              "p95_minus_p05": 109.04,
+              "mean_luma": 48.25,
+              "p95_minus_p05": 119.25,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 50.34,
-              "p95_minus_p05": 121.8,
+              "mean_luma": 51.83,
+              "p95_minus_p05": 132.01,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 39.1,
-              "p95_minus_p05": 119.88,
+              "mean_luma": 40.85,
+              "p95_minus_p05": 139.8,
               "lit_share": 0.9648,
               "white_share": 0.0
             }
           ],
-          "wide": 24.899,
-          "projectile": 0.0165,
-          "burst": 0.0768,
+          "wide": 26.538,
+          "projectile": 0.016,
+          "burst": 0.0763,
           "debris": 0.1778,
-          "travel": 7.755,
-          "audio": 2.544,
+          "travel": 7.986,
+          "audio": 3.129,
           "exact_hold": true,
           "grid": true,
-          "focus": 4.319,
+          "focus": 4.573,
           "new_world_distances": [
-            22.174,
-            21.184,
-            24.44
+            23.173,
+            22.346,
+            26.561
           ],
-          "late_continuity": 2.392
+          "late_continuity": 2.379
         }
       },
       "signature": {
@@ -1697,43 +1697,43 @@
         },
         "measures": {
           "camera_spread": [
-            19.878,
-            26.928,
-            25.224
+            19.802,
+            26.958,
+            25.182
           ],
           "image_metrics": [
             {
-              "mean_luma": 46.93,
-              "p95_minus_p05": 67.54,
+              "mean_luma": 46.67,
+              "p95_minus_p05": 61.59,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 50.37,
-              "p95_minus_p05": 78.76,
+              "mean_luma": 50.15,
+              "p95_minus_p05": 78.95,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 40.46,
-              "p95_minus_p05": 87.85,
+              "mean_luma": 39.84,
+              "p95_minus_p05": 87.68,
               "lit_share": 0.9683,
               "white_share": 0.0
             }
           ],
-          "wide": 25.679,
-          "projectile": 0.0189,
-          "burst": 0.055,
+          "wide": 25.687,
+          "projectile": 0.019,
+          "burst": 0.0552,
           "debris": 0.1217,
-          "travel": 9.302,
+          "travel": 9.278,
           "audio": 0.887,
           "exact_hold": true,
           "new_world_distances": [
-            20.97,
-            25.464,
-            24.063
+            20.717,
+            23.977,
+            22.867
           ],
-          "late_continuity": 1.929
+          "late_continuity": 1.85
         }
       },
       "signature": {
@@ -1776,43 +1776,43 @@
         },
         "measures": {
           "camera_spread": [
-            15.67,
-            23.462,
-            22.923
+            15.639,
+            23.663,
+            23.15
           ],
           "image_metrics": [
             {
-              "mean_luma": 45.34,
+              "mean_luma": 45.36,
               "p95_minus_p05": 48.75,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 47.13,
-              "p95_minus_p05": 60.95,
+              "mean_luma": 47.01,
+              "p95_minus_p05": 60.62,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 37.11,
+              "mean_luma": 37.3,
               "p95_minus_p05": 68.81,
               "lit_share": 0.9711,
               "white_share": 0.0
             }
           ],
-          "wide": 25.305,
-          "projectile": 0.0158,
-          "burst": 0.1016,
+          "wide": 25.561,
+          "projectile": 0.0157,
+          "burst": 0.1017,
           "debris": 0.1708,
-          "travel": 7.923,
-          "audio": 1.429,
+          "travel": 7.948,
+          "audio": 1.418,
           "exact_hold": true,
           "new_world_distances": [
-            17.567,
-            16.649,
-            15.488
+            17.901,
+            16.796,
+            15.242
           ],
-          "late_continuity": 1.865
+          "late_continuity": 1.846
         }
       },
       "signature": {
@@ -1855,43 +1855,43 @@
         },
         "measures": {
           "camera_spread": [
-            21.994,
-            34.153,
-            31.005
+            21.441,
+            33.768,
+            31.112
           ],
           "image_metrics": [
             {
-              "mean_luma": 51.21,
+              "mean_luma": 51.23,
               "p95_minus_p05": 92.53,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 60.15,
-              "p95_minus_p05": 99.06,
+              "mean_luma": 58.96,
+              "p95_minus_p05": 97.18,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 48.92,
+              "mean_luma": 48.75,
               "p95_minus_p05": 104.24,
               "lit_share": 0.9746,
               "white_share": 0.0
             }
           ],
-          "wide": 33.211,
-          "projectile": 0.0214,
-          "burst": 0.0975,
-          "debris": 0.156,
-          "travel": 9.586,
-          "audio": 4.312,
+          "wide": 33.438,
+          "projectile": 0.0211,
+          "burst": 0.0973,
+          "debris": 0.1618,
+          "travel": 9.415,
+          "audio": 4.127,
           "exact_hold": true,
           "new_world_distances": [
-            27.204,
-            28.922,
-            27.502
+            23.999,
+            23.636,
+            24.895
           ],
-          "late_continuity": 2.604
+          "late_continuity": 2.589
         }
       },
       "signature": {
@@ -1935,45 +1935,45 @@
         },
         "measures": {
           "camera_spread": [
-            23.397,
-            28.12,
-            27.389
+            21.037,
+            26.442,
+            26.871
           ],
           "image_metrics": [
             {
-              "mean_luma": 50.31,
-              "p95_minus_p05": 88.11,
+              "mean_luma": 49.64,
+              "p95_minus_p05": 84.88,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 52.55,
-              "p95_minus_p05": 99.68,
+              "mean_luma": 50.17,
+              "p95_minus_p05": 92.41,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 43.79,
-              "p95_minus_p05": 92.6,
+              "mean_luma": 43.09,
+              "p95_minus_p05": 88.91,
               "lit_share": 0.9677,
               "white_share": 0.0
             }
           ],
-          "wide": 27.533,
-          "projectile": 0.0169,
-          "burst": 0.0887,
-          "debris": 0.1716,
-          "travel": 8.978,
+          "wide": 26.108,
+          "projectile": 0.016,
+          "burst": 0.0881,
+          "debris": 0.1769,
+          "travel": 8.458,
           "audio": 1.37,
           "exact_hold": true,
           "grid": true,
-          "focus": 4.872,
+          "focus": 4.566,
           "new_world_distances": [
-            19.953,
-            17.238,
-            21.713
+            19.42,
+            17.203,
+            20.89
           ],
-          "late_continuity": 2.262
+          "late_continuity": 2.215
         }
       },
       "signature": {
@@ -2016,43 +2016,43 @@
         },
         "measures": {
           "camera_spread": [
-            17.784,
-            26.684,
-            27.063
+            17.06,
+            26.056,
+            26.047
           ],
           "image_metrics": [
             {
-              "mean_luma": 53.87,
-              "p95_minus_p05": 65.1,
+              "mean_luma": 52.56,
+              "p95_minus_p05": 59.41,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 54.53,
-              "p95_minus_p05": 77.84,
+              "mean_luma": 53.53,
+              "p95_minus_p05": 69.39,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 44.9,
+              "mean_luma": 44.68,
               "p95_minus_p05": 97.5,
               "lit_share": 1.0,
               "white_share": 0.0
             }
           ],
-          "wide": 23.494,
-          "projectile": 0.014,
-          "burst": 0.1126,
-          "debris": 0.2101,
-          "travel": 8.301,
-          "audio": 0.646,
+          "wide": 23.278,
+          "projectile": 0.0134,
+          "burst": 0.1119,
+          "debris": 0.2102,
+          "travel": 8.127,
+          "audio": 0.645,
           "exact_hold": true,
           "new_world_distances": [
-            22.514,
-            25.357,
-            23.792
+            20.686,
+            23.619,
+            23.008
           ],
-          "late_continuity": 2.087
+          "late_continuity": 2.06
         }
       },
       "signature": {
@@ -2095,43 +2095,43 @@
         },
         "measures": {
           "camera_spread": [
-            16.609,
-            22.725,
-            22.684
+            16.628,
+            22.992,
+            22.936
           ],
           "image_metrics": [
             {
-              "mean_luma": 41.04,
-              "p95_minus_p05": 53.88,
+              "mean_luma": 41.06,
+              "p95_minus_p05": 53.67,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 43.35,
-              "p95_minus_p05": 67.26,
+              "mean_luma": 43.31,
+              "p95_minus_p05": 66.9,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 35.07,
-              "p95_minus_p05": 72.1,
+              "mean_luma": 35.11,
+              "p95_minus_p05": 72.08,
               "lit_share": 0.9685,
               "white_share": 0.0
             }
           ],
-          "wide": 26.011,
-          "projectile": 0.0181,
-          "burst": 0.1085,
+          "wide": 25.94,
+          "projectile": 0.0184,
+          "burst": 0.1088,
           "debris": 0.1642,
-          "travel": 7.126,
+          "travel": 7.13,
           "audio": 2.636,
           "exact_hold": true,
           "new_world_distances": [
-            18.516,
-            15.145,
-            15.299
+            18.534,
+            14.76,
+            15.081
           ],
-          "late_continuity": 2.132
+          "late_continuity": 2.111
         }
       },
       "signature": {
@@ -2174,43 +2174,43 @@
         },
         "measures": {
           "camera_spread": [
-            26.817,
-            36.704,
-            32.963
+            26.546,
+            36.36,
+            32.883
           ],
           "image_metrics": [
             {
-              "mean_luma": 52.37,
-              "p95_minus_p05": 84.12,
+              "mean_luma": 52.22,
+              "p95_minus_p05": 83.06,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 58.55,
+              "mean_luma": 58.1,
               "p95_minus_p05": 87.35,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 42.93,
+              "mean_luma": 42.83,
               "p95_minus_p05": 87.36,
               "lit_share": 0.9652,
               "white_share": 0.0
             }
           ],
-          "wide": 31.851,
+          "wide": 31.892,
           "projectile": 0.0231,
-          "burst": 0.0819,
-          "debris": 0.1842,
-          "travel": 10.575,
-          "audio": 9.242,
+          "burst": 0.082,
+          "debris": 0.1843,
+          "travel": 10.489,
+          "audio": 8.901,
           "exact_hold": true,
           "new_world_distances": [
-            32.69,
-            35.034,
-            31.361
+            31.307,
+            33.572,
+            30.918
           ],
-          "late_continuity": 2.135
+          "late_continuity": 2.104
         }
       },
       "signature": {
@@ -2254,45 +2254,45 @@
         },
         "measures": {
           "camera_spread": [
-            31.685,
-            37.291,
-            37.075
+            31.546,
+            37.306,
+            37.263
           ],
           "image_metrics": [
             {
-              "mean_luma": 62.02,
-              "p95_minus_p05": 162.85,
+              "mean_luma": 62.0,
+              "p95_minus_p05": 161.84,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 69.7,
+              "mean_luma": 69.26,
               "p95_minus_p05": 159.27,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 57.39,
+              "mean_luma": 57.57,
               "p95_minus_p05": 162.77,
               "lit_share": 0.9689,
               "white_share": 0.0
             }
           ],
-          "wide": 32.799,
-          "projectile": 0.0204,
-          "burst": 0.0908,
-          "debris": 0.1823,
-          "travel": 9.998,
-          "audio": 7.974,
+          "wide": 32.772,
+          "projectile": 0.0207,
+          "burst": 0.0911,
+          "debris": 0.1805,
+          "travel": 9.969,
+          "audio": 7.797,
           "exact_hold": true,
           "grid": true,
-          "focus": 5.517,
+          "focus": 5.454,
           "new_world_distances": [
-            31.961,
-            31.301,
-            30.094
+            28.931,
+            27.17,
+            29.225
           ],
-          "late_continuity": 1.829
+          "late_continuity": 1.789
         }
       },
       "signature": {
@@ -2335,43 +2335,43 @@
         },
         "measures": {
           "camera_spread": [
-            30.35,
-            33.422,
-            34.952
+            29.916,
+            32.41,
+            34.176
           ],
           "image_metrics": [
             {
-              "mean_luma": 59.61,
-              "p95_minus_p05": 122.35,
+              "mean_luma": 58.6,
+              "p95_minus_p05": 118.89,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 61.6,
-              "p95_minus_p05": 119.83,
+              "mean_luma": 60.11,
+              "p95_minus_p05": 118.77,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 42.83,
-              "p95_minus_p05": 112.72,
+              "mean_luma": 42.72,
+              "p95_minus_p05": 112.29,
               "lit_share": 0.9674,
               "white_share": 0.0
             }
           ],
-          "wide": 34.057,
-          "projectile": 0.0196,
-          "burst": 0.0794,
+          "wide": 33.084,
+          "projectile": 0.0192,
+          "burst": 0.079,
           "debris": 0.187,
-          "travel": 10.173,
-          "audio": 6.095,
+          "travel": 9.978,
+          "audio": 5.5,
           "exact_hold": true,
           "new_world_distances": [
-            37.198,
-            35.139,
-            32.027
+            35.515,
+            34.296,
+            32.149
           ],
-          "late_continuity": 1.898
+          "late_continuity": 1.878
         }
       },
       "signature": {
@@ -2414,43 +2414,43 @@
         },
         "measures": {
           "camera_spread": [
-            22.983,
-            28.602,
-            28.798
+            23.247,
+            29.026,
+            28.909
           ],
           "image_metrics": [
             {
-              "mean_luma": 53.17,
+              "mean_luma": 53.18,
               "p95_minus_p05": 126.66,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 55.89,
+              "mean_luma": 56.22,
               "p95_minus_p05": 117.51,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 45.61,
+              "mean_luma": 45.63,
               "p95_minus_p05": 102.17,
               "lit_share": 0.9734,
               "white_share": 0.0
             }
           ],
-          "wide": 27.295,
-          "projectile": 0.018,
-          "burst": 0.1275,
-          "debris": 0.1793,
-          "travel": 8.393,
+          "wide": 26.865,
+          "projectile": 0.0184,
+          "burst": 0.128,
+          "debris": 0.1798,
+          "travel": 8.518,
           "audio": 3.491,
           "exact_hold": true,
           "new_world_distances": [
-            31.243,
-            37.663,
-            38.672
+            29.539,
+            33.669,
+            33.862
           ],
-          "late_continuity": 2.541
+          "late_continuity": 2.408
         }
       },
       "signature": {
@@ -2493,43 +2493,43 @@
         },
         "measures": {
           "camera_spread": [
-            22.461,
-            28.76,
-            30.3
+            22.423,
+            28.645,
+            29.973
           ],
           "image_metrics": [
             {
-              "mean_luma": 51.34,
-              "p95_minus_p05": 75.82,
+              "mean_luma": 50.92,
+              "p95_minus_p05": 75.81,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 51.87,
+              "mean_luma": 51.67,
               "p95_minus_p05": 70.02,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 44.41,
-              "p95_minus_p05": 76.34,
+              "mean_luma": 44.45,
+              "p95_minus_p05": 75.97,
               "lit_share": 0.9982,
               "white_share": 0.0
             }
           ],
-          "wide": 28.801,
+          "wide": 28.47,
           "projectile": 0.0148,
           "burst": 0.0781,
           "debris": 0.1529,
-          "travel": 8.43,
-          "audio": 4.301,
+          "travel": 8.448,
+          "audio": 4.004,
           "exact_hold": true,
           "new_world_distances": [
-            34.231,
-            36.099,
-            37.811
+            32.513,
+            34.347,
+            36.316
           ],
-          "late_continuity": 2.705
+          "late_continuity": 2.675
         }
       },
       "signature": {
@@ -2573,45 +2573,45 @@
         },
         "measures": {
           "camera_spread": [
-            28.425,
-            36.718,
-            31.941
+            28.218,
+            36.339,
+            31.503
           ],
           "image_metrics": [
             {
-              "mean_luma": 52.26,
+              "mean_luma": 51.97,
               "p95_minus_p05": 84.23,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 59.52,
-              "p95_minus_p05": 84.12,
+              "mean_luma": 59.05,
+              "p95_minus_p05": 83.06,
               "lit_share": 1.0,
               "white_share": 0.0
             },
             {
-              "mean_luma": 44.74,
+              "mean_luma": 44.29,
               "p95_minus_p05": 94.89,
               "lit_share": 0.9609,
               "white_share": 0.0
             }
           ],
-          "wide": 33.226,
-          "projectile": 0.0219,
-          "burst": 0.0883,
+          "wide": 32.633,
+          "projectile": 0.022,
+          "burst": 0.0884,
           "debris": 0.1712,
-          "travel": 10.813,
-          "audio": 8.751,
+          "travel": 10.683,
+          "audio": 8.459,
           "exact_hold": true,
           "grid": true,
-          "focus": 6.339,
+          "focus": 6.21,
           "new_world_distances": [
-            30.293,
-            32.323,
-            33.798
+            28.855,
+            31.616,
+            32.296
           ],
-          "late_continuity": 2.379
+          "late_continuity": 2.298
         }
       },
       "signature": {
@@ -2648,8 +2648,8 @@
     "LanternPassage.fs": "ce3b5957aca46e217a697c11c4732c26156c2064730e620c3b5596df134ecc03",
     "LanternQuarry.fs": "fe69427e1011f6299a92507245a5318f5bb6d0d613ea82f1a7fa53ec0b6eabec",
     "LanternQuarryCast.png": "03b4c86861815e4c518a1c2bfa4202ae88387891771a6a337ff8cfd012bee66b",
-    "LanternVolumes.png": "5f43147803a93a443bae3e6e8678286c0303b2c71167500bf671769bce11c666",
+    "LanternVolumes.png": "4aab5acb2f93c87a0d26b40dbd95a8fbbd4ad871ce6c964932b9ba5a679009ee",
     "LanternVoxel.fs": "a21327dd26b7f9c4fe915eac9e963522a746601c103b72e2d6315607b449c7fb",
-    "LanternWorldViews.fs": "3fc713e7a41c0646e39e3407350d76e62741846befbd2c9177911c88bc353f9c"
+    "LanternWorldViews.fs": "f29285c9b7e024debe80332e59c8729e71f8ad52979f5888c1f20a6b2f069a41"
   }
 }

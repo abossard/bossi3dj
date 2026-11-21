@@ -237,8 +237,8 @@ vec2 destination(float clock) {
     float follow=smoothstep(12.,64.,advance);
     return vec2(x,mix(24.,channelAt(x),follow));
 }
-float waterway(vec2 p) {
-    return 1.-step(2.9+1.6*sin(p.x*.054),abs(p.y-channelAt(p.x)));
+float outerBank(float x) {
+    return 2.9+1.6*sin(x*.054);
 }
 float terrainRoof(vec2 p) {
     float waves=sin(p.x*.067+sceneIndex*.16)+.55*sin(p.y*.105+p.x*.017)+.56*sin((p.y+p.x)*.039);
@@ -252,12 +252,17 @@ vec2 districtCenter(vec2 district) {
 float roughDistrict(vec3 cell) {
     vec2 p=cell.xy;
     float roof=terrainRoof(p);
-    if(waterway(p)>.5)roof=min(roof,2.);
+    float channelDistance=abs(p.y-channelAt(p.x));
+    float bank=outerBank(p.x);
+    bool inWater=channelDistance<bank;
+    // Lower the footpath into the river bend and reserve an open strip for
+    // travel. Buildings and their overhangs start outside this setback.
+    roof=floor(mix(2.,roof,smoothstep(bank,bank+5.5,channelDistance)));
     if(cell.z<roof) {
-        if(waterway(p)>.5)return abs(sceneIndex-13.)<.1?7.:6.;
+        if(inWater)return abs(sceneIndex-13.)<.1?7.:6.;
         return cell.z<roof-1.?1.:10.;
     }
-    if(cell.z<0. || cell.z>29.)return 0.;
+    if(cell.z<0. || cell.z>29. || channelDistance<bank+3.8)return 0.;
     vec2 stamp=floor(p/DISTRICT_SIZE);
     vec2 here=districtCenter(stamp);
     vec2 d=abs(p-here);
@@ -435,6 +440,16 @@ Ray camera(vec2 pixel) {
         if(abs(sceneIndex-5.)<.1)target.z+=4.;
         result.eye=target-vec3(trail*distanceTo,0.);
         result.eye.z=eyeZ+4.*miniature;
+        // Along open water, steer between two points on the same valley floor.
+        // Pulling both on-air viewpoints along the bend avoids near façades.
+        float glide=smoothstep(58.,90.,roam.x);
+        float eyeX=roam.x-(24.+12.*(.5-cameraZoom));
+        vec3 channelEye=vec3(eyeX,channelAt(eyeX)+(cameraX-.5)*3.4,
+                            9.+8.*cameraY+2.*miniature);
+        vec3 channelLook=vec3(roam.x+9.,channelAt(roam.x+9.)+(cameraX-.5)*8.,
+                             5.4+6.7*(cameraY-.5));
+        result.eye=mix(result.eye,channelEye,glide);
+        target=mix(target,channelLook,glide);
         forward=normalize(target-result.eye);
         right=normalize(cross(forward,vec3(0.,0.,1.)));
         up=cross(right,forward);

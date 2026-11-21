@@ -1,6 +1,7 @@
 """Render Edition VII route and camera checks from the actual shipping ISFs."""
 import argparse
 import hashlib
+from itertools import combinations
 import json
 from pathlib import Path
 import sys
@@ -125,15 +126,105 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(out, world_only):
-    out.mkdir(parents=True, exist_ok=True)
+def review_sources(world_only):
     shaders = {WORLD, MINIATURE}
     if not world_only:
-        shaders.update(path for path,_ in ROUTES.values())
+        shaders.update(path for path, _ in ROUTES.values())
         shaders.add(ORIGINAL)
+    assets = shaders | {image for path in shaders
+                        for image in imported_images(path, source_metadata(path)[2]).values()}
+    return shaders, {src.name: digest(src) for src in sorted(assets)}
+
+
+def edge_mask(tile):
+    pixels = np.asarray(tile.resize((160, 90), Image.Resampling.BOX), dtype=np.int32)
+    across = np.square(pixels[1:, 1:] - pixels[1:, :-1]).sum(axis=2)
+    down = np.square(pixels[1:, 1:] - pixels[:-1, 1:]).sum(axis=2)
+    strength = np.maximum(across, down)
+    # RGB distance preserves edge locations under channel permutations. Rank
+    # within each still so palette contrast has less influence than placement.
+    return strength >= max(144, np.quantile(strength, .80))
+
+
+def edge_neighbors(edges):
+    h, w = edges.shape
+    padded = np.pad(edges, 1)
+    return np.logical_or.reduce([padded[y:y+h, x:x+w] for y in range(3) for x in range(3)])
+
+
+def displaced_edges(a, b):
+    edges_a, neighbors_a = a
+    edges_b, neighbors_b = b
+    missing = np.count_nonzero(edges_a & ~neighbors_b) + np.count_nonzero(edges_b & ~neighbors_a)
+    return round(float(missing / (np.count_nonzero(edges_a) + np.count_nonzero(edges_b))), 4)
+
+
+def review_tiles(out):
+    modes = ("Signature", "Bird’s-eye", "Isometric", "Low perspective")
+    views = {mode: {} for mode in modes}
+    original_pairs = {}
+    for bank, titles in (*show.banks_for_edition(7), ("Encounter", ("Bathyal Engine",))):
+        with Image.open(out / f"{bank}.jpg") as board:
+            keep = bank == "Lantern Run"
+            cols = (0, 2, 3, 4) if keep else (0, 1, 2, 3)
+            if board.size != ((5 if keep else 4)*480, 303*len(titles)):
+                raise ValueError(f"Generate the full, labeled camera board before checking {bank}")
+            for row, title in enumerate(titles):
+                def cell(column):
+                    return board.crop((480*column, 303*row, 480*(column+1), 303*row+270)).convert("RGB")
+                for mode, column in zip(modes, cols, strict=True):
+                    views[mode][title] = cell(column)
+                if keep:
+                    original_pairs[title] = (cell(0), cell(1))
+    return views, original_pairs
+
+
+def transition_check(out):
+    _, current = review_sources(False)
+    receipt = json.loads((out / "Render checks.json").read_text())
+    if receipt.get("assets") != current:
+        raise ValueError("Regenerate the full route boards for the current shaders and textures")
+    views, original_pairs = review_tiles(out)
+
+    def structural(tile):
+        edges = edge_mask(tile)
+        if not np.any(edges):
+            raise ValueError("A scene board contains an empty picture")
+        return edges, edge_neighbors(edges)
+
+    table = {mode: {name: structural(tile) for name, tile in entries.items()}
+             for mode, entries in views.items()}
+    routes = {}
+    for mode, entries in table.items():
+        ranked = sorted((displaced_edges(entries[a], entries[b]), a, b)
+                        for a, b in combinations(entries, 2))
+        routes[mode] = {"pairs": len(ranked), "closest": ranked[:8]}
+    alternate = tuple(table)[1:]
+    cameras = {title: min(displaced_edges(table[a][title], table[b][title])
+                          for a,b in combinations(alternate, 2)) for title in table[alternate[0]]}
+    old_new = {title: displaced_edges(*map(structural, tiles)) for title, tiles in original_pairs.items()}
+    cue = views["Signature"]["Lantern Fair"]
+    recolor = Image.fromarray(np.asarray(cue)[:, :, [2, 0, 1]])
+    control = displaced_edges(structural(cue), structural(recolor))
+    minimum = min(row["closest"][0][0] for row in routes.values())
+    if control != 0 or min(minimum, min(cameras.values()), min(old_new.values())) < .12:
+        raise ValueError(f"Review weak structural changes: route={minimum}, camera={min(cameras.values())}, "
+                         f"original/new={min(old_new.values())}, recolor control={control}")
+    report = dict(pure_recolor_control=control, route_matrix=routes, camera_minima=cameras, original_new=old_new)
+    (out/"Transition checks.json").write_text(json.dumps(report,indent=2)+"\n")
+    pair = ("Singularity", "Magnetar")
+    sheet(out/"Singularity to Magnetar.jpg", [
+        [(np.asarray(views[mode][title].convert("L").convert("RGB")), f"{title} / {mode}") for title in pair]
+        for mode in alternate
+    ])
+    print(f"{sum(row['pairs'] for row in routes.values())} route pairs checked · "
+          f"weakest edge displacement {minimum:.1%} · pure recolor {control:.1%}", flush=True)
+
+
+def run(out, world_only):
+    out.mkdir(parents=True, exist_ok=True)
+    shaders, assets = review_sources(world_only)
     strict(sorted(shaders))
-    sources = shaders | {image for path in shaders
-                         for image in imported_images(path, source_metadata(path)[2]).values()}
     results = {}
     action = []
     voyages = []
@@ -164,19 +255,25 @@ def run(out, world_only):
     sheet(out/"Projectile and burst.jpg",action)
     sheet(out/"Generated districts.jpg",voyages)
     sheet(out/"Miniature focus.jpg",miniatures)
-    report = dict(renderer=gpu.renderer_name, resolution=SIZE, routes=results,
-                  assets={src.name:digest(src) for src in sorted(sources)})
+    report = dict(renderer=gpu.renderer_name, resolution=SIZE, routes=results, assets=assets)
     (out/"Render checks.json").write_text(json.dumps(report,indent=2)+"\n")
     failures = [(title,name,check) for title,row in results.items() for name,part in row.items()
                 for check,ok in part["checks"].items() if not ok]
     if failures:
         raise SystemExit(f"See Render checks.json: {failures}")
     print(f"{len(results)} route reviews complete",flush=True)
+    if not world_only:
+        transition_check(out)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,default=EDITION/"review")
-    parser.add_argument("--world-only", action="store_true", help="Check the three shared world cameras.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--world-only", action="store_true", help="Check the three shared world cameras.")
+    mode.add_argument("--transition-check", action="store_true", help="Check structural differences on existing full review boards.")
     args = parser.parse_args()
-    run(args.out,args.world_only)
+    if args.transition_check:
+        transition_check(args.out)
+    else:
+        run(args.out,args.world_only)

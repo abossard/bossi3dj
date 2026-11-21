@@ -21,7 +21,7 @@ IMPACT_TARGETS = {
     "Destroyer Passage": (24, 13, 12), "Echo Sounding": (14, 22, 7),
     "Occultation Station": (12, 23, 13), "Twin Suns": (24, 22, 6),
     "Ring Shepherd": (24, 24, 16), "Solar Sail": (23, 23, 15),
-    "Magnetar": (25, 24, 16), "Gravity Loom": (25, 26, 11),
+    "Magnetar": (34, 29, 17), "Gravity Loom": (25, 26, 11),
     "Dune Freight": (17, 18, 10), "Hyperdrive": (12, 21, 10),
     "Spore Fleet": (14, 32, 11), "Asteroid Foundry": (14, 24, 10),
     "Clockwork Eclipse": (24, 24, 15), "Lava Ballet": (20, 29, 11),
@@ -137,12 +137,21 @@ def landmarks(v, title):
         b(8,15,3,7,25,2,METAL)
         b(33,10,3,6,23,2,METAL)
     elif title == "Magnetar":
-        for r,z in ((15,4),(13,8),(12,12),(9,16)):
-            d(24,24,z,r,r,1,CRYSTAL,.82)
-        for x,y in ((10,24),(24,10),(38,24),(24,38)):
-            l((x,y,4),(24,24,24),2,METAL)
-        d(24,24,13,5,5,9,EMBER)
-        d(24,24,22,3,3,3,LAMP)
+        # Two poles and bowed field lines read as a dipole from overhead.
+        for x,y,h in ((13,18,16),(34,29,23)):
+            b(x-6,y-5,4,13,11,3,METAL)
+            b(x-2,y-2,7,5,5,h-7,BRICK)
+            for side in (-1,1):
+                l((x+side*5,y-3,6),(x+side*2,y,12),2,STONE)
+            b(x-3,y-3,h,7,7,3,CRYSTAL)
+            b(x-1,y-1,h+3,3,3,2,LAMP)
+        for offset in (-7,-4,0,4,7):
+            arch = ((13,18,18),(18,19+offset,22+abs(offset)//2),
+                    (27,25+offset,27+abs(offset)//2),(34,29,25))
+            for a, endpoint in zip(arch, arch[1:]):
+                l(a,endpoint,1,GLASS if offset else EMBER)
+        b(6,18,4,14,2,1,GOLD)
+        b(28,36,4,15,2,1,GOLD)
     elif title == "Gravity Loom":
         for x in (11,35):
             b(x,16,4,3,17,20,BRICK)
