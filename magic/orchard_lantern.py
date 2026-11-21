@@ -43,8 +43,10 @@ def add_controls(builder, titles, *, probe=False, midimix=False):
     knob("LanternMiniature", .3)
     knob("LanternJourney", .64)
     knob("LanternOriginal", 1)
+    knob("LanternWeather", .52)
     calc("LanternProjection", "min(3,max(0,floor(4*LanternView)))")
     calc("LanternWorldView", "if(LanternProjection>0,1,0)")
+    calc("LanternSignatureGrid", "1-LanternWorldView", 1)
     calc("LanternUseOriginal", "if(LanternOriginal>=.5,1,0)")
     calc("LanternProgramMiniature", "LanternMiniature*(1-RetroMix*LanternUseOriginal*(1-LanternWorldView))")
     calc("LanternFlare", "min(1,LanternLensFlare+0.78*Flare)", .35)
@@ -90,6 +92,7 @@ def world_pins(title, family_pins, face):
     distance = [("Expression", f"max(0,x-{entry})")]
     pins.update(sceneIndex=WORLD_INDEX[title], projection="LanternProjection",
                 eclipsePhase="EclipseEffectivePhase", miniature="LanternMiniature",
+                weather="LanternWeather",
                 journeyClock=("global:LanternJourneyClock", distance),
                 shotJourney=("global:LanternShotJourney", distance))
     return pins

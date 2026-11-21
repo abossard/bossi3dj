@@ -407,7 +407,8 @@ class NightOrchardTests(unittest.TestCase):
                 world = nodes["LanternWorldViews"]
                 self.assertEqual(float(mp.param(world, "SceneIndex").get("value")), index)
                 for param, signal in (("Projection", "LanternProjection"), ("FireAge", "LanternFireAge"),
-                                      ("CameraZoom", "Zoom"), ("Miniature", "LanternMiniature")):
+                                      ("CameraZoom", "Zoom"), ("Miniature", "LanternMiniature"),
+                                      ("Weather", "LanternWeather")):
                     self.assertEqual(mp.describe_source(mp.param(world, param), root), "global:" + signal)
                 self.assertEqual(mp.describe_source(mp.param(nodes["InputSelector"], "Input #"), root),
                                  "global:LanternWorldView")
@@ -419,6 +420,14 @@ class NightOrchardTests(unittest.TestCase):
                     self.assertEqual(mp.describe_source(mp.param(selectors[0], "Input #"), root),
                                      "global:LanternUseOriginal")
         self.assertEqual(float(mp.find_global(root, "LanternOriginal").get("value")), 1)
+        stage = {
+            n.get("pluginName"): n
+            for n in mp.scene_nodes(mp.find_scene(root, "Night Orchard VII"))
+        }
+        self.assertEqual(mp.describe_source(mp.param(stage["LanternMiniature"], "WorldView"), root),
+                         "global:LanternWorldView")
+        self.assertEqual(mp.describe_source(mp.param(stage["RetroGridFinish"], "RetroMix"), root),
+                         "global:LanternSignatureGrid")
         projection = mp.find_global(root, "LanternProjection")
         program = edm.py_code(mp.modifiers(projection)[0][2])
         for value, mode in ((-.1,0), (0,0), (.249,0), (.25,1), (.5,2), (.75,3), (1,3), (1.1,3)):

@@ -556,10 +556,11 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         image = shader(master, finish, finish_pins, [stage])
         if edition == 7:
             image = shader(master, EDITION7 / "shaders/LanternMiniature.fs",
-                           {"amount": "LanternProgramMiniature", "focus": "FocusPlane"}, [image])
+                           {"amount": "LanternProgramMiniature", "focus": "FocusPlane",
+                            "worldView": "LanternWorldView", "bloom": "LanternFlare"}, [image])
         if edition >= 6:
             image = shader(master, EDITION6 / "shaders/RetroGridFinish.fs",
-                           {"retroMix": 1 if edition == 7 else "RetroMix"}, [image])
+                           {"retroMix": "LanternSignatureGrid" if edition == 7 else "RetroMix"}, [image])
         return image
 
     if comparison:

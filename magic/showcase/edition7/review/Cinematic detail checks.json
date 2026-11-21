@@ -1,0 +1,98 @@
+{
+  "before_ref": "68687b25",
+  "shader_sha256": "3001c2a2b18f2c4829fac73dde7a006dd17ae9b68ffc8bb89dc4a9545bfb39fd",
+  "finish_sha256": "09e842305a98c8b16d885eeeedf79528cf028fe8ac70051db72427d69f075ca6",
+  "terrain_sha256": "4aab5acb2f93c87a0d26b40dbd95a8fbbd4ad871ce6c964932b9ba5a679009ee",
+  "pass_resolution": [
+    960,
+    540
+  ],
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "scenes": {
+    "Briar Causeway": {
+      "held": true,
+      "visual_change": 22.578,
+      "motion_crop": 1.035,
+      "before": {
+        "mean_luma": 48.21,
+        "p95_minus_p05": 77.91,
+        "lit_share": 0.9865,
+        "white_share": 0.0
+      },
+      "after": {
+        "mean_luma": 59.94,
+        "p95_minus_p05": 146.66,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Spore Fleet": {
+      "held": true,
+      "visual_change": 13.791,
+      "motion_crop": 0.897,
+      "before": {
+        "mean_luma": 45.32,
+        "p95_minus_p05": 93.45,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      },
+      "after": {
+        "mean_luma": 53.19,
+        "p95_minus_p05": 95.73,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Reef Engine": {
+      "held": true,
+      "visual_change": 22.114,
+      "motion_crop": 0.85,
+      "before": {
+        "mean_luma": 45.1,
+        "p95_minus_p05": 79.55,
+        "lit_share": 0.999,
+        "white_share": 0.0
+      },
+      "after": {
+        "mean_luma": 51.23,
+        "p95_minus_p05": 81.28,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Magnetar": {
+      "held": true,
+      "visual_change": 14.09,
+      "motion_crop": 2.923,
+      "before": {
+        "mean_luma": 62.9,
+        "p95_minus_p05": 86.77,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      },
+      "after": {
+        "mean_luma": 68.98,
+        "p95_minus_p05": 69.53,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Trench Run": {
+      "held": true,
+      "visual_change": 20.14,
+      "motion_crop": 1.64,
+      "before": {
+        "mean_luma": 49.33,
+        "p95_minus_p05": 95.64,
+        "lit_share": 0.9982,
+        "white_share": 0.0
+      },
+      "after": {
+        "mean_luma": 57.55,
+        "p95_minus_p05": 41.73,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    }
+  }
+}

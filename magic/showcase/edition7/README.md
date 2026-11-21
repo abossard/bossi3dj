@@ -1,6 +1,6 @@
 # Night Orchard VII · Lantern Run
 
-Thirty-two routes and the Bathyal encounter, rebuilt as original 320 × 180 pixel scenes. The banks keep their set order. Side-scrolling passages use separate parallax layers, racing routes project their road and scenery together, first-person passages use textured grid traversal, and isometric routes render depth and shadows in the world.
+Thirty-two routes and the Bathyal encounter. The Signature views keep their original 320 × 180 pixel work. The banks keep their set order. Side-scrolling passages use separate parallax layers, racing routes project their road and scenery together, and first-person passages use textured grid traversal. The three world views use a higher-resolution lighting pass through the same voxel geometry.
 
 [Open the MIDImix project](Night%20Orchard%20VII%20MIDImix.magic) · [Open the MIDImix Audio Bridge project](Night%20Orchard%20VII%20MIDImix%20Audio%20Bridge.magic) · [Render checks](review/Render%20checks.json)
 
@@ -38,6 +38,7 @@ The last three cameras cast rays through the same 48 × 48 × 32 landmark and th
 | LanternJourney | Scale forward travel through generated districts. Set it to 0 to hold the current district as the camera continues its orbit |
 | LanternOriginal | Restore the original Signature artwork for the four Lantern Run slots at 1 or switch to the new versions at 0 |
 | LanternMiniature, FocusPlane | Set the diorama effect and move the sharp band. With Zone Mix down, strip 6’s top knob is the focus shortcut |
+| LanternWeather | Change the depth of the moving clouds and valley haze |
 | BodyHue, AccentHue, Saturation, Contrast, Zone controls | Apply palette and stage grading through the original MIDImix layout |
 
 The effects are theatrical. The quarry and voxel bursts retain one active breach per route at a time. The first-person and racing signature scenes use their own local impact choreography.
@@ -66,6 +67,12 @@ Every contact sheet shows Signature, Bird’s-eye, Isometric and Low perspective
 
 [Projectile, breach and falling debris samples](review/Projectile%20and%20burst.jpg) · [Miniature focus comparison](review/Miniature%20focus.jpg) · [Generated districts](review/Generated%20districts.jpg)
 
+## Cinematic surfaces
+
+The world cameras use a 960 × 540 lighting pass at 1920 × 1080 program resolution. Directional shadows step through the voxel volume, with contact shade along adjoining surfaces. Wall seams, wear, brushed metal and glass pick up light differently. Luminous plates light nearby blocks. Through the canal, the water follows the bend, sheds foam along shorelines and reflects nearby geometry. Grass blades and reeds bend from anchored roots and cast local shadows. The world projection keeps the camera, surfaces, reflections and lights in the same coordinate system as the journey advances.
+
+[Matched previous and cinematic frames](review/Cinematic%20worlds.jpg) · [Surface close-ups and motion](review/Surface%20and%20motion%20details.jpg) · [Detail checks](review/Cinematic%20detail%20checks.json)
+
 ## Regeneration and review
 
 Run these from the workspace root. The review uses the Mac’s offscreen OpenGL renderer and the FFmpeg/GLSL tooling used by the other Orchard checks.
@@ -78,12 +85,18 @@ python3 magic/night_orchard.py --edition 7 --midimix
 python3 magic/night_orchard.py --edition 7 --midimix --bridge
 python3 magic/magicproj.py check 'magic/showcase/edition7/Night Orchard VII MIDImix Audio Bridge.magic'
 .venv/bin/python tools/orchard_lantern_review.py
+.venv/bin/python tools/orchard_lantern_detail_review.py
 .venv/bin/python tools/orchard_lantern_soundcheck.py
 .venv/bin/python tools/orchard_lantern_compare.py
+.venv/bin/python tools/orchard_lantern_cinematic_check.py
 ```
 
 A route is ready when all four camera pictures are readable, its signature responds to Opposite and audio, zoom reveals more geometry, and its cue changes local pixels without flooding the frame. The numerical review checks the actual shader output, camera differences, texel alignment, held frames, late-travel continuity and three moments of the voxel burst. Reviewers check foreground occlusion, which landmarks survive the different viewpoints, and whether wide framing repeats scenery. The separate live soundcheck runs *Goliath* through BlackHole with Magic publishing Syphon. It launches an isolated rehearsal only when the visual apps are idle and saves music-bearing files in the local review directory.
 
 The comparison command records Briar Causeway for 96 seconds with a common audio feed and transport. Edition VI stays on the left while Edition VII switches from Signature to Bird’s-eye, Isometric and Low perspective. Its receipt records the observed switch times and the journey distance at each cut. The optional [presentation tool](../../../tools/orchard_lantern_compare_present.py) uses those times to add the camera labels and chapters, and checks the exported audio against the capture.
 
+The cinematic check records Briar Causeway with *Goliath* in all three world cameras. Its private calibration measures the actual first-pass dimensions in Magic. The take, test frames and receipt are saved in the local Edition VII review directory.
+
 The world traversal follows the grid-stepping method described in [Amanatides and Woo, *A Fast Voxel Traversal Algorithm for Ray Tracing*](https://www.eecs.yorku.ca/~amana/research/grid.pdf).
+
+The material response uses roughness and Fresnel reflectance as described in [*Physically Based Shading at Disney*](https://www.disneyanimation.com/publications/physically-based-shading-at-disney/). The water combines wave scales and reflects according to view angle. [*Effective Water Simulation from Physical Models*](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models). The world shader renders geometry into a scaled target and presents it at program resolution. [ISF multi-pass reference](https://docs.isf.video/ref_multipass.html).

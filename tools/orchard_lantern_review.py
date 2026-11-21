@@ -4,7 +4,9 @@ import hashlib
 from itertools import combinations
 import json
 from pathlib import Path
+import shutil
 import sys
+import tempfile
 
 import numpy as np
 from PIL import Image
@@ -76,7 +78,7 @@ def signature(gpu, title):
     return {"checks": checks, "measures": evidence}, still
 
 
-def cameras(gpu, title, selected=False):
+def cameras(gpu, title, world, selected=False):
     base = dict(BASE, sceneIndex=WORLD_INDEX[title])
     views = [dict(base, projection=x) for x in (1,2,3)]
     shot = dict(views[1], fireAge=.24, burst=1, fracture=.9)
@@ -86,11 +88,20 @@ def cameras(gpu, title, selected=False):
     tele = dict(views[1], cameraZoom=.95)
     states = [*views, shot, hit, fall, wide, tele, views[1],
               dict(views[1], motionClock=base["motionClock"]+1.1), dict(views[1], **AUDIO)]
-    frames = gpu.render(WORLD, states, size=SIZE)
+    frames = gpu.render(world, states, size=SIZE)
     bird, iso, low, shot_image, burst, debris, far, near, held, moved, audio = frames
+    shot_age = shot["fireAge"]
+    # Foreground architecture can hide the projectile in a single still.
+    # Check the same camera along the arc before testing contact and debris.
+    if delta(iso, shot_image) <= .002:
+        flight_ages = (.07, .15, .34, .45, .51)
+        flight = gpu.render(world, [dict(shot, fireAge=age) for age in flight_ages], size=SIZE)
+        best = max(range(len(flight)), key=lambda index: delta(iso,flight[index]))
+        shot_age, shot_image = flight_ages[best], flight[best]
     style = [measure(f) for f in (bird, iso, low)]
     evidence = dict(camera_spread=[delta(bird,iso),delta(iso,low),delta(low,bird)],
                     image_metrics=style, wide=delta(far,near), projectile=changed(iso,shot_image),
+                    projectile_age=shot_age,
                     burst=changed(iso,burst), debris=changed(burst,debris), travel=delta(iso,moved),
                     audio=delta(iso,audio), exact_hold=bool(np.array_equal(iso,held)))
     checks = dict(
@@ -104,22 +115,25 @@ def cameras(gpu, title, selected=False):
     )
     view_extras = None
     if selected:
-        large = gpu.render(WORLD, [views[1]], size=(640,360))[0]
-        simple = gpu.render(WORLD, [views[1]], size=SIZE, finish=MINIATURE, finish_values={"amount":0})[0]
-        diorama = gpu.render(WORLD, [views[1]], size=SIZE, finish=MINIATURE, finish_values={"amount":1})[0]
-        evidence["grid"] = bool(np.array_equal(large,iso.repeat(2,axis=0).repeat(2,axis=1)))
+        large = gpu.render(world, [views[1]], size=(640,360))[0]
+        simple = gpu.render(world, [views[1]], size=SIZE, finish=MINIATURE,
+                            finish_values={"amount":0, "worldView":1})[0]
+        diorama = gpu.render(world, [views[1]], size=SIZE, finish=MINIATURE,
+                             finish_values={"amount":1, "worldView":1})[0]
+        evidence["subpixel_detail"] = delta(large,iso.repeat(2,axis=0).repeat(2,axis=1))
         evidence["focus"] = delta(simple,diorama)
-        checks["pixel_miniature"] = evidence["grid"] and 0.1<evidence["focus"]<18
+        checks["higher_resolution_detail"] = evidence["subpixel_detail"] > .2
+        checks["miniature_focus"] = 0.1<evidence["focus"]<18
         view_extras = (simple, diorama)
     travel = [dict(views[1], journeyClock=t) for t in (28.,68.,94.,4095.99,4096.01)]
-    new_worlds = gpu.render(WORLD, travel, size=SIZE)
+    new_worlds = gpu.render(world, travel, size=SIZE)
     far_metrics = [measure(frame) for frame in new_worlds]
     evidence["new_world_distances"] = [delta(a,b) for a,b in zip(new_worlds[:3],new_worlds[1:4])]
     evidence["late_continuity"] = delta(new_worlds[-2],new_worlds[-1])
     checks["new_worlds"] = all(m["p95_minus_p05"]>12 for m in far_metrics) and min(evidence["new_world_distances"])>3
     checks["no_clock_reset"] = evidence["late_continuity"]<5
     extras = (view_extras, new_worlds[[0,2,3]]) if selected else None
-    return {"checks":checks,"measures":evidence}, frames[:3], frames[3:6], extras
+    return {"checks":checks,"measures":evidence}, frames[:3], (shot_image,burst,debris), extras
 
 
 def digest(path):
@@ -134,6 +148,19 @@ def review_sources(world_only):
     assets = shaders | {image for path in shaders
                         for image in imported_images(path, source_metadata(path)[2]).values()}
     return shaders, {src.name: digest(src) for src in sorted(assets)}
+
+
+def world_first_pass(source, out):
+    """Run the shipping geometry pass at the requested offscreen resolution."""
+    text, header, meta = source_metadata(source)
+    passes = meta.pop("PASSES", None)
+    if passes != [{"TARGET":"lanternRadiance", "WIDTH":"$WIDTH/2.0", "HEIGHT":"$HEIGHT/2.0"}, {}]:
+        raise ValueError("Expected the Lantern geometry pass followed by the presentation pass")
+    for texture in imported_images(source, meta).values():
+        shutil.copyfile(texture, out / texture.name)
+    target = out / source.name
+    target.write_text("/*" + json.dumps(meta) + "*/\n#define LANTERN_FIRST_PASS 1\n" + text[header.end():])
+    return target
 
 
 def edge_mask(tile):
@@ -224,16 +251,17 @@ def transition_check(out):
 def run(out, world_only):
     out.mkdir(parents=True, exist_ok=True)
     shaders, assets = review_sources(world_only)
-    strict(sorted(shaders))
     results = {}
     action = []
     voyages = []
     miniatures = []
-    with OffscreenRenderer(accelerated=True) as gpu:
+    with tempfile.TemporaryDirectory(prefix="lantern-first-pass-") as work, OffscreenRenderer(accelerated=True) as gpu:
+        world = world_first_pass(WORLD, Path(work))
+        strict(sorted((shaders-{WORLD})|{world}))
         for bank, titles in (*show.banks_for_edition(7), ("Encounter", ("Bathyal Engine",))):
             rows = []
             for index,title in enumerate(titles):
-                camera, images, effects, extras = cameras(gpu, title, selected=index == 0)
+                camera, images, effects, extras = cameras(gpu, title, world, selected=index == 0)
                 result = {"camera":camera}
                 row = pairs(images,title,CAMERAS)
                 if not world_only:
