@@ -124,7 +124,8 @@ def make_probe(project, dest, server, ingress, egress, fresh=False):
             path = copies[path]
             node.set("pluginName", path.stem)
         node.set("isfFilename", str(path))
-    required = set(orchard_lantern.RENDERERS) | {"LanternWorldViews", "LanternMiniature"}
+    required = set(orchard_lantern.RENDERERS) | {"LanternMiniature"}
+    required.update(orchard_lantern.world_shader(title).stem for title in orchard_lantern.WORLD_INDEX)
     if not required <= art:
         raise ValueError(f"Missing Edition VII shaders: {sorted(required-art)}")
     if not any("/orchard/input/L0" == iv.get("featureString") for iv in mp.global_ivs(root)):

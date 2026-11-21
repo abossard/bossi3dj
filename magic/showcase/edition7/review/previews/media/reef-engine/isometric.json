@@ -1,0 +1,48 @@
+{
+  "title": "Isometric",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsReefEngine.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsReefEngine.fs": "b28dfca65595b08b904d1a55d40af69c8822e7092200ed7aea57e3ab8536a22d",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 2,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 2,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "57d74f41547966895f0956d88eb1dc4385662700de5dcae75323bc96aca23815",
+    "after-travel": "a497ac369de098dfb145d3e21ca91158e151c57af33222ebcdf8758a1586d1be"
+  },
+  "opening": "media/reef-engine/isometric-opening.jpg",
+  "keys": {
+    "opening": "adea21c3210bf74d311deeb25e5027a6e7a6d79ee7393c5b4562f382eae2ba64",
+    "after-travel": "deb73d302ace33e3f9994f3d3151c68c13b2a259146115d7c64b000b41be9451"
+  },
+  "after-travel": "media/reef-engine/isometric-after-travel.jpg"
+}

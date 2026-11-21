@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternVoxel.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "b2250af0cf6f6fa537d4806546a399d3d2517e137a8d2cc38a1743100b6bd310",
+    "after-travel": "ba7e7a8c7349bd0a6d23fb080c95ad86e191d520868c4a629f95efc51d94fdd6"
+  },
+  "opening": "media/twin-suns/signature-opening.jpg",
+  "keys": {
+    "opening": "c1d6855ff5a7e04a1a63229c9f2579bb15e5fe8e6f227dfc969dd2b8bcec462e",
+    "after-travel": "4993c4c9e0770127178b85ff1e412867b01c570069b9c46fe2032c646a0265aa"
+  },
+  "after-travel": "media/twin-suns/signature-after-travel.jpg"
+}

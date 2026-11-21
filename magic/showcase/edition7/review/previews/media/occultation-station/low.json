@@ -1,0 +1,48 @@
+{
+  "title": "Low perspective",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsOccultationStation.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsOccultationStation.fs": "e2ba996d2a8246beaef2ab362307423d480e4a781e3821db6a4cad0163821fd4",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "4139e68944304aef7147b566dab6f7e433b502b10916ce54105b6e637ebf826d",
+    "after-travel": "130473af07840e8067db1fd41e629032d3ef7be98bfdac15b559da2e62f93e47"
+  },
+  "opening": "media/occultation-station/low-opening.jpg",
+  "keys": {
+    "opening": "7b8036f7040e40966fbc40f3f4ce5c3615597b8beb2acb30a6eb1846404a1320",
+    "after-travel": "f35806a17909f9bb2cba3643bd8d79c00420ad23154ad94c2617ce1c128f9f39"
+  },
+  "after-travel": "media/occultation-station/low-after-travel.jpg"
+}

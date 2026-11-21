@@ -1,0 +1,51 @@
+{
+  "title": "Low perspective",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsMagnetar.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsMagnetar.fs": "4ae376545370a12b21ca0646c82a90b79f26e2a4d103eb0113be769829870a89",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "ba1c437b9b1da6baa6570dcb3430942177c9b26bb75effeecc2ff05789be81e3",
+    "after-travel": "e270f0e3a6d3fe5b557f385e0050c78cd80568c9501c1f6576af8fd058c14c8f",
+    "film": "fb466b394589bbb66252a9cddb48f03240c812c42645f5062656b318e62345a4"
+  },
+  "opening": "media/magnetar/low-opening.jpg",
+  "keys": {
+    "opening": "a16f39b0ab5ff3ed165896b2d9caae852ee58f19a84affcad78623d1d4447fa0",
+    "after-travel": "33572b2f64f864c9908bf8d7f10300fdde2e3e2d21213fabfe190b342dc5a7f7",
+    "film": "5d8851560d9b216dd8d3e5c7419fef138e6c30a1e4e165c44070805bfa0fe376"
+  },
+  "after-travel": "media/magnetar/low-after-travel.jpg",
+  "film": "media/magnetar/low-motion.mp4"
+}

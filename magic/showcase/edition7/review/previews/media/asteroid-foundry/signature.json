@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternCircuit.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "5154817e8f75b15d862d5a660b7d1c33aa88831b497d54c477a7ff53c9ee9784",
+    "after-travel": "ccee2d118c9ce3ab3f84ea68aedefaa4663570a6a022ddc99d11845fae163f5a"
+  },
+  "opening": "media/asteroid-foundry/signature-opening.jpg",
+  "keys": {
+    "opening": "76549775a5a6435f8a717dd016777a0c74c4e376bcdc3a4ef1c73a03c8ec5ce5",
+    "after-travel": "629c0390bc9917f2011893c5b1778cb03c95377ccaf0bb555d8b0e68aeeac277"
+  },
+  "after-travel": "media/asteroid-foundry/signature-after-travel.jpg"
+}

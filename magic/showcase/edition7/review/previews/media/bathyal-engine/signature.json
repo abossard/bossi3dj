@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternQuarry.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 8,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 8,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "5d1962872e679e8b47551622a00896bbe8b1c6f3542e096ff6e51a92df9d1f52",
+    "after-travel": "bac26417d786d78283f9e389e94a342bb5f8878d377988082c4c01bf9975f012",
+    "film": "bf38b94b65371d0f8317aa8a9950d02c328c207722e27d2fbb0cf3a49805b033"
+  },
+  "opening": "media/bathyal-engine/signature-opening.jpg",
+  "keys": {
+    "opening": "aa81025c2f16ed7f309ca883bdb2b6a1de858df7105033e0fb63311eb2fa19e5",
+    "after-travel": "2015113559595c8d383c585a4547168d24eaeb709433d687291368061bbadb35",
+    "film": "adb2a95a5dce52f7f5fc7cc4421a55d017fa4d84a96586c9a2ade6a49b899666"
+  },
+  "after-travel": "media/bathyal-engine/signature-after-travel.jpg",
+  "film": "media/bathyal-engine/signature-motion.mp4"
+}

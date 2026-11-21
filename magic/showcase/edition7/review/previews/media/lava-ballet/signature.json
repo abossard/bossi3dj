@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternCircuit.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 5,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 5,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "b7c0161299291975dd3aa5e542a0ba99e1b8ce1fada0d9f84c7fcc4d461386f1",
+    "after-travel": "08beee758bb71d8d171c623b045763eac7bd25f2e317b91539680eb39b748ced"
+  },
+  "opening": "media/lava-ballet/signature-opening.jpg",
+  "keys": {
+    "opening": "3b3f0fe9b1ff477fe0d8e6c75e1265c6d681c9476f9fb5ff8ef9902963117053",
+    "after-travel": "22ae814af4d30f57470b37a34ccfeeb5b267277bcd0b5f8af33ccee2eeba6857"
+  },
+  "after-travel": "media/lava-ballet/signature-after-travel.jpg"
+}

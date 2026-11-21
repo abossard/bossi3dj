@@ -1,0 +1,48 @@
+{
+  "title": "Low perspective",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsReefEngine.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsReefEngine.fs": "b28dfca65595b08b904d1a55d40af69c8822e7092200ed7aea57e3ab8536a22d",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "b77042596e46bcd61aa1e4a636fef6116d755e52bb8a5dc1719aaac6d6595526",
+    "after-travel": "50ea4f2c557cc7aa0dfc9999abc710c91256d20751e1cafe5617121fa05420e3"
+  },
+  "opening": "media/reef-engine/low-opening.jpg",
+  "keys": {
+    "opening": "9c779df9748ac1d08547b5838ced0f20cf1f1a66929688be7839a7dfcbf91405",
+    "after-travel": "f2e5c1316ae789762528f7b51f9fec83b11ce52b577b938b2f1b1beff2503e8f"
+  },
+  "after-travel": "media/reef-engine/low-after-travel.jpg"
+}

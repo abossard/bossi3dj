@@ -363,21 +363,8 @@ def landmarks(v, title):
         raise ValueError(f"Missing landmark for {title}")
 
 
-def carve(title, index):
+def carve(title):
     v = Volume()
-    for y in range(SIDE):
-        for x in range(SIDE):
-            # Low stepped ground is traversable around the landmark. A cut at one
-            # corner exposes the strata and makes camera orbit direction visible.
-            ridge = math.sin((x + 3*index)*.21) + math.cos((y - 2*index)*.26)
-            channel = abs(x-7-4*math.sin(y*.15+index)) < 2.4
-            h = 1 if channel else 3 + int(ridge > .25) + int(ridge > 1.05)
-            for z in range(h):
-                v.put(x, y, z, WATER if channel else (DIRT if z == h-1 else STONE))
-    v.box(7, 7, 3, 35, 35, 1, DIRT)
-    for step in range(4):
-        v.box(12+step*6, 7, 4, 2, 1, 2, LAMP)
-        v.box(39, 12+step*6, 4, 1, 2, 2, LAMP)
     landmarks(v, title)
     return v
 
@@ -387,7 +374,7 @@ def bake(destination):
     height = SIDE * DOWN * math.ceil(len(WORLD_INDEX) / WORLDS_ACROSS)
     pixels = bytearray(width * height * 3)
     for title, index in WORLD_INDEX.items():
-        v = carve(title, index)
+        v = carve(title)
         ox = (index % WORLDS_ACROSS) * SIDE * ACROSS
         oy = (index // WORLDS_ACROSS) * SIDE * DOWN
         for z in range(HEIGHT):

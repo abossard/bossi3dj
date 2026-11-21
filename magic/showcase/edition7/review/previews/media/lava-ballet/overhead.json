@@ -1,0 +1,48 @@
+{
+  "title": "Overhead",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsLavaBallet.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsLavaBallet.fs": "74b3ff1d3d179b9c7f43ed944c0bc42b7871ab5ade48b0ba868528985abb7b96",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "f9247b846b0cbe94925345965baec947b6a47a83a767c6f6c8aacefc620f1151",
+    "after-travel": "9effe1856ffe5da1f6d530ee959062c8da3b9c8ce92f08ca2b66d652942cff42"
+  },
+  "opening": "media/lava-ballet/overhead-opening.jpg",
+  "keys": {
+    "opening": "b19e2bc9804f7f7bba0d8887a63c716e89323c2827c2579232f9b00469077eb3",
+    "after-travel": "3bd70349d96b6ff83e75a6430b661979afa0ff58ecc8191b79cef00141b86ca7"
+  },
+  "after-travel": "media/lava-ballet/overhead-after-travel.jpg"
+}

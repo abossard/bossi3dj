@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternQuarry.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 1,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 1,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "0727c70dc13b8efa25aa28c10bbf6f86f224e3a38da5bffb743575ebba5c1d5f",
+    "after-travel": "22988713907bbaa2df0e481e12801b6e96d1c97136faa762b27bddc1c99d80fe",
+    "film": "5896fd26b6d9526897604ac2c6d55b636fd7449a364f083f65fe7f0878555289"
+  },
+  "opening": "media/paper-comet/signature-opening.jpg",
+  "keys": {
+    "opening": "9fe0c56861611eef1b4723f891b5fa2e8da5a85bf118bdfc1531bdbf8c998df1",
+    "after-travel": "804c4183b4e0e0d640577f62c4f94b6c6bd746ad6c1a517ff5d3eb7837c972da",
+    "film": "1ea10fcbab9cf9c1c28d63c3d4fd0042285cae33c29eea91d2fa6a2109af8146"
+  },
+  "after-travel": "media/paper-comet/signature-after-travel.jpg",
+  "film": "media/paper-comet/signature-motion.mp4"
+}

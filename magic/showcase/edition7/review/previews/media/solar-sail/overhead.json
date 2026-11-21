@@ -1,0 +1,48 @@
+{
+  "title": "Overhead",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsSolarSail.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsSolarSail.fs": "f46a595f31713ad888fd3de051e7000245c1bfbeeec220575afc068180d7495e",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "12e203812498f39faa222fd89095cfc9b8f0768b0854ccf9de2f3568b249aec9",
+    "after-travel": "ea787d6a0ff491051ce778d1191ad4c294a42a03c199b9302bfd1b9c906b704e"
+  },
+  "opening": "media/solar-sail/overhead-opening.jpg",
+  "keys": {
+    "opening": "4a0fe7e4a131af7a07e2df5dc10b89823de9dfe6e5c57ba3badffcdf996a482b",
+    "after-travel": "bf40f97cbda937f3f16f985448d694918eadd00d0d30cbd34402c2ce156bf691"
+  },
+  "after-travel": "media/solar-sail/overhead-after-travel.jpg"
+}

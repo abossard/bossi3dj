@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternPassage.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "0f6ce7040b7e50b583397ad8cd7e8008d348c1198d0668cbf945000a97ef5a75",
+    "after-travel": "c0ae1ab4e2a3cf627561ab6c823041230bbaba329faaddb1151f1505c7594421",
+    "film": "e7d7327c55f5e0975741f41ce30374d24823403f01284f1eeed82c57982b18f0"
+  },
+  "opening": "media/reef-engine/signature-opening.jpg",
+  "keys": {
+    "opening": "ab6238bed34c3ec085e4ad7b375b817b0b215355286f5331884ed05f268f614a",
+    "after-travel": "88b59613f2590941f86fba1608e40efd4b10789699065a18b9f1ce4fa31ac8ab",
+    "film": "aafed5d6abe7c91b66eb9b61e58f70fa8d0bd93a26ed6554b374de5f7083d14e"
+  },
+  "after-travel": "media/reef-engine/signature-after-travel.jpg",
+  "film": "media/reef-engine/signature-motion.mp4"
+}

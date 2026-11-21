@@ -1,0 +1,250 @@
+{
+  "signature": {
+    "opening": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.1763,
+          "Paper Comet",
+          "Porcelain Storm"
+        ],
+        [
+          0.2214,
+          "Velvet Radar",
+          "Porcelain Storm"
+        ],
+        [
+          0.2459,
+          "Briar Causeway",
+          "Shadow Parade"
+        ],
+        [
+          0.2481,
+          "Velvet Radar",
+          "Disco Jungle"
+        ],
+        [
+          0.2575,
+          "Paper Comet",
+          "Velvet Radar"
+        ]
+      ]
+    },
+    "after-travel": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.1627,
+          "Paper Comet",
+          "Porcelain Storm"
+        ],
+        [
+          0.1781,
+          "Velvet Radar",
+          "Porcelain Storm"
+        ],
+        [
+          0.2173,
+          "Release",
+          "Bathyal Engine"
+        ],
+        [
+          0.2219,
+          "Paper Comet",
+          "Velvet Radar"
+        ],
+        [
+          0.2421,
+          "Velvet Radar",
+          "Disco Jungle"
+        ]
+      ]
+    }
+  },
+  "overhead": {
+    "opening": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.308,
+          "Ring Shepherd",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.3417,
+          "Hyperdrive",
+          "Lava Ballet"
+        ],
+        [
+          0.3438,
+          "Mycelium Relay",
+          "Gravity Loom"
+        ],
+        [
+          0.356,
+          "Clockwork Eclipse",
+          "Briar Causeway"
+        ],
+        [
+          0.3614,
+          "Mycelium Relay",
+          "Puppet Mill"
+        ]
+      ]
+    },
+    "after-travel": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.3521,
+          "Hyperdrive",
+          "Ion Choir"
+        ],
+        [
+          0.3628,
+          "Magnetar",
+          "Velvet Radar"
+        ],
+        [
+          0.3635,
+          "Echo Sounding",
+          "Reef Engine"
+        ],
+        [
+          0.3694,
+          "Trench Run",
+          "Hyperdrive"
+        ],
+        [
+          0.3728,
+          "Echo Sounding",
+          "Mycelium Relay"
+        ]
+      ]
+    }
+  },
+  "isometric": {
+    "opening": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.3325,
+          "Ring Shepherd",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.3345,
+          "Twin Suns",
+          "Spore Fleet"
+        ],
+        [
+          0.3387,
+          "Twin Suns",
+          "Puppet Mill"
+        ],
+        [
+          0.3428,
+          "Echo Sounding",
+          "Twin Suns"
+        ],
+        [
+          0.3458,
+          "Twin Suns",
+          "Reef Engine"
+        ]
+      ]
+    },
+    "after-travel": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.3022,
+          "Trench Run",
+          "Hyperdrive"
+        ],
+        [
+          0.3201,
+          "Echo Sounding",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.3281,
+          "Echo Sounding",
+          "Reef Engine"
+        ],
+        [
+          0.3374,
+          "Magnetar",
+          "Velvet Radar"
+        ],
+        [
+          0.3376,
+          "Echo Sounding",
+          "Mycelium Relay"
+        ]
+      ]
+    }
+  },
+  "low": {
+    "opening": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.3119,
+          "Singularity",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.3215,
+          "Twin Suns",
+          "Dark Buildup"
+        ],
+        [
+          0.3261,
+          "Twin Suns",
+          "Release"
+        ],
+        [
+          0.327,
+          "Gravity Loom",
+          "Dark Buildup"
+        ],
+        [
+          0.3322,
+          "Singularity",
+          "Dark Buildup"
+        ]
+      ]
+    },
+    "after-travel": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.3214,
+          "Gravity Loom",
+          "Puppet Mill"
+        ],
+        [
+          0.3293,
+          "Echo Sounding",
+          "Ion Choir"
+        ],
+        [
+          0.3373,
+          "Singularity",
+          "Puppet Mill"
+        ],
+        [
+          0.3386,
+          "Ion Choir",
+          "Lava Ballet"
+        ],
+        [
+          0.3405,
+          "Ion Choir",
+          "Paper Comet"
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternQuarry.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 2,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 2,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "ae7665aa5e1f8d907929695a0ff3ab7c9a6cf4cc8512c8a3c9e8124a8d22716c",
+    "after-travel": "f772b6a0c79e00fc92166fa1302928ec1f16c9d7900648da65354e8e64db2475"
+  },
+  "opening": "media/velvet-radar/signature-opening.jpg",
+  "keys": {
+    "opening": "82ac91c4eddc65a349386130d259214c10031008c7ec721de157bdecd6007299",
+    "after-travel": "2f40c942f918f932bca15d823a56db263c7ccbe86cf9ea0dd5f8309809765dbd"
+  },
+  "after-travel": "media/velvet-radar/signature-after-travel.jpg"
+}

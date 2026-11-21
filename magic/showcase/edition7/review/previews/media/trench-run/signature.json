@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternPassage.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "d8e56946c826f1bb1836ce87df7eec0a104b7035bebe7613cfff5f5d925e6a79",
+    "after-travel": "366e96db32a349dd53d707dcf68db32c76ef6698d91c7e10af724d93ba068007",
+    "film": "a9f58ae1e3b0615889c95c9a8405c47260d25f49fbe8b342b370d6b14072cf65"
+  },
+  "opening": "media/trench-run/signature-opening.jpg",
+  "keys": {
+    "opening": "ae291b4d0071b17e75cf923bde006f1172518e675d74e47b4b9638749998747a",
+    "after-travel": "203664cb1e399d87e558bcdeaad3fa08f845ad07afa359e8f42d27baffb921b5",
+    "film": "2054cdbc2be48521742d099f96c79e908b920ca5645059aff56e073017d429ef"
+  },
+  "after-travel": "media/trench-run/signature-after-travel.jpg",
+  "film": "media/trench-run/signature-motion.mp4"
+}

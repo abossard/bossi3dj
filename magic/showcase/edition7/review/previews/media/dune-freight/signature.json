@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternCircuit.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "7ecccb876fced6b6532fb92d864d18bf566ae62198a0b575524ecdeb72914bf0",
+    "after-travel": "9952e168b13e67ce3c10db9e6eba6390dfb5b9bf48f9cad45aebb7680a554406",
+    "film": "d8af2c390b955e2eea9c16c296fa61908df7614b7a9a2db7fdea6d2d68c502fb"
+  },
+  "opening": "media/dune-freight/signature-opening.jpg",
+  "keys": {
+    "opening": "bfc4c0af7223c31c3b60240a4ceabe8229d1f857bf6411695ef32f041384f502",
+    "after-travel": "318be21216f6230ae05e38f37c008a7eb00cf532001e713b0a25efe5e9af8c68",
+    "film": "aa43d18ae49396d1385a16f0b24f02c3b5393d01b743013bd4df0888154009e9"
+  },
+  "after-travel": "media/dune-freight/signature-after-travel.jpg",
+  "film": "media/dune-freight/signature-motion.mp4"
+}

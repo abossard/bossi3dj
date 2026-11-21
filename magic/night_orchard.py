@@ -499,7 +499,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                 kept = shader(scene, EDITION6 / "shaders/LanternRun.fs", original_pins, power=original_power)
                 signature = scene.node("InputSelector", {"Input #": ("global:LanternUseOriginal",)},
                                        inputs=[signature, kept])
-            alternate = shader(scene, EDITION7 / "shaders/LanternWorldViews.fs",
+            alternate = shader(scene, lantern.world_shader(title),
                                lantern.world_pins(title, FAMILY_PINS, face), power=world)
             return scene.node("InputSelector", {"Input #": ("global:LanternWorldView",)},
                               inputs=[signature, alternate])

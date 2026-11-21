@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternCircuit.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 2,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 2,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "bd39da4629df5da44242ccb27b0ff78377322cd6382d3236fc6d04349080888f",
+    "after-travel": "e498d6c39aaa5f3286e4781a23fc994d5a08bad6ba6db346f5593afc9a078036",
+    "film": "a73aa084576d29c1b80eae537dde7397b3c3daef296d9ebdd6eda07a03858db2"
+  },
+  "opening": "media/spore-fleet/signature-opening.jpg",
+  "keys": {
+    "opening": "600d25437c1bcead83331e6b47e4152126ca7ecd4edd949f5e93d9b873605c3c",
+    "after-travel": "aeae43c6adcba40396b996acab3dd85e55d9be4158ec79562067c2dc1e63262c",
+    "film": "7e6d8beb977b5a6011b7afb1933a9bb113b553ec62b4ac77ebdaf4d04389a5c6"
+  },
+  "after-travel": "media/spore-fleet/signature-after-travel.jpg",
+  "film": "media/spore-fleet/signature-motion.mp4"
+}

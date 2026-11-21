@@ -30,6 +30,7 @@ from orchard_echo_comparison import FF, launch
 from orchard_instrument_atlas import production_render_hash
 from orchard_instrument_rehearsal import open_publisher
 from orchard_lantern_compare import DISTANCE, ROUTE, TITLE, prior_publisher
+from orchard_lantern import world_shader
 from orchard_lantern_soundcheck import LOCAL, PRODUCTION, SCORE, Meters, bound_udp, guard_processes, make_probe, put_json
 from orchard_space_rehearsal import FPS, RATE, score_pcm
 from showcase_rehearsal import MUSIC, ROOT, audit_music, sync_stereo, telemetry
@@ -245,9 +246,16 @@ def direct_check(out,server,desk):
     desk.send("pad/BankLeft",1)
     desk.wait_for({"BankIndex":ROUTE//4})
     desk.send("pad/BankLeft",0)
-    desk.send("Chapter",(ROUTE%4)/3)
+    # Finish selecting the route in Signature before the first world compile.
+    # Magic processes OSC and compiles on the same app during a cold start.
+    desk.pause(.35)
+    until=time.monotonic()+45
+    while desk.last.get("RouteTarget")!=ROUTE and time.monotonic()<until:
+        desk.send("Chapter",(ROUTE%4)/3)
+        desk.pause(.45)
+    desk.wait_for({"RouteIndex":ROUTE,"RouteTarget":ROUTE})
     desk.send("LanternView",.83)
-    desk.wait_for({"RouteIndex":ROUTE,"RouteTarget":ROUTE,"LanternProjection":3})
+    desk.wait_for({"RouteIndex":ROUTE,"RouteTarget":ROUTE,"LanternProjection":3},timeout=60)
     desk.pause(1.5)
     frame=grab_native(server)
     spread=float(frame.std())
@@ -396,7 +404,9 @@ def diagnostic(previous):
     old=previous.resolve()
     if old.parent!=LOCAL.resolve():
         raise ValueError("Diagnostic must refer to a local captured source")
-    frozen=next((old/"modules/shaders").glob("LanternWorldViews_*.fs"))
+    frozen=next((old/"modules/shaders").glob(world_shader(TITLE).stem+"_*.fs"), None)
+    if frozen is None:
+        frozen=next((old/"modules/shaders").glob("LanternWorldViews_*.fs"))
     source,header,metadata=source_metadata(frozen)
     original=source[header.end():]
     out=Path(tempfile.mkdtemp(prefix="cinema-canal-",dir=LOCAL))
@@ -437,7 +447,9 @@ def diagnostic(previous):
                 if "rasterScale" in knobs:
                     knobs["rasterScale"]=.5
                 if family=="World":
-                    knobs.update(sceneIndex=31,projection=3,motionClock=80,journeyClock=65,opposite=.1,weather=.52)
+                    knobs.update(projection=3,motionClock=80,journeyClock=65,opposite=.1,weather=.52)
+                    if "sceneIndex" in knobs:
+                        knobs["sceneIndex"]=31
                 node=show.shader(stage,path,knobs)
                 programs.append(stage.node("Resolution",{"Width":480,"Height":270,"Scale":1},inputs=[node]))
                 cases.append(family+" "+mode)
@@ -505,7 +517,7 @@ def main():
                 port=reserve.getsockname()[1]
                 if args.direct_world:
                     make_probe(PRODUCTION,project,server,port,udp.getsockname()[1],fresh=True)
-                    world=next((out/"modules/shaders").glob("LanternWorldViews_*.fs"))
+                    world=next((out/"modules/shaders").glob(world_shader(TITLE).stem+"_*.fs"))
                     header=source_metadata(world)[2]
                     graph=dict(direct_shipping_output=True,has_knob=False,passes=header["PASSES"],
                                world_shader_sha256=hashlib.sha256(world.read_bytes()).hexdigest())

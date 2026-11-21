@@ -1,0 +1,48 @@
+{
+  "title": "Overhead",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsShadowParade.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsShadowParade.fs": "3ef4b66e258da30d514f279f4d3052ed42264d8e310689a46f626a502e740766",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "3d9506950550a7686c5d905a690c3e834092e07797fb3efc730aae28a8dfd957",
+    "after-travel": "bf18c003ecdb9eef1e0c5fe7ae5e2133cf833029902744d3e7c44e75e4eb8558"
+  },
+  "opening": "media/shadow-parade/overhead-opening.jpg",
+  "keys": {
+    "opening": "6c99a98c457b3ad101abe2791789c24ec4195f844bc1c39d74f5bf3c03a72e3a",
+    "after-travel": "8dce2fdd8b67438936974e4c875ddbf18b33c2f97fa7d3ed2b4c30e2e25717ee"
+  },
+  "after-travel": "media/shadow-parade/overhead-after-travel.jpg"
+}

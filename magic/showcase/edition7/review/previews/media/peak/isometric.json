@@ -1,0 +1,51 @@
+{
+  "title": "Isometric",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsPeak.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsPeak.fs": "34f49a3ed9f1754145c92e6b68e18ca3f8eb9d5eedf365980ed685d2badf87e2",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 2,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 2,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "3681bc48af9164a597fd1a59f1cbc822092c728402460773e67f0fc5de33a145",
+    "after-travel": "e0ecff5bee1ad8ac2ff9fff54ce294c7e1f11803dc43077e73535b5cd4d31b5b",
+    "film": "975c2ed0147fbe5be3f59ecbfcecbc3a650a5f9012280b545e3e16b3a10d0cbe"
+  },
+  "opening": "media/peak/isometric-opening.jpg",
+  "keys": {
+    "opening": "4ed0953023e209dc3a8eef8966381ac01045bb21460a13dcb16ef2e7a8509e24",
+    "after-travel": "f4d3dbfbfb44b905e0418e65f21128d728f99955d0affbed71f580712605cf23",
+    "film": "bc154ea1da726e525e59a5cd6f32770c57258d47f9bb4c725ee405feac0542e2"
+  },
+  "after-travel": "media/peak/isometric-after-travel.jpg",
+  "film": "media/peak/isometric-motion.mp4"
+}

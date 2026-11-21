@@ -26,7 +26,14 @@ ROUTES = {title: (EDITION / "shaders" / f"{stem}.fs", index)
           for stem, titles in RENDERERS.items() for index, title in enumerate(titles)}
 WORLD_INDEX = {title: index for index, title in enumerate(ROUTES)}
 PROBE_OUTPUTS = ("LanternFireAge", "LanternBurst", "LanternFlare", "LanternFracture", "LanternTexels",
-                 "LanternProjection", "LanternMiniature", "LanternJourneyClock")
+                 "LanternProjection", "LanternMiniature", "LanternJourneyClock", "LanternSmokeAge",
+                 "LanternSmoke", "LanternWeather", "LanternStorm")
+
+
+def world_shader(title):
+    if title not in WORLD_INDEX:
+        raise ValueError(f"Unknown Lantern world {title}")
+    return EDITION / "shaders" / f"LanternWorldViews{title.replace(' ', '')}.fs"
 
 
 def add_controls(builder, titles, *, probe=False, midimix=False):
@@ -44,6 +51,8 @@ def add_controls(builder, titles, *, probe=False, midimix=False):
     knob("LanternJourney", .64)
     knob("LanternOriginal", 1)
     knob("LanternWeather", .52)
+    knob("LanternSmoke", .65)
+    knob("LanternStorm", .28)
     calc("LanternProjection", "min(3,max(0,floor(4*LanternView)))")
     calc("LanternWorldView", "if(LanternProjection>0,1,0)")
     calc("LanternSignatureGrid", "1-LanternWorldView", 1)
@@ -62,6 +71,8 @@ def add_controls(builder, titles, *, probe=False, midimix=False):
     trigger = "FireBlast or FireShards or FireSupernova"
     calc("LanternFireAge", "if(ClearHits or LanternPreviousRoute != RouteTarget,4,"
          f"if(HoldFreeze,y,if({trigger},0,min(4,y+Dt))))", 4)
+    calc("LanternSmokeAge", "if(ClearHits or LanternPreviousRoute != RouteTarget,9,"
+         f"if(HoldFreeze,y,if({trigger},0,min(9,y+Dt))))", 9)
     calc("LanternShotClock", f"if(HoldFreeze,y,if({trigger},TravelClock,y))")
     calc("LanternShotJourney", f"if(HoldFreeze,y,if({trigger},LanternJourneyClock,y))")
 
@@ -90,9 +101,10 @@ def world_pins(title, family_pins, face):
     route_title = "Destroyer Passage" if title == "Bathyal Engine" else title
     entry = "LanternEntry"+route_title.replace(" ", "")
     distance = [("Expression", f"max(0,x-{entry})")]
-    pins.update(sceneIndex=WORLD_INDEX[title], projection="LanternProjection",
+    pins.update(projection="LanternProjection",
                 eclipsePhase="EclipseEffectivePhase", miniature="LanternMiniature",
-                weather="LanternWeather",
+                weather="LanternWeather", storm="LanternStorm", smoke="LanternSmoke",
+                smokeAge="LanternSmokeAge",
                 journeyClock=("global:LanternJourneyClock", distance),
                 shotJourney=("global:LanternShotJourney", distance))
     return pins

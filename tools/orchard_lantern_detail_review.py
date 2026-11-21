@@ -8,9 +8,10 @@ import tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from isf_studio import source_metadata
 from orchard_lantern_review import (
     BASE, EDITION, MINIATURE, WORLD, WORLD_INDEX, OffscreenRenderer, delta, digest,
-    measure, pairs, sheet, world_first_pass,
+    measure, pairs, sheet, world_first_pass, world_shader,
 )
 
 SIZE = (960, 540)
@@ -30,7 +31,12 @@ def staged_baseline(ref, directory):
         (directory / name).write_bytes(subprocess.check_output(
             ["git", "show", f"{ref}:{tracked.as_posix()}"], cwd=EDITION.parents[2]
         ))
-    return directory / WORLD.name
+    source = directory / WORLD.name
+    if source_metadata(source)[2].get("PASSES"):
+        geometry = directory / "geometry"
+        geometry.mkdir()
+        return world_first_pass(source, geometry)
+    return source
 
 
 def detail(frame, center):
@@ -48,12 +54,12 @@ def run(out, ref):
         prior.mkdir()
         current.mkdir()
         before = staged_baseline(ref, prior)
-        after = world_first_pass(WORLD, current)
         for name, view, journey, center, zoom in SCENES:
-            controls = dict(BASE, sceneIndex=WORLD_INDEX[name], projection=view,
+            after = world_first_pass(world_shader(name), current)
+            controls = dict(BASE, projection=view,
                             journeyClock=journey, motionClock=journey*1.42+8,
                             cameraZoom=zoom, worldSeed=.37, bass=.36, kick=.34, flare=.48)
-            earlier = gpu.render(before, [controls], size=SIZE)[0]
+            earlier = gpu.render(before, [dict(controls, sceneIndex=WORLD_INDEX[name])], size=SIZE)[0]
             # Compare the raw lighting pass. Optical bloom gets its own third tile.
             current_frame, advanced, held = gpu.render(after, [
                 controls, dict(controls, motionClock=controls["motionClock"]+.58), controls
@@ -71,7 +77,8 @@ def run(out, ref):
                 before=measure(earlier), after=measure(current_frame),
             )
             print(f"{name}: {results[name]['visual_change']:.2f} mean RGB change", flush=True)
-        report = dict(before_ref=ref, shader_sha256=digest(WORLD), finish_sha256=digest(MINIATURE),
+        report = dict(before_ref=ref, shader_sha256={name:digest(world_shader(name)) for name, *_ in SCENES},
+                      finish_sha256=digest(MINIATURE),
                       terrain_sha256=digest(WORLD.with_name("LanternVolumes.png")),
                       pass_resolution=SIZE, renderer=gpu.renderer_name, scenes=results)
     sheet(out/"Cinematic worlds.jpg",full)
@@ -102,7 +109,7 @@ def replay(source, output, ref):
         if points[0] > time[0] or points[-1] < time[-1]:
             raise ValueError(f"Incomplete recorded {name}")
         sampled[pin] = np.interp(time, points, values)
-    frames = [{**BASE, "sceneIndex": WORLD_INDEX["Briar Causeway"], "projection": 3, "worldSeed": .37,
+    frames = [{**BASE, "projection": 3, "worldSeed": .37,
                **{pin: float(values[index]) for pin, values in sampled.items()}}
               for index in range(len(time))]
     if output.exists():
@@ -114,13 +121,15 @@ def replay(source, output, ref):
         prior.mkdir()
         current.mkdir()
         before = staged_baseline(ref, prior)
-        after = world_first_pass(WORLD, current)
+        after = world_first_pass(world_shader("Briar Causeway"), current)
         raw = [work/"before.rgba", work/"after.rgba"]
         for path, shader, finish, pins in zip(raw, (before,after), (prior/MINIATURE.name,MINIATURE),
                                              ({"amount":.3}, {"amount":.3,"worldView":1}), strict=True):
             print(f"Rendering {path.stem} at {SIZE[0]}×{SIZE[1]}", flush=True)
             with path.open("wb") as stream:
-                gpu.write_rgba(shader, frames, size=SIZE, finish=finish, finish_values=pins, output=stream)
+                values = ([dict(frame, sceneIndex=WORLD_INDEX["Briar Causeway"]) for frame in frames]
+                          if shader == before else frames)
+                gpu.write_rgba(shader, values, size=SIZE, finish=finish, finish_values=pins, output=stream)
         bar = Image.new("RGB", (1920,68), "#101719")
         labels = ImageDraw.Draw(bar)
         font = ImageFont.load_default(size=30)

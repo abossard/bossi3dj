@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternVoxel.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 5,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 5,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "fc57761428e0a5fcabef9f8a7724e03924fb8fe32bb3d2df15d155af01ea4c13",
+    "after-travel": "374ccacfbfdbf20876b1c2c0743339040b1649159c5cbbb5fee845d279c18439"
+  },
+  "opening": "media/solar-sail/signature-opening.jpg",
+  "keys": {
+    "opening": "b2c57503bd790047e6a7966ace5e1effacf890cbfeccf4d3cccc5326daa9c5ef",
+    "after-travel": "b4af608bc1c2ecb27b074dcb2ec18a380b86e568d7d4dfcfdf5174ee6caf22af"
+  },
+  "after-travel": "media/solar-sail/signature-after-travel.jpg"
+}

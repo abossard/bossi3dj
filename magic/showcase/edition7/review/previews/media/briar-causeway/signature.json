@@ -1,0 +1,35 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition6/shaders/LanternRun.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 1,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 1,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "076f6bf25472be8c348397d6a862f521f27a62ea166f8d05dd3237597c54176c",
+    "after-travel": "09ff185ef23f233345342e435622b901f9acd13a3abef1d104f38759546589c1",
+    "film": "96e1d3043c30c148e01a96d34ef75f9aa23b57192314944845b43dde11788946"
+  },
+  "opening": "media/briar-causeway/signature-opening.jpg",
+  "keys": {
+    "opening": "4da60e25649230444abc04bf1d09da6bcb49f69601e8c7f206083fcfd286ff58",
+    "after-travel": "be5ecf47f2f3a91196ce6c43239b0cdc098351dd8805c818eea9a703b9141407",
+    "film": "385e4597935287ff1d333aa3e600d830e04bf0fd22a7e761de3786cc749c4012"
+  },
+  "after-travel": "media/briar-causeway/signature-after-travel.jpg",
+  "film": "media/briar-causeway/signature-motion.mp4"
+}

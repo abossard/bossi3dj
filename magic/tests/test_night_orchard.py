@@ -395,20 +395,23 @@ class NightOrchardTests(unittest.TestCase):
         self.assertEqual(state["RetroJumpTime"], -1)
         self.assertEqual(state["RetroLeap"], 0)
 
-    def test_lantern_view_selects_shared_geometry_for_every_route(self):
+    def test_lantern_view_selects_each_route_and_its_camera(self):
         self.assertEqual(show.banks_for_edition(7), show.banks_for_edition(6))
         root = show.build(edition=7, midimix="MIDI Mix", bridge=True)
         self.assertEqual(mp.check(root), [])
-        for title, index in lantern.WORLD_INDEX.items():
+        for title in lantern.WORLD_INDEX:
             with self.subTest(title=title):
                 nodes = {n.get("pluginName"): n for n in mp.scene_nodes(mp.find_scene(root, title))}
                 native = nodes[lantern.ROUTES[title][0].stem]
                 self.assertEqual(float(mp.param(native, "Vignette").get("value")), lantern.ROUTES[title][1])
-                world = nodes["LanternWorldViews"]
-                self.assertEqual(float(mp.param(world, "SceneIndex").get("value")), index)
+                source = lantern.world_shader(title)
+                world = nodes[source.stem]
+                self.assertEqual(Path(world.get("isfFilename")).resolve(), source)
+                self.assertIsNone(mp.param(world, "SceneIndex"))
                 for param, signal in (("Projection", "LanternProjection"), ("FireAge", "LanternFireAge"),
                                       ("CameraZoom", "Zoom"), ("Miniature", "LanternMiniature"),
-                                      ("Weather", "LanternWeather")):
+                                      ("Weather", "LanternWeather"), ("Storm", "LanternStorm"),
+                                      ("Smoke", "LanternSmoke"), ("SmokeAge", "LanternSmokeAge")):
                     self.assertEqual(mp.describe_source(mp.param(world, param), root), "global:" + signal)
                 self.assertEqual(mp.describe_source(mp.param(nodes["InputSelector"], "Input #"), root),
                                  "global:LanternWorldView")

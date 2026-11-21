@@ -19,7 +19,7 @@ from orchard_revision_review import sheet
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "magic"))
 import night_orchard as show
 import orchard_retro as original
-from orchard_lantern import EDITION, ROUTES, WORLD_INDEX
+from orchard_lantern import EDITION, ROUTES, WORLD_INDEX, world_shader
 
 WORLD = EDITION / "shaders" / "LanternWorldViews.fs"
 MINIATURE = EDITION / "shaders" / "LanternMiniature.fs"
@@ -79,7 +79,7 @@ def signature(gpu, title):
 
 
 def cameras(gpu, title, world, selected=False):
-    base = dict(BASE, sceneIndex=WORLD_INDEX[title])
+    base = dict(BASE)
     views = [dict(base, projection=x) for x in (1,2,3)]
     shot = dict(views[1], fireAge=.24, burst=1, fracture=.9)
     hit = dict(shot, fireAge=.72)
@@ -141,7 +141,7 @@ def digest(path):
 
 
 def review_sources(world_only):
-    shaders = {WORLD, MINIATURE}
+    shaders = {MINIATURE, *(world_shader(title) for title in WORLD_INDEX)}
     if not world_only:
         shaders.update(path for path, _ in ROUTES.values())
         shaders.add(ORIGINAL)
@@ -248,6 +248,43 @@ def transition_check(out):
           f"weakest edge displacement {minimum:.1%} · pure recolor {control:.1%}", flush=True)
 
 
+def preview_structure(gallery, out):
+    """Compare opening and travelled compositions with the color removed."""
+    scenes = json.loads((gallery/"manifest.json").read_text())
+    if {scene["title"] for scene in scenes} != set(WORLD_INDEX):
+        raise ValueError("Generate the complete preview gallery first")
+    keys = ("signature", "overhead", "isometric", "low")
+    phases = ("opening", "after-travel")
+    report, boards = {}, []
+    for key in keys:
+        report[key] = {}
+        for phase in phases:
+            images, edges = {}, {}
+            for scene in scenes:
+                route = scene["views"][key]
+                path = gallery/route[phase]
+                if digest(path) != route["hashes"][phase]:
+                    raise ValueError(f"Preview is stale or incomplete at {path}")
+                with Image.open(path) as frame:
+                    grey = frame.convert("L").convert("RGB")
+                name = scene["title"]
+                images[name] = grey
+                mask = edge_mask(grey)
+                edges[name] = (mask, edge_neighbors(mask))
+            ranked = sorted((displaced_edges(edges[a], edges[b]), a, b)
+                            for a, b in combinations(edges, 2))
+            report[key][phase] = dict(pairs=len(ranked), closest=ranked[:5])
+            if phase=="after-travel":
+                score, a, b = ranked[0]
+                boards.append([(np.asarray(images[title]), f"{title} / {key} / {score:.0%}")
+                               for title in (a, b)])
+    out.mkdir(parents=True, exist_ok=True)
+    sheet(out/"Closest travelled worlds in grayscale.jpg", boards)
+    (out/"Preview structure checks.json").write_text(json.dumps(report,indent=2)+"\n")
+    print(f"{sum(row['pairs'] for view in report.values() for row in view.values())} "
+          "opening and travelled compositions compared in grayscale")
+
+
 def run(out, world_only):
     out.mkdir(parents=True, exist_ok=True)
     shaders, assets = review_sources(world_only)
@@ -256,12 +293,12 @@ def run(out, world_only):
     voyages = []
     miniatures = []
     with tempfile.TemporaryDirectory(prefix="lantern-first-pass-") as work, OffscreenRenderer(accelerated=True) as gpu:
-        world = world_first_pass(WORLD, Path(work))
-        strict(sorted((shaders-{WORLD})|{world}))
+        snapshots = {title: world_first_pass(world_shader(title), Path(work)) for title in WORLD_INDEX}
+        strict(sorted((shaders-{world_shader(title) for title in WORLD_INDEX})|set(snapshots.values())))
         for bank, titles in (*show.banks_for_edition(7), ("Encounter", ("Bathyal Engine",))):
             rows = []
             for index,title in enumerate(titles):
-                camera, images, effects, extras = cameras(gpu, title, world, selected=index == 0)
+                camera, images, effects, extras = cameras(gpu, title, snapshots[title], selected=index == 0)
                 result = {"camera":camera}
                 row = pairs(images,title,CAMERAS)
                 if not world_only:
@@ -298,10 +335,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,default=EDITION/"review")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--world-only", action="store_true", help="Check the three shared world cameras.")
+    mode.add_argument("--world-only", action="store_true", help="Check the three cameras in each scene's world.")
     mode.add_argument("--transition-check", action="store_true", help="Check structural differences on existing full review boards.")
+    mode.add_argument("--preview-structure", type=Path, metavar="GALLERY",
+                      help="Compare every scene pair using grayscale previews.")
     args = parser.parse_args()
     if args.transition_check:
         transition_check(args.out)
+    elif args.preview_structure:
+        preview_structure(args.preview_structure,args.out)
     else:
         run(args.out,args.world_only)
