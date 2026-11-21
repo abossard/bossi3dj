@@ -8,6 +8,7 @@ import magicproj as mp
 import orchard_instrument as instrument
 import orchard_lens as lens
 import orchard_materials as materials
+import orchard_retro as retro
 import orchard_worlds as worlds
 
 HERE = Path(__file__).resolve().parent
@@ -41,6 +42,7 @@ BANKS = (
 SPACE_SCENES = {title: EDITION4 / "shaders" / (title.replace(" ", "") + ".fs")
                 for _, titles in BANKS[:-1] for title in titles}
 EDITION5 = SHOW / "edition5"
+EDITION6 = SHOW / "edition6"
 CINEMA_BANK = ("Outer Rim", ("Destroyer Passage", "Echo Sounding", "Dune Freight", "Occultation Station"))
 CINEMA_SCENES = {title: EDITION5 / "shaders" / (title.replace(" ", "") + ".fs") for title in CINEMA_BANK[1]}
 CINEMA_SCENES["Echo Sounding"] = EDITION5 / "shaders/EchoCrossing.fs"
@@ -53,6 +55,8 @@ LASER_SCENES = {"Destroyer Passage", "Echo Sounding", "Dune Freight"}
 
 
 def banks_for_edition(edition):
+    if edition >= 6:
+        return (CINEMA_BANK, *BANKS, retro.BANK)
     return (CINEMA_BANK, *BANKS) if edition >= 5 else BANKS
 
 
@@ -74,7 +78,8 @@ MACRO_STUDIES = {
     "Release": EDITION3 / "shaders/Aurelia.fs",
 }
 EDITIONS = {1: ("Night Orchard", SHOW), 2: ("Night Orchard II", EDITION2), 3: ("Night Orchard III", EDITION3),
-            4: ("Night Orchard IV", EDITION4), 5: ("Night Orchard V", EDITION5)}
+            4: ("Night Orchard IV", EDITION4), 5: ("Night Orchard V", EDITION5),
+            6: ("Night Orchard VI", EDITION6)}
 BOTANICAL_PINS = {"stemBend": "StemBend", "tipBend": "TipBend",
                   "stemVelocity": "StemVelocity", "tipVelocity": "TipVelocity"}
 # One column per physical strip: fader and the three knobs from top to bottom.
@@ -259,8 +264,13 @@ def add_space_controls(b, probe, midimix, edition):
     b.glob("ArchiveMix", 0, "osc:/orchard/ArchiveMix" if probe and not midimix else "global:InkLift")
     b.glob("ArchivePrintMix", 0, "calc", [("Expression", "y+min(max(min(1,max(0,ArchiveMix))-y,-Dt*4),Dt*4)")])
     b.glob("SpaceInkLift", 0)
+    orchard = 4 * (count-2 if edition >= 6 else count-1)
+    a, c = (f"Deck{deck}>={orchard}" for deck in ("A", "B"))
+    if edition >= 6:
+        a += f" and DeckA<{orchard+4}"
+        c += f" and DeckB<{orchard+4}"
     b.glob("StageInkLift", 0, "calc", [("Expression",
-           f"var w := (1-Crossfade)*if(DeckA>={4*(count-1)},1,0)+Crossfade*if(DeckB>={4*(count-1)},1,0); SpaceInkLift*(1-w)+InkLift*w")])
+           f"var w := (1-Crossfade)*if({a},1,0)+Crossfade*if({c},1,0); SpaceInkLift*(1-w)+InkLift*w")])
     for title in (SPACE_SCENES | (CINEMA_SCENES if edition >= 5 else {})):
         stem = title.replace(" ", "")
         # A manual -1 follows strip 2; a learned 0..1 input owns the entire sweep.
@@ -304,7 +314,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
     probe_inputs = (*PROBE_INPUTS, "Structure") if edition >= 3 else PROBE_INPUTS
     if edition >= 5:
         probe_inputs = (*probe_inputs, "Zoom")
-    if dune_camera:
+    if dune_camera or edition >= 6:
         probe_inputs = (*probe_inputs, "CenterX", "CenterY", "Rotation")
     for name, default, _ in SURFACE:
         source = "osc:/orchard/" + name if probe and name in probe_inputs else None
@@ -457,6 +467,17 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         else:
             scene.output(artwork(scene, path, pins))
         chapters.append(scene)
+    if edition >= 6:
+        retro.add_controls(b, first_route=len(chapters))
+        for episode, title in enumerate(retro.BANK[1]):
+            scene = b.scene(title)
+            pins = {
+                **FAMILY_PINS, "episode": episode, "leap": "RetroLeap",
+                "lantern": "RetroLantern", "picked": "RetroPicked",
+                "cameraZoom": "Zoom", "cameraX": "CenterX", "cameraY": "CenterY",
+            }
+            scene.output(shader(scene, EDITION6 / "shaders/LanternRun.fs", pins))
+            chapters.append(scene)
     # The Mix shader shipped with Magic multiplies its FIRST input by Amount.
     # Keep each selector's nodes separate, so Magic can power off its hidden branch.
     decks = []
@@ -475,14 +496,25 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         # The lens already ran on each generator, including both sides of a cut.
         finish_pins = {**finish_pins, "zoom": 0.5, "centerX": 0.5, "centerY": 0.5, "rotation": 0.5}
 
+    if edition >= 6:
+        finish_pins = {
+            pin: "Program" + source if source in retro.OPTICAL_CONTROLS else source
+            for pin, source in finish_pins.items()
+        }
+
     def finish_image(stage, revised=True):
         if edition >= 5:
             stage = shader(master, EDITION5 / "shaders/PracticalBloom.fs",
-                           {"gain": "PracticalGlow", "pulse": "Flare"}, [stage])
+                           {"gain": "ProgramPracticalGlow" if edition >= 6 else "PracticalGlow",
+                            "pulse": "ProgramFlare" if edition >= 6 else "Flare"}, [stage])
             if revised:
                 stage = shader(master, EDITION5 / "shaders/SpectralGlass.fs",
-                               {"aberration": "ChromaticAberration", "aperture": "Aperture"}, [stage])
-        return shader(master, finish, finish_pins, [stage])
+                               {"aberration": "ProgramChromaticAberration" if edition >= 6 else "ChromaticAberration",
+                                "aperture": "ProgramAperture" if edition >= 6 else "Aperture"}, [stage])
+        image = shader(master, finish, finish_pins, [stage])
+        if edition >= 6:
+            image = shader(master, EDITION6 / "shaders/RetroGridFinish.fs", {"retroMix": "RetroMix"}, [image])
+        return image
 
     if comparison:
         title, original_path = COMPARISONS[comparison]
@@ -525,6 +557,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                                 "WorldMix", "WorldPowerA", "WorldPowerB", "HoldFreeze"))
             if dune_camera:
                 outputs.extend(("DuneClock", "DuneLap", "DuneMix", "DuneSeedA", "DuneSeedB", "CenterX", "CenterY", "Rotation"))
+        if edition >= 6:
+            outputs.extend(name for name in retro.METERS if name not in outputs)
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))
@@ -535,6 +569,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         warm_scenes.update(SPACE_SCENES)
     if edition >= 5:
         warm_scenes.update((*CINEMA_SCENES, "Bathyal Engine"))
+    if edition >= 6:
+        warm_scenes.update(retro.BANK[1])
     for scene in mp.scenes(root):
         if scene.get("name") in warm_scenes:
             scene.set("keepInGfxMem", "1")

@@ -9,6 +9,7 @@ import edm_analysis_magic as edm
 import magicproj as mp
 import night_orchard as show
 import orchard_instrument as instrument
+import orchard_retro as retro
 
 
 class NightOrchardTests(unittest.TestCase):
@@ -318,3 +319,76 @@ class NightOrchardTests(unittest.TestCase):
                 env = dict(edm.FUNCS, x=sample, y=0.38)
                 exec(program, env)
                 self.assertEqual(env["__r"], expected)
+
+    def test_retro_bank_appends_four_routed_scenes_and_preserves_controls(self):
+        banks = show.banks_for_edition(6)
+        self.assertEqual(banks[:-1], show.banks_for_edition(5))
+        self.assertEqual(banks[-1], retro.BANK)
+        root = show.build(edition=6, midimix="MIDI Mix", bridge=True)
+        self.assertEqual(mp.check(root), [])
+        saved = mp.read(show.EDITION6 / "Night Orchard VI MIDImix Audio Bridge.magic")
+        scenes = {n.get("name"): n for n in mp.scenes(root)}
+        for episode, title in enumerate(retro.BANK[1]):
+            generator = next(n for n in scenes[title].iter("Node") if n.get("pluginName") == "LanternRun")
+            self.assertEqual(float(mp.param(generator, "Episode").get("value")), episode)
+            for pin, name in (("Leap", "RetroLeap"), ("Lantern", "RetroLantern"),
+                              ("Picked", "RetroPicked"), ("CameraZoom", "Zoom"),
+                              ("CameraX", "CenterX"), ("CameraY", "CenterY")):
+                self.assertEqual(mp.describe_source(mp.param(generator, pin), root), "global:" + name)
+        self.assertEqual(mp.describe_source(mp.find_global(root, "HitBlast"), root),
+                         "midi:MIDImix:Note Velocity:1")
+        self.assertEqual(mp.describe_source(mp.find_global(root, "HitSupernova"), root),
+                         "midi:MIDImix:Note Velocity:19")
+        stage = scenes["Night Orchard VI"]
+        grid = next(n for n in stage.iter("Node") if n.get("pluginName") == "RetroGridFinish")
+        self.assertEqual(mp.describe_source(mp.param(grid, "RetroMix"), root), "global:RetroMix")
+        self.assertEqual(mp.diff(saved, root), [])
+
+    def test_retro_jump_score_routes_and_pauses(self):
+        builder = mp.Builder()
+        retro.add_controls(builder, 28)
+        project = builder.build()
+        names = ("RetroPreviousRoute", "RetroJumpTime", "RetroLeap", "RetroTokenCycle", "RetroPreviousCycle",
+                 "RetroTokenPhase", "RetroPicked", "RetroPreviousPicked", "RetroTokenFlash")
+        nodes = {name: mp.find_global(project, name) for name in names}
+        state = {name: float(node.get("value", 0)) for name, node in nodes.items()}
+        programs = {name: edm.py_code(mp.modifiers(node)[0][2]) for name, node in nodes.items()}
+
+        def step(dt=.01, *, clock=2.5, route=28, press=0, freeze=0):
+            env = dict(edm.FUNCS, **state, Dt=dt, RouteTarget=route, TravelClock=clock,
+                       PressHitBlast=press, HoldFreeze=freeze)
+            next_state = {}
+            for name, program in programs.items():
+                env["y"] = state[name]
+                exec(program, env)
+                next_state[name] = env["__r"]
+            state.update(next_state)
+
+        for _ in range(6):
+            step()
+        self.assertEqual(state["RetroLeap"], 0)
+        self.assertEqual(state["RetroPicked"], 0)
+        step(press=1)
+        for _ in range(34):
+            step()
+        self.assertGreater(state["RetroLeap"], .98)
+        self.assertEqual(state["RetroPicked"], 1)
+        pause = state["RetroJumpTime"]
+        step(freeze=1, press=1)
+        self.assertEqual(state["RetroJumpTime"], pause)
+        for _ in range(40):
+            step()
+        self.assertEqual(state["RetroLeap"], 0)
+        self.assertEqual(state["RetroPicked"], 1)
+        for _ in range(4):
+            step(clock=5.2)
+        self.assertEqual(state["RetroPicked"], 0)
+        step(press=1, clock=5.2)
+        for _ in range(20):
+            step(clock=5.2)
+        self.assertGreater(state["RetroLeap"], .50)
+        self.assertEqual(state["RetroPicked"], 0)  # Far from the pickup.
+        for _ in range(3):
+            step(route=4, press=1)
+        self.assertEqual(state["RetroJumpTime"], -1)
+        self.assertEqual(state["RetroLeap"], 0)

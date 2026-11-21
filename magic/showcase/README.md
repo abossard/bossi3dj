@@ -71,9 +71,11 @@ These are future rehearsal candidates. The one-bar timing experiment and the slu
 
 ## Open the instrument
 
-A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current project is **Night Orchard V**. Bank Left from its opening bank reaches the original four chapters. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
+A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current project is **Night Orchard VI**. The Bank Monitor shows which of the eight banks is selected. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
 
-Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition5/Night%20Orchard%20V%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition5/Night%20Orchard%20V%20MIDImix.magic) or [MIDI Learn project](edition5/Night%20Orchard%20V.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
+**Edition VI adds Lantern Run.** From the opening Outer Rim bank, tap Bank Left once for the four pixel-art scenes. [Play guide and rehearsal](edition6/README.md)
+
+Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition6/Night%20Orchard%20VI%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition6/Night%20Orchard%20VI%20MIDImix.magic) or [MIDI Learn project](edition6/Night%20Orchard%20VI.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.
 
 On this Mac, [Play Night Orchard.command](Play%20Night%20Orchard.command) opens the factory-mapped audio bridge edition and listens to BlackHole. Leave its Terminal window open for the set. It measures the five bands and volume in each stereo channel, plus brightness, and sends them over localhost to Magic. Magic runs the kick, snare, hat, beat, build, drop, breakdown and routing logic. Ctrl-C stops the bridge. The launcher uses this checkout’s Python venv and ffmpeg.
 
