@@ -73,6 +73,8 @@ These are future rehearsal candidates. The one-bar timing experiment and the slu
 
 A Magic 3 performance project for a disco/jungle opening, dark buildup, peak and release. The current project is **Night Orchard VI**. The Bank Monitor shows which of the eight banks is selected. Start on its first scene tab. The project publishes the finished 1920×1080 picture as `Night Orchard - Magic`. Stereo input comes from BlackHole 2ch.
 
+[Open the offline scene and control handbook](edition6/handbook/index.html). Run `make orchard-handbook` to regenerate its embedded video excerpts.
+
 **Edition VI adds Lantern Run.** From the opening Outer Rim bank, tap Bank Left once for the four pixel-art scenes. [Play guide and rehearsal](edition6/README.md)
 
 Connect the MIDImix before launching Magic. If you plug it in later, use **Re-Scan MIDI Devices** in Input Sources. On this Mac, use the [MIDImix and BlackHole bridge project](edition6/Night%20Orchard%20VI%20MIDImix%20Audio%20Bridge.magic). For native audio, choose the [factory MIDImix project](edition6/Night%20Orchard%20VI%20MIDImix.magic) or [MIDI Learn project](edition6/Night%20Orchard%20VI.magic). The factory layout expects channel 1 on `MIDI Mix`. Each control starts at its authored setting until its first nonzero message, then follows the full range back to zero. Bring the master fader up before sending a hardware snapshot.

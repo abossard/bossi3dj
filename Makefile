@@ -6,7 +6,7 @@ SCENE   ?= planet
 BLEND_planet = $(SCENES)/synthwave_planet.blend
 BLEND_island = $(SCENES)/synthwave_pyramids.blend
 
-.PHONY: orchard-studio help status lab test cache-prune magic-test osc-test blender-test robot-test osc-sync qlc-fixture qlc-install osc-sweep godot-test godot-smoke godot-check godot-page-test godot-capture godot-look godot-framing godot-hitch godot-warmup godot-ablate godot-cost godot-climb-light godot-grock-detail godot-fps godot-readme-pics godot-model-cost godot-models godot-wanderer-motion godot-wanderer-read godot-colossus-rig godot-shake-clips godot-shake-osc godot-import godot-lint \
+.PHONY: orchard-studio orchard-handbook help status lab test cache-prune magic-test osc-test blender-test robot-test osc-sync qlc-fixture qlc-install osc-sweep godot-test godot-smoke godot-check godot-page-test godot-capture godot-look godot-framing godot-hitch godot-warmup godot-ablate godot-cost godot-climb-light godot-grock-detail godot-fps godot-readme-pics godot-model-cost godot-models godot-wanderer-motion godot-wanderer-read godot-colossus-rig godot-shake-clips godot-shake-osc godot-import godot-lint \
         godot-open godot-kill blender-open blender-kill blender-check blender-prepare blender-rebuild blender-paths magic-build venv verify robot-render
 
 # Blender and Godot share one GPU: a live window of one refuses to start while the other runs.
@@ -15,6 +15,7 @@ GODOT_GUI_RUNS = pgrep -lf "Godot_mono.app/Contents/MacOS/Godot" | grep -v -e "-
 
 help:
 	@echo "  orchard-studio    play the Outer Rim scenes outside Magic (STUDIO=magic/showcase/edition4/studio.json for IV)"
+	@echo "  orchard-handbook  regenerate the offline Night Orchard VI handbook and cached video excerpts"
 	@echo "bossi3dj: Magic -> OSC -> Blender scene + Godot scene -> Syphon -> Magic"
 	@echo ""
 	@echo "  status            what runs now: Blender, bridge, Syphon, Godot, Magic, relay, lock, load"
@@ -109,6 +110,9 @@ osc-sweep:
 STUDIO ?= magic/showcase/edition5/studio.json
 orchard-studio:
 	python3 tools/isf_studio.py "$(STUDIO)"
+
+orchard-handbook:
+	.venv/bin/python tools/orchard_handbook.py $(HANDBOOK_ARGS)
 
 magic-build:
 	python3 magic/synthwave_magic.py

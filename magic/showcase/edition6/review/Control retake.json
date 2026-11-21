@@ -1,0 +1,61 @@
+{
+  "render_sha256": "f10c547c4b06222d9be362012842a48ac3e40b6801dea4b8f594ecbbcdaa0a2f",
+  "video_sha256": "c0b546c7d70e794c394aa22beb7744241dce38341847a97031e0d9b6970e6876",
+  "settings": "Equivalent MIDImix inputs in Magic via OSC",
+  "synthetic_score": "120 BPM fixed stereo percussion, bass and chord fixture",
+  "syphon": {
+    "frames": 120,
+    "new_frames": 119,
+    "repeats": 1,
+    "size": "640x360",
+    "source_size": [
+      640,
+      360
+    ],
+    "acquisition_seconds": 5.0008,
+    "seconds_wall": 5.01,
+    "bytes": 570102,
+    "readbacks": 120,
+    "buffer_overruns": 0,
+    "max_writer_lag_ms": 236.7
+  },
+  "audio_offset_sec": -0.00848,
+  "controls": {
+    "MaterialDepth": {
+      "scene": "Gravity Loom",
+      "begin": -0.00848,
+      "route_min": {
+        "samples": 77,
+        "minimum": 17.0,
+        "maximum": 17.0,
+        "median": 17.0
+      },
+      "baseline_route_reached": true,
+      "meter": "MaterialPressure",
+      "reference": {
+        "samples": 14,
+        "minimum": 0.0008,
+        "maximum": 0.05189,
+        "median": 0.03321
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.10839,
+        "maximum": 0.96956,
+        "median": 0.90268
+      },
+      "states": [
+        {
+          "label": "Shallow load",
+          "start": 1.03152,
+          "seconds": 1.04
+        },
+        {
+          "label": "Deeper stretch",
+          "start": 2.05152,
+          "seconds": 2.36
+        }
+      ]
+    }
+  }
+}

@@ -4,6 +4,20 @@ A lantern courier crosses four scenes built from original pixel art. The run sta
 
 [Open the MIDImix and BlackHole project](Night%20Orchard%20VI%20MIDImix%20Audio%20Bridge.magic) · [Watch the Magic rehearsal with Goliath](../review/local/edition6/Lantern%20Run%20with%20music.mp4) · [Four scenes and their opposite faces](review/Four%20scenes.jpg)
 
+
+## Performance handbook
+
+[Open the offline video handbook](handbook/index.html). The scene browser covers all eight banks, including archives, macro studies and the Bathyal encounter. The control browser gives the strip, MIDI address, context and a playable effect comparison for each assignment. It also covers controls learned directly to a Magic Global.
+
+```sh
+make orchard-handbook
+```
+
+This command builds the complete local page and excerpts from the verified Magic captures. A second build reuses matching clips. The scene excerpts use local listening copies when available and fall back to the tracked silent Syphon captures. Control lessons use a fixed stereo test phrase in Magic and ship as silent picture comparisons.
+
+Use `make orchard-handbook HANDBOOK_ARGS=--force` to re-encode all excerpts. Use `--silent` to build without local music. Use `--recapture` to record the controls again through Magic. For fresh scene recordings, `--recapture-scenes` runs the saved Edition V and VI rehearsal scores. These recording flags require Magic, BlackHole and the local Mac capture tools. The scene recordings also require the source track in the music crate.
+
+
 ## Play it
 
 From the opening Outer Rim bank, press **Bank Left** once to reach **Lantern Run**. The eight-bank show loops in either direction. Fader 1 chooses the scene.
