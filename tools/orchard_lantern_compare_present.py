@@ -73,7 +73,9 @@ li.active{{color:white;text-decoration:underline;text-underline-offset:6px;font-
 <script>window.__timelines.labels = gsap.timeline({{paused:true}}).to({{}}, {{duration:4}});</script>
 </html>
 """
-    (project / "index.html").write_text(html, encoding="utf-8")
+    # The snapshot server may serve assembled HTML without a charset. Keep the
+    # source ASCII and let the browser decode character references in the text.
+    (project / "index.html").write_bytes(html.encode("ascii", errors="xmlcharrefreplace"))
 
 
 def render_labels(project, cli):
