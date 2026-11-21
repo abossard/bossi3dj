@@ -11,7 +11,9 @@ import tempfile
 
 WIDTH, HEIGHT = 1920, 704
 HEADER, FOOTER, PICTURE = 96, 68, 540
-CAMERAS = ("Signature", "Bird’s-eye", "Isometric", "Low perspective")
+# HyperFrames assembles and serves these labels. ASCII punctuation keeps the
+# text portable across the snapshot server and embedded playback.
+CAMERAS = ("Signature", "Bird's-eye", "Isometric", "Low perspective")
 
 
 def media_info(path):
@@ -41,10 +43,10 @@ def labels(project, route, cuts, gsap):
         sections.append(f"""
 <section class="clip" id="view-{state}" data-start="{state}" data-duration="1" data-track-index="1">
   <header>
-    <div><span>EDITION VI · ORIGINAL</span><h1>{escape(route)}</h1></div>
-    <div><span>EDITION VII · NEW</span><h1>{camera}</h1></div>
+    <div><span>EDITION VI / ORIGINAL</span><h1>{escape(route)}</h1></div>
+    <div><span>EDITION VII / NEW</span><h1>{camera}</h1></div>
   </header>
-  <footer><p>Gregor Tresher · <em>Goliath</em></p><ol>{index}</ol></footer>
+  <footer><p>Gregor Tresher / <em>Goliath</em></p><ol>{index}</ol></footer>
 </section>""")
     html = f"""<!doctype html>
 <html lang="en">
@@ -73,9 +75,7 @@ li.active{{color:white;text-decoration:underline;text-underline-offset:6px;font-
 <script>window.__timelines.labels = gsap.timeline({{paused:true}}).to({{}}, {{duration:4}});</script>
 </html>
 """
-    # The snapshot server may serve assembled HTML without a charset. Keep the
-    # source ASCII and let the browser decode character references in the text.
-    (project / "index.html").write_bytes(html.encode("ascii", errors="xmlcharrefreplace"))
+    (project / "index.html").write_text(html, encoding="utf-8")
 
 
 def render_labels(project, cli):
