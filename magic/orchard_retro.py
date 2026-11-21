@@ -13,6 +13,12 @@ OPTICAL_CONTROLS = (
 )
 
 
+def shader_pins(episode, family_pins):
+    return {**family_pins, "episode": episode, "leap": "RetroLeap",
+            "lantern": "RetroLantern", "picked": "RetroPicked",
+            "cameraZoom": "Zoom", "cameraX": "CenterX", "cameraY": "CenterY"}
+
+
 def add_controls(builder, first_route):
     """Read one router snapshot to keep takeoff, pickup and reset local to a scene."""
     def signal(name, expression, default=0):

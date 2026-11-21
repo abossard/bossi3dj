@@ -10,6 +10,7 @@ import magicproj as mp
 import night_orchard as show
 import orchard_instrument as instrument
 import orchard_retro as retro
+import orchard_lantern as lantern
 
 
 class NightOrchardTests(unittest.TestCase):
@@ -367,6 +368,7 @@ class NightOrchardTests(unittest.TestCase):
         for _ in range(6):
             step()
         self.assertEqual(state["RetroLeap"], 0)
+
         self.assertEqual(state["RetroPicked"], 0)
         step(press=1)
         for _ in range(34):
@@ -392,3 +394,34 @@ class NightOrchardTests(unittest.TestCase):
             step(route=4, press=1)
         self.assertEqual(state["RetroJumpTime"], -1)
         self.assertEqual(state["RetroLeap"], 0)
+
+    def test_lantern_view_selects_shared_geometry_for_every_route(self):
+        self.assertEqual(show.banks_for_edition(7), show.banks_for_edition(6))
+        root = show.build(edition=7, midimix="MIDI Mix", bridge=True)
+        self.assertEqual(mp.check(root), [])
+        for title, index in lantern.WORLD_INDEX.items():
+            with self.subTest(title=title):
+                nodes = {n.get("pluginName"): n for n in mp.scene_nodes(mp.find_scene(root, title))}
+                native = nodes[lantern.ROUTES[title][0].stem]
+                self.assertEqual(float(mp.param(native, "Vignette").get("value")), lantern.ROUTES[title][1])
+                world = nodes["LanternWorldViews"]
+                self.assertEqual(float(mp.param(world, "SceneIndex").get("value")), index)
+                for param, signal in (("Projection", "LanternProjection"), ("FireAge", "LanternFireAge"),
+                                      ("CameraZoom", "Zoom"), ("Miniature", "LanternMiniature")):
+                    self.assertEqual(mp.describe_source(mp.param(world, param), root), "global:" + signal)
+                self.assertEqual(mp.describe_source(mp.param(nodes["InputSelector"], "Input #"), root),
+                                 "global:LanternWorldView")
+                if title in retro.BANK[1]:
+                    original = nodes["LanternRun"]
+                    self.assertEqual(float(mp.param(original, "Episode").get("value")), retro.BANK[1].index(title))
+                    selectors = [n for n in mp.scene_nodes(mp.find_scene(root, title))
+                                 if n.get("pluginName") == "InputSelector"]
+                    self.assertEqual(mp.describe_source(mp.param(selectors[0], "Input #"), root),
+                                     "global:LanternUseOriginal")
+        self.assertEqual(float(mp.find_global(root, "LanternOriginal").get("value")), 1)
+        projection = mp.find_global(root, "LanternProjection")
+        program = edm.py_code(mp.modifiers(projection)[0][2])
+        for value, mode in ((-.1,0), (0,0), (.249,0), (.25,1), (.5,2), (.75,3), (1,3), (1.1,3)):
+            env = dict(edm.FUNCS, LanternView=value)
+            exec(program, env)
+            self.assertEqual(env["__r"], mode)

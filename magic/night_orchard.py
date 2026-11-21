@@ -6,6 +6,7 @@ from pathlib import Path
 import edm_analysis_magic as edm
 import magicproj as mp
 import orchard_instrument as instrument
+import orchard_lantern as lantern
 import orchard_lens as lens
 import orchard_materials as materials
 import orchard_retro as retro
@@ -43,6 +44,7 @@ SPACE_SCENES = {title: EDITION4 / "shaders" / (title.replace(" ", "") + ".fs")
                 for _, titles in BANKS[:-1] for title in titles}
 EDITION5 = SHOW / "edition5"
 EDITION6 = SHOW / "edition6"
+EDITION7 = lantern.EDITION
 CINEMA_BANK = ("Outer Rim", ("Destroyer Passage", "Echo Sounding", "Dune Freight", "Occultation Station"))
 CINEMA_SCENES = {title: EDITION5 / "shaders" / (title.replace(" ", "") + ".fs") for title in CINEMA_BANK[1]}
 CINEMA_SCENES["Echo Sounding"] = EDITION5 / "shaders/EchoCrossing.fs"
@@ -79,7 +81,7 @@ MACRO_STUDIES = {
 }
 EDITIONS = {1: ("Night Orchard", SHOW), 2: ("Night Orchard II", EDITION2), 3: ("Night Orchard III", EDITION3),
             4: ("Night Orchard IV", EDITION4), 5: ("Night Orchard V", EDITION5),
-            6: ("Night Orchard VI", EDITION6)}
+            6: ("Night Orchard VI", EDITION6), 7: ("Night Orchard VII", EDITION7)}
 BOTANICAL_PINS = {"stemBend": "StemBend", "tipBend": "TipBend",
                   "stemVelocity": "StemVelocity", "tipVelocity": "TipVelocity"}
 # One column per physical strip: fader and the three knobs from top to bottom.
@@ -397,6 +399,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                "y+min(max(target-y,-Dt*2),Dt*2)")])
         instrument.eclipse_controls(b, osc=probe and not midimix, comparison=comparison)
         materials.add_material_controls(b)
+    if 5 <= edition <= 6:
         animal = b.scene("Bathyal Engine")
         animal_path = EDITION5 / "shaders/BathyalEngine.fs"
         animal.output(focused_artwork(animal, animal_path, {**materials.voiced_pins("Bathyal Engine", FAMILY_PINS),
@@ -422,7 +425,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             else:
                 scene.output(focused_artwork(scene, path, pins))
             chapters.append(scene)
-    if edition >= 4:
+    if 4 <= edition <= 6:
         for title, path in SPACE_SCENES.items():
             if edition >= 5 and title in SPACE_REVISIONS:
                 path = EDITION5 / "shaders" / path.name
@@ -443,7 +446,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                                   routeMaterial=ARCHIVE_MATERIALS[title])
             scene.output(shader(scene, print_shader, print_pins, [original, library]))
             chapters.append(scene)
-    for title, stem in FAMILIES:
+    for title, stem in (FAMILIES if edition <= 6 else ()):
         scene = b.scene(title)
         path = SHADERS / (stem + ".fs")
         if edition >= 2:
@@ -467,16 +470,51 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         else:
             scene.output(artwork(scene, path, pins))
         chapters.append(scene)
-    if edition >= 6:
+    if edition == 6:
         retro.add_controls(b, first_route=len(chapters))
         for episode, title in enumerate(retro.BANK[1]):
             scene = b.scene(title)
-            pins = {
-                **FAMILY_PINS, "episode": episode, "leap": "RetroLeap",
-                "lantern": "RetroLantern", "picked": "RetroPicked",
-                "cameraZoom": "Zoom", "cameraX": "CenterX", "cameraY": "CenterY",
-            }
+            pins = retro.shader_pins(episode, FAMILY_PINS)
             scene.output(shader(scene, EDITION6 / "shaders/LanternRun.fs", pins))
+            chapters.append(scene)
+    if edition == 7:
+        titles = tuple(title for _, bank in banks_for_edition(edition) for title in bank)
+        if set(titles) | {"Bathyal Engine"} != lantern.ROUTES.keys():
+            raise ValueError("Edition VII needs a Lantern renderer for every route and the Bathyal encounter")
+        retro.add_controls(b, first_route=titles.index(retro.BANK[1][0]))
+        lantern.add_controls(b, titles, probe=probe, midimix=midimix)
+
+        def selected_view(scene, title, face, enabled="1"):
+            path, pins = lantern.route_pins(title, FAMILY_PINS, face)
+            original = title in retro.BANK[1]
+            signature_enabled = enabled + (" and LanternUseOriginal==0" if original else "")
+            native, world = [
+                ("calc", [("Expression", f"if(({guard}) and LanternWorldView=={view},1,0)")])
+                for view, guard in ((0, signature_enabled), (1, enabled))
+            ]
+            signature = shader(scene, path, pins, power=native)
+            if original:
+                original_power = ("calc", [("Expression", "if(LanternWorldView==0 and LanternUseOriginal==1,1,0)")])
+                original_pins = retro.shader_pins(retro.BANK[1].index(title), FAMILY_PINS)
+                kept = shader(scene, EDITION6 / "shaders/LanternRun.fs", original_pins, power=original_power)
+                signature = scene.node("InputSelector", {"Input #": ("global:LanternUseOriginal",)},
+                                       inputs=[signature, kept])
+            alternate = shader(scene, EDITION7 / "shaders/LanternWorldViews.fs",
+                               lantern.world_pins(title, FAMILY_PINS, face), power=world)
+            return scene.node("InputSelector", {"Input #": ("global:LanternWorldView",)},
+                              inputs=[signature, alternate])
+
+        animal = b.scene("Bathyal Engine")
+        animal.output(selected_view(animal, "Bathyal Engine", "FaceMix"))
+        for title in titles:
+            scene = b.scene(title)
+            face = title.replace(" ", "") + "Face" if title in SPACE_SCENES or title in CINEMA_SCENES else "FaceMix"
+            if title == "Destroyer Passage":
+                subject = selected_view(scene, title, face, "EncounterMix<1")
+                visitor = scene.scene_module(animal, power=("calc", [("Expression", "if(EncounterMix>0,1,0)")]))
+                scene.output(scene.node("Mix", {"Amount": ("global:EncounterMix",)}, inputs=[visitor, subject]))
+            else:
+                scene.output(selected_view(scene, title, face))
             chapters.append(scene)
     # The Mix shader shipped with Magic multiplies its FIRST input by Amount.
     # Keep each selector's nodes separate, so Magic can power off its hidden branch.
@@ -496,14 +534,18 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         # The lens already ran on each generator, including both sides of a cut.
         finish_pins = {**finish_pins, "zoom": 0.5, "centerX": 0.5, "centerY": 0.5, "rotation": 0.5}
 
-    if edition >= 6:
+    if edition == 6:
         finish_pins = {
             pin: "Program" + source if source in retro.OPTICAL_CONTROLS else source
             for pin, source in finish_pins.items()
         }
+    if edition == 7:
+        # Light and impact live in the worlds. The final pass only grades and locks the raster.
+        finish_pins = {pin: 0 if source in retro.OPTICAL_CONTROLS else source
+                       for pin, source in finish_pins.items()}
 
     def finish_image(stage, revised=True):
-        if edition >= 5:
+        if 5 <= edition <= 6:
             stage = shader(master, EDITION5 / "shaders/PracticalBloom.fs",
                            {"gain": "ProgramPracticalGlow" if edition >= 6 else "PracticalGlow",
                             "pulse": "ProgramFlare" if edition >= 6 else "Flare"}, [stage])
@@ -512,8 +554,12 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                                {"aberration": "ProgramChromaticAberration" if edition >= 6 else "ChromaticAberration",
                                 "aperture": "ProgramAperture" if edition >= 6 else "Aperture"}, [stage])
         image = shader(master, finish, finish_pins, [stage])
+        if edition == 7:
+            image = shader(master, EDITION7 / "shaders/LanternMiniature.fs",
+                           {"amount": "LanternProgramMiniature", "focus": "FocusPlane"}, [image])
         if edition >= 6:
-            image = shader(master, EDITION6 / "shaders/RetroGridFinish.fs", {"retroMix": "RetroMix"}, [image])
+            image = shader(master, EDITION6 / "shaders/RetroGridFinish.fs",
+                           {"retroMix": 1 if edition == 7 else "RetroMix"}, [image])
         return image
 
     if comparison:
@@ -559,6 +605,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
                 outputs.extend(("DuneClock", "DuneLap", "DuneMix", "DuneSeedA", "DuneSeedB", "CenterX", "CenterY", "Rotation"))
         if edition >= 6:
             outputs.extend(name for name in retro.METERS if name not in outputs)
+        if edition == 7:
+            outputs.extend(lantern.PROBE_OUTPUTS)
         for name in outputs:
             tap.output(tap.node("OSCSender", {"IP Addr.": "127.0.0.1", "Port": "19347",
                                               "Message": "/orchard/probe/" + name, "Value": ("global:" + name,)}))

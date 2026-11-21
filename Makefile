@@ -136,6 +136,9 @@ magic-build:
 	python3 magic/night_orchard.py --edition 6
 	python3 magic/night_orchard.py --edition 6 --midimix
 	python3 magic/night_orchard.py --edition 6 --midimix --bridge
+	python3 magic/night_orchard.py --edition 7
+	python3 magic/night_orchard.py --edition 7 --midimix
+	python3 magic/night_orchard.py --edition 7 --midimix --bridge
 	python3 magic/magic_manual.py sync
 
 godot-test:

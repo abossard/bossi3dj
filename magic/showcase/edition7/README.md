@@ -1,0 +1,80 @@
+# Night Orchard VII · Lantern Run
+
+Thirty-two routes and the Bathyal encounter, rebuilt as original 320 × 180 pixel scenes. The banks keep their set order. Side-scrolling passages use separate parallax layers, racing routes project their road and scenery together, first-person passages use textured grid traversal, and isometric routes render depth and shadows in the world.
+
+[Open the MIDImix project](Night%20Orchard%20VII%20MIDImix.magic) · [Open the MIDImix Audio Bridge project](Night%20Orchard%20VII%20MIDImix%20Audio%20Bridge.magic) · [Render checks](review/Render%20checks.json)
+
+Lantern Fair, Briar Causeway, Puppet Mill and Shadow Parade start with the original Edition VI pixel artwork in Signature view, including the courier’s leap and lantern. Set **LanternOriginal** below 0.5 to play the new Signature versions of those four scenes. The three world cameras can be selected either way. [Original Edition VI project](../edition6/Night%20Orchard%20VI%20MIDImix%20Audio%20Bridge.magic)
+
+## View and performance
+
+Set **LanternView** in Magic’s Globals panel or MIDI Learn it to a spare control. A single setting follows the next scene when you change banks.
+
+| LanternView | Camera | What moves |
+| --- | --- | --- |
+| Below 0.25 | Signature | The route’s side-scrolling, racing, first-person or isometric renderer |
+| 0.25 to below 0.50 | Bird’s-eye | A near-vertical orthographic view over the landmark and terrain |
+| 0.50 to below 0.75 | Isometric | An angled orthographic view showing sides, depth and overhangs |
+| 0.75–1 | Low perspective | A near-ground lens with closer objects occupying more of the picture |
+
+The last three cameras cast rays through the same 48 × 48 × 32 landmark and the terrain that extends past it. The running world position is shared across camera changes, so a bend or landmark comes into view in the same place. Distant districts are generated from their world coordinates and the route’s terrain family. Projectiles, the surface they strike, and the pieces they throw share world coordinates. The miniature effect narrows the focus in the frame and increases near/far separation in the alternate world views.
+
+| Control | Performance use |
+| --- | --- |
+| Bank Left / Right, fader 1 | Move among the eight banks and select one of their four routes |
+| Fader 2 · Opposite | Move between each route’s paired readings. In voxel views, Opposite also reveals geometry behind glass and changes the viewing heading |
+| Fader 3 · React | Scale the response to bass, kick, snare, hats, energy and stereo width |
+| Fader 4 · MotionSpeed | Set travel speed. Rec Arm 1–3 select half, normal or double rate |
+| Fader 5 · Zoom, strip 5 top and middle knobs | Reveal more of the map or move in. The two knobs steer the camera |
+| Mute 1 · Blast | Launch a projectile. In the side-view Lantern Run scenes, it also jumps the courier |
+| Mute 2 · Shards | Launch a stronger fracture cue. A breach in the side-view ground or voxel volume repairs after the debris clears |
+| Mute 6 · Flare | Lift local light sources and flare |
+| Mute 7 · Supernova | Fire a larger burst with follow-through from the instrument envelopes |
+| Rec Arm 5 · Quantize | Queue hit cues to the beat. Hold Rec Arm 6 to repeat the last cue |
+| Rec Arm 8 · Freeze | Hold the travel clock and the cue’s projectile age |
+| SOLO · Destroyer Passage | Hold totality. Releasing brings the light back as travel continues |
+| Strip 1 bottom knob · Structure | Bring in Bathyal Engine in Destroyer Passage. It also adds surface texture |
+| LanternLensFlare, LanternCrackAmount, LanternTexelSize | MIDI-learnable Globals for optical strength, fracture radius and surface texels |
+| LanternJourney | Scale forward travel through generated districts. Set it to 0 to hold the current district as the camera continues its orbit |
+| LanternOriginal | Restore the original Signature artwork for the four Lantern Run slots at 1 or switch to the new versions at 0 |
+| LanternMiniature, FocusPlane | Set the diorama effect and move the sharp band. With Zone Mix down, strip 6’s top knob is the focus shortcut |
+| BodyHue, AccentHue, Saturation, Contrast, Zone controls | Apply palette and stage grading through the original MIDImix layout |
+
+The effects are theatrical. The quarry and voxel bursts retain one active breach per route at a time. The first-person and racing signature scenes use their own local impact choreography.
+
+## Routes and review images
+
+Every contact sheet shows Signature, Bird’s-eye, Isometric and Low perspective at a matched clock. The Lantern Run sheet includes both the original and new Signature art.
+
+| Bank | Routes |
+| --- | --- |
+| [Outer Rim](review/Outer%20Rim.jpg) | Destroyer Passage, Echo Sounding, Dune Freight, Occultation Station |
+| [Space Opera](review/Space%20Opera.jpg) | Twin Suns, Trench Run, Hyperdrive, Cloud City |
+| [Orbital Astronomy](review/Orbital%20Astronomy.jpg) | Ring Shepherd, Solar Sail, Singularity, Magnetar |
+| [Alien Biology](review/Alien%20Biology.jpg) | Mycelium Relay, Reef Engine, Glass Hive, Spore Fleet |
+| [Orbital Machines](review/Orbital%20Machines.jpg) | Asteroid Foundry, Gravity Loom, Ion Choir, Clockwork Eclipse |
+| [Material Collisions](review/Material%20Collisions.jpg) | Lava Ballet, Paper Comet, Velvet Radar, Porcelain Storm |
+| [Night Orchard](review/Night%20Orchard.jpg) | Disco Jungle, Dark Buildup, Peak, Release |
+| [Lantern Run](review/Lantern%20Run.jpg) | Lantern Fair, Briar Causeway, Puppet Mill, Shadow Parade |
+| [Encounter](review/Encounter.jpg) | Bathyal Engine |
+
+[Projectile, breach and falling debris samples](review/Projectile%20and%20burst.jpg) · [Miniature focus comparison](review/Miniature%20focus.jpg) · [Generated districts](review/Generated%20districts.jpg)
+
+## Regeneration and review
+
+Run these from the workspace root. The review uses the Mac’s offscreen OpenGL renderer and the FFmpeg/GLSL tooling used by the other Orchard checks.
+
+```sh
+make venv
+.venv/bin/python tools/orchard_lantern_volumes.py
+python3 magic/night_orchard.py --edition 7
+python3 magic/night_orchard.py --edition 7 --midimix
+python3 magic/night_orchard.py --edition 7 --midimix --bridge
+python3 magic/magicproj.py check 'magic/showcase/edition7/Night Orchard VII MIDImix Audio Bridge.magic'
+.venv/bin/python tools/orchard_lantern_review.py
+.venv/bin/python tools/orchard_lantern_soundcheck.py
+```
+
+A route is ready when all four camera pictures are readable, its signature responds to Opposite and audio, zoom reveals more geometry, and its cue changes local pixels without flooding the frame. The numerical review checks the actual shader output, camera differences, texel alignment, held frames, late-travel continuity and three moments of the voxel burst. Reviewers check foreground occlusion, which landmarks survive the different viewpoints, and whether wide framing repeats scenery. The separate live soundcheck runs *Goliath* through BlackHole with Magic publishing Syphon. It launches an isolated rehearsal only when the visual apps are idle and saves music-bearing files in the local review directory.
+
+The world traversal follows the grid-stepping method described in [Amanatides and Woo, *A Fast Voxel Traversal Algorithm for Ray Tracing*](https://www.eecs.yorku.ca/~amana/research/grid.pdf).
