@@ -305,3 +305,16 @@ class NightOrchardTests(unittest.TestCase):
                 self.assertEqual(mp.describe_source(b, root), "osc:/orchard/input/" + name)
             else:
                 self.assertEqual(mp.modifiers(a), mp.modifiers(b))
+
+    def test_edition_five_rejects_out_of_range_bridge_samples_before_energy(self):
+        project = show.build(edition=5, bridge=True)
+        for name in ("LV", "RV", "L0", "R4", "Tone"):
+            control = mp.find_global(project, name)
+            self.assertEqual(mp.describe_source(control, project), "osc:/orchard/input/" + name)
+            program = edm.py_code(mp.modifiers(control)[0][2])
+            for sample, expected in ((0.0, 0.0), (0.61, 0.61), (1.0, 1.0),
+                                     (-3.4e33, 0.38), (float("inf"), 0.38),
+                                     (float("nan"), 0.38)):
+                env = dict(edm.FUNCS, x=sample, y=0.38)
+                exec(program, env)
+                self.assertEqual(env["__r"], expected)

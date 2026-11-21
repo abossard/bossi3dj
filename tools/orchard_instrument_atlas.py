@@ -15,11 +15,13 @@ import sys
 import numpy as np
 from PIL import Image
 
+from isf_studio import imported_images, source_metadata
 from orchard_art_review import HEADER, OffscreenRenderer, measure
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "magic"))
 import edm_analysis_magic as edm  # noqa: E402
+import magicproj as mp  # noqa: E402
 import night_orchard as show  # noqa: E402
 import orchard_materials as materials  # noqa: E402
 from orchard_lens import compile_lens  # noqa: E402
@@ -70,19 +72,19 @@ TIPS = {
     "Singularity": "Leave the disk open through a kick. Ride Opposite toward the four images of the lensed galaxy during the release.",
     "Magnetar": "Give the low end room to lift the magnetic loops. Cross into the field reversal when the snare enters.",
     "Mycelium Relay": "Stay on the branching network through the bass phrase. Open the ember fruit for the kick.",
-    "Reef Engine": "Open Structure to reveal the branching colony. Follow its rims as the hats brighten, then change to the fluted sponges.",
+    "Reef Engine": "Leave room for the diver in the open reef. Raise Opposite for the midnight crevice and use a percussion accent to see small polyps fold along the rock.",
     "Glass Hive": "Let the amber comb fill the screen. Turn toward the ice nursery while hats catch the capsule lips.",
-    "Spore Fleet": "Keep the winged seed in view as it turns. Bring Opposite up through the lower phrase to grow the rootlets.",
+    "Spore Fleet": "Hold the wide valley while the seeds travel. Raise Opposite for the rain-dark seed case and watch the single wing peel free.",
     "Asteroid Foundry": "Accent the ore fissures with a kick. Open the furnace toward the cold cutting wheel after the strike.",
-    "Gravity Loom": "Hold the over-under weave during the rhythm. Add slack with Structure and follow the pulse down a falling thread.",
+    "Gravity Loom": "Watch the mill feed cloth between the rollers. Bring Opposite up for the close inspection and watch the fold lean toward its hanging weight.",
     "Ion Choir": "Set the organ pipes wide apart before opening the arc gap. Use a strong kick to bend the electrical discharge.",
-    "Clockwork Eclipse": "Watch one escapement tooth through the passage. Draw the gear train apart and let the hats catch the diamond ring.",
+    "Clockwork Eclipse": "Hold on the meshing brass gears. Bring Opposite up for the dark shutter and watch the moving aperture cut across the rear light.",
     "Lava Ballet": "Follow a bass-lit fissure across the basalt. Bring up Opposite on a sustained phrase to lift the fabric.",
     "Paper Comet": "Fan the atlas open with Structure. Raise Opposite and let the snare brighten the torn, burning tail.",
     "Velvet Radar": "Give the curtain a quiet phrase first. Open the sweep and follow its snare-lit phosphor echoes.",
     "Porcelain Storm": "Establish the painted bowl before the drop. Open its gold seams with Structure and let the snare light the separated shards.",
-    "Disco Jungle": "Start on the hanging bracts. Let a kick bend the stem, then ride Opposite into the cutting stylus. Center Structure to restore the wide view.",
-    "Dark Buildup": "Let bass move the sluice shutter. Open Opposite toward the basalt seam or raise Structure at A to project across the relief.",
+    "Disco Jungle": "Start on the hanging bracts. Let a kick bend the stem, then ride Opposite into the turning record. Raise Shape for colder light and follow the white cue mark under the pickup.",
+    "Dark Buildup": "Let bass move the sluice shutter. Open Opposite to follow the haul road into the open cut. Raise Structure at A to project across the relief.",
     "Peak": "Follow the twist down the copper braid. Move Opposite into the strike press on a kick and pull it back for the folded study.",
     "Release": "Start above the waterline. Use Opposite to descend, then raise Structure for the moon jellies and lower it to recover.",
 }
@@ -608,13 +610,29 @@ def relative_link(out, destination):
     return quote(relpath(destination, out), safe="/")
 
 
+def production_render_hash(project):
+    """Tie filmed cue receipts to the actual shaders and their imported images."""
+    root = mp.read(project)
+    shaders = {
+        (project.parent / node.get("isfFilename")).resolve()
+        for node in root.findall(".//Node[@isfFilename]")
+    }
+    files = {project, *shaders}
+    for shader in shaders:
+        _, _, header = source_metadata(shader)
+        files.update(imported_images(shader, header).values())
+    manifest = {str(p.relative_to(ROOT)): digest(p) for p in files}
+    return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+
+
 def recorded_cues(out):
     path = out / "performance.json"
     if not path.is_file():
         return {}
     report = json.loads(path.read_text())
     bridge = show.EDITION5 / "Night Orchard V MIDImix Audio Bridge.magic"
-    if not report.get("same_video") or report.get("production_sha256") != digest(bridge):
+    if (not report.get("same_video") or report.get("production_sha256") != digest(bridge)
+            or report.get("render_sha256") != production_render_hash(bridge)):
         return {}
     return report.get("cues", {})
 

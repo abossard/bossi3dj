@@ -1,10 +1,18 @@
 /*{
  "ISFVSN": "2.0",
- "DESCRIPTION": "Antler Reef and Tube Choir. A branching stony colony grows into an array of fluted vase sponges.",
+ "DESCRIPTION": "Sun Shelf and Withdrawal. A staffed dive light grazes a shallow coral shelf. At depth, a traveling stimulus closes an anchored colony in sequence.",
  "CREDIT": "Original artwork for bossi3dj by Codex, November 2026",
  "CATEGORIES": [
   "Generator"
  ],
+ "IMPORTED": {
+  "reefShelf": {
+   "PATH": "ReefEngine-ReefShelf.png"
+  },
+  "colonyTissue": {
+   "PATH": "ReefEngine-ReefColony.png"
+  }
+ },
  "INPUTS": [
   {
    "NAME": "motionClock",
@@ -127,6 +135,7 @@
   }
  ]
 }*/
+#define ORCHARD_BOUNDED_PLATE_LENS 1
 
 // Performer lens, applied before scene geometry and material evaluation.
 vec2 orchardLensUV() {
@@ -141,156 +150,202 @@ vec4 orchardLensPixel() {
 }
 
 
-mat2 rot(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
-
+const float PI = 3.14159265;
+const float TAU = 6.2831853;
+const float ASPECT = 1.7777778;
+float sat(float x) { return clamp(x,0.,1.); }
 float sq(float x) { return x*x; }
-
-float sat(float x) { return clamp(x,0.0,1.0); }
-
-float hash(vec2 cell) {
-    vec3 p=fract(vec3(cell.x,cell.y,cell.x)*vec3(0.1031,0.11369,0.13787));
-    p+=dot(p,p.yzx+19.19);
-    return fract((p.x+p.y)*p.z);
+float rng(vec2 p) {
+    vec3 h=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+    h+=dot(h,h.yzx+33.33);
+    return fract((h.x+h.y)*h.z);
 }
-
-float noiseField(vec2 p) {
-    vec2 id=floor(p),uv=fract(p);
-    uv=uv*uv*(3.0-2.0*uv);
-    return mix(mix(hash(id),hash(id+vec2(1.0,0.0)),uv.x),
-               mix(hash(id+vec2(0.0,1.0)),hash(id+vec2(1.0,1.0)),uv.x),uv.y);
+float n2(vec2 p) {
+    vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(rng(i),rng(i+vec2(1,0)),f.x),mix(rng(i+vec2(0,1)),rng(i+1.),f.x),f.y);
 }
-
-float cloud(vec2 p) {
-    return 0.54*noiseField(p)+0.29*noiseField(rot(0.68)*p*2.27+3.7)
-         +0.17*noiseField(rot(-0.43)*p*5.07-8.3);
+mat2 turn(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
+vec3 hueTurn(vec3 c,float phase) {
+    vec3 axis=normalize(vec3(1.));
+    return max(vec3(0.),c*cos(phase)+cross(axis,c)*sin(phase)+axis*dot(c,axis)*(1.-cos(phase)));
 }
-
-vec3 paint(float h,float s,float v) {
-    vec3 c=clamp(abs(fract(h+vec3(0.0,0.666667,0.333333))*6.0-3.0)-1.0,0.0,1.0);
-    return v*mix(vec3(1.0),c,s);
+float seg(vec2 p,vec2 a,vec2 b,out float along) {
+    vec2 v=b-a; along=sat(dot(p-a,v)/max(dot(v,v),.0000001));
+    return length(p-a-along*v);
 }
-
-float inside(float d,float px) { return 1.0-smoothstep(-px,px,d); }
-
-float segment(vec2 p,vec2 a,vec2 b,out float u) {
-    vec2 line=b-a;
-    u=sat(dot(p-a,line)/max(0.000001,dot(line,line)));
-    return length(p-a-line*u);
+float rod(vec2 p,vec2 a,vec2 b,float radius) {
+    float u; return seg(p,a,b,u)-radius;
 }
-
-vec2 frame() { return (2.0*orchardLensPixel().xy-RENDERSIZE.xy)/RENDERSIZE.y; }
-
-vec4 finish(vec3 col) {
-    return vec4(clamp(pow(max(vec3(0.0),col),vec3(0.85)),0.0,1.0),1.0);
+float oval(vec2 p,vec2 r,float angle) {
+    vec2 q=(turn(angle)*p)/r;
+    return (length(q)-1.)*min(r.x,r.y);
 }
-
-// The front depth of a tapered cylindrical branch decides which organism is
-// visible where the fans overlap. The little dark calices are attached to it.
-void twig(inout vec3 col,inout float depth,vec2 p,vec3 a,vec3 b,float ra,float rb,
-          vec3 shell,vec3 buds,float seed,float t,float px) {
-    float h;float d=segment(p,a.xy,b.xy,h);
-    float radius=mix(ra,rb,h);
-    if(d>radius+px)return;
-    vec2 v=b.xy-a.xy;
-    vec2 side=normalize(vec2(-v.y,v.x)+vec2(.000001));
-    float across=dot(p-mix(a.xy,b.xy,h),side)/radius;
-    float front=sqrt(max(0.,1.-min(1.,across*across)));
-    float z=mix(a.z,b.z,h)+radius*front;
-    if(z<depth)return;
-    float st=h*length(v);
-    float circum=asin(clamp(across,-1.,1.));
-    vec2 tissue=vec2(st*42.,circum*3.7)+seed;
-    vec2 f=fract(tissue)-.5;
-    f.y+=.14*sin(6.28*f.x+seed);
-    float cavity=length(f*vec2(1.2,.90));
-    float lips=exp(-sq((cavity-.25)/.078));
-    float mouth=exp(-sq(cavity/.18));
-    float light=.35+.60*max(0.,dot(vec3(side*across,front),normalize(vec3(-.62,.72,.52))));
-    vec3 material=shell*light*(.80+.20*cloud(tissue*.42));
-    material=mix(material,buds,lips*(.35+.30*detail));
-    material*=1.-.49*mouth;
-    material+=buds*pow(h,6.)*(.19+.27*hats)+buds*mouth*.18*snare;
-    col=mix(col,material,inside(d-radius,px)); depth=z;
+// Reserve the perimeter of the photographed field for the operator's wide lens.
+vec2 plateFrame(vec2 uv) {
+    // Scale the entire optical footprint uniformly. The neutral crop sees 72%
+    // of the plate, while the widest lens opens to an uncropped 90% view.
+    // Every source texel keeps its aspect and the dormant margin is real scenery.
+    vec2 dx=abs(dFdx(uv)*RENDERSIZE.x);
+    vec2 dy=abs(dFdy(uv)*RENDERSIZE.y);
+    float footprint=max(dx.x+dy.x,dx.y+dy.y);
+    float field=min(.948,.72*footprint/(1.+.60*max(0.,footprint-1.)));
+    float scale=field/max(footprint,.0001);
+    vec2 requested=vec2(0.);
+#ifdef ORCHARD_BOUNDED_PLATE_LENS
+    requested=(vec2(lensX,lensY)-.5)*.84;
+#endif
+    vec2 halfField=(dx+dy)*(.5*scale);
+    vec2 room=max(vec2(0.),.482-halfField);
+    vec2 travelCenter=clamp(requested*scale,-room,room);
+    return .5+travelCenter+(uv-.5-requested)*scale;
 }
-void fan(inout vec3 col,inout float depth,vec2 p,vec2 at,float size,float roll,float z0,
-         float seed,float m,float t,vec3 shell,vec3 buds,float px) {
-    vec2 q=rot(roll)*(p-at)/size;float localPx=px/size;
-    if(abs(q.x)>1.55 || q.y<-.18 || q.y>1.95) return;
-    float shrink=1.-.70*m;
-    q.y/=shrink;
-    for(int j=0;j<7;++j) {
-        float n=float(j)-3.,id=hash(vec2(n+seed,21.7));
-        vec3 root=vec3(.11*n,.015,z0+.050*sin(n*2.11));
-        vec3 elbow=root+vec3(.098*n,.32+.16*id,.08*sin(n));
-        vec3 top=elbow+vec3(.071*n+.10*sin(n+seed+t*.23),.49+.36*id+.10*bass,.12*cos(n));
-        twig(col,depth,q,root,elbow,.12,.082,shell,buds,seed,t,localPx);
-        twig(col,depth,q,elbow,top,.084,.045,shell,buds,seed+n,t,localPx);
-        for(int k=0;k<3;++k) {
-            float f=float(k),side=mod(f+n+9.,2.)*2.-1.;
-            vec3 joint=mix(elbow,top,.23+.24*f);
-            vec3 fork=joint+vec3(side*(.20+.12*id),(.13+.15*id+.10*structure),.06*cos(f+n));
-            vec3 tip=fork+vec3(side*(.045+.06*sin(t*.39+n)),.18+.12*id+.04*snare,.04);
-            twig(col,depth,q,joint,fork,.058,.037,shell,buds,seed+n+f,t,localPx);
-            twig(col,depth,q,fork,tip,.038,.019,shell,buds,seed+n+f,t,localPx);
-        }
+float waterDust(vec2 p,float t,float k) {
+    vec2 q=p*k+vec2(t*.043,-t*.024), id=floor(q), f=fract(q)-.5;
+    f-=.72*(vec2(rng(id+2.),rng(id+7.))-.5);
+    float d=length(f);
+    return exp(-d*d*(800.+500.*rng(id+3.)))*(.25+.75*rng(id+4.));
+}
+// Bent reciprocal fin strokes, rebreather, tank, and articulated torch arm.
+float diverSurface(vec2 p,float t,out float glint) {
+    float d=oval(p-vec2(.00,.025),vec2(.21,.099),-.14);
+    d=min(d,oval(p-vec2(-.068,.116),vec2(.185,.066),-.11));
+    d=min(d,oval(p-vec2(.204,.080),vec2(.084,.087),.1));
+    d=min(d,oval(p-vec2(.263,.09),vec2(.041,.044),.05));
+    d=min(d,rod(p,vec2(.094,.019),vec2(.205,-.072),.037));
+    d=min(d,rod(p,vec2(.205,-.072),vec2(.318,-.038),.026));
+    d=min(d,rod(p,vec2(.297,-.038),vec2(.38,-.044),.034));
+    for(int i=0;i<2;i++) {
+        float f=float(i),s=sin(t*.49+f*2.7);
+        vec2 hip=vec2(-.14,-.002-f*.027),knee=vec2(-.32,-.014+s*.067);
+        vec2 ankle=knee+vec2(-.09,.126+.073*s);
+        vec2 end=ankle+vec2(-.22,.047+.11*s);
+        d=min(d,rod(p,hip,knee,.047));d=min(d,rod(p,knee,ankle,.033));
+        float u;float fd=seg(p,ankle,end,u);
+        d=min(d,fd-mix(.021,.055,u)*(1.-.55*smoothstep(.86,1.,u)));
+    }
+    glint=exp(-sq((length((p-vec2(-.08,.119))*vec2(1.,2.75))-.14)/.018))
+          +.85*exp(-sq(oval(p-vec2(.264,.104),vec2(.035,.019),0.)/.007));
+    return d;
+}
+void diverAndLight(inout vec3 c,vec2 p,float t,float rock,float px) {
+    vec2 center=vec2(.325+.050*sin(.077*t),.737+.026*sin(t*.115));
+    vec2 q=(p-center)*vec2(ASPECT,1.);
+    float roll=.075*sin(t*.2);
+    vec2 body=turn(-roll)*q/.154;
+    vec2 anchor=turn(roll)*vec2(.38,-.044)*.154;
+    vec2 direction=normalize(vec2(.9,-.42+.23*sin(t*.211)+.08*sin(t*.37)));
+    vec2 beam=q-anchor;
+    float axial=dot(beam,direction), spread=.002+max(axial,0.)*(.10+.055*width);
+    float radial=abs(beam.x*direction.y-beam.y*direction.x);
+    float edge=exp(-sq(radial/spread));
+    float photon=step(.0,axial)*edge*exp(-max(axial,0.)*3.3);
+    float dust=waterDust(p*vec2(ASPECT,1.),t,97.);
+    c+=vec3(.58,.72,.63)*photon*(.19+.1*energy+.85*dust+rock*.40);
+    float g; float d=diverSurface(body,t,g);
+    c=mix(c,mix(vec3(.028,.115,.134),c,.21)+g*vec3(.052,.12,.11),1.-smoothstep(-px/.154,px/.154,d));
+    for(int i=0;i<6;i++) {
+        float f=float(i),rise=fract(t*.16+f*.176);
+        vec2 centerBubble=center+vec2(.037+.012*sin(rise*7.+f),.018+rise*.16);
+        vec2 z=(p-centerBubble)*vec2(ASPECT,1.);
+        float r=.0010+.0025*rise, d1=length(z);
+        c+=vec3(.20,.31,.27)*exp(-sq((d1-r)/max(.0008,px*.65)))*(.9-rise*.68);
+    }
+    c+=vec3(.9,.93,.73)*exp(-length(beam)*240.)*(.7+.25*energy);
+}
+// Each wrasse has a tapered caudal peduncle, beating tail and displaced body.
+void shoal(inout vec3 c,vec2 p,float t,float px) {
+    for(int i=0;i<25;i++) {
+        float f=float(i),h=rng(vec2(f,7)),k=rng(vec2(f,16));
+        float x=fract(f*.6180339+t*(.014+.007*h));
+        vec2 a=vec2(-.12+1.24*x,.54+.08*k+.047*sin(TAU*x+f*.8));
+        float r=.009+.012*h;
+        vec2 z=turn(-.10*cos(TAU*x+f*.8))*((p-a)*vec2(ASPECT,1.))/r;
+        if(abs(z.x)>2.4 || abs(z.y)>1.)continue;
+        z.y-=.075*sin(5.*t+f+z.x*2.);
+        float lump=oval(z,vec2(1.22,.36),.02);
+        float tail=max(abs(z.x+1.42)-.48,abs(z.y)-(.09+.54*sat((-z.x-.94)/.95)));
+        float d=min(lump,tail);
+        float light=sat(.50+z.y*1.7);
+        vec3 skin=mix(vec3(.075,.14,.13),vec3(.59,.85,.74),light)*(.68+.26*h);
+        skin+=vec3(.47,.39,.12)*exp(-sq((z.y-.07)/.10));
+        c=mix(c,skin,(1.-smoothstep(-px/r,px/r,d))*(.56+.32*h));
     }
 }
-void vase(inout vec3 col,inout float depth,vec2 p,vec2 root,float radius,float height,
-          float tilt,float z0,float m,float t,float seed,vec3 tissue,vec3 gold,float px) {
-    if(m<=.005)return;
-    vec2 q=rot(tilt)*(p-root);
-    float len=height*m;
-    float y=q.y/len;
-    float bend=.12*sin(sat(y)*2.6+seed+t*.22)*sat(y);
-    float x=q.x-bend;
-    float flute=.5+.5*cos(18.0*x/radius+1.9*sin(y*5.8+seed));
-    float r=radius*(.32+.52*smoothstep(.00,.91,y)+.11*sin(3.14159*sat(y))+.06*flute);
-    float h=y-1.;
-    float capR=radius*.87;
-    float cap=length(vec2(x/capR,(q.y-len)/(.31*capR)));
-    bool top=cap<1.05 && y>.75;
-    if(!top && (y<0. || y>1. || abs(x)>r+px))return;
-    float u=clamp(x/max(.001,r),-1.,1.),front=sqrt(max(0.,1.-u*u));
-    float z=z0+.34*r*front+.09*y;
-    if(z<depth)return;
-    float vein=cloud(vec2(13.*u,5.*y)+seed);
-    float sponge=noiseField(vec2(39.*u,49.*y)+4.*vein);
-    vec3 mat=tissue*(.37+.43*front-.16*u)*(.74+.25*vein+.19*flute);
-    mat*=1.-.43*smoothstep(.63,.91,sponge)*detail;
-    float mask=inside(abs(x)-r,px)*smoothstep(0.,.06,y);
-    if(top){
-        float opening=.69+.033*sin(7.*atan(h,x+0.00001)+seed);
-        float edge=px/max(.018,.31*capR);
-        vec3 throat=mix(tissue*.045,tissue*.22,smoothstep(.40,opening,cap));
-        mat=mix(throat,mix(tissue,gold,.51)*(.61+.40*flute),smoothstep(opening-edge,opening+edge,cap));
-        mat+=gold*exp(-sq((cap-.88)/.086))*(.28+.18*hats)*sat(.60-.72*u);
-        mask=inside(cap-1.,edge);z+=.01;
-    }
-    col=mix(col,mat,mask);depth=z;
+// Withdrawal travels through the substrate. Each crown closes around its own
+// mouth, while every point on the encrusting mat retains its attachment.
+float withdrawal(float t,float delay) {
+    float phase=fract(t*.060+.70-delay);
+    return smoothstep(.30,.38,phase)*(1.-smoothstep(.41,.70,phase));
 }
-void main(){
-    float t=motionClock*.37,m=smoothstep(.025,.97,opposite),px=2./RENDERSIZE.y;
-    vec2 p=frame();p.x+=.099*(width-.5)+.044*sin(t*.21);
-    vec3 deep=paint(.546+bodyHue,.79,.33),tide=paint(.466+bodyHue,.70,.65);
-    float light=exp(-1.1*sq(p.x+.57-.18*p.y))*(.42+.58*smoothstep(-1.,1.,p.y));
-    float stream=cloud(p*vec2(3.3,1.8)+vec2(.09*t,.04*t));
-    vec3 col=deep*(.11+.23*stream)+tide*light*(.14+.12*stream);
-    float floorY=-.68+.07*sin(p.x*4.+.24*t)+.09*cloud(p*2.7);
-    if(p.y<floorY) {
-        float s=cloud(p*vec2(8.7,18.6));
-        col=mix(deep*.20,tide*.22,s)+paint(.092+accentHue,.55,.44)*pow(s,4.);
+void livingColony(inout vec3 c,vec2 p,float t,float cold) {
+    vec2 center=vec2(.701,.378);
+    const float span=.242;
+    const float rise=span*ASPECT*.666667;
+    float contact=center.y+.24*(p.x-center.x);
+    vec2 q=vec2((p.x-center.x)/span+.5,(p.y-contact)/rise+.074);
+    vec2 oc=(p-vec2(center.x,contact))/vec2(.125,.012);
+    c*=1.-(.27+.10*cold)*exp(-dot(oc,oc));
+    if(q.x<-.04||q.x>1.04||q.y<0.||q.y>1.22)return;
+    float mat=.215+.13*smoothstep(.03,.32,q.x)*(1.-smoothstep(.80,.98,q.x));
+    float exposed=smoothstep(mat,.70,q.y);
+    float lateral=.014*sin(t*.43+q.x*7.)+.009*sin(t*.75+q.x*13.);
+    q.x-=lateral*exposed*(.55+.7*shape)+bass*.005*exposed;
+    float phase=mix(.035,.105,smoothstep(.16,.27,q.x));
+    phase=mix(phase,.183,smoothstep(.32,.39,q.x));
+    phase=mix(phase,.228,smoothstep(.43,.55,q.x));
+    phase=mix(phase,.318,smoothstep(.69,.80,q.x));
+    phase=mix(phase,.382,smoothstep(.88,.92,q.x));
+    float pull=withdrawal(t,phase)*(.58+.24*cold);
+    // Instead of scaling the entire animal, bury only the exposed crown.
+    // Compressing the inverse coordinate at the lip lets the mat occlude it.
+    float lift=max(0.,q.y-mat);
+    q.y+=lift*pull/(1.-pull);
+    q.x+=.016*sin(q.y*12.+t*.37+q.x*19.)*exposed*(1.-pull);
+    if(q.x<0.||q.x>1.||q.y>1.)return;
+    vec4 tissue=IMG_NORM_PIXEL(colonyTissue,q);
+    float surface=smoothstep(.14,.54,q.y);
+    float bright=dot(tissue.rgb,vec3(.27,.58,.15));
+    vec3 sun=hueTurn(tissue.rgb*vec3(1.04,1.04,.91),accentHue*TAU);
+    vec3 cobalt=mix(tissue.rgb,vec3(bright),.45)*mix(vec3(.32,.49,.57),vec3(.76,.94,1.01),surface);
+    cobalt*=.76+.23*(1.-q.x)+.10*smoothstep(.64,.94,q.y);
+    cobalt=hueTurn(cobalt,accentHue*TAU);
+    vec3 coat=mix(sun,cobalt,cold);
+    coat=mix(c,coat,.63+.33*smoothstep(.015,.22,q.y));
+    float fringe=tissue.a*smoothstep(.018,.13,tissue.a);
+    c=mix(c,coat,fringe);
+}
+void main() {
+    float t=motionClock, cold=smoothstep(.08,.92,opposite);
+    vec2 uv=orchardLensPixel().xy/RENDERSIZE;
+    vec2 p=plateFrame(uv+vec2(.013*sin(t*.071),.008*sin(t*.105))*(.65+.35*width));
+    float px=1./RENDERSIZE.y*.82;
+    float drift=sin(p.x*23.+t*.49)*sin(p.y*36.-t*.41);
+    vec2 flow=.0005*(.42+detail)*vec2(drift,sin(35.*p.x+.57*t))*(1.+bass*.5);
+    vec3 photo=IMG_NORM_PIXEL(reefShelf,p+flow).rgb;
+    float l=dot(photo,vec3(.27,.58,.15));
+    float rock=sat((photo.r-.34*photo.b)*4.0+.20);
+    float rip=sin(p.x*67.+sin(p.y*21.+t*.58)*2.4+t*.70)+sin(p.y*55.+sin(p.x*34.-t*.48)*1.8);
+    float caustic=pow(sat(1.-abs(rip)*.80),7.);
+    vec3 warm=hueTurn(photo,bodyHue*TAU);
+    warm*=.95+.15*caustic*rock*(.5+detail)+bass*.045;
+    float causticBand=exp(-sq((p.x-.48-p.y*.20)/.29));
+    warm+=vec3(.038,.051,.04)*caustic*rock*causticBand;
+    float slit=.38+.60*exp(-sq((p.x-.67+(p.y-.38)*.46)/.19));
+    vec3 night=(vec3(.011,.034,.063)+vec3(.20,.33,.40)*l*l)*slit;
+    float shelfLight=exp(-sq((p.y-.38-.22*(p.x-.68))/.067))*exp(-sq((p.x-.69)/.29));
+    night+=vec3(.15,.26,.34)*l*shelfLight*rock;
+    night+=vec3(.009,.019,.025)*n2(p*68.)*rock;
+    vec3 c=mix(warm,night,cold);
+    if(cold<.999){
+        vec3 sun=c; shoal(sun,p,t,px); diverAndLight(sun,p,t,rock,px);
+        c=mix(c,sun,1.-cold);
     }
-    vec3 coral=mix(paint(.023+bodyHue,.73,.94),vec3(.95,.73,.58),.26);
-    vec3 tip=mix(paint(.105+accentHue,.69,.98),vec3(.96,.90,.76),.31);
-    float z=-8.;
-    fan(col,z,p,vec2(1.04,-.64),.77,-.18,-1.4,8.4,m,t,coral*.52,tip*.49,px);
-    fan(col,z,p,vec2(-.68,-.91),1.05+.11*shape,.16,-.43,2.3,m,t,coral,tip,px);
-    vec3 purple=paint(.774+bodyHue,.60,.81),gold=paint(.071+accentHue,.72,.95);
-    for(int i=0;i<7;++i){
-        float k=float(i),h=hash(vec2(k,12.1));
-        vec2 at=vec2(-1.13+.37*k+.14*sin(k*2.10),-.84+.07*cos(1.79*k));
-        vase(col,z,p,at,.16+.18*h,(.82+.94*h+.13*shape)*(1.+.035*kick),
-             -.24+.54*h,.01+.08*k,m,t,k*1.38,purple*(.82+.18*h),gold,px);
-    }
-    col+=tide*light*energy*.035;gl_FragColor=finish(col);
+    livingColony(c,p,t,cold);
+    vec2 center=vec2(.701,.378);
+    float wave=fract(t*.060+.70);
+    float stimulus=exp(-sq((p.x-(center.x-.1+(wave-.24)*1.09))/.018));
+    float rootline=center.y+(p.x-center.x)*.41;
+    c+=vec3(.055,.26,.32)*stimulus*exp(-abs(p.y-rootline)*74.)*cold*(1.-smoothstep(.08,.14,abs(p.x-center.x)));
+    c+=waterDust(p*vec2(ASPECT,1.),t,77.)*mix(vec3(.11,.19,.19),vec3(.025,.063,.084),cold)*(.65+.65*hats);
+    gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }

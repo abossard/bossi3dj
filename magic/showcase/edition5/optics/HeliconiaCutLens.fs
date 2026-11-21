@@ -5,6 +5,11 @@
  "CATEGORIES": [
   "Generator"
  ],
+ "IMPORTED": {
+  "recordLabel": {
+   "PATH": "HeliconiaCut-NightOrchardLabel.png"
+  }
+ },
  "INPUTS": [
   {
    "NAME": "motionClock",
@@ -174,16 +179,10 @@ vec3 dye(float h, float s, float v) {
     vec3 ramp = clamp(abs(fract(h + vec3(0.0,0.66667,0.33333))*6.0-3.0)-1.0,0.0,1.0);
     return v * mix(vec3(1.0),ramp,s);
 }
-float band(float phase) {
-    return cos(phase) * (1.0 - smoothstep(0.55, 2.6, fwidth(phase)));
-}
+float band(float phase) { return cos(phase); }
 float inside(float d) {
-    float aa = max(1.1 / RENDERSIZE.y, fwidth(d) * 0.65);
-    return 1.0 - smoothstep(-aa,aa,d);
-}
-vec3 reliefNormal(float z) {
-    float pixels = 0.5 * RENDERSIZE.y;
-    return normalize(vec3(-dFdx(z)*pixels,-dFdy(z)*pixels,1.0));
+    float aa=1.3/RENDERSIZE.y;
+    return 1.0-smoothstep(-aa,aa,d);
 }
 // Reflected forest opening: a cool broad sky card and a warm, narrow field lamp.
 // Both are sampled through surface normals, including the wet meniscus.
@@ -205,7 +204,7 @@ void canopy(inout vec3 col, vec2 p, vec2 base, vec2 end, float w, float bow, flo
     float ribs=0.5+0.5*band(stripe);
     float torn=pow(ribs,5.0)*(0.048+0.11*detail);
     float sd=max((abs(y)-span*(1.0-torn))*w,max(-x,x-1.0)*len);
-    float aa=max(fwidth(sd),focus);
+    float aa=max(1.6/RENDERSIZE.y,focus);
     float mask=1.0-smoothstep(-aa,aa,sd);
     float crossLeaf=clamp(y/max(span,0.04),-1.0,1.0);
     float ridge=exp(-abs(y)*24.0);
@@ -364,6 +363,26 @@ void beadChain(inout vec3 tissue,vec2 q,vec2 scale,vec3 sunward,float side,float
     }
 }
 
+// The wax shell is a continuous local relief. Sample its slopes explicitly
+// so walls and drops stay stable when their silhouettes cross the matte.
+vec2 bractRelief(vec2 uv,float h,float yaw,float side,float vel,float seed) {
+    float a=uv.x, y=uv.y, s=sin(PI*a);
+    float span=pow(max(0.0,s),.70)*(1.42-.87*a);
+    float low=-span*(.99+.08*s);
+    float top=span*(.77+.09*sin(4.0*a+seed));
+    float rim=rolledLip(a,span,top,yaw,side,vel);
+    float frontU=clamp((y-low)/max(.035,rim-low),0.0,1.0);
+    float mid=2.0*frontU-1.0, arch=sqrt(max(.008,1.0-mid*mid));
+    float ribs=band(39.0*a-7.0*y+1.6*sin(6.0*a)+seed);
+    float taut=sin(12.0*a+2.0*y+seed)*s;
+    vec3 veins=tissueVeins(uv,seed);
+    float crown=h*span*(.22+(.78+.075*taut)*arch+.17*mid)
+               +.006*span*ribs+.0052*span*veins.x+.0014*veins.y;
+    float backU=clamp((y-rim)/max(.045,top-rim),0.0,1.0);
+    float recess=h*span*(.09-.94*sin(PI*backU)*(.79+.21*s)-.19*backU)+.0013*ribs;
+    return vec2(crown,recess);
+}
+
 void bract(inout vec3 col,vec2 p,float attach,float side,float len,float h,
            float rise,float sag,float yaw,float seed) {
     vec2 base=stalk(attach);
@@ -380,29 +399,30 @@ void bract(inout vec3 col,vec2 p,float attach,float side,float len,float h,
     float opening=smoothstep(0.015,0.30,a)*(1.0-smoothstep(0.64,0.96,a));
     float rim=rolledLip(a,span,top,yaw,side,vel);
     float sd=max(max((bottom-y)*h,(y-top)*h),max(-raw,raw-1.0)*stretch);
-    float aa=max(1.25/RENDERSIZE.y,fwidth(sd)*0.65);
+    float aa=1.6/RENDERSIZE.y;
     // The higher bract shades lower foliage beneath it, with softening at its tip.
     float shadow=max(max((bottom-(y+0.18))*h,((y+0.18)-top)*h),max(-raw,raw-1.0)*stretch);
     col*=1.0-0.38*(1.0-smoothstep(-0.015,0.093,shadow));
     float localBack=exp(-max(0.0,sd)*95.0)*opening*smoothstep(rim,top+0.08,y);
     col+=dye(accentHue+0.078,0.89,0.70)*localBack*(0.11+0.08*hats);
-    if(sd>0.027) return;
     float height=max(0.035,rim-bottom), frontU=clamp((y-bottom)/height,0.0,1.0);
     float t=frontU*2.0-1.0;
     float arch=sqrt(max(0.008,1.0-t*t));
-    float detailRib=band(39.0*a-7.0*y+1.6*sin(6.0*a)+seed);
+    if(sd>0.028) return;
     float bulk=h*span;
     vec3 vessels=tissueVeins(vec2(a,y),seed);
-    float pleat=sin(12.0*a+2.0*y+seed)*sin(PI*a);
-    float crown=bulk*(0.22+(0.78+0.075*pleat)*arch+0.17*t)+0.006*span*detailRib;
-    crown+=0.0052*span*vessels.x+0.0014*vessels.y;
-    float backU=clamp((y-rim)/max(0.045,top-rim),0.0,1.0);
-    float recess=bulk*(0.09-0.94*sin(PI*backU)*(0.79+0.21*sin(PI*a))-0.19*backU)+0.0013*detailRib;
+    float backU=clamp((y-rim)/max(.045,top-rim),0.0,1.0);
     float throat=(y-rim)*h;
-    float casting=exp(-max(throat,0.0)/(0.018+0.075*span))*(1.0-backU);
-    float thickness=bulk*arch*(1.07-0.45*a);
-    float throughWall=exp(-7.3*max(0.0,thickness))*(0.28+0.72*smoothstep(0.20,0.88,a));
-    vec3 outerN=reliefNormal(crown), innerN=reliefNormal(recess);
+    float casting=exp(-max(throat,0.0)/(.018+.075*span))*(1.0-backU);
+    float thickness=bulk*arch*(1.07-.45*a);
+    float throughWall=exp(-7.3*max(0.0,thickness))*(.28+.72*smoothstep(.20,.88,a));
+    float ds=2.0/RENDERSIZE.y;
+    float ax=clamp(a+ds*side/stretch,0.0,1.0);
+    float ys=y-(bractCurve(ax,rise,sag,bend)-curve)/h;
+    vec2 z=bractRelief(vec2(a,y),h,yaw,side,vel,seed);
+    vec2 dx=(bractRelief(vec2(ax,ys),h,yaw,side,vel,seed)-z)/ds;
+    vec2 dy=(bractRelief(vec2(a,y+ds/h),h,yaw,side,vel,seed)-z)/ds;
+    vec3 outerN=normalize(vec3(-dx.x,-dy.x,1.0)), innerN=normalize(vec3(-dx.y,-dy.y,1.0));
     float openFace=smoothstep(-aa,aa,(y-rim)*h);
     vec3 key=normalize(vec3(-0.62,0.76,0.48));
     float direct=max(dot(outerN,key),0.0);
@@ -584,14 +604,14 @@ float oval(vec2 p,vec2 center,vec2 scale,float softness) {
 vec3 cuttingRoom(vec2 screen) {
     // Low enough to show the platter lip, high enough for spindle, stylus and
     // their shadows to register as three distinct points in depth.
-    float time=motionClock;
-    float tilt=-0.12 + 0.018*sin(time*0.14);
+    float time=mod(motionClock, 180.0);
+    float tilt=-0.085 + 0.026*sin(time*0.1396);
     vec2 p=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*screen;
-    vec3 eye=vec3(0.64+0.12*sin(time*0.13),1.53,2.62);
-    vec3 front=normalize(vec3(-0.08,0.01,0.03)-eye);
+    vec3 eye=vec3(0.56+0.18*sin(time*0.1396),1.49,2.29);
+    vec3 front=normalize(vec3(0.075,0.032,0.16)-eye);
     vec3 right=normalize(cross(front,vec3(0.0,1.0,0.0)));
     vec3 up=cross(right,front);
-    vec3 ray=normalize(front*(2.0+0.16*shape) + p.x*right + p.y*up);
+    vec3 ray=normalize(front*(2.38+0.19*shape) + p.x*right + p.y*up);
     vec2 center=vec2(-0.44,-0.02);
     Hit hit;
     hit.t=18.0; hit.mat=0.0; hit.n=vec3(0.0,1.0,0.0);
@@ -600,46 +620,65 @@ vec3 cuttingRoom(vec2 screen) {
     cylinder(eye,ray,vec3(center.x,-0.027,center.y),vec3(center.x,0.001,center.y),1.445,2.0,hit);
     cylinder(eye,ray,vec3(center.x,0.001,center.y),vec3(center.x,0.065,center.y),0.067,3.0,hit);
     cylinder(eye,ray,vec3(center.x,0.065,center.y),vec3(center.x,0.18,center.y),0.027,3.0,hit);
-    // Lathe slides across the blank as the groove is cut. A heavy rear beam
-    // supports a stepped carriage, two steel pivots and a diamond-tipped quill.
-    vec3 tip=vec3(0.48+0.07*sin(time*0.14),0.004,0.20+0.025*(bass-0.5));
-    vec3 collet=tip+vec3(0.073,0.142,-0.042);
-    vec3 boss=tip+vec3(0.13,0.34,-0.13);
-    vec3 post=vec3(1.46,-0.171,-0.62);
-    cylinder(eye,ray,post,post+vec3(0.0,0.09,0.0),0.30,3.0,hit);
-    cylinder(eye,ray,post+vec3(0.0,0.09,0.0),post+vec3(0.0,0.69,0.0),0.135,4.0,hit);
-    cylinder(eye,ray,post+vec3(0.0,0.55,0.0),post+vec3(0.0,0.64,0.0),0.177,3.0,hit);
-    casing(eye,ray,vec3(1.88,0.52,-0.70),vec3(1.0,0.10,0.138),-0.15,4.0,hit);
-    cylinder(eye,ray,boss+vec3(0.12,0.16,-0.05),vec3(1.83,0.54,-0.66),0.071,3.0,hit);
-    casing(eye,ray,boss,vec3(0.15,0.109,0.142),-0.30,4.0,hit);
-    casing(eye,ray,boss+vec3(0.018,0.105,-0.01),vec3(0.165,0.026,0.151),-0.30,3.0,hit);
-    // Ruby cutting point, copper heater sleeve and the pickup pipe just
-    // behind the cutting edge. The chip meets the pipe near its free end.
-    vec3 socket=tip+vec3(0.021,0.044,-0.012);
-    cylinder(eye,ray,tip,socket,0.012,8.0,hit);
-    cylinder(eye,ray,socket,collet,0.019,3.0,hit);
-    cylinder(eye,ray,collet,collet+vec3(0.022,0.068,-0.022),0.032,5.0,hit);
-    vec3 nozzle=tip+vec3(-0.155,0.218,0.017);
-    vec3 elbow=boss+vec3(-0.12,0.066,-0.11);
-    cylinder(eye,ray,nozzle,elbow,0.028,3.0,hit);
-    cylinder(eye,ray,nozzle-vec3(0.006,0.010,0.010),nozzle,0.024,7.0,hit);
-    cylinder(eye,ray,elbow,boss+vec3(0.12,0.10,-0.175),0.032,4.0,hit);
-    // Two low brass fasteners sit in the bolted top plate of the moving slide.
-    cylinder(eye,ray,boss+vec3(-0.092,0.126,0.074),boss+vec3(-0.092,0.152,0.074),0.027,5.0,hit);
-    cylinder(eye,ray,boss+vec3(0.091,0.126,-0.067),boss+vec3(0.091,0.152,-0.067),0.027,5.0,hit);
-    cylinder(eye,ray,collet,boss,0.055,5.0,hit);
-    cylinder(eye,ray,boss+vec3(-0.052,0.022,0.09),boss+vec3(-0.052,0.022,0.155),0.041,3.0,hit);
-    // The cutting swarf is one continuous curled thread of lacquer, tethered at the tip.
-    if(p.x>0.03 && p.y>-0.62 && p.y<0.66){
-        vec3 previous=tip;
-        for(int j=1;j<=12;j++){
-            float a=float(j)/12.0;
-            float coil=8.5*a+0.25*sin(time*0.42);
-            vec3 next=mix(tip,nozzle,a)+vec3(0.080*sin(coil),0.050*cos(coil),0.057*sin(coil+0.75))*sin(PI*a);
-            cylinder(eye,ray,previous,next,0.0045+0.002*a,6.0,hit);
-            previous=next;
-        }
+    // The deck's gimbal fixes the arm length and the diamond runs in the
+    // record plane. Eccentricity moves the pickup laterally by a few pixels.
+    float angularSpeed=PI*40.0/36.0; // 33 1/3 RPM at the nominal show clock.
+    float spin=time*angularSpeed;
+    vec3 post=vec3(1.43,-0.171,-0.65);
+    vec3 pivot=post+vec3(0.0,0.505,0.0);
+    float sweep=0.009*sin(spin)+0.026*sin(time*0.10472);
+    float sweepAngle=-0.69+sweep;
+    vec2 forward=vec2(-cos(sweepAngle),-sin(sweepAngle));
+    vec2 crossArm=vec2(forward.y,-forward.x);
+    vec3 tip=vec3(pivot.x+1.32*forward.x,0.004,pivot.z+1.32*forward.y);
+    vec3 head=tip+vec3(-0.042*forward.x,0.105,-0.042*forward.y);
+    vec3 neck=tip+vec3(-0.195*forward.x,0.171,-0.195*forward.y);
+    vec3 boss=head;
+    vec3 collet=tip+vec3(0.036,0.069,-0.015);
+    cylinder(eye,ray,post,post+vec3(0.0,0.082,0.0),0.234,4.0,hit);
+    cylinder(eye,ray,post+vec3(0.0,0.081,0.0),pivot,0.113,3.0,hit);
+    cylinder(eye,ray,pivot-vec3(0.0,0.065,0.0),pivot+vec3(0.0,0.096,0.0),0.145,4.0,hit);
+    cylinder(eye,ray,pivot-vec3(0.0,0.012,0.0),pivot+vec3(0.0,0.017,0.0),0.161,5.0,hit);
+    vec3 counter=pivot-vec3(forward.x,-0.01,forward.y)*0.29;
+    cylinder(eye,ray,pivot,counter,0.039,3.0,hit);
+    cylinder(eye,ray,counter-vec3(forward.x,-0.01,forward.y)*0.07,
+             counter+vec3(forward.x,-0.01,forward.y)*0.098,0.107,5.0,hit);
+    vec3 prior=pivot;
+    for(int j=1;j<=9;j++){
+        float u=float(j)/9.0;
+        float sideways=0.148*sin(PI*u)*cos(PI*(u-.37));
+        vec3 next=mix(pivot,neck,u)+vec3(crossArm.x,0.0,crossArm.y)*sideways;
+        cylinder(eye,ray,prior,next,0.033+0.010*(1.0-u),3.0,hit);
+        prior=next;
     }
+    cylinder(eye,ray,neck,head,0.041,5.0,hit);
+    float yaw=atan(-forward.y,forward.x);
+    casing(eye,ray,head,vec3(0.126,0.037,0.074),yaw,4.0,hit);
+    casing(eye,ray,head+vec3(0.0,0.040,0.0),vec3(0.137,0.012,0.077),yaw,3.0,hit);
+    casing(eye,ray,head-vec3(0.0,0.041,0.0),vec3(0.062,0.029,0.055),yaw,5.0,hit);
+    cylinder(eye,ray,tip,mix(tip,collet,.31),0.010,8.0,hit);
+    cylinder(eye,ray,mix(tip,collet,.29),collet,.013,3.0,hit);
+    for(int j=0;j<2;j++){
+        float side=2.0*float(j)-1.0;
+        vec3 bolt=head+vec3(crossArm.x*side*.057,.049,crossArm.y*side*.057);
+        cylinder(eye,ray,bolt,bolt+vec3(0.0,.013,0.0),.012,5.0,hit);
+        // Individual signal cables emerge behind the headshell.
+        vec3 cable=head-vec3(forward.x,0.0,forward.y)*.10
+                       +vec3(crossArm.x,0.0,crossArm.y)*side*.036;
+        vec3 terminal=mix(head,neck,.78)+vec3(crossArm.x,0.0,crossArm.y)*side*.026;
+        vec3 slack=mix(cable,terminal,.51)-vec3(0.0,.032,0.0);
+        cylinder(eye,ray,cable,slack,.006,6.0,hit);
+        cylinder(eye,ray,slack,terminal,.006,6.0,hit);
+    }
+    // A narrow meter bridge and recessed shoulder stay in the scene at a
+    // wide lens. The platter and its supporting chassis have distinct height.
+    casing(eye,ray,vec3(1.63,-.105,.93),vec3(.42,.097,.212),-.12,9.0,hit);
+    casing(eye,ray,vec3(1.61,-.004,.94),vec3(.285,.009,.114),-.12,10.0,hit);
+    casing(eye,ray,vec3(-.66,-.178,1.62),vec3(2.8,.106,.132),0.0,4.0,hit);
+    cylinder(eye,ray,vec3(1.92,-.16,.35),vec3(1.92,-.081,.35),.128,9.0,hit);
+    casing(eye,ray,vec3(-1.29,-.032,-1.79),vec3(.90,.191,.205),-.10,4.0,hit);
+    casing(eye,ray,vec3(-1.36,.161,-1.75),vec3(.78,.013,.126),-.10,9.0,hit);
+    casing(eye,ray,vec3(.47,-.046,-1.62),vec3(.74,.139,.077),.032,9.0,hit);
     vec3 pos=eye+ray*hit.t;
     vec2 lp=pos.xz-center;
     float r=length(lp);
@@ -647,8 +686,10 @@ vec3 cuttingRoom(vec2 screen) {
     vec3 light=normalize(vec3(-0.45,0.79,-0.39));
     vec3 warm=dye(accentHue+0.095,0.53,0.98);
     vec3 blue=dye(bodyHue+0.59,0.56,0.78);
-    vec3 enamel=dye(bodyHue+0.91,0.71,0.31);
-    float spin=time*(0.63+0.10*shape);
+    vec3 enamel=dye(bodyHue+0.61,0.32,0.23);
+    float coolness=smoothstep(.24,.83,shape);
+    warm=mix(warm,mix(vec3(.72,.83,.92),warm,.30),coolness);
+    blue=mix(blue,vec3(.54,.69,.85),coolness*.70);
 
     vec3 color;
     if(hit.mat<0.5){
@@ -670,16 +711,18 @@ vec3 cuttingRoom(vec2 screen) {
     } else if(hit.mat>1.5 && hit.mat<2.5 && n.y>0.9){
         vec2 radial=lp/max(r,0.001), tangent=vec2(-radial.y,radial.x);
         float angle=atan(lp.y,lp.x)-spin;
-        float pitch=530.0+140.0*detail;
+        float pitch=403.0+182.0*detail;
         // One continuous spiral, with a visibly modulated groove wall only
         // outside the cutter. Its footprint is radial and seam-independent.
         float waviness=0.0017*sin(11.0*angle+17.0*r)+0.0009*sin(19.0*angle-26.0*r);
         float spiral=(r+waviness)*pitch-angle;
-        float footprint=pitch*max(abs(dFdx(r)),abs(dFdy(r)))+max(fwidth(lp.x),fwidth(lp.y))/max(0.10,r);
+        float worldPixel=2.0*hit.t/(RENDERSIZE.y*(2.38+.19*shape));
+        float slope=abs(dot(radial,normalize(ray.xz)));
+        float footprint=worldPixel*(pitch*mix(1.0,1.0/max(.23,-ray.y),slope)+1.0/max(.1,r));
         float groove=cos(spiral)*(1.0-smoothstep(0.78,2.85,footprint));
         float burr=cos(spiral*2.0+0.7)*(1.0-smoothstep(0.62,2.6,2.0*footprint));
         float cutRadius=length(tip.xz-center);
-        float pressed=smoothstep(cutRadius-0.007,cutRadius+0.007,r);
+        float pressed=smoothstep(.372,.392,r);
         float mark=exp(-132.0*abs(r-cutRadius));
         // The tool's V-section spreads the reflected inspection strip along
         // the groove normal. The flat land reflects the same room as a mirror.
@@ -731,21 +774,36 @@ vec3 cuttingRoom(vec2 screen) {
         vec2 headShadow=castPlane(boss,light), shaftShadow=castPlane(collet,light);
         float shade=oval(pos.xz,headShadow,vec2(0.183,0.143),0.47);
         float quill=segmentDistance(pos.xz,tip.xz,shaftShadow);
-        float pickup=segmentDistance(pos.xz,castPlane(nozzle,light),castPlane(elbow,light));
+        float pickup=segmentDistance(pos.xz,castPlane(neck,light),castPlane(head,light));
         float spindle=segmentDistance(pos.xz,center,castPlane(vec3(center.x,0.18,center.y),light));
         color*=1.0-0.54*shade;
-        color*=1.0-0.42*exp(-42.0*quill)-0.26*exp(-31.0*pickup);
+        color*=1.0-0.68*exp(-42.0*quill)-0.36*exp(-39.0*pickup);
         color*=1.0-0.50*exp(-53.0*spindle);
         float contact=length((pos.xz-tip.xz)*vec2(1.0,1.35));
-        color+=warm*(0.22*exp(-27.0*contact)+0.62*exp(-142.0*contact));
-        float wax=inside(r-0.302);
-        float rings=band(162.0*r);
-        vec3 stamp=enamel*(0.48+0.36*coating+0.047*rings)+warm*0.11*lightCard;
-        // Asymmetric embossed witness marks on the rotating arbor collar.
-        float maker=inside(max(abs(r-0.225)-0.004,abs(atan(sin(angle+0.48),cos(angle+0.48)))-0.77));
-        float index=inside(max(abs(r-0.238)-0.014,abs(atan(sin(angle+0.33),cos(angle+0.33)))-0.035));
-        stamp=mix(stamp,warm*0.70,0.61*max(maker,index));
-        color=mix(color,stamp,wax);
+        float stylusGlow=(0.09+0.29*kick+0.16*bass)*exp(-21.0*contact)
+                         +(0.49+0.28*snare)*exp(-105.0*contact);
+        float pulseAlongGroove=exp(-43.0*abs(r-cutRadius))
+            *exp(-10.0*abs(dot(pos.xz-tip.xz,tangent)));
+        color+=mix(warm,blue,coolness*.4)*(.22*kick+.24*snare)*pulseAlongGroove;
+        color+=warm*stylusGlow;
+        float lint=sin(angle*52.0+47.0*r)*sin(113.0*r-15.0*angle)
+                  *sin(angle*135.0+r*172.0);
+        float visibleLint=smoothstep(.72,.96,lint)*(.13+.21*detail)*(1.0-smoothstep(.7,2.9,footprint));
+        color+=visibleLint*(blue*.28+warm*.46*broad);
+        // An ivory grease pencil cue crosses the engraving near the lead-out.
+        // Its angle is attached to the record, not to either reflection card.
+        vec2 cue=vec2(cos(angle-.91),sin(angle-.91))*r;
+        float chisel=abs(cue.y+.016*sin(29.0*cue.x))-.0065;
+        float cueMark=inside(max(chisel,max(.36-cue.x,cue.x-.71)));
+        float skip=1.0-.56*smoothstep(.26,.81,band(94.0*cue.x+11.0*cue.y));
+        color=mix(color,vec3(.79,.78,.70)*(.68+.20*lightCard),cueMark*skip);
+        float paperMask=inside(r-.365);
+        vec2 printUV=.5+.5*vec2(cos(angle),sin(angle))*r/.365;
+        vec3 printed=IMG_NORM_PIXEL(recordLabel,clamp(printUV,0.0,1.0)).rgb;
+        float paper=(.82+.13*coating+.029*band(186.0*r))*(1.0-.48*shade);
+        vec3 stamp=printed*paper*(.64+.25*lightCard)+warm*0.053*lightCard;
+        stamp*=1.0-.50*exp(-53.0*spindle);
+        color=mix(color,stamp,paperMask);
     } else {
         vec3 reflected=reflect(ray,n);
         float card=exp(-6.0*abs(reflected.z-0.44*reflected.y+0.27));
@@ -760,10 +818,24 @@ vec3 cuttingRoom(vec2 screen) {
         else if(hit.mat<5.5) color=warm*(0.22+0.5*lambert)+metal*0.34;
         else if(hit.mat<6.5) color=mix(blue,warm,card)*(0.36+0.49*strip+0.16*hats);
         else if(hit.mat<7.5) color=mix(blue*0.065,warm*0.34,0.40*card);
-        else color=mix(dye(accentHue+0.91,0.94,0.42),warm,0.65*strip+0.21*lambert);
+        else if(hit.mat<8.5) color=mix(dye(accentHue+0.91,0.94,0.42),warm,0.65*strip+0.21*lambert);
+        else if(hit.mat<9.5) {
+            float knurl=0.5+0.5*band(238.0*pos.x+16.0*pos.z);
+            color=metal*(.22+.14*knurl)+enamel*.18
+                +blue*.15*exp(-9.0*abs(pos.x+.53*pos.z+.66))*max(n.y,0.);
+        }
+        else {
+            vec2 pq=(pos.xz-vec2(1.61,.94))*vec2(1.0,1.1);
+            float bin=floor((pq.x+.27)*37.5);
+            float meter=smoothstep(bin*.056-.029,bin*.056+.022,.23+.70*energy+.22*snare);
+            float graph=1.0-smoothstep(.28,.46,abs(fract((pq.x+.27)*37.5)-.5));
+            float row=inside(abs(abs(pq.y)-.050)-.014);
+            color=vec3(.014,.024,.025)+blue*.038*card
+                +row*graph*(warm*(.047+.35*meter)+accentHue*vec3(.1,.09,.08));
+        }
         if(hit.mat>0.5 && hit.mat<1.5) {
             float az=atan(lp.y,lp.x)-spin;
-            float ruler=smoothstep(0.55,0.91,cos(64.0*az))*(1.0-smoothstep(0.3,1.8,64.0*fwidth(az)));
+            float ruler=smoothstep(0.55,0.91,cos(64.0*az))*(1.0-smoothstep(0.3,1.8,128.0*hit.t/(RENDERSIZE.y*2.45*max(.22,r))));
             float skirt=exp(-132.0*abs(pos.y+0.099));
             color+=warm*0.20*ruler*skirt;
         }
@@ -774,14 +846,15 @@ vec3 cuttingRoom(vec2 screen) {
 void main() {
     vec2 p=(orchardLensUV()*2.0-1.0)*vec2(RENDERSIZE.x/RENDERSIZE.y,1.0);
     vec3 color;
-    if(opposite<=0.001) color=heliconia(p);
-    else if(opposite>=0.999) color=cuttingRoom(p);
+    if(opposite<=0.09) color=heliconia(p);
+    else if(opposite>=0.90) color=cuttingRoom(p);
     else {
         // A broad close leaf sweeps in front of the lens. The next set becomes
         // visible along its trailing edge, like a practical foreground wipe.
         float seam=smoothstep(0.0,1.0,orchardLensUV().x+0.080*p.y+0.024*sin(2.8*p.y));
-        float fader=opposite+0.065*sin(PI*opposite);
-        float pass=fader*1.12-0.06-seam;
+        float fader=(opposite-.09)/.81;
+        fader+=.065*sin(PI*fader);
+        float pass=fader*1.12-.06-seam;
         vec3 set=pass>0.0 ? cuttingRoom(p) : heliconia(p);
         float occluder=1.0-smoothstep(0.002,0.039,abs(pass));
         vec3 close=dye(bodyHue+0.54,0.71,0.096)

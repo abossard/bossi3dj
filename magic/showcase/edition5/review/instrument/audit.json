@@ -6965,8 +6965,11 @@
     },
     "ReefEngine": {
       "shader": "magic/showcase/edition5/optics/ReefEngineLens.fs",
-      "sha256": "ecfd400a560be41d23fb605a54ac4b06926ff8213fff2c4a4287dc7f9bdc7755",
-      "assets": {},
+      "sha256": "8951cf4489a9432e081431543c6a65f025d5858797a82c8279850b8fdcd4d828",
+      "assets": {
+        "ReefEngine-ReefShelf.png": "cabd61f8110a80e630023c41ea6a7b71b8fc99089de70d3bc0176c4c520523e8",
+        "ReefEngine-ReefColony.png": "287ea19f03ffbaefedf1de4a2a26f8a3b77b36de42510957600406f9bce8d32f"
+      },
       "bank": "Alien Biology",
       "route": "Reef Engine",
       "role": "Main",
@@ -7170,74 +7173,74 @@
       },
       "statistics": {
         "a": {
-          "mean_luma": 58.82,
-          "p95_minus_p05": 116.22,
-          "lit_share": 1.0,
-          "white_share": 0.0,
-          "near_white_all": 0.0,
-          "near_black_all": 0.0
+          "mean_luma": 91.97,
+          "p95_minus_p05": 137.34,
+          "lit_share": 0.9973,
+          "white_share": 0.0005,
+          "near_white_all": 9e-05,
+          "near_black_all": 0.00035
         },
         "b": {
-          "mean_luma": 56.56,
-          "p95_minus_p05": 84.23,
-          "lit_share": 1.0,
+          "mean_luma": 17.93,
+          "p95_minus_p05": 48.36,
+          "lit_share": 0.8269,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "middle": {
-          "mean_luma": 53.7,
-          "p95_minus_p05": 106.08,
-          "lit_share": 1.0,
+          "mean_luma": 70.54,
+          "p95_minus_p05": 108.98,
+          "lit_share": 0.9966,
           "white_share": 0.0,
           "near_white_all": 0.0,
-          "near_black_all": 0.0
+          "near_black_all": 0.00023
         },
         "quiet": {
-          "mean_luma": 52.25,
-          "p95_minus_p05": 102.56,
-          "lit_share": 0.9976,
+          "mean_luma": 69.5,
+          "p95_minus_p05": 108.05,
+          "lit_share": 0.9964,
           "white_share": 0.0,
           "near_white_all": 0.0,
-          "near_black_all": 0.0
+          "near_black_all": 0.00024
         },
         "hit": {
-          "mean_luma": 55.87,
-          "p95_minus_p05": 112.5,
-          "lit_share": 1.0,
+          "mean_luma": 71.88,
+          "p95_minus_p05": 110.06,
+          "lit_share": 0.9968,
           "white_share": 0.0,
           "near_white_all": 0.0,
-          "near_black_all": 0.0
+          "near_black_all": 0.00021
         },
         "later": {
-          "mean_luma": 52.2,
-          "p95_minus_p05": 102.27,
-          "lit_share": 0.9976,
+          "mean_luma": 69.5,
+          "p95_minus_p05": 107.99,
+          "lit_share": 0.9966,
           "white_share": 0.0,
           "near_white_all": 0.0,
-          "near_black_all": 0.0
+          "near_black_all": 0.00027
         }
       },
       "delta": {
         "opposite": {
-          "rgb": 33.1221,
-          "share_over_8": 0.60025,
-          "max": 246
+          "rgb": 68.3207,
+          "share_over_8": 0.99265,
+          "max": 248
         },
         "music": {
-          "rgb": 18.0677,
-          "share_over_8": 0.45627,
-          "max": 247
+          "rgb": 9.3029,
+          "share_over_8": 0.39215,
+          "max": 157
         },
         "raw_audio": {
-          "rgb": 18.0677,
-          "share_over_8": 0.45627,
-          "max": 247
+          "rgb": 9.3029,
+          "share_over_8": 0.39215,
+          "max": 157
         },
         "clock": {
-          "rgb": 6.173,
-          "share_over_8": 0.23863,
-          "max": 224
+          "rgb": 8.3881,
+          "share_over_8": 0.36263,
+          "max": 182
         },
         "repeat": {
           "rgb": 0.0,
@@ -7246,16 +7249,16 @@
         }
       },
       "adjacent_rgb": [
-        0.322,
-        0.3223,
-        0.3232,
-        0.3211,
-        0.3219,
-        0.3259
+        0.3507,
+        0.353,
+        0.3549,
+        0.357,
+        0.3591,
+        0.3593
       ],
       "flags": [],
       "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
-      "quiet_pixel_sha256": "e3d431f2a6dff26879caa6258ba1316cfab48e14634a698288b220b179bccb50"
+      "quiet_pixel_sha256": "6f3ed9958621cb0ef64056f761ef675683e5cb07f6dbf077255b50df6b1de480"
     },
     "ReefEngineArchive": {
       "shader": "magic/showcase/edition5/optics/ReefEngineArchiveLens.fs",
@@ -8141,8 +8144,11 @@
     },
     "SporeFleet": {
       "shader": "magic/showcase/edition5/optics/SporeFleetLens.fs",
-      "sha256": "ddc8f35e074cef7d41fc249f18f2517eaf64dedc6be6dd1186e4986207afff3c",
-      "assets": {},
+      "sha256": "857899993609c95302de6cbec3a501e37d0e781cf06a68a1418a2bb66a56f04e",
+      "assets": {
+        "SporeFleet-SporeValley.png": "0a5d32b299cab6e9c98231d730b3491ce1d82caa7c57a040070df63fa6cb02c5",
+        "SporeFleet-SporeCapsule.png": "cb2b21a748062cbae9969694b5c427b35b006cd654d939c7a05f08861c29197c"
+      },
       "bank": "Alien Biology",
       "route": "Spore Fleet",
       "role": "Main",
@@ -8346,48 +8352,48 @@
       },
       "statistics": {
         "a": {
-          "mean_luma": 65.75,
-          "p95_minus_p05": 55.25,
-          "lit_share": 1.0,
+          "mean_luma": 100.68,
+          "p95_minus_p05": 118.85,
+          "lit_share": 0.9998,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "b": {
-          "mean_luma": 67.3,
-          "p95_minus_p05": 87.33,
-          "lit_share": 1.0,
+          "mean_luma": 47.38,
+          "p95_minus_p05": 80.95,
+          "lit_share": 0.995,
           "white_share": 0.0,
           "near_white_all": 0.0,
-          "near_black_all": 0.0
+          "near_black_all": 0.00229
         },
         "middle": {
-          "mean_luma": 65.03,
-          "p95_minus_p05": 60.49,
+          "mean_luma": 87.58,
+          "p95_minus_p05": 90.12,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "quiet": {
-          "mean_luma": 65.0,
-          "p95_minus_p05": 59.7,
+          "mean_luma": 84.4,
+          "p95_minus_p05": 86.94,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "hit": {
-          "mean_luma": 65.26,
-          "p95_minus_p05": 62.13,
+          "mean_luma": 92.53,
+          "p95_minus_p05": 95.27,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "later": {
-          "mean_luma": 65.1,
-          "p95_minus_p05": 59.85,
+          "mean_luma": 84.43,
+          "p95_minus_p05": 87.13,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
@@ -8396,24 +8402,24 @@
       },
       "delta": {
         "opposite": {
-          "rgb": 16.2908,
-          "share_over_8": 0.6441,
-          "max": 163
+          "rgb": 63.8679,
+          "share_over_8": 0.99766,
+          "max": 224
         },
         "music": {
-          "rgb": 4.7358,
-          "share_over_8": 0.16887,
-          "max": 149
+          "rgb": 9.6116,
+          "share_over_8": 0.65574,
+          "max": 115
         },
         "raw_audio": {
-          "rgb": 4.7358,
-          "share_over_8": 0.16887,
-          "max": 149
+          "rgb": 9.6116,
+          "share_over_8": 0.65574,
+          "max": 115
         },
         "clock": {
-          "rgb": 3.9301,
-          "share_over_8": 0.15769,
-          "max": 128
+          "rgb": 4.797,
+          "share_over_8": 0.22694,
+          "max": 127
         },
         "repeat": {
           "rgb": 0.0,
@@ -8422,16 +8428,16 @@
         }
       },
       "adjacent_rgb": [
-        0.135,
-        0.1345,
-        0.1346,
-        0.1351,
-        0.1338,
-        0.1341
+        0.3487,
+        0.3496,
+        0.353,
+        0.3551,
+        0.3567,
+        0.3584
       ],
       "flags": [],
       "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
-      "quiet_pixel_sha256": "2e6332e2390670575a3005cdde347617cc1e96e2b4cb524ff681d12b6ac7df28"
+      "quiet_pixel_sha256": "6e74c2754cfc63cc71eaed1225b90158a3b347c783a3265e49463fb851e7523b"
     },
     "SporeFleetArchive": {
       "shader": "magic/showcase/edition5/optics/SporeFleetArchiveLens.fs",
@@ -9319,7 +9325,7 @@
     },
     "GravityLoom": {
       "shader": "magic/showcase/edition5/optics/GravityLoomLens.fs",
-      "sha256": "81078b1e6998ba6e272fd0e41a5584aff3aecbe34458a83c36eee6b555898570",
+      "sha256": "62114b9b92f2d9b051baa93eb165300f60f3a474491eba3b5778c19cd0380676",
       "assets": {},
       "bank": "Orbital Machines",
       "route": "Gravity Loom",
@@ -9524,48 +9530,48 @@
       },
       "statistics": {
         "a": {
-          "mean_luma": 85.94,
-          "p95_minus_p05": 135.67,
+          "mean_luma": 58.45,
+          "p95_minus_p05": 98.41,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "b": {
-          "mean_luma": 68.03,
-          "p95_minus_p05": 129.13,
+          "mean_luma": 59.1,
+          "p95_minus_p05": 139.63,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "middle": {
-          "mean_luma": 86.93,
-          "p95_minus_p05": 135.33,
+          "mean_luma": 61.54,
+          "p95_minus_p05": 112.92,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "quiet": {
-          "mean_luma": 85.47,
-          "p95_minus_p05": 133.83,
+          "mean_luma": 59.72,
+          "p95_minus_p05": 108.91,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "hit": {
-          "mean_luma": 89.78,
-          "p95_minus_p05": 140.55,
+          "mean_luma": 63.43,
+          "p95_minus_p05": 117.82,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "later": {
-          "mean_luma": 85.37,
-          "p95_minus_p05": 133.82,
+          "mean_luma": 58.92,
+          "p95_minus_p05": 108.91,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
@@ -9574,24 +9580,24 @@
       },
       "delta": {
         "opposite": {
-          "rgb": 56.0166,
-          "share_over_8": 0.79933,
-          "max": 241
+          "rgb": 33.5215,
+          "share_over_8": 0.98587,
+          "max": 207
         },
         "music": {
-          "rgb": 37.1732,
-          "share_over_8": 0.69133,
-          "max": 236
+          "rgb": 10.3064,
+          "share_over_8": 0.43908,
+          "max": 174
         },
         "raw_audio": {
-          "rgb": 37.1732,
-          "share_over_8": 0.69133,
-          "max": 236
+          "rgb": 10.3064,
+          "share_over_8": 0.43908,
+          "max": 174
         },
         "clock": {
-          "rgb": 7.5666,
-          "share_over_8": 0.34008,
-          "max": 200
+          "rgb": 7.1366,
+          "share_over_8": 0.3438,
+          "max": 188
         },
         "repeat": {
           "rgb": 0.0,
@@ -9600,16 +9606,16 @@
         }
       },
       "adjacent_rgb": [
-        0.1882,
-        0.1851,
-        0.1901,
-        0.1871,
-        0.1873,
-        0.1873
+        1.176,
+        1.1691,
+        1.1751,
+        1.177,
+        1.1773,
+        1.1835
       ],
       "flags": [],
       "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
-      "quiet_pixel_sha256": "f8a481a2722990500ce0b60129f808c35dfea891311f30093bb7df8fe5f07607"
+      "quiet_pixel_sha256": "ae15ef3c4875283f0090187a76b90a8cb99fb1c6bc85eb5e1decf151b350648c"
     },
     "GravityLoomArchive": {
       "shader": "magic/showcase/edition5/optics/GravityLoomArchiveLens.fs",
@@ -10495,7 +10501,7 @@
     },
     "ClockworkEclipse": {
       "shader": "magic/showcase/edition5/optics/ClockworkEclipseLens.fs",
-      "sha256": "c6718935aafef25360e6f39d07f03e6e328169ffb4851eb1f8d3cfdb49fd48d2",
+      "sha256": "111ab3969763616dedc2643e51bee407641ecb3ddc5d8e66c7d21c2d1dd62822",
       "assets": {},
       "bank": "Orbital Machines",
       "route": "Clockwork Eclipse",
@@ -10700,48 +10706,48 @@
       },
       "statistics": {
         "a": {
-          "mean_luma": 52.35,
-          "p95_minus_p05": 108.62,
+          "mean_luma": 39.97,
+          "p95_minus_p05": 104.86,
           "lit_share": 1.0,
-          "white_share": 0.0,
+          "white_share": 0.0001,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "b": {
-          "mean_luma": 53.66,
-          "p95_minus_p05": 108.64,
+          "mean_luma": 50.64,
+          "p95_minus_p05": 104.57,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "middle": {
-          "mean_luma": 54.31,
-          "p95_minus_p05": 115.05,
+          "mean_luma": 46.08,
+          "p95_minus_p05": 105.86,
           "lit_share": 1.0,
-          "white_share": 0.0,
+          "white_share": 0.0001,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "quiet": {
-          "mean_luma": 52.58,
-          "p95_minus_p05": 114.16,
+          "mean_luma": 43.21,
+          "p95_minus_p05": 99.57,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "hit": {
-          "mean_luma": 56.29,
-          "p95_minus_p05": 111.3,
+          "mean_luma": 49.75,
+          "p95_minus_p05": 116.78,
           "lit_share": 1.0,
-          "white_share": 0.0,
+          "white_share": 0.0003,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "later": {
-          "mean_luma": 52.74,
-          "p95_minus_p05": 114.7,
+          "mean_luma": 43.06,
+          "p95_minus_p05": 99.65,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
@@ -10750,24 +10756,24 @@
       },
       "delta": {
         "opposite": {
-          "rgb": 34.569,
-          "share_over_8": 0.81225,
-          "max": 207
+          "rgb": 33.6167,
+          "share_over_8": 0.73343,
+          "max": 223
         },
         "music": {
-          "rgb": 5.9649,
-          "share_over_8": 0.17637,
-          "max": 212
+          "rgb": 13.3295,
+          "share_over_8": 0.44225,
+          "max": 245
         },
         "raw_audio": {
-          "rgb": 5.9649,
-          "share_over_8": 0.17637,
-          "max": 212
+          "rgb": 13.3295,
+          "share_over_8": 0.44225,
+          "max": 245
         },
         "clock": {
-          "rgb": 9.1807,
-          "share_over_8": 0.24836,
-          "max": 208
+          "rgb": 4.7644,
+          "share_over_8": 0.10468,
+          "max": 209
         },
         "repeat": {
           "rgb": 0.0,
@@ -10776,16 +10782,16 @@
         }
       },
       "adjacent_rgb": [
-        0.9449,
-        0.9495,
-        0.9266,
-        0.9274,
-        0.9296,
-        0.9332
+        0.976,
+        0.9584,
+        0.9954,
+        0.9836,
+        0.9753,
+        0.9892
       ],
       "flags": [],
       "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
-      "quiet_pixel_sha256": "bc747cdb8b10617244e62f197120df7ec23f1894e8566579e4dbc65cafc34f7d"
+      "quiet_pixel_sha256": "3c6b3a069daf5a199d3c2a6294855122bba3a658f06563255f6bc5c93aa5071e"
     },
     "ClockworkEclipseArchive": {
       "shader": "magic/showcase/edition5/optics/ClockworkEclipseArchiveLens.fs",
@@ -13435,8 +13441,10 @@
     },
     "HeliconiaCut": {
       "shader": "magic/showcase/edition5/optics/HeliconiaCutLens.fs",
-      "sha256": "4b63f9191f71cbb247fe411c546d77db7ab2cb699ca4494079c63e0ae97059b2",
-      "assets": {},
+      "sha256": "f734778bf902cd8806cd3bf5fadb7de511f29e212238c2246a9279f600963ca7",
+      "assets": {
+        "HeliconiaCut-NightOrchardLabel.png": "893828f5ab786212918abc5d59aad542abf35364b1d1f147fd275628ee59f0f3"
+      },
       "bank": "Night Orchard",
       "route": "Disco Jungle",
       "role": "Main",
@@ -13631,72 +13639,72 @@
       "statistics": {
         "a": {
           "mean_luma": 28.09,
-          "p95_minus_p05": 85.57,
-          "lit_share": 0.9122,
+          "p95_minus_p05": 85.51,
+          "lit_share": 0.9114,
           "white_share": 0.0,
           "near_white_all": 1e-05,
-          "near_black_all": 6e-05
+          "near_black_all": 0.00012
         },
         "b": {
-          "mean_luma": 28.78,
-          "p95_minus_p05": 70.25,
-          "lit_share": 0.9952,
+          "mean_luma": 41.45,
+          "p95_minus_p05": 105.82,
+          "lit_share": 0.9957,
           "white_share": 0.0,
-          "near_white_all": 0.0,
+          "near_white_all": 1e-05,
           "near_black_all": 0.0
         },
         "middle": {
-          "mean_luma": 30.56,
-          "p95_minus_p05": 78.7,
-          "lit_share": 0.952,
-          "white_share": 0.0,
-          "near_white_all": 1e-05,
-          "near_black_all": 2e-05
-        },
-        "quiet": {
-          "mean_luma": 29.22,
-          "p95_minus_p05": 74.97,
-          "lit_share": 0.9474,
+          "mean_luma": 39.34,
+          "p95_minus_p05": 106.97,
+          "lit_share": 0.9536,
           "white_share": 0.0,
           "near_white_all": 1e-05,
           "near_black_all": 3e-05
         },
+        "quiet": {
+          "mean_luma": 37.39,
+          "p95_minus_p05": 100.25,
+          "lit_share": 0.9503,
+          "white_share": 0.0,
+          "near_white_all": 1e-05,
+          "near_black_all": 5e-05
+        },
         "hit": {
-          "mean_luma": 32.04,
-          "p95_minus_p05": 84.21,
-          "lit_share": 0.953,
+          "mean_luma": 41.54,
+          "p95_minus_p05": 115.76,
+          "lit_share": 0.9533,
           "white_share": 0.0,
           "near_white_all": 1e-05,
           "near_black_all": 0.0
         },
         "later": {
-          "mean_luma": 29.48,
-          "p95_minus_p05": 76.17,
-          "lit_share": 0.9474,
+          "mean_luma": 37.35,
+          "p95_minus_p05": 100.03,
+          "lit_share": 0.95,
           "white_share": 0.0,
           "near_white_all": 1e-05,
-          "near_black_all": 2e-05
+          "near_black_all": 4e-05
         }
       },
       "delta": {
         "opposite": {
-          "rgb": 29.9778,
-          "share_over_8": 0.97856,
-          "max": 249
+          "rgb": 36.4041,
+          "share_over_8": 0.89241,
+          "max": 254
         },
         "music": {
-          "rgb": 9.9464,
-          "share_over_8": 0.29266,
+          "rgb": 11.4106,
+          "share_over_8": 0.35867,
           "max": 253
         },
         "raw_audio": {
-          "rgb": 3.2369,
-          "share_over_8": 0.13744,
+          "rgb": 4.5164,
+          "share_over_8": 0.20194,
           "max": 253
         },
         "clock": {
-          "rgb": 2.7989,
-          "share_over_8": 0.1461,
+          "rgb": 2.8885,
+          "share_over_8": 0.09701,
           "max": 253
         },
         "repeat": {
@@ -13706,16 +13714,16 @@
         }
       },
       "adjacent_rgb": [
-        0.0874,
-        0.0845,
-        0.0897,
-        0.0896,
-        0.0885,
-        0.0867
+        0.4098,
+        0.3958,
+        0.381,
+        0.3655,
+        0.3693,
+        0.3786
       ],
       "flags": [],
       "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
-      "quiet_pixel_sha256": "6d03d8fdc7929688ae26ab7e078cf6c1404a68cba66a08c5f6af7e5cac1b408f"
+      "quiet_pixel_sha256": "324a58c4aa7b4d79632bb70a748f4f74d311372f26faf9ac98ef7e8a94bc61b2"
     },
     "Drosera": {
       "shader": "magic/showcase/edition5/optics/DroseraLens.fs",
@@ -14003,7 +14011,7 @@
     },
     "QuarryHall": {
       "shader": "magic/showcase/edition5/optics/QuarryHallLens.fs",
-      "sha256": "929496e41cc4cf9e2431283ea468dac72aa0a4c0c6c01b7a08c8ac3108445668",
+      "sha256": "f22fe5dc3518ea90e79ae778122342beacbe4fa93119d2e60ccf68ee220a549d",
       "assets": {},
       "bank": "Night Orchard",
       "route": "Dark Buildup",
@@ -14202,41 +14210,41 @@
           "near_black_all": 0.0
         },
         "b": {
-          "mean_luma": 51.66,
-          "p95_minus_p05": 84.11,
-          "lit_share": 0.9998,
+          "mean_luma": 65.18,
+          "p95_minus_p05": 105.27,
+          "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "middle": {
-          "mean_luma": 29.29,
-          "p95_minus_p05": 47.76,
+          "mean_luma": 29.59,
+          "p95_minus_p05": 47.48,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "quiet": {
-          "mean_luma": 28.38,
-          "p95_minus_p05": 46.83,
-          "lit_share": 0.9999,
+          "mean_luma": 28.66,
+          "p95_minus_p05": 46.42,
+          "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "hit": {
-          "mean_luma": 43.69,
-          "p95_minus_p05": 81.67,
+          "mean_luma": 44.0,
+          "p95_minus_p05": 81.57,
           "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
         },
         "later": {
-          "mean_luma": 28.52,
-          "p95_minus_p05": 47.4,
-          "lit_share": 0.9999,
+          "mean_luma": 28.8,
+          "p95_minus_p05": 47.2,
+          "lit_share": 1.0,
           "white_share": 0.0,
           "near_white_all": 0.0,
           "near_black_all": 0.0
@@ -14244,24 +14252,24 @@
       },
       "delta": {
         "opposite": {
-          "rgb": 32.7752,
-          "share_over_8": 0.95496,
-          "max": 250
+          "rgb": 42.6805,
+          "share_over_8": 0.97566,
+          "max": 222
         },
         "music": {
-          "rgb": 16.0677,
-          "share_over_8": 0.68909,
-          "max": 238
+          "rgb": 16.0773,
+          "share_over_8": 0.68849,
+          "max": 239
         },
         "raw_audio": {
-          "rgb": 16.0677,
-          "share_over_8": 0.68909,
-          "max": 238
+          "rgb": 16.0773,
+          "share_over_8": 0.68849,
+          "max": 239
         },
         "clock": {
-          "rgb": 1.4304,
-          "share_over_8": 0.03285,
-          "max": 236
+          "rgb": 1.4917,
+          "share_over_8": 0.03283,
+          "max": 239
         },
         "repeat": {
           "rgb": 0.0,
@@ -14270,18 +14278,16 @@
         }
       },
       "adjacent_rgb": [
-        0.0392,
-        0.0392,
-        0.036,
-        0.0349,
-        0.0355,
-        0.0408
+        0.0446,
+        0.0445,
+        0.0411,
+        0.0407,
+        0.0406,
+        0.0459
       ],
-      "flags": [
-        "Inspect slow or stalled motion"
-      ],
+      "flags": [],
       "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
-      "quiet_pixel_sha256": "25cbd8b96ed8fb203d6bd7ff7796f363d6908040ff460b1b2b07fd4a628f0293"
+      "quiet_pixel_sha256": "6f67019fdc1ab31333a403cd233eada7e155e455eaf9d47bde3ed0f96e38cba9"
     },
     "Relief": {
       "shader": "magic/showcase/edition5/optics/ReliefLens.fs",

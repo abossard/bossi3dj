@@ -19,6 +19,7 @@ import numpy as np
 
 from orchard_dune_long_take import Desk, capture, encoded_video_hash
 from orchard_eclipse_review import EDITION, TRACK
+from orchard_instrument_atlas import production_render_hash
 from orchard_space_rehearsal import motion_summary, FPS, MUSIC, RATE, score_pcm
 from orchard_revision_review import sheet
 from showcase_rehearsal import audit_music, send, sync_stereo
@@ -246,6 +247,7 @@ def open_publisher(project, server):
 
 
 def capture_tour():
+    render_sha = production_render_hash(PRODUCTION)
     OUT.mkdir(parents=True, exist_ok=True)
     LOCAL.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="orchard-tour-") as tmp:
@@ -304,7 +306,7 @@ def capture_tour():
                 wavefile.writeframes(
                     sync_stereo(pcm.read_bytes(), start, dac, DURATION)
                 )
-            listening = LOCAL / (TITLE + " with music.mp4")
+            listening = folder / (TITLE + " with music.mp4")
             subprocess.run(
                 [
                     "ffmpeg",
@@ -331,8 +333,14 @@ def capture_tour():
                 ],
                 check=True,
             )
+            if production_render_hash(PRODUCTION) != render_sha:
+                raise RuntimeError("The production project or its shader sources changed during capture")
+            same_video = encoded_video_hash(listening) == encoded_video_hash(silent)
+            if not same_video:
+                raise RuntimeError("The silent take and listening copy contain different pictures")
             public = OUT / (TITLE + ".mp4")
             shutil.move(silent, public)
+            shutil.move(listening, LOCAL / listening.name)
             return dict(
                 syphon=stats,
                 opening=opening,
@@ -343,8 +351,9 @@ def capture_tour():
                 source_start_sec=TAKE[2],
                 audio_minus_video=round(dac - start, 5),
                 seconds_per_scene=LENGTH,
-                same_video=encoded_video_hash(listening) == encoded_video_hash(public),
+                same_video=same_video,
                 production_sha256=hashlib.sha256(PRODUCTION.read_bytes()).hexdigest(),
+                render_sha256=render_sha,
             )
         finally:
             open_publisher(PRODUCTION, mp.read(PRODUCTION).get("videoSharingName"))
@@ -403,6 +412,8 @@ def assess(report):
         capture_duration=abs(syphon["acquisition_seconds"] - DURATION) < 0.25,
         native_capture_size=syphon["source_size"] == [960, 540],
         same_video=report["same_video"],
+        volume_is_valid=bool(report["ranges"].get("Vol"))
+        and 0 <= report["ranges"]["Vol"]["min"] <= report["ranges"]["Vol"]["max"] <= 1,
         frame_timestamps=len(ages) == len(frames)
         and len(fresh) == syphon["new_frames"],
         music_timing=all(

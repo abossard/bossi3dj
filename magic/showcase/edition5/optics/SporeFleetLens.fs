@@ -1,10 +1,18 @@
 /*{
  "ISFVSN": "2.0",
- "DESCRIPTION": "Sailing Seeds and Rootfall. Spinning winged seeds settle, split and produce their first roots.",
+ "DESCRIPTION": "High Wind and Dehiscence. A windborne flight of winged fruits crosses a glacial valley. On the forest floor one wet samara separates from the lip of its capsule.",
  "CREDIT": "Original artwork for bossi3dj by Codex, November 2026",
  "CATEGORIES": [
   "Generator"
  ],
+ "IMPORTED": {
+  "valley": {
+   "PATH": "SporeFleet-SporeValley.png"
+  },
+  "capsule": {
+   "PATH": "SporeFleet-SporeCapsule.png"
+  }
+ },
  "INPUTS": [
   {
    "NAME": "motionClock",
@@ -127,6 +135,7 @@
   }
  ]
 }*/
+#define ORCHARD_BOUNDED_PLATE_LENS 1
 
 // Performer lens, applied before scene geometry and material evaluation.
 vec2 orchardLensUV() {
@@ -141,143 +150,202 @@ vec4 orchardLensPixel() {
 }
 
 
-mat2 rot(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
-
-float sq(float x) { return x*x; }
-
-float sat(float x) { return clamp(x,0.0,1.0); }
-
-float hash(vec2 cell) {
-    vec3 p=fract(vec3(cell.x,cell.y,cell.x)*vec3(0.1031,0.11369,0.13787));
-    p+=dot(p,p.yzx+19.19);
-    return fract((p.x+p.y)*p.z);
+const float PI=3.14159265;
+const float TAU=6.2831853;
+const float ASPECT=1.7777778;
+float sat(float x){return clamp(x,0.,1.);}
+float sq(float x){return x*x;}
+float rng(vec2 p) {
+    vec3 h=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+    h+=dot(h,h.yzx+33.33);
+    return fract((h.x+h.y)*h.z);
 }
-
-float noiseField(vec2 p) {
-    vec2 id=floor(p),uv=fract(p);
-    uv=uv*uv*(3.0-2.0*uv);
-    return mix(mix(hash(id),hash(id+vec2(1.0,0.0)),uv.x),
-               mix(hash(id+vec2(0.0,1.0)),hash(id+vec2(1.0,1.0)),uv.x),uv.y);
+float grainNoise(vec2 p) {
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(rng(i),rng(i+vec2(1,0)),f.x),mix(rng(i+vec2(0,1)),rng(i+1.),f.x),f.y);
 }
-
-float cloud(vec2 p) {
-    return 0.54*noiseField(p)+0.29*noiseField(rot(0.68)*p*2.27+3.7)
-         +0.17*noiseField(rot(-0.43)*p*5.07-8.3);
+mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 dye(vec3 c,float a) {
+    vec3 axis=normalize(vec3(1.));
+    return max(vec3(0.),c*cos(a)+cross(axis,c)*sin(a)+axis*dot(c,axis)*(1.-cos(a)));
 }
-
-vec3 paint(float h,float s,float v) {
-    vec3 c=clamp(abs(fract(h+vec3(0.0,0.666667,0.333333))*6.0-3.0)-1.0,0.0,1.0);
-    return v*mix(vec3(1.0),c,s);
+vec2 plate(vec2 uv) {
+    // Scale the entire optical footprint uniformly. The neutral crop sees 72%
+    // of the plate, while the widest lens opens to an uncropped 90% view.
+    // Every source texel keeps its aspect and the dormant margin is real scenery.
+    vec2 dx=abs(dFdx(uv)*RENDERSIZE.x);
+    vec2 dy=abs(dFdy(uv)*RENDERSIZE.y);
+    float footprint=max(dx.x+dy.x,dx.y+dy.y);
+    float field=min(.948,.72*footprint/(1.+.60*max(0.,footprint-1.)));
+    float scale=field/max(footprint,.0001);
+    vec2 requested=vec2(0.);
+#ifdef ORCHARD_BOUNDED_PLATE_LENS
+    requested=(vec2(lensX,lensY)-.5)*.84;
+#endif
+    vec2 halfField=(dx+dy)*(.5*scale);
+    vec2 room=max(vec2(0.),.482-halfField);
+    vec2 travelCenter=clamp(requested*scale,-room,room);
+    return .5+travelCenter+(uv-.5-requested)*scale;
 }
-
-float inside(float d,float px) { return 1.0-smoothstep(-px,px,d); }
-
-float segment(vec2 p,vec2 a,vec2 b,out float u) {
-    vec2 line=b-a;
-    u=sat(dot(p-a,line)/max(0.000001,dot(line,line)));
-    return length(p-a-line*u);
+float edge(float d,float px){return 1.-smoothstep(-px,px,d);}
+float seg(vec2 p,vec2 a,vec2 b) {
+    vec2 v=b-a; return length(p-a-v*sat(dot(p-a,v)/max(dot(v,v),.0000001)));
 }
-
-vec2 frame() { return (2.0*orchardLensPixel().xy-RENDERSIZE.xy)/RENDERSIZE.y; }
-
-vec4 finish(vec3 col) {
-    return vec4(clamp(pow(max(vec3(0.0),col),vec3(0.85)),0.0,1.0),1.0);
+// The root is the nutlet; the membrane sweeps outward along an asymmetric rib.
+// A rotating lamina foreshortens about the rib but never detaches from the nutlet.
+void samara(inout vec3 c,vec2 p,vec2 root,float len,float bearing,float pitch,
+            float seed,float px,float distance,float unfold,float wet) {
+    vec2 z=turn(-bearing)*((p-root)*vec2(ASPECT,1.))/len;
+    if(z.x<-.22||z.x>1.15||abs(z.y)>.70)return;
+    float e=px/len;
+    float u=sat(z.x),bow=.092*sin(PI*u)+.035*sin(TAU*u+seed)*u;
+    float twist=.12*sin(PI*u+seed*9.);
+    float face=cos(pitch+twist),side=face>=0.?1.:-1.;
+    float projection=max(.12,abs(face));
+    float membrane=projection*(.29+.15*unfold);
+    float base=pow(max(0.,sin(PI*pow(max(.001,u),1.45))),.72);
+    float w=membrane*base*(.89+.065*sin(u*9.+seed*6.)+.035*sin(41.*u+seed)*detail);
+    float spine=bow+.042*u*(1.-unfold), y=(z.y-spine)*side;
+    float border=max(max(-z.x,z.x-1.),max(y-w,-y-w*.16));
+    float yNorm=y/max(.014,w);
+    float veinPhase=(u-.40*y-.12*yNorm*yNorm+.021*sin(11.*u+5.*yNorm)+.012*sin(18.*u))*8.1+seed*2.;
+    float vein=exp(-sq(sin(veinPhase*PI)/(.075+e*5.)));
+    float fine=exp(-sq(sin((u*38.-y*22.+.32*sin(u*13.+yNorm*4.))*PI)/(.09+e*4.)));
+    float transmission=sat(.18+.65*yNorm+.18*sin(seed+u*4.));
+    float marbling=grainNoise(vec2(u*52.,yNorm*8.)+seed);
+    vec3 amber=mix(vec3(.28,.112,.030),vec3(.95,.62,.23),transmission);
+    vec3 cream=mix(vec3(.39,.22,.098),vec3(.97,.81,.53),transmission);
+    vec3 membraneColor=mix(amber,cream,.38+.46*seed);
+    membraneColor*=.69+.24*marbling+.22*projection;
+    membraneColor*=1.-.30*vein*(1.-.42*u)-.075*fine*detail;
+    membraneColor=mix(membraneColor,vec3(.90,.74,.43),.55*exp(-sq(border/max(.008,e*1.3))));
+    membraneColor=dye(membraneColor,accentHue*TAU);
+    membraneColor=mix(membraneColor,vec3(.56,.59,.51),distance*.48);
+    float paper=.86-.57*smoothstep(.26,.97,yNorm)*(.58+.42*u);
+    vec3 transmitted=mix(c,membraneColor,paper+.11*(1.-transmission)+distance*.11);
+    c=mix(c,transmitted,edge(border,e));
+    float midrib=max(max(-.025-z.x,z.x-1.),abs(z.y-spine)-(.018-.013*u));
+    c=mix(c,dye(vec3(.61,.38,.14),accentHue*TAU),edge(midrib,e)*.83);
+    vec2 n=turn(-.23)*(z-vec2(.005,-.015));
+    vec2 s=n/vec2(.135,.079);
+    float nd=(length(s)-1.)*.082;
+    float normal=sqrt(max(0.,1.-dot(s,s)));
+    float lit=sat(.54*normal-.44*s.x+.48*s.y);
+    float ridges=.10*sin(n.x*103.+4.*sin(n.y*24.))*normal;
+    vec3 kernel=mix(vec3(.124,.062,.018),vec3(.68,.44,.18),lit+ridges);
+    kernel+=vec3(.23,.20,.12)*pow(sat(dot(normalize(vec3(s,normal+.01)),normalize(vec3(-.43,.55,.71)))),18.)*(.30+.69*wet);
+    c=mix(c,dye(kernel,bodyHue*TAU),edge(nd,e));
 }
-
-// A samara's asymmetric sail, its central keel and its forked radicle all
-// grow from the same hilum. The central seam opens as the seed settles.
-void rootlet(inout vec3 col,vec2 q,vec2 attach,float side,float len,float t,float seed,
-             vec3 ivory,float px,float abundance) {
-    float down=attach.y-q.y;
-    if(down< -px || down>len+px || len<.002)return;
-    float u=sat(down/len);
-    float axis=attach.x+side*(.090*sin(5.9*u+seed)+.12*u)+.071*u*sin(8.6*u-t*.42);
-    float root=inside(abs(q.x-axis)-mix(.025,.0024,u),px);
-    col=mix(col,ivory*(.56+.29*sin(u*3.4+seed)),root*(1.-smoothstep(.91,1.,u)));
-    for(int i=0;i<5;++i){
-        float n=float(i),v=(n+.72)/5.8;
-        float x=attach.x+side*(.090*sin(5.9*v+seed)+.12*v)+.071*v*sin(8.6*v-t*.42);
-        vec2 a=vec2(x,attach.y-v*len);
-        vec2 b=a+vec2(side*(.06+.12*abundance),-.10-.045*sin(seed+n));
-        float h;float d=segment(q,a,b,h);
-        col=mix(col,ivory*.61,inside(d-mix(.005,.001,h),px)*.76);
+void smallDrifter(inout vec3 color,vec2 p,vec2 center,float len,float angle,float seed,float px) {
+    vec2 q=turn(-angle)*(p-center)*vec2(ASPECT,1.)/len;
+    if(max(abs(q.x),abs(q.y))>1.12)return;
+    float e=px/len, stalk=seg(q,vec2(0.),vec2(.0,.55));
+    float tuft=1.;
+    for(int k=0;k<7;k++) {
+        float a=(float(k)-3.)*.285+.16*seed;
+        vec2 tip=vec2(sin(a)*.65,.55+.41*cos(a)-.16*abs(sin(a)));
+        tuft=min(tuft,seg(q,vec2(.0,.42),tip));
     }
+    vec3 cream=vec3(.88,.80,.58);
+    color=mix(color,cream,edge(tuft-.035,e)*.73);
+    color=mix(color,vec3(.34,.21,.105),edge(min(stalk-.037,length(q*vec2(2.,1.2))-.155),e)*.86);
 }
-void samara(inout vec3 col,vec2 p,vec2 at,float size,float bank,float seed,float m,float t,
-            vec3 gold,vec3 hull,float px) {
-    vec2 q=rot(bank)*(p-at)/size;
-    float aa=px/size;
-    if(abs(q.x)>1.38 || q.y>1.17 || q.y< -1.44)return;
-    float grow=smoothstep(.33,.95,m);
-    rootlet(col,q,vec2(-.09,-.09),-1.,grow*(.87+.31*structure),t,seed,gold,aa,detail);
-    rootlet(col,q,vec2(.08,-.07),1.,grow*(.54+.22*bass),t,seed+.80,gold,aa,detail);
-    // One longer sail catches the light. The smaller opposing cotyledon
-    // starts nearly edge-on and unfolds as the capsule splits.
-    for(int j=0;j<2;++j){
-        float side=j==0?-1.:1.;
-        float openness=j==0?1.:.20+.80*grow;
-        vec2 leaf=rot(side*(.33+.42*grow+.13*sin(t*.45+seed)))*q;
-        float len=(j==0?1.02:.74)*(.85+.19*shape);
-        float u=(side*leaf.x-.065)/len;
-        if(u>0. && u<1.){
-            float curve=.048+.44*sin(1.85*u)+.13*u*u*sin(seed+.39*t);
-            float widest=(.16+.16*structure)*openness*pow(sin(3.14159*u),.76);
-            float v=(leaf.y-curve)/max(.009,widest);
-            float notch=.069*sin(17.2*u+seed)+.035*cos(37.*u+seed);
-            float membrane=inside(abs(v)-1.-notch,aa/max(.006,widest));
-            float rib=exp(-sq((v+.14*sin(3.4*u))/.10));
-            float shoot=fract(u*13.+.87*abs(v)+.09*sin(5.*v+seed));
-            float veins=exp(-sq((shoot-.49)/.12));
-            float cells=noiseField(vec2(27.*u,7.7*v)+seed);
-            vec3 sap=mix(hull,gold,.31+.32*cells+.10*grow);
-            float facing=.44+.50*sat(.52-.52*v+.28*sin(4.7*u+seed));
-            vec3 skin=sap*facing+gold*(.21*rib+.17*veins*detail);
-            skin+=gold*exp(-sq((abs(v)-.91)/.064))*(.19+.24*hats);
-            col=mix(col,skin,membrane*(.78+.17*rib));
+vec3 migration(vec2 p,float t,float px) {
+    float gust=sin(t*.23+p.x*2.4)+.44*sin(t*.41-p.x*6.);
+    float near=1.-smoothstep(.04,.46,p.y);
+    vec2 breeze=vec2(.0012*gust, .0013*sin(t*.55+p.x*45.))*near;
+    vec3 c=dye(IMG_NORM_PIXEL(valley,p+breeze).rgb,bodyHue*TAU);
+    // The air stream follows the valley floor; high flyers peel off from it.
+    // Time labels trips. On wrapping, a new assortment enters off camera.
+    for(int i=0;i<94;i++) {
+        float id=float(i),rank=(id+.5)/94.,k=rng(vec2(id,11.));
+        float speed=.011+.031*rank+.009*k;
+        float odometer=t*speed+rng(vec2(id,17.));
+        float trip=floor(odometer),pass=fract(odometer);
+        float code=rng(vec2(id,trip+31.));
+        float x=-.50+2.*pass;
+        float height=rng(vec2(id,trip+73.));
+        float bank=.51+.12*sin(x*3.3-.24)+.055*cos(x*7.1+.3);
+        float y=bank+(height-.50)*(.19+.06*structure+.45*rank)+.032*sin(TAU*pass*2.+id);
+        y+=.018*sin(t*.35+id)*rank;
+        float len=(.003+.040*pow(rank,2.4))*(.65+.91*code);
+        if(i>89)len=.10+.14*code;
+        if(i==92)len=.25;
+        vec2 origin=vec2(x,y);
+        if(i==92) {
+            float heroTrip=t*.017+.26;
+            float route=fract(heroTrip);
+            origin=vec2(-.48+route*2.0,.688+.035*sin(route*TAU+rng(vec2(floor(heroTrip),91.))));
         }
+        float attitude=.39*sin(t*(.37+.14*k)+id)+.13*cos(t*.67+code)+.27;
+        float spin=t*(.57+.41*code)+id*3.117+snare*.20;
+        if(mod(id,7.)<.5 && i<=89)
+            smallDrifter(c,p,origin,len*1.5,attitude-.4,code,px);
+        else samara(c,p,origin,len*(.90+.18*shape),attitude,spin,code,px,1.-rank,.88,.08);
     }
-    // The pearly kernel becomes visible only between the two separating valves.
-    vec2 center=vec2(0.0,-.025);
-    vec2 embryo=(q-center)/vec2(.158,.223);
-    float rr=dot(embryo,embryo);
-    if(rr<1. && grow>.04){
-        float z=sqrt(1.-rr);
-        col=mix(col,gold*(.52+.42*z)+vec3(.12,.08,.035)*energy,inside(sqrt(rr)-1.,aa/.15)*grow);
-    }
-    for(int h=0;h<2;++h){
-        float side=h==0?-1.:1.;
-        vec2 shell=rot(side*.42*grow)*(q-vec2(side*(.055+.12*grow),0.));
-        vec2 ellipse=shell/vec2(.112,.265+.023*kick);
-        float r=length(ellipse);
-        if(r<1.+aa/.1){
-            float z=sqrt(max(0.,1.-min(1.,r*r)));
-            float vein=.5+.5*cos(17.*ellipse.x+2.3*sin(4.1*ellipse.y));
-            float sheen=pow(max(0.,dot(normalize(vec3(ellipse,z)),normalize(vec3(-.52,.64,.66)))),11.);
-            col=mix(col,hull*(.22+.45*z+.12*vein)+gold*sheen*(.45+.20*snare),
-                    inside(r-1.,aa/.11));
-        }
-    }
+    return c;
 }
-void main(){
-    vec2 p=frame();float t=motionClock*.39,m=smoothstep(.035,.97,opposite),px=2./RENDERSIZE.y;
-    p+=vec2(.10*(width-.5),.028*sin(t*.21));
-    vec3 oldGold=paint(.096+accentHue,.70,.91),copper=paint(.043+bodyHue,.72,.65);
-    vec3 sprout=paint(.272+accentHue,.61,.83),bark=paint(.129+bodyHue,.69,.47);
-    vec3 gold=mix(oldGold,sprout,.75*m),hull=mix(copper,bark,m);
-    float mist=cloud(p*vec2(1.5,4.1)+vec2(.11*t,.17));
-    float glow=exp(-.53*sq(p.x+.75)-.62*sq(p.y-.46));
-    vec3 col=mix(paint(.565+bodyHue,.59,.36),oldGold*.69,.58*glow)*(.43+.41*mist);
-    float bank=-.66+.08*sin(p.x*2.)+.08*cloud(vec2(2.2*p.x,.12*t));
-    float soil=cloud(p*vec2(5.4,11.2)+mist);
-    float bed=inside(p.y-bank-.33*m,px*2.);
-    col=mix(col,bark*(.10+.40*soil),bed*(.36+.64*m));
-    samara(col,p,vec2(1.27+.12*sin(t*.49),.51-.57*m+.09*cos(t*.53)),.44,
-           -1.04+.19*cos(t*.43),.7,m,t,gold*.66,hull*.66,px);
-    samara(col,p,vec2(-1.39+.11*cos(t*.66),.35-.43*m+.095*sin(t*.46)),.49,
-           .72+.37*sin(t*.28),3.1,m,t,gold*.65,hull*.58,px);
-    samara(col,p,vec2(.64+.15*sin(t*.43),-.25+.10*cos(t*.34)),.79,
-           -.48+.17*cos(t*.39)+.42*m,6.4,m,t,gold*.85,hull*.88,px);
-    samara(col,p,vec2(-.35+.13*sin(t*.30),.09-.21*m+.09*cos(t*.31)),1.25,
-           .38+.23*sin(t*.26)-.38*m,1.8,m,t,gold,hull,px);
-    gl_FragColor=finish(col);
+void waterDrop(inout vec3 c,vec2 p,vec2 center,float r,float px) {
+    vec2 q=(p-center)*vec2(ASPECT,1.)/r;
+    if(abs(q.x)>1.3||abs(q.y)>2.0)return;
+    float tip=smoothstep(.14,1.55,q.y);
+    vec2 s=vec2(q.x*(1.+1.9*tip),q.y/(1.+.4*tip));
+    float dist=length(s)-1., normal=sqrt(max(.0,1.-dot(s,s)));
+    vec2 bent=p-.009*s*normal;
+    vec3 refr=IMG_NORM_PIXEL(capsule,bent).rgb;
+    float shine=exp(-dot((s-vec2(-.36,.41))*vec2(5.,7.),(s-vec2(-.36,.41))*vec2(5.,7.)));
+    float edgeLight=pow(1.-normal,3.);
+    vec3 drop=refr*vec3(.73,.82,.72)+vec3(.26,.31,.18)*edgeLight+vec3(.88,.87,.64)*shine;
+    drop+=.45*vec3(.62,.64,.36)*exp(-sq((s.y+.63)/.15)-sq((s.x-.10)/.41));
+    c=mix(c,drop,edge(dist,px/r));
+}
+vec3 dehiscence(vec2 p,float t,float px) {
+    vec2 socket=vec2(.408,.475);
+    float phase=fract(t*.043+.04);
+    float release=smoothstep(.34,.71,phase),exit=smoothstep(.69,.92,phase);
+    float pre=smoothstep(.02,.33,phase);
+    float ease=pre*(1.-release);
+    // Pod and attached wing lean together while the seam takes the load.
+    float lean=(.006*sin(t*.39)+.006*bass)*(.60+ease*.40);
+    float radius=length((p-socket)*vec2(1.4,1.));
+    vec2 local=p-vec2(lean,.37*lean)*exp(-10.*radius*radius);
+    vec3 c=dye(IMG_NORM_PIXEL(capsule,local).rgb,bodyHue*TAU);
+    vec2 root=socket+vec2(.185*release+.67*exit,.18*release+.29*exit);
+    root+=vec2(.016*sin(phase*17.)*release,-.027*sin(phase*12.)*release);
+    float angle=.89-.43*pre+.21*sin(t*.36)*release+.74*exit;
+    float pitch=.20+.80*(1.-pre)+.90*sin(phase*13.)*release;
+    // The next fruit emerges only from inside the socket. The previous fruit has
+    // left even the wide frame before its replacement grows into the aperture.
+    float conceal=smoothstep(.0,.105,phase)*(1.-smoothstep(.91,1.,phase));
+    float len=.30*(.22+.78*conceal)*(.93+.14*shape);
+    if(conceal>.002) {
+        vec3 layer=c;
+        samara(layer,local,root,len,angle,pitch,.74,px,0.,.23+.77*pre,1.);
+        float dropSag=.008*sin(t*.73)+.006*bass;
+        vec2 pin=root+turn(angle)*vec2(len*.61, .07*len)/vec2(ASPECT,1.);
+        vec2 bead=pin+vec2(.0,-.008-dropSag*.17);
+        waterDrop(layer,local,bead,.009+.004*ease,px);
+        c=mix(c,layer,conceal);
+    }
+    return c;
+}
+void main() {
+    float t=motionClock, gate=smoothstep(.17,.82,opposite);
+    vec2 uv=orchardLensPixel().xy/RENDERSIZE;
+    vec2 p=plate(uv+vec2(.017*sin(t*.065),.009*sin(t*.083))*(.60+.40*width));
+    float px=.78/RENDERSIZE.y;
+    vec3 air=vec3(0.),under=vec3(0.);
+    if(gate<1.)air=migration(p,t,px);
+    if(gate>0.)under=dehiscence(p,t,px);
+    vec3 c=mix(air,under,gate);
+    float dust=0.;
+    for(int i=0;i<2;i++) {
+        float k=float(i);
+        vec2 q=p*vec2(ASPECT,1.)*(45.+k*48.)+vec2(-t*.17,t*.06)*(1.+k);
+        vec2 cell=floor(q),z=fract(q)-vec2(rng(cell+k),rng(cell+7.));
+        dust+=exp(-dot(z,z)*260.)*smoothstep(.72,.98,rng(cell+9.));
+    }
+    c+=vec3(.15,.13,.071)*dust*(.50+hats)*(.55+.65*detail);
+    c*=.95+.045*energy+.045*bass+.025*kick;
+    gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }

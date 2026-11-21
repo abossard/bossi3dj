@@ -1,0 +1,153 @@
+{
+  "plate_envelope": {
+    "minimum": 0.00576,
+    "maximum": 0.99424,
+    "aspect_ratios": [
+      "4:3",
+      "16:9",
+      "21:9"
+    ],
+    "roll_steps": 361,
+    "zoom_steps": 21
+  },
+  "ReefEngine": {
+    "freeze_a": 0.0,
+    "freeze_b": 0.0,
+    "half_unit_a": 5.1088,
+    "half_unit_b": 1.4075,
+    "sound_a": 12.8105,
+    "sound_b": 2.6353,
+    "readback_uv_bounds_0_to_255": {
+      "normal": [
+        [
+          37,
+          37
+        ],
+        [
+          220,
+          220
+        ]
+      ],
+      "wide": [
+        [
+          18,
+          19
+        ],
+        [
+          238,
+          238
+        ]
+      ],
+      "full wide": [
+        [
+          10,
+          10
+        ],
+        [
+          246,
+          246
+        ]
+      ],
+      "pan wide": [
+        [
+          14,
+          5
+        ],
+        [
+          251,
+          242
+        ]
+      ],
+      "roll and pan": [
+        [
+          92,
+          5
+        ],
+        [
+          207,
+          246
+        ]
+      ],
+      "close pan": [
+        [
+          8,
+          93
+        ],
+        [
+          95,
+          251
+        ]
+      ]
+    }
+  },
+  "SporeFleet": {
+    "freeze_a": 0.0,
+    "freeze_b": 0.0,
+    "half_unit_a": 2.9204,
+    "half_unit_b": 2.6274,
+    "sound_a": 10.5981,
+    "sound_b": 4.718,
+    "readback_uv_bounds_0_to_255": {
+      "normal": [
+        [
+          37,
+          37
+        ],
+        [
+          220,
+          220
+        ]
+      ],
+      "wide": [
+        [
+          19,
+          18
+        ],
+        [
+          238,
+          238
+        ]
+      ],
+      "full wide": [
+        [
+          10,
+          10
+        ],
+        [
+          246,
+          246
+        ]
+      ],
+      "pan wide": [
+        [
+          14,
+          5
+        ],
+        [
+          251,
+          242
+        ]
+      ],
+      "roll and pan": [
+        [
+          92,
+          5
+        ],
+        [
+          207,
+          246
+        ]
+      ],
+      "close pan": [
+        [
+          8,
+          93
+        ],
+        [
+          95,
+          251
+        ]
+      ]
+    }
+  }
+}

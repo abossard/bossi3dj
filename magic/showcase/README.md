@@ -83,8 +83,8 @@ On this Mac, [Play Night Orchard.command](Play%20Night%20Orchard.command) opens 
 
 | Chapter fader | Opposite down | Opposite up | A gesture to try |
 |---|---|---|---|
-| CC 0–21 | **Heliconia** | **Cutting Room** | Let a kick bend the flower, then watch the tips and their dewdrops rebound. Ride Opposite towards the lacquer under the cutting needle. |
-| CC 22–63 | **Sluice Hall** | **Black Quarry** | Hold the wet threshold on a sustained bass note. Open the rock face with Opposite and watch where the warm light catches each ridge. |
+| CC 0–21 | **Heliconia** | **Cutting Room** | Let a kick bend the flower, then watch the tips and their dewdrops rebound. Ride Opposite to the turning record. Raise Shape for colder light and follow the cue mark beneath the pickup. |
+| CC 22–63 | **Sluice Hall** | **Black Quarry** | Hold the wet threshold on a sustained bass note. Open the quarry with Opposite and follow the haul road past the pale exposed rock faces. |
 | CC 64–105 | **Torsion** | **Strike Press** | Let the bass open the hanging braid. On the drop, push Opposite halfway so the jaws catch the ribbons. Complete the stroke to work the glowing billet. |
 | CC 106–127 | **Tidal Glass** | **Night Bloom** | Hold the sunset through the vocal. On the quieter bridge, ease Opposite up through the waterline. Watch the near bell pass the distant swimmers under the light from the surface. |
 

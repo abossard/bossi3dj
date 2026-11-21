@@ -62,7 +62,10 @@ BANK_NOTES = {"BankLeft": 25, "BankRight": 26}
 ARCHIVE_BIAS = {"Cloud City": -0.55, "Porcelain Storm": -0.65, "Ion Choir": 0.60, "Lava Ballet": -0.24}
 ARCHIVE_MATERIALS = {name: i for i, name in enumerate(
     ("Cloud City", "Paper Comet", "Ion Choir", "Solar Sail", "Mycelium Relay", "Ring Shepherd"), 1)}
-SPACE_REVISIONS = {"Asteroid Foundry", "Mycelium Relay", "Trench Run", "Hyperdrive", "Twin Suns", "Cloud City"}
+SPACE_REVISIONS = {
+    "Asteroid Foundry", "Mycelium Relay", "Trench Run", "Hyperdrive", "Twin Suns", "Cloud City",
+    "Reef Engine", "Spore Fleet", "Gravity Loom", "Clockwork Eclipse",
+}
 ARCHIVE_REVISIONS = {"Gravity Loom", "Porcelain Storm", "Cloud City"}
 MACRO_STUDIES = {
     "Disco Jungle": EDITION3 / "shaders/Drosera.fs",
@@ -131,6 +134,10 @@ def performance_signals(b, bridge, edition, probe=False):
     for name, source, mods in analysis_bank():
         if bridge and source and source.startswith("audio:"):
             source = "osc:/orchard/input/" + name
+            if edition >= 5:
+                # Reject an invalid receiver sample before it can poison the long
+                # energy average. Keep valid silence and every in-range reading.
+                mods = [("Expression", "if(x >= 0 and x <= 1, x, y)"), *mods]
         b.glob(name, edm.MANUAL.get(name, 0), source, mods)
     for target, gain, source in (
         ("BassDrive", "BassGain", "(0.6*aBass + 0.4*aSub)"),
@@ -431,7 +438,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         path = SHADERS / (stem + ".fs")
         if edition >= 2:
             path = (EDITION3_SHADERS if edition >= 3 else EDITION2_SHADERS)[title]
-        if edition >= 5 and title == "Dark Buildup":
+        if edition >= 5 and title in ("Disco Jungle", "Dark Buildup"):
             path = EDITION5 / "shaders" / path.name
         pins = {**FAMILY_PINS, **BOTANICAL_PINS} if edition >= 2 and title == "Disco Jungle" else FAMILY_PINS
         if edition >= 5:

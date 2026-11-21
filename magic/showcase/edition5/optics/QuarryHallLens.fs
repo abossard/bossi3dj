@@ -206,14 +206,14 @@ void block(vec3 ro, vec3 rd, vec3 center, vec3 halfSize, vec3 shear,
     clipFace(o,d,bevel,dot(abs(bevel),halfSize)-cut,enter,leave,n);
     vec3 heel=vec3(bevel.x*0.77,-0.70,0.30);
     clipFace(o,d,heel,dot(abs(heel),halfSize)-cut*0.41,enter,leave,n);
-    if(opposite>0.10) {
+    if(bay>=0.0 && opposite>0.10) {
         vec3 joint=vec3(0.46*bevel.x,0.94,0.71);
         float cleavage=smoothstep(0.10,0.93,opposite)*(0.95+0.35*sin(1.3*bay+center.x));
         clipFace(o,d,joint,dot(abs(joint),halfSize)-cleavage,enter,leave,n);
     }
     // Two halves of the hanging beds are physically separated by a cross-fault.
     // Transform the geological plane into the sheared coordinates of this block.
-    if(mat>=6.0 && mat<8.0) {
+    if(bay>=0.0 && mat>=6.0 && mat<8.0) {
         float bank=fract(mat)<0.2 ? 1.0 : -1.0;
         vec3 plane=vec3(-0.39-0.15*shear.y,-0.15,1.0);
         plane.z+=shear.x*plane.x-0.15*shear.z;
@@ -505,175 +505,306 @@ vec3 water(vec3 p,vec3 rd,float quarry) {
     return result+tint(accentHue+0.076,0.73)*(copper+bankSlap*(0.135+0.08*energy));
 }
 
-// Open-pit benches. Every tread and exposed rear face is a ray intersection.
-// The seven-sided rim expands by a different amount at each digging level.
-float rawFace(vec2 n,vec2 p,float k,float side) {
-    float biased=.28*sin(1.73*side+.50*k)+.16*cos(side*.91-1.19*k);
-    return dot(n,p)-(2.03+1.10*k+biased);
+// The road cuts across bands of rock. Radius is measured from the same
+// irregular contour for the benches, road, wheel contact and road paint.
+const float PIT_TURN=6.283185307;
+
+vec2 pitLocal(vec2 p) {
+    return (p-vec2(.32,5.9))*vec2(.81,1.0);
 }
-vec2 pitPoint(vec3 p) {return vec2((p.x-.74)-.23*(p.z-4.18),(p.z-4.18)*1.05);}
-float pitHeight(float i) {
-    return -4.95+1.21*i+.073*i*i;
+float pitRim(float a) {
+    return 1.0+.124*sin(2.0*a+.65)+.079*sin(3.0*a-1.43)+.063*cos(5.0*a+.61);
 }
-// Surrounding spoil fans and beds run past the camera. Keep the shoulder flat
-// where it meets the upper cut. Further back, scree gives way to bedding ridges.
-float rimGround(vec2 q) {
-    float outward=smoothstep(6.7,9.4,length(q));
-    float sweep=q.y*.35+.61*sin(.26*q.x)+.24*sin(.53*q.x);
-    float bedding=mineral(q*.27)+.34*mineral(q*.91+.73);
-    float spoil=.31*sin(sweep)+.69*bedding-.30;
-    float far=smoothstep(8.3,17.0,q.y+.18*q.x);
-    float ridge=1.45+3.7*pow(.5+.5*cos(sweep+1.9*bedding),3.);
-    return pitHeight(5.)+outward*(spoil+far*ridge);
+vec2 pitPolar(vec2 p) {
+    vec2 q=pitLocal(p);
+    float a=atan(q.y,q.x);
+    return vec2(length(q)/pitRim(a),a);
 }
-float planeY(vec3 p) {return p.y-.037*(p.z-4.18)+.026*(p.x-.74);}
-vec3 faceLight(vec3 p,vec3 norm,float tier,float mat,float dist,vec3 ray,float t) {
-    vec3 N=normalize(norm);
-    bool horizontal=N.y>.72;
-    vec2 uv=horizontal?p.xz:vec2(abs(N.x)>.67?p.z:p.x,p.y);
-    float bed=planeY(p)+.16*sin(p.z*.78+p.x*.21)+.14*mineral(p.xz*.85);
-    float shelf=fract(bed*1.52+.23*sin(p.z*.69)+.22*mineral(uv*1.8));
-    float coarse=mineral(uv*1.36+vec2(5.2,.0));
-    float gravel=mineral(uv*11.3+coarse);
-    vec2 slope=cleavageSlope(uv*(horizontal?3.1:1.8));
-    vec3 normal=normalize(N+vec3(slope.x*.24,.18*slope.y,slope.y*.19));
-    float rake=max(0.,dot(normal,normalize(vec3(-.33,.58,-.71))));
-    vec3 blue=tint(.573+bodyHue,.51),rust=tint(.068+accentHue,.65);
-    vec3 basalt=mix(blue*.25,rust*.47,smoothstep(.33,.81,coarse));
-    float darkBed=1.-smoothstep(.045,.31,shelf);
-    float seam=exp(-abs(shelf-.54)*34.)*smoothstep(.21,.52,coarse);
-    float near=1.-smoothstep(-1.,4.6,p.z);
-    float wallShade=(horizontal?.88:.56)+.18*gravel;
-    float back=smoothstep(3.0,11.5,p.z);
-    float lightWindow=smoothstep(-.5,2.8,p.x+.72*p.y+1.34)*back;
-    float notch=horizontal?0.:exp(-abs(fract((uv.x+.11*sin(3.3*uv.y)+coarse*.16)*2.7)-.5)*21.);
-    vec3 c=basalt*(.36+.92*rake)*wallShade*(.71+.31*coarse+.21*gravel);
-    c*=1.-.31*darkBed-.19*notch;
-    c+=rust*seam*(.12+.46*lightWindow)*(.52+.48*detail);
-    c+=mix(vec3(.89,.72,.51),rust,.37)*lightWindow*(.20+.47*rake)*(.66+.34*coarse);
-    // The upper back wall catches a narrow diagonal cut of late sun.
-    float shaft=p.x+.48*p.y-.30*p.z+2.0+.33*bass;
-    c+=mix(vec3(.89,.75,.61),rust,.25)*back*exp(-shaft*shaft*.092)*(.22+.44*rake)*(.65+.32*gravel);
-    // Darken the foot of each cut; the narrow bench by the wall remains visible.
-    if(mat>0.5 && mat<1.5) {
-        float toe=clamp((planeY(p)-pitHeight(tier))/1.63,0.,1.);
-        c*=.57+.43*smoothstep(.0,.64,toe);
+vec2 haulPlan(float s) {
+    float a=-.16+PIT_TURN*1.11*s;
+    float r=mix(3.45,13.31,s)*pitRim(a);
+    return vec2(.32,5.9)+r*vec2(cos(a)/.81,sin(a));
+}
+float haulY(float s) {
+    return -5.45+8.23*s+.14*sin(5.9*s);
+}
+vec2 roadCourse(vec2 polar) {
+    float a=mod(polar.y+.16,PIT_TURN);
+    float s=a/(PIT_TURN*1.11);
+    float next=s+1.0/1.11;
+    if(next<1.06 && abs(polar.x-mix(3.45,13.31,next))<abs(polar.x-mix(3.45,13.31,s))) s=next;
+    float flank=polar.x-mix(3.45,13.31,s);
+    return vec2(s,flank);
+}
+float quarryHeight(vec2 p) {
+    vec2 polar=pitPolar(p);
+    float r=polar.x;
+    float blockId=mineral(p*.24+8.5);
+    float edgeBreak=smoothstep(-.47,.54,sin(p.x*.93+.35*p.y+.50*sin(p.y*.51)));
+    float broad=sin(p.x*.35+p.y*.18)*(.64+.43*edgeBreak)
+              +.36*sin(p.x*.74-p.y*.41+1.8)
+              +(.22+.39*blockId)*sin(.36*p.x-.19*p.y);
+    float fracture=sin(p.x*1.61+p.y*.78-1.1)*cos(p.y*.69-.31*p.x);
+    float fan=smoothstep(.15,.74,.5+.5*sin(polar.y*3.0+.66));
+    float along=r+.66*broad+(.13+.19*fan)*sin(polar.y*7.0+.31*r)
+                  +.24*sin(p.x*.68-p.y*.43)*smoothstep(6.0,11.3,r);
+    // Irregular lifts with talus against the base of each exposed wall.
+    float benches=-5.19+(1.11+.38*fan)*smoothstep(3.0,3.86,along)
+                  +(1.76-.43*fan)*smoothstep(4.83,5.43+.76*fan,along)
+                  +(2.12+.20*fan)*smoothstep(6.98+.53*fan,7.66+1.15*fan,along)
+                  +(1.03+.65*fan)*smoothstep(9.71,10.22+.87*fan,along)
+                  +(1.90-.57*fan)*smoothstep(12.31,13.11,along);
+    float rockShed=smoothstep(3.3,5.1,r);
+    float ribs=.14*broad+.18*rockShed*fracture;
+    float rubble=(.031+.072*fan)*sin(p.x*5.33+p.y*1.07+.3)
+                                    *sin(p.y*5.89-p.x*.81+.65*sin(.73*p.x));
+    float outer=smoothstep(13.1,18.5,r);
+    float distant=3.4*pow(.5+.5*cos(.11*p.y+.155*p.x+.7*broad),3.0)
+                +2.3*pow(.5+.5*sin(.29*p.x-.08*p.y),4.0);
+    float floorLevel=benches+ribs+rubble+outer*distant;
+    vec2 road=roadCourse(polar);
+    float opening=smoothstep(.012,.063,road.x)*(1.0-smoothstep(.976,1.035,road.x));
+    float edge=1.0-smoothstep(.42,.95,abs(road.y));
+    float roadY=haulY(road.x)+.13*road.y;
+    float shoulder=smoothstep(.08,.70,abs(road.y));
+    return mix(floorLevel,roadY+.032*fracture*shoulder,edge*opening);
+}
+vec3 quarryNormal(vec3 p, float width) {
+    vec2 dx=vec2(width,0.0), dz=dx.yx;
+    float x=quarryHeight(p.xz+dx)-quarryHeight(p.xz-dx);
+    float z=quarryHeight(p.xz+dz)-quarryHeight(p.xz-dz);
+    return normalize(vec3(-x,2.0*width,-z));
+}
+float quarryShadow(vec3 p,vec3 l) {
+    float shadow=1.0;
+    for(int j=2;j<=13;j++){
+        float i=float(j),d=.036*i*i;
+        vec3 q=p+l*d+vec3(0.,.084,0.);
+        float clear=q.y-quarryHeight(q.xz);
+        shadow=min(shadow,smoothstep(-.18,.35+.073*d,clear));
     }
-    if(mat>=2. && mat<3.) {
-        c*=mix(.29,.75,smoothstep(.08,.90,N.y));
-        c+=blue*.082*gravel+rust*.082*seam;
-    }
-    if(mat>3. && mat<4.) c=mix(blue*.10,rust*.58,gravel)*(.42+.86*rake);
-    if(mat>3.95) {
-        float shingle=mineral(p.xz*3.3+vec2(1.2,3.3));
-        float chip=mineral(p.xz*19.7+shingle*2.);
-        float dip=p.z*.43+p.x*.29+.38*mineral(p.xz*.63);
-        float row=abs(fract(dip)-.53);
-        float seamrock=exp(-row*14.);
-        float rut=abs(p.x+.47*p.z-3.3);
-        float track=1.-smoothstep(.045,.13,abs(rut-.36));
-        float warm=back*(.4+.6*coarse);
-        c=mix(blue*.23,rust*.67,warm+.15*shingle)*(.36+.58*rake)*(.62+.55*shingle+.29*chip);
-        c+=mix(blue,rust,.41)*(.032+.14*seamrock)*(.4+.6*shingle);
-        c*=1.-.29*track;
-    }
-    float travelling=sin(2.3*p.x+.72*p.z-.83*t);
-    c+=blue*.025*travelling*snare*(1.-near)*(horizontal?1.:0.);
-    vec3 atmosphere=mix(vec3(.095,.116,.133),vec3(.29,.22,.17),back);
-    return mix(c,atmosphere,.48*(1.-exp(-dist*.036)));
+    return shadow;
 }
+float flint(vec2 p) {
+    vec2 i=floor(p), f=fract(p)-.5;
+    float seed=grain(i+17.0), skew=grain(i+61.21)-.5;
+    f.x+=.32*f.y+skew*.45;
+    float size=max(abs(f.x)*(.9+seed*.4),abs(f.y-.17*cos(13.0*seed)));
+    return (1.0-smoothstep(.13+.13*seed,.29+.16*seed,size))*(.38+.62*seed);
+}
+vec3 quarryRock(vec3 p,vec3 n,vec3 ray,float d,vec3 sun,vec3 lamp,vec2 truckForward) {
+    vec2 road=roadCourse(pitPolar(p.xz));
+    float roadVisible=(1.0-smoothstep(.39,.49,abs(road.y)))*smoothstep(.023,.079,road.x)
+                     *(1.0-smoothstep(.96,1.025,road.x))*smoothstep(.34,.73,n.y);
+    vec2 along=p.xz*.37;
+    float fault=sin(p.y*.96-p.x*.16+p.z*.21)+.28*sin(p.z*.74-.41*p.x);
+    float rockPlane=p.y+.18*p.x-.13*p.z+fault*.42+.22*mineral(along);
+    float stratum=fract(rockPlane*2.21+.22*mineral(p.xz*.54));
+    float chipped=mineral(vec2(.32*p.x+.16*p.z,.83*p.y-.24*p.z)+1.8);
+    float section=smoothstep(.28,.69,chipped);
+    float fracture=exp(-21.0*min(stratum,1.0-stratum))*section;
+    float seam=exp(-35.0*abs(fract(rockPlane*.61+.18)-.16));
+    float chalk=mineral(p.xz*.43+vec2(p.y*.39,-p.y*.21));
+    float plates=flint(vec2(p.x+.32*p.z,rockPlane*1.5)*2.91);
+    float grit=flint((p.xz+vec2(.29,-.47)*p.y)*8.6)*(1.0-smoothstep(13.0,45.0,d));
+    float cut=abs(fract((p.x+.51*p.z)*2.63+rockPlane*.18+.26*mineral(p.xz*.81))-.5);
+    float scoring=(1.0-smoothstep(.018,.112,cut))*(1.0-smoothstep(.35,.73,n.y))
+                  *smoothstep(.67,.88,chalk)*section;
+    float shade=quarryShadow(p,sun);
+    float direct=max(0.,dot(n,sun))*shade;
+    float openness=smoothstep(-5.2,2.3,p.y);
+    vec3 cold=mix(vec3(.135,.172,.181),tint(bodyHue+.555,.44)*.28,.34);
+    vec3 oxide=mix(vec3(.42,.37,.30),tint(accentHue+.071,.39)*.50,.45);
+    vec3 stone=mix(cold,oxide,smoothstep(.25,.77,chalk));
+    float softBed=smoothstep(.09,.64,stratum);
+    stone*=.67+(.10+.23*section)*softBed+.37*plates-.16*fracture-.16*scoring;
+    stone=mix(stone,stone*.63+vec3(.118,.119,.101),smoothstep(.79,.95,chipped));
+    stone+=vec3(.10,.11,.106)*(grit*.67+seam*.23);
+    float rut=exp(-abs(abs(road.y)-.17)*60.0);
+    float roadWear=.43+.26*mineral(p.xz*2.1)+.23*grit-.19*rut;
+    vec3 gravel=mix(vec3(.32,.343,.32),oxide,.38)*roadWear;
+    gravel+=vec3(.36,.33,.23)*(.08+.24*grit)*(1.0-smoothstep(.019,.068,abs(abs(road.y)-.36)));
+    vec3 c=mix(stone,gravel,roadVisible);
+    c*=.25+.17*openness+1.19*direct;
+    c+=vec3(.30,.33,.27)*direct*(.11+.18*seam);
+    float waterline=exp(-abs(p.y+4.98)*1.6);
+    vec3 ref=reflect(ray,n);
+    float grazing=pow(1.0-abs(dot(n,ray)),3.0);
+    float puddles=roadVisible*waterline*smoothstep(.45,.77,mineral(p.xz*1.16));
+    float glints=exp(-9.0*abs(ref.y-.24))*exp(-3.8*abs(ref.z+.52));
+    c=mix(c,c*.37+vec3(.25,.35,.37)*glints*(.27+.58*grazing),.71*puddles);
+    vec3 toward=p-lamp;
+    float lampDist=max(.11,length(toward));
+    float beam=smoothstep(.88,.99,dot(toward.xz/lampDist,truckForward));
+    float wetFront=max(0.,dot(n,-toward/lampDist))+.11*smoothstep(.75,.94,n.y);
+    c+=mix(vec3(1.0,.65,.37),tint(accentHue+.075,.28),.25)*wetFront*beam
+       *exp(-.26*lampDist)*(1.48+.66*kick)/(.41+lampDist*lampDist);
+    // Short-lived light scatters in wet seams downstream of the nearest face.
+    float press=exp(-2.9*abs(fault+.27*sin(p.z*.81-.41*tan(.3*n.x))));
+    c+=vec3(.48,.37,.22)*seam*press*(.068+.23*bass)*(1.0-smoothstep(.22,.72,n.y));
+    return c;
+}
+
+vec3 haulBody(vec3 eye,vec3 rd,vec3 truck,vec2 v,inout Surface hit) {
+    vec3 forward=vec3(v.x,0.,v.y), axle=vec3(-v.y,0.,v.x);
+    vec3 local=vec3(dot(eye-truck,forward),eye.y-truck.y,dot(eye-truck,axle));
+    vec3 ray=vec3(dot(rd,forward),rd.y,dot(rd,axle));
+    if(length(cross(local,ray))>1.13) return vec3(0.);
+    float before=hit.distance;
+    block(local,ray,vec3(-.08,.23,0.),vec3(.57,.10,.245),vec3(0.),vec3(1.,1.,-.6),.06,6.,-1.,hit);
+    block(local,ray,vec3(-.24,.48,0.),vec3(.42,.14,.282),vec3(.019,.04,.07),vec3(.8,1.,-.6),.10,6.1,-1.,hit);
+    block(local,ray,vec3(-.233,.566,0.),vec3(.37,.089,.222),vec3(.026,0.,.1),vec3(.62,1.,-.58),.09,6.2,-1.,hit);
+    block(local,ray,vec3(.41,.47,.079),vec3(.178,.177,.172),vec3(-.065,0.,0.),vec3(.73,1.,-.53),.08,6.4,-1.,hit);
+    block(local,ray,vec3(.451,.579,.079),vec3(.172,.068,.173),vec3(-.10,0.,0.),vec3(.71,1.,.71),.07,6.7,-1.,hit);
+    for(int wheel=0;wheel<4;wheel++){
+        float j=float(wheel),side=2.0*mod(j,2.0)-1.0, x= floor(j/2.0)*.715-.398;
+        vec2 wheelPoint=vec2(x,.154), origin=local.xy-wheelPoint;
+        float speed=dot(ray.xy,ray.xy);
+        float b=dot(origin,ray.xy), disc=b*b-speed*(dot(origin,origin)-.158*.158);
+        float d=(-b-sqrt(max(0.,disc)))/max(.0001,speed);
+        float across=local.z+ray.z*d;
+        if(disc>0. && d>.001 && d<hit.distance && abs(across-side*.245)<.087) {
+            vec2 nn=(origin+ray.xy*d)/.158;
+            hit=Surface(d,vec3(nn,0.0),6.8,0.,vec3(0.));
+        }
+        float cap=(side*.329-local.z)/(ray.z+1.e-6);
+        vec2 radial=origin+ray.xy*cap;
+        if(cap>.001 && cap<hit.distance && length(radial)<.158){
+            float m=step(.094,length(radial));
+            hit=Surface(cap,vec3(0.,0.,side),mix(6.5,6.8,m),0.,vec3(0.));
+        }
+    }
+    if(hit.distance>=before) return vec3(0.);
+    vec3 p=local+ray*hit.distance,n=hit.normal;
+    float light=.20+.80*max(0.,dot(n,vec3(.56,.68,-.44)));
+    vec3 metal=mix(vec3(.17,.19,.16),vec3(.67,.43,.109),.5+.23*detail);
+    if(hit.material>6.75) metal=vec3(.071,.081,.077)*(.79+.21*cos(145.0*p.x+.8*p.y));
+    else if(hit.material>6.6) metal=vec3(.14,.23,.25)+vec3(.34,.43,.49)*max(n.y,0.);
+    else if(hit.material>6.45) metal=vec3(.41,.4,.33);
+    else if(hit.material>6.15 && hit.material<6.3) metal=vec3(.35,.31,.26)*(.76+.29*mineral(p.xz*17.));
+    else if(hit.material>6.0 && hit.material<6.15){
+        float stencil=smoothstep(.15,.60,sin(43.0*p.x+27.3*p.y));
+        metal=mix(metal*.54,vec3(.71,.55,.27),stencil*.72);
+    }
+    float panel=exp(-abs(fract((p.x+.027*p.z)*7.4)-.5)*24.);
+    return metal*light*(1.0-.21*panel);
+}
+
 vec3 workingPit(vec2 screen,float t) {
-    vec3 eye=vec3(-2.71+.42*sin(.087*t),5.16+.075*cos(.14*t),-5.81+.40*sin(.103*t));
-    vec3 target=vec3(.95+.32*width,-.82+.23*shape,4.18);
+    vec3 eye=vec3(-6.0+1.5*sin(.079*t),6.51+.29*sin(.061*t),-7.7+.64*cos(.067*t));
+    vec3 target=vec3(1.15+.64*(width-.5),-1.56+.19*(shape-.5),6.42);
     vec3 forward=normalize(target-eye),right=normalize(cross(vec3(0.,1.,0.),forward)),up=cross(forward,right);
-    vec3 rd=normalize(1.61*forward+screen.x*right+screen.y*up);
-    vec2 o=pitPoint(eye),d=vec2(rd.x-.23*rd.z,1.05*rd.z);
-    float oy=planeY(eye),dy=rd.y-.037*rd.z+.026*rd.x;
-    Surface hit=Surface(100.,vec3(0.,1.,0.),-1.,0.,vec3(0.));
-    float innerEnter=1000.,innerLeave=-1000.;
-    for(int lift=0;lift<5;++lift){
-        float k=float(lift);
-        float low=pitHeight(k), high=pitHeight(k+1.);
-        float enter=-1000.,leave=1000.;vec2 frontN=vec2(0),rearN=vec2(0);
-        for(int s=0;s<7;++s){
-            float side=float(s);
-            float angle=side*.8975979+.13+.054*sin(2.5*side);
-            vec2 n=vec2(cos(angle),sin(angle));
-            float nd=dot(n,d);
-            if(abs(nd)<.000001)continue;
-            float at=-rawFace(n,o,k,side)/nd;
-            if(nd<0. && at>enter){enter=at;frontN=n;}
-            if(nd>0. && at<leave){leave=at;rearN=n;}
-        }
-        float oldEnter=innerEnter,oldLeave=innerLeave;
-        innerEnter=enter; innerLeave=leave;
-        if(enter>leave) continue;
-        if(dy<-.0001){
-            float ground=(low-oy)/dy;
-            bool ring=ground<oldEnter || ground>oldLeave;
-            if(ring && ground>0. && ground<hit.distance && ground>=enter && ground<=leave)
-                hit=Surface(ground,normalize(vec3(.026,1.,-.037)),0.,k,vec3(0.));
-        }
-        for(int end=0;end<2;++end){
-            float at=end==0?enter:leave;
-            float y=oy+dy*at;
-            if(y<low || y>high || at<=.001 || at>=hit.distance)continue;
-            vec2 n=end==0?frontN:rearN;
-            hit=Surface(at,normalize(-vec3(n.x,0.,1.05*n.y-.23*n.x)),1.,k,vec3(0.));
-        }
-    }
-    // The solid exterior is the complement of the outermost excavation.
-    // Intersect its continuous ground before the quarry geometry. In particular
-    // the camera looks over this surface, and can never see the mine underside.
-    float last=0.;
-    for(int stepIndex=1;stepIndex<=61;++stepIndex) {
-        float j=float(stepIndex),at=.18*j+.030*j*j;
-        if(last>=hit.distance)break;
-        at=min(at,hit.distance);
-        vec2 q=o+d*at;
-        if((at<innerEnter || at>innerLeave) && oy+dy*at<=rimGround(q)) {
-            float lo=last,hi=at;
-            for(int refine=0;refine<6;++refine) {
-                float mid=(lo+hi)*.5;
-                bool rock=(mid<innerEnter || mid>innerLeave) && oy+dy*mid<=rimGround(o+d*mid);
-                if(rock)hi=mid;else lo=mid;
+    vec3 rd=normalize(1.48*forward+right*screen.x+up*screen.y);
+    vec3 sun=normalize(vec3(-.68,.382,.51));
+    float truckS=.586+.134*(.5-.5*cos(t*.049+1.32));
+    vec2 route=haulPlan(truckS);
+    vec2 truckForward=normalize(haulPlan(truckS-.002)-haulPlan(truckS+.002));
+    vec3 truck=vec3(route.x,quarryHeight(route),route.y);
+    vec3 lamp=truck+vec3(truckForward.x*.60,.38,truckForward.y*.60);
+    Surface hit=Surface(99.,vec3(0.,1.,0.),-1.,0.,vec3(0.));
+    float last=0.0;
+    for(int i=1;i<=128;i++){
+        float j=float(i),d=.072*j+.00450*j*j;
+        vec3 p=eye+rd*d;
+        if(p.y<=quarryHeight(p.xz)){
+            float hi=d,lo=last;
+            for(int k=0;k<7;k++){
+                float mid=(hi+lo)*.5;
+                vec3 q=eye+rd*mid;
+                if(q.y<=quarryHeight(q.xz)) hi=mid;else lo=mid;
             }
-            vec3 wp=eye+rd*hi;vec2 qp=pitPoint(wp);
-            float dx=(rimGround(qp+vec2(.032,0))-rimGround(qp-vec2(.032,0)))/.064;
-            float dz=(rimGround(qp+vec2(0,.032))-rimGround(qp-vec2(0,.032)))/.064;
-            vec3 normal=normalize(vec3(.026-dx,1.,-.037+.23*dx-1.05*dz));
-            hit=Surface(hi,normal,4.,5.,vec3(0.));break;
+            vec3 q=eye+rd*hi;
+            hit=Surface(hi,quarryNormal(q,.017+.00138*hi),4.,0.,vec3(0.));
+            break;
         }
-        last=at;
+        last=d;
     }
-    // An outcrop and its displaced cap have true lateral and underside faces.
-    // Their intersection wins in front of the benches and the far wall.
-    block(eye,rd,vec3(-4.84,1.41,-2.38),vec3(2.64,1.22,1.46),vec3(.29,-.07,.14),
-          vec3(1.,.65,-.63),.43,2.,0.,hit);
-    block(eye,rd,vec3(-4.71,2.67,-2.24),vec3(2.72,.24,1.39),vec3(.31,-.08,.12),
-          vec3(.83,1.,-.71),.34,2.2,0.,hit);
-    block(eye,rd,vec3(-5.62,2.99,-2.22),vec3(1.16,.16,.80),vec3(-.14,-.12,.09),
-          vec3(1.,.66,-.64),.26,2.1,0.,hit);
-    // A slowly hauling ore dumper at the lowest level gives the terraces scale.
-    float truckX=.67+.91*sin(.094*t);vec3 truck=vec3(truckX,pitHeight(0.)+.19,4.04);
-    block(eye,rd,truck,vec3(.35,.14,.17),vec3(.07,.05,.0),vec3(.85,1.,.34),.07,3.2,0.,hit);
-    block(eye,rd,truck+vec3(.31,.034,0.),vec3(.099,.112,.14),vec3(0.,-.16,0.),vec3(.7,1.,.4),.055,3.3,0.,hit);
+    // Work stopped at these broad faces when it hit a harder cross-cut bed.
+    // Their angled fronts truncate the horizontal benches and carry distinct
+    // fracture, lithology and debris over the older curved weathered layers.
+    if(rd.z>.18) {
+        block(eye,rd,vec3(4.29,1.89,15.66),vec3(4.22,1.78,1.05),vec3(-.45,.36,.22),
+              vec3(.61,1.0,.79),.92,4.45,0.0,hit);
+        block(eye,rd,vec3(6.48,3.09,16.02),vec3(2.15,1.09,.92),vec3(-.43,-.21,.24),
+              vec3(.64,1.0,-.68),.61,4.51,0.0,hit);
+        block(eye,rd,vec3(-3.86,-.36,10.96),vec3(2.53,1.21,1.17),vec3(.55,.59,.22),
+              vec3(-.76,1.0,.63),.78,4.52,0.0,hit);
+        block(eye,rd,vec3(-2.38,.23,11.47),vec3(1.27,1.15,.95),vec3(.67,-.23,.12),
+              vec3(-.71,1.0,.73),.62,4.48,0.0,hit);
+        for(int made=0;made<7;made++){
+            float i=float(made), u=grain(vec2(i+8.1,31.0));
+            vec2 fall=vec2(-3.64+1.91*u,.42+.42*sin(i*2.50)+9.43);
+            vec3 floorPos=vec3(fall.x,quarryHeight(fall)+.12,fall.y);
+            float size=.29+.63*u*u;
+            block(eye,rd,floorPos,vec3(.87,.63,.71)*size,vec3(.31,-.48,.27),
+                  vec3(.73,1.0,-.62),.23*size,4.57,0.0,hit);
+        }
+    }
+    vec3 car=haulBody(eye,rd,truck,truckForward,hit);
+    float depth=hit.distance;
     vec3 color;
-    if(hit.material>=0.) color=faceLight(eye+rd*hit.distance,hit.normal,hit.course,hit.material,hit.distance,rd,t);
+    if(hit.material>5.0) color=car;
+    else if(hit.material>0.0) {
+        vec3 surface=eye+rd*depth;
+        color=quarryRock(surface,hit.normal,rd,depth,sun,lamp,truckForward);
+        if(hit.material>4.30) {
+            vec3 n=hit.normal;
+            float plane=surface.x*.91-.48*surface.y+.64*surface.z;
+            float crack=sin(plane*2.70)+.31*sin(plane*5.25+.37*surface.z);
+            float dry=mineral(vec2(.62*surface.x+.29*surface.z,surface.y*.55));
+            float shear=exp(-23.0*abs(crack+.21*dry));
+            float fractured=smoothstep(.26,.74,dry);
+            float rind=flint(vec2(surface.z*.66+.49*surface.x,surface.y)*4.1);
+            float sunward=max(dot(n,sun),0.0)*quarryShadow(surface,sun);
+            vec3 pale=mix(vec3(.196,.217,.221),vec3(.441,.42,.355),fractured);
+            pale*=.58+.21*rind-.23*shear;
+            float scarp=smoothstep(.25,.80,n.y);
+            color=mix(color,pale*(.57+.96*sunward+.28*scarp),.88);
+            color+=vec3(.26,.22,.15)*shear*fractured*(.05+.19*bass);
+        }
+        // White limestone faces and deep seams remain distinct where the
+        // diffuse dust from the haul road crosses the moving work light.
+        vec2 location=roadCourse(pitPolar(surface.xz));
+        float edge=abs(abs(location.y)-.382);
+        float paint=1.0-smoothstep(.020,.044,edge);
+        float farSide=smoothstep(.025,.09,location.x)*(1.0-smoothstep(.93,1.,location.x));
+        float stamps=smoothstep(.67,.90,cos(77.0*location.x+1.2));
+        color+=paint*farSide*stamps*smoothstep(.55,.82,hit.normal.y)
+            *vec3(.46,.426,.324)*(.33+.39*max(0.0,dot(hit.normal,sun)));
+    }
     else{
-        float horizon=.055+.046*sin(rd.x*12.7)+.022*mineral(vec2(rd.x*31.,.8));
-        float sky=smoothstep(horizon-.006,horizon+.008,rd.y);
-        color=mix(vec3(.204,.183,.172)*(.81+.32*mineral(rd.xz*33.)),vec3(.131,.177,.218)+.24*max(rd.y,0.),sky);
+        float horizon=pow(1.0-clamp(rd.y*2.66,0.,1.),3.);
+        vec2 stratus=vec2(rd.x*3.1,rd.y*11.7)+vec2(-t*.008,.0);
+        float clouds=smoothstep(.29,.73,mineral(stratus));
+        float pool=pow(max(0.,dot(rd,sun)),8.0);
+        color=mix(vec3(.15,.23,.28),vec3(.56,.56,.45),horizon)
+             +clouds*vec3(.16,.133,.088)*(horizon+.23)+vec3(.24,.17,.086)*pool;
     }
-    // Local raking work lamps sit on the haul road, without lifting the dark lip.
-    vec3 lamp=truck+vec3(.39,.115,-.12),toward=lamp-eye;
-    float z=dot(toward,forward);
-    vec2 bulb=vec2(dot(toward,right),dot(toward,up))*1.61/z;
-    if(hit.distance+1.0>length(toward)){
+    // Integrate backlit silica and damp air below the benches. The near lip
+    // occludes the illuminated mine haze and also stays clear of far scatter.
+    float scatter=0.,total=0.;
+    for(int j=0;j<14;j++){
+        float u=(float(j)+.5)/14.0;
+        vec3 q=eye+rd*(u*min(54.0,depth));
+        float height=exp(-.115*max(0.,q.y+3.6));
+        float dust=mineral(q.xz*.29+vec2(t*.049,-t*.018)+q.y*.17);
+        float slip=mineral(q.xz*.73+vec2(.025,-.017)*t+q.y*.12);
+        float light=smoothstep(-.1,1.4,(q.z+.51*q.x)*.45+.47*q.y);
+        total+=height*(.25+.75*dust);
+        scatter+=height*light*(.19+.81*pow(dust,2.0))*(.62+.38*slip);
+    }
+    vec3 haze=mix(vec3(.27,.329,.341),vec3(.60,.525,.388),clamp(scatter*0.135,0.,1.));
+    float transfer=exp(-total*min(depth,43.)*.00169);
+    color=color*transfer+haze*(1.0-transfer);
+    vec3 toLamp=lamp-eye;
+    float z=dot(toLamp,forward);
+    vec2 bulb=vec2(dot(toLamp,right),dot(toLamp,up))*1.48/max(.1,z);
+    if(depth+.23>length(toLamp)){
         float radius=length(screen-bulb);
-        color+=tint(accentHue+.088,.46)*(.56+.25*hats)*exp(-radius/.0095);
+        color+=vec3(1.0,.72,.47)*(.77+.29*kick)*exp(-radius/.008)
+              +vec3(.66,.49,.31)*.16*exp(-radius/.04);
     }
-    return color;
+    return pow(max(color,vec3(0.)),vec3(.91));
 }
 
 void main() {

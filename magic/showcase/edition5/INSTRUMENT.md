@@ -4,6 +4,8 @@ A set can start with recognition, spend a phrase in uncertainty, hit hard, and l
 
 ## Watch and play
 
+Six looks received a separate finish pass after the first musical review. The two faces were developed as distinct visual ideas, then matched back to the same cues and controls. [Six scene comparisons](review/fidelity/README.md)
+
 **Tour the seven banks.** The 960 × 540 Magic recording follows the set from the Outer Rim to Night Orchard. For two dark-room details, watch the faint blue lens arcs around Singularity’s black center, then the ribs between the light shafts in Ion Choir’s archive. Both benefit from a screen that separates near-black tones. [Watch with music](../review/local/edition5/Play%20the%20seven%20banks%20with%20music.mp4) · [Silent tour](review/instrument/Play%20the%20seven%20banks.mp4) · [Player’s atlas](review/instrument/index.html) · [Independent visual review](review/instrument/REVIEW.md)
 
 **Play the eclipse drop.** Select Outer Rim, lower fader 1 fully for Destroyer Passage, keep Structure below 70% and pull Zoom wide. In the 1920 × 1080 recording of Gregor Tresher’s *Goliath*, SOLO holds the moon over the sun from **0:07.3**. Release on the downbeat at **0:18.7**. Look for the first bead of sunlight above the moving ship, then the light returning across the bay. [Watch the eclipse with music](../review/local/edition5/Destroyer%20eclipse%20drop%20with%20music.mp4) · [Eclipse timing and frames](README.md#destroyer-passage--solar-eclipse)

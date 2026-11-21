@@ -8,7 +8,7 @@ from PIL import Image
 from orchard_revision_review import sheet
 
 from orchard_cinema_review import strict
-from orchard_instrument_atlas import OUTPUT, verify_artifacts
+from orchard_instrument_atlas import OUTPUT, production_render_hash, verify_artifacts
 from orchard_space_rehearsal import EDITION5
 import magicproj as mp
 import night_orchard as show
@@ -89,6 +89,7 @@ def run():
         ),
         "same_project": take["production_sha256"]
         == hashlib.sha256(PRODUCTION.read_bytes()).hexdigest(),
+        "same_render_assets": take.get("render_sha256") == production_render_hash(PRODUCTION),
         "matching_tour_listening_copy": take["same_video"],
         "measured_source_timing_and_sound": bool(take.get("capture_checks"))
         and all(take["capture_checks"].values()),
@@ -111,6 +112,7 @@ def run():
         routes=len(take["cues"]),
         midimix_preset={k: preset[k] for k in ("endpoint", "matched", "continuous", "programmable_buttons")},
         verification_sha256=take["production_sha256"],
+        render_sha256=take.get("render_sha256"),
         syphon=take["syphon"],
         quiet_motion_notes={
             name: r["flags"] for name, r in native.items() if r["flags"]

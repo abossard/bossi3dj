@@ -72,6 +72,8 @@ def compile_lens(source: Path, directory: Path) -> Path:
     optics = LENS
     if source.stem == "DuneFreight":
         optics = FREIGHT_FRAMING + LENS.replace("0.5-lensZoom", "0.5-freightLensZoom(lensZoom)")
+    if "ORCHARD_BOUNDED_PLATE_LENS" in body:
+        optics = "#define ORCHARD_BOUNDED_PLATE_LENS 1\n" + optics
     code = "/*" + json.dumps(meta, indent=1) + "*/\n" + optics + body
     if not dest.exists() or dest.read_text() != code:
         dest.write_text(code)

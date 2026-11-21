@@ -1,0 +1,83 @@
+{
+  "failures": {
+    "Magnetar": [
+      "music"
+    ],
+    "Mycelium Relay": [
+      "music"
+    ],
+    "Reef Engine": [
+      "music"
+    ],
+    "Glass Hive": [
+      "music"
+    ],
+    "Spore Fleet": [
+      "music"
+    ],
+    "Asteroid Foundry": [
+      "music"
+    ],
+    "Gravity Loom": [
+      "music"
+    ],
+    "Ion Choir": [
+      "music"
+    ],
+    "Clockwork Eclipse": [
+      "music"
+    ],
+    "Lava Ballet": [
+      "music"
+    ],
+    "Paper Comet": [
+      "music"
+    ]
+  },
+  "capture_checks": {
+    "capture_duration": true,
+    "native_capture_size": true,
+    "same_video": true,
+    "frame_timestamps": true,
+    "music_timing": true
+  },
+  "syphon": {
+    "frames": 4176,
+    "new_frames": 4149,
+    "repeats": 27,
+    "size": "960x540",
+    "source_size": [
+      960,
+      540
+    ],
+    "acquisition_seconds": 174.0006,
+    "seconds_wall": 174.04,
+    "bytes": 76154546,
+    "readbacks": 4150,
+    "buffer_overruns": 0,
+    "max_writer_lag_ms": 179.3
+  },
+  "invalid_volume_minimum": -3.397031571288022E+33,
+  "energy_range": {
+    "min": 0.0,
+    "max": 0.9,
+    "observations": 7011
+  },
+  "score_anchors": [
+    {
+      "at_sec": 1.25,
+      "source_minus_video_ms": 28,
+      "correlation": 0.993
+    },
+    {
+      "at_sec": 87.0,
+      "source_minus_video_ms": 28,
+      "correlation": 0.988
+    },
+    {
+      "at_sec": 172.75,
+      "source_minus_video_ms": 28,
+      "correlation": 0.992
+    }
+  ]
+}
