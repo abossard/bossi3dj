@@ -106,7 +106,7 @@ footer{display:flex;flex-wrap:wrap;gap:.7rem 1.3rem;align-items:center;border-to
 </head>
 <body>
 <a class="skip" href="#content">Skip to handbook</a>
-<header><div class="mast"><h1>Night Orchard VI</h1><p>Performance handbook</p><p id="catalog-counts" class="catalog-counts"></p></div>
+<header><div class="mast"><h1>Night Orchard VI</h1><p>Performance handbook</p><p id="catalog-counts" class="catalog-counts"></p><p id="edition-note" hidden></p></div>
 <nav class="mode" aria-label="Handbook sections"><button type="button" id="scene-mode">Scenes</button><button type="button" id="control-mode">Controls</button></nav></header>
 <main id="content" tabindex="-1">
 <div class="workspace">
@@ -127,6 +127,7 @@ const $=id=>document.getElementById(id);
 const allScenes=banks.flatMap((bank,b)=> (bank.scenes||[]).map((scene,s)=>({bank:b,scene:s,id:scene.id})));
 const groups=[...new Set(controls.map(c=>c.group).filter(Boolean))];
 $('catalog-counts').textContent=[banks.length+' '+(banks.length===1?'bank':'banks'),allScenes.length+' '+(allScenes.length===1?'route':'routes'),controls.length+' '+(controls.length===1?'control':'controls')].join(' · ');
+if(data.edition_note){$('edition-note').textContent=data.edition_note;$('edition-note').hidden=false}
 const state={mode:'scenes',bank:0,scene:0,control:0,left:0,right:1,compare:false,group:'',query:''};
 let dispose=()=>{};
 function element(tag,cls,text){const item=document.createElement(tag);if(cls)item.className=cls;if(text!=null)item.textContent=text;return item}
@@ -234,10 +235,10 @@ function part(item,index,paired){
   if(url){
     video=element('video');video.setAttribute('playsinline','');video.preload='metadata';video.controls=!paired;
     video.setAttribute('aria-label',titleOf(item,index));if(poster)video.poster=poster;
-    video.addEventListener('error',()=>{if(!fig.isConnected)return;const error=element('p','media-error','The local video could not be loaded.');error.setAttribute('role','status');fig.append(error)},{once:true});
+    video.addEventListener('error',()=>{if(!fig.isConnected)return;const error=element('p','media-error','The video could not be loaded.');error.setAttribute('role','status');fig.append(error)},{once:true});
     video.src=url;stage.append(video);
   }else if(poster){const img=element('img');img.src=poster;img.alt=titleOf(item,index);stage.append(img)}
-  else{stage.append(element('p','empty','No recording for this state.'))}
+  else{stage.append(element('p','empty',item.availability||'No recording for this state.'))}
   const cap=element('figcaption');const label=titleOf(item,index);
   cap.append(element('strong','',item.role&&item.role!==label?label+' · '+item.role:label));
   if(item.caption)cap.append(element('p','caption',prose(item.caption)));

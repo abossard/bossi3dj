@@ -145,7 +145,7 @@ def demos():
                  pulses=((CHANGE, "HoldTotality", 1.04),), meter="EclipseEffectivePhase"),
         sweep("PracticalGlow", echo, .015, .99, "Small hot edges", "Optical bloom"),
         sweep("ChromaticAberration", dune, .015, .99, "Registered edges", "Chromatic split"),
-        sweep("FocusPlane", echo, .16, .86, "Near focus", "Far focus",
+        sweep("FocusPlane", echo, .16, .86, "Far focus", "Near focus",
               scene_controls={"ZoneMix": 0, "ZoneWidth": .85}, binding="ZonePosition"),
         sweep("Aperture", dune, .04, .96, "Deep focus", "Shallower focus",
               scene_controls={"ZoneMix": 0, "ZonePosition": .33}, binding="ZoneWidth"),

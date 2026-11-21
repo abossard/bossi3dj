@@ -7,6 +7,8 @@ A lantern courier crosses four scenes built from original pixel art. The run sta
 
 ## Performance handbook
 
+[Open the handbook on GitHub Pages](https://abossard.github.io/bossi3dj/). The silent web edition covers all 32 routes and 88 controls. Additional archive recordings and the comparison clips for Ink Lift and Archive Mix are available locally.
+
 [Open the offline video handbook](handbook/index.html). The scene browser covers all eight banks, including archives, macro studies and the Bathyal encounter. The control browser gives the strip, MIDI address, context and a playable effect comparison for each assignment. It also covers controls learned directly to a Magic Global.
 
 ```sh
@@ -16,6 +18,8 @@ make orchard-handbook
 This command builds the complete local page and excerpts from the verified Magic captures. A second build reuses matching clips. The scene excerpts use local listening copies when available and fall back to the tracked silent Syphon captures. Control lessons use a fixed stereo test phrase in Magic and ship as silent picture comparisons.
 
 Use `make orchard-handbook HANDBOOK_ARGS=--force` to re-encode all excerpts. Use `--silent` to build without local music. Use `--recapture` to record the controls again through Magic. For fresh scene recordings, `--recapture-scenes` runs the saved Edition V and VI rehearsal scores. These recording flags require Magic, BlackHole and the local Mac capture tools. The scene recordings also require the source track in the music crate.
+
+To rebuild the web edition, run `.venv/bin/python tools/orchard_handbook_pages.py --out /path/to/empty-directory`. Publish the generated files at the root of `gh-pages`, including `.nojekyll`. The exporter uses a separate silent capture cache and copies only the referenced web media.
 
 
 ## Play it
