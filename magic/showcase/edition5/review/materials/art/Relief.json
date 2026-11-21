@@ -1,0 +1,118 @@
+{
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "cases": [
+    [
+      "Front projector",
+      {
+        "motionClock": 3.2,
+        "opposite": 0.0,
+        "shape": 0.5,
+        "detail": 0.55,
+        "width": 0.5
+      }
+    ],
+    [
+      "Half travel",
+      {
+        "motionClock": 3.2,
+        "opposite": 0.5,
+        "shape": 0.5,
+        "detail": 0.55,
+        "width": 0.5
+      }
+    ],
+    [
+      "Balcony shutters",
+      {
+        "motionClock": 3.2,
+        "opposite": 1.0,
+        "shape": 0.5,
+        "detail": 0.55,
+        "width": 0.5
+      }
+    ],
+    [
+      "Kick + bass",
+      {
+        "motionClock": 3.2,
+        "opposite": 1.0,
+        "shape": 0.5,
+        "detail": 0.55,
+        "width": 0.5,
+        "kick": 0.95,
+        "bass": 0.9
+      }
+    ],
+    [
+      "Hat alone",
+      {
+        "motionClock": 3.2,
+        "opposite": 1.0,
+        "shape": 0.5,
+        "detail": 0.55,
+        "width": 0.5,
+        "hats": 0.98
+      }
+    ],
+    [
+      "Travel +4s",
+      {
+        "motionClock": 7.2,
+        "opposite": 1.0,
+        "shape": 0.5,
+        "detail": 0.55,
+        "width": 0.5,
+        "hats": 0.65
+      }
+    ]
+  ],
+  "baseline": "edition3",
+  "before_after_mean_rgb_delta": [
+    0.0,
+    19.86,
+    18.743,
+    18.79,
+    19.161,
+    19.181
+  ],
+  "quiet_a_b_mean_rgb_delta": 19.048,
+  "held_pose_hit_mean_rgb_delta": 7.004,
+  "revised_frame_statistics": [
+    {
+      "mean_luma": 18.17,
+      "p95_minus_p05": 127.64,
+      "lit_share": 0.3356,
+      "white_share": 0.0049
+    },
+    {
+      "mean_luma": 17.37,
+      "p95_minus_p05": 83.35,
+      "lit_share": 0.3807,
+      "white_share": 0.0005
+    },
+    {
+      "mean_luma": 12.46,
+      "p95_minus_p05": 65.43,
+      "lit_share": 0.3319,
+      "white_share": 0.0002
+    },
+    {
+      "mean_luma": 14.03,
+      "p95_minus_p05": 68.93,
+      "lit_share": 0.3388,
+      "white_share": 0.0
+    },
+    {
+      "mean_luma": 13.09,
+      "p95_minus_p05": 68.94,
+      "lit_share": 0.3333,
+      "white_share": 0.0002
+    },
+    {
+      "mean_luma": 11.42,
+      "p95_minus_p05": 56.15,
+      "lit_share": 0.3346,
+      "white_share": 0.0002
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 // A temporary MIDI 1.0 source for the Night Orchard factory-map check.
 // --list enumerates sources. --listen [seconds] passively monitors the physical MIDI Mix.
 // --read-preset sends the editor's Load From Hardware request and prints the reply as JSON.
-// With no arguments, send "CC VALUE" lines to the virtual test source on stdin.
+// With no arguments, send "CC VALUE" or "note NUMBER VELOCITY" on stdin.
+// A zero note velocity emits an actual Note Off on channel 1.
 import Foundation
 import CoreMIDI
 
@@ -20,14 +21,13 @@ func displayName(_ endpoint: MIDIEndpointRef) -> String {
     return property?.takeRetainedValue() as String? ?? ""
 }
 
-func publish(_ cc: UInt8, _ value: UInt8, _ endpoint: MIDIEndpointRef) {
-    // CoreMIDI counts channels from zero. The project displays this channel as 1.
-    var word = MIDI1UPControlChange(0, 0, cc, value)
+func publish(_ message: MIDIMessage_32, _ endpoint: MIDIEndpointRef) {
+    var word = message
     var list = MIDIEventList()
     withUnsafeMutablePointer(to: &list) { buffer in
         let packet = MIDIEventListInit(buffer, ._1_0)
         _ = MIDIEventListAdd(buffer, MemoryLayout<MIDIEventList>.size, packet, 0, 1, &word)
-        check(MIDIReceivedEventList(endpoint, buffer), "Publish CC")
+        check(MIDIReceivedEventList(endpoint, buffer), "Publish MIDI message")
     }
 }
 
@@ -166,11 +166,59 @@ func readPreset(_ client: MIDIClientRef) {
     }
 }
 
+func readPerformanceInput(_ write: (MIDIMessage_32) -> Void) {
+    while let line = readLine() {
+        var fields = line.split(separator: " ")[...]
+        let note = fields.first == "note"
+        if note { fields = fields.dropFirst() }
+        guard fields.count == 2, let number = UInt8(fields.first!), let value = UInt8(fields.last!),
+              number <= 127, value <= 127 else {
+            FileHandle.standardError.write(Data("Expected CC VALUE or note NUMBER VELOCITY in 0...127.\n".utf8))
+            exit(1)
+        }
+        if note {
+            let message = value > 0 ? MIDI1UPNoteOn(0, 0, number, value) : MIDI1UPNoteOff(0, 0, number, 127)
+            write(message)
+        } else {
+            write(MIDI1UPControlChange(0, 0, number, value))
+        }
+    }
+}
+
+// Magic enumerates existing CoreMIDI endpoints on launch. Its scan can retain
+// an obsolete ref when a temporary endpoint is disposed and then re-created.
+func playIAC(_ client: MIDIClientRef) {
+    let name = "IAC Driver MagicBus"
+    let endpoints = (0..<MIDIGetNumberOfDestinations()).map { MIDIGetDestination($0) }
+    guard let bus = endpoints.first(where: { displayName($0) == name }) else {
+        FileHandle.standardError.write(Data("IAC Driver MagicBus is unavailable.\n".utf8))
+        exit(1)
+    }
+    var port = MIDIPortRef()
+    check(MIDIOutputPortCreate(client, "Eclipse SOLO rehearsal" as CFString, &port), "Open rehearsal output")
+    defer { MIDIPortDispose(port) }
+    print(name)
+    fflush(stdout)
+    readPerformanceInput { message in
+        var word = message
+        var list = MIDIEventList()
+        withUnsafeMutablePointer(to: &list) { buffer in
+            let packet = MIDIEventListInit(buffer, ._1_0)
+            _ = MIDIEventListAdd(buffer, MemoryLayout<MIDIEventList>.size, packet, 0, 1, &word)
+            check(MIDISendEventList(port, bus, buffer), "Send rehearsal note to MagicBus")
+        }
+    }
+}
+
 func main() {
     var client = MIDIClientRef()
     check(MIDIClientCreateWithBlock("Night Orchard map test" as CFString, &client, nil), "Create client")
     defer { MIDIClientDispose(client) }
     let inputs = (0..<MIDIGetNumberOfSources()).map { displayName(MIDIGetSource($0)) }
+    if CommandLine.arguments.dropFirst().elementsEqual(["--iac"]) {
+        playIAC(client)
+        return
+    }
     if CommandLine.arguments.dropFirst().elementsEqual(["--list"]) {
         inputs.forEach { print($0) }
         return
@@ -208,7 +256,7 @@ func main() {
         }
     }, "Create loopback port")
     check(MIDIPortConnectSource(listener, endpoint, nil), "Connect loopback")
-    publish(119, 73, endpoint)
+    publish(MIDI1UPControlChange(0, 0, 119, 73), endpoint)
     guard arrived.wait(timeout: .now()+2) == .success else {
         FileHandle.standardError.write(Data("No MIDI 1.0 loopback received for CC119.\n".utf8))
         exit(1)
@@ -217,15 +265,7 @@ func main() {
     print(displayName(endpoint))
     fflush(stdout)
 
-    while let line = readLine() {
-        let fields = line.split(separator: " ")
-        guard fields.count == 2, let cc = UInt8(fields[0]), let value = UInt8(fields[1]),
-              cc <= 127, value <= 127 else {
-            FileHandle.standardError.write(Data("Expected CC and value, each in 0...127.\n".utf8))
-            exit(1)
-        }
-        publish(cc, value, endpoint)
-    }
+    readPerformanceInput { publish($0, endpoint) }
 }
 
 main()

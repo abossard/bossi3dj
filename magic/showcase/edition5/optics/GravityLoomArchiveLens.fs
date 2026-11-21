@@ -251,7 +251,9 @@ void main() {
 
        // Post-processing color transformations
        accumulatedColor *= accumulatedColor * accumulatedColor; // Enhances contrast
-       accumulatedColor = 1.0 - exp(-accumulatedColor);       // Tone mapping (similar to Reinhard)
+       // The original accumulates neighboring strand crossings to very high radiance.
+       // A rational shoulder retains their relative densities instead of saturating the pool.
+       accumulatedColor = accumulatedColor / (1.0 + accumulatedColor);
        accumulatedColor = pow(accumulatedColor, vec3(1.0 / 2.2)); // Gamma correction
 
 

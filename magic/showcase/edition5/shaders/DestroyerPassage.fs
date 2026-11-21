@@ -115,7 +115,7 @@
       "NAME": "depthView",
       "TYPE": "float",
       "MIN": 0,
-      "MAX": 2,
+      "MAX": 4,
       "DEFAULT": 0
     },
     {"NAME":"eclipsePhase","TYPE":"float","MIN":-1,"MAX":1,"DEFAULT":-1},
@@ -221,8 +221,8 @@ void solarWing(vec3 ro,vec3 rd,vec3 ctr,float sc,inout Hit h){
 // Small flight silhouettes have real bearings and can pass behind either hull.
 // The fleet coasts along a circular orbit about the planet. Its local frame
 // carries the camera, patrols and hull together. The stars remain inertial.
-const vec3 planetCenter=vec3(28.,273.,-420.);
-const float planetRadius=434., tau=6.283185307;
+const vec3 planetCenter=vec3(28.,-18.,-500.);
+const float planetRadius=494.0, tau=6.283185307;
 vec3 orbitAxis(){return normalize(cross(-planetCenter,vec3(-1,0,0)));}
 vec3 orbitTurn(vec3 v,float phase){
     vec3 k=orbitAxis();
@@ -285,19 +285,24 @@ Hit trace(vec3 ro,vec3 rd,float farT,float t,bool flights){
     if(flights)escorts(ro,rd,t,h);
     return h;
 }
-const float solarRadius=.055,moonRadius=100.,moonRange=1500.;
-vec3 sunDirection(){return normalize(vec3(.34,.93,.153));}
+const float solarRadius=.055,moonRadius=18.3,moonRange=250.;
+vec3 sunDirection(){return normalize(vec3(.45,.925,-.028));}
 vec3 moonAt(float t){
     vec3 sun=sunDirection();
     // Anchor each conjunction to the observer's orbit. A manual cue can stage
     // a transit from the current location. The moon still traces a circular arc.
-    float rate=.0034, phase=(t-44.)*rate;
+    float rate=.0034,phase=(t-44.)*rate;
     float eventTime=44.+tau/rate*floor(phase/tau+.5);
-    if(eclipsePhase>=0.){phase=(eclipsePhase-.5)*.36;eventTime=t;}
+    if(eclipsePhase>=0.){eventTime=t;phase=(eclipsePhase-.5)*.36;}
     vec3 east=normalize(cross(sun,vec3(0,0,1))),north=cross(east,sun);
-    vec3 atContact=passageAt(eventTime)+sun*moonRange+north*3.5;
+    vec3 atContact=passageAt(eventTime)+sun*moonRange+north*.75;
     vec3 radius=atContact-planetCenter;
-    vec3 tangent=normalize(east-radius*dot(east,radius)/dot(radius,radius));
+    // The orbit is inclined toward the observer. This fixes both the sky
+    // track and its speed while retaining the same orbital period and phase.
+    vec3 track=normalize(east-.72*north);
+    float radialSun=dot(radius,sun);
+    vec3 tangent=normalize(track*radialSun-sun*dot(radius,track));
+    if(radialSun<0.)tangent=-tangent;
     return planetCenter+radius*cos(phase)+tangent*length(radius)*sin(phase);
 }
 // Exact overlap of apparent circular discs. Evaluate at each surface point
@@ -313,7 +318,25 @@ float sunVisible(vec3 position,vec3 moon){
     float b=acos(clamp((d*d+ratio*ratio-1.)/(2.*d*ratio),-1.,1.));
     return clamp(1.-(a+ratio*ratio*b-d*sin(a))/3.14159265,0.,1.);
 }
-vec3 eclipseSky(vec3 eye,vec3 ray,vec3 moon,vec3 stars,out vec2 discs){
+// A helmet streamer spreads above paired magnetic footpoints and tapers to
+// a long warped stalk. The fine radial threads follow the same curved field.
+float coronalFan(float angle,float r,float root,float bend,float reach,float breadth,float seed){
+    float h=max(0.,r-1.);
+    float axis=root+bend*(1.-exp(-h*.67))+.055*sin(h*.84+seed);
+    float delta=atan(sin(angle-axis),cos(angle-axis));
+    float shoulder=breadth*(.42+.85*exp(-.64*h))+.018;
+    float core=exp(-.70*delta*delta/(shoulder*shoulder));
+    float feather=exp(-abs(delta)/(.72*shoulder));
+    float u=delta/shoulder;
+    float waviness=.18*sin(h*1.37+u*.60+seed)+.06*sin(h*3.6-u*1.7);
+    float threads=fleck(vec2((u+waviness)*22.+seed,h*.64));
+    float streaks=fleck(vec2((u+waviness)*65.+7.9,h*.91+seed));
+    float streak=.19+.66*threads*threads+.60*streaks*streaks;
+    float rootBow=abs(abs(delta)-.79*shoulder*exp(-h*.77));
+    float loop=exp(-rootBow/(.021+.018*exp(-h)))*exp(-h*1.13);
+    return ((.92*core+.37*feather)*streak+loop*.31)*exp(-h/reach)/(1.+.14*h);
+}
+vec3 eclipseSky(vec3 eye,vec3 ray,vec3 moon,vec3 stars,out vec2 discs,out float coronaLight){
     vec3 sun=sunDirection(),east=normalize(cross(sun,vec3(0,0,1))),north=cross(east,sun);
     vec2 xy=vec2(dot(ray,east),dot(ray,north))/(max(.1,dot(ray,sun))*tan(solarRadius));
     float r=length(xy),ang=atan(xy.y,xy.x+.000001);
@@ -330,15 +353,23 @@ vec3 eclipseSky(vec3 eye,vec3 ray,vec3 moon,vec3 stars,out vec2 discs){
     discs=vec2(disk*(1.-opaque),disk);
     float exposed=sunVisible(eye,moon);
     float distanceOut=max(0.,r-1.);
-    vec2 radial=xy/max(r,.001);
-    float bend=ang+.115*sin(2.*ang+.6+distanceOut*.84);
-    float plume=pow(abs(cos(bend-.25)),5.)+.31*pow(abs(sin(3.*bend+.42)),12.);
-    float filaments=fleck(radial*vec2(42.,66.)+distanceOut*.69);
-    float threads=.46+.54*pow(.5+.5*cos(ang*109.+5.*filaments+2.*distanceOut),2.);
-    float veil=exp(-distanceOut*(3.5-1.58*min(plume,1.)))*(.25+.59*plume)*threads;
-    vec3 corona=vec3(.82,.89,1.)*veil*(.22+.96*pow(1.-exposed,3.));
-    float arc=exp(-abs(r-1.023-.029*cos(ang*19.)) * 86.)*pow(.5+.5*sin(ang*7.+.9),15.);
-    corona+=vec3(.93,.15,.19)*arc*(1.-.65*exposed);
+    float h=distanceOut;
+    float fan=coronalFan(ang,r,-.67,-.24,3.85,.36,3.1);
+    float counter=coronalFan(ang,r,2.48,.20,2.81,.28,7.3);
+    float polar=coronalFan(ang,r,1.10,.14,1.43,.18,10.)
+               +coronalFan(ang,r,-2.19,-.08,1.71,.30,16.);
+    float skirt=exp(-h*2.18)*(1.+.21*cos(ang*8.+.9));
+    vec2 direction=xy/max(.001,r);
+    float brushed=fleck(direction*69.+vec2(.36*h,-.51*h));
+    float exposure=.12+1.04*pow(1.-exposed,1.65);
+    vec3 corona=exposure*(vec3(.81,.91,1.)*(.57+.43*brushed)*skirt
+               +vec3(.94,.83,.70)*fan+vec3(.57,.80,1.)*counter
+               +vec3(.70,.73,.95)*polar*.65);
+    float prominenceR=1.13+.13*sin(ang*12.7+.2)+.08*sin(ang*31.2);
+    float prominence=exp(-abs(r-prominenceR)*42.)*pow(.5+.5*cos(ang*5.9+.7),9.);
+    corona+=vec3(.94,.17,.083)*prominence*exposure;
+    coronaLight=clamp(dot(corona,vec3(.2126,.7152,.0722)),0.,1.)
+                *(1.-opaque)*(1.-disk)*smoothstep(.0,.1,dot(ray,sun));
     float limb=sqrt(max(0.,1.-r*r));
     float granular=fleck(xy*52.+fleck(xy*11.)*1.8);
     vec3 photo=vec3(1.,.91,.73)*(.83+.13*limb+.05*granular);
@@ -353,10 +384,11 @@ vec3 eclipseSky(vec3 eye,vec3 ray,vec3 moon,vec3 stars,out vec2 discs){
     float glare=exp(-18.*dot(fromContact,fromContact))+.27*exp(-2.9*length(fromContact));
     return mix(mix(luminous,photo,disk),darkSide,opaque)+forwardSun*lastLight*glare*vec3(1.,.84,.64);
 }
-vec3 atmosphere(vec3 ro,vec3 rd,vec3 light,float t,vec3 moon,out vec2 discs){
+vec3 atmosphere(vec3 ro,vec3 rd,vec3 light,float t,vec3 moon,out vec2 discs,out vec3 landTest,out float coronaLight){
+    landTest=vec3(0);
     vec2 v=rd.xy*333.+rd.z*53.;float dotS=randomCell(floor(v));
     vec3 stars=vec3(.006,.008,.015)+vec3(.47,.53,.67)*smoothstep(.984,.998,dotS)*(1.-smoothstep(.06,.24,length(fract(v)-.5)));
-    vec3 sky=eclipseSky(ro,rd,moon,stars,discs);
+    vec3 sky=eclipseSky(ro,rd,moon,stars,discs,coronaLight);
     vec3 w=ro-planetCenter;float along=dot(-w,rd);float miss=(length(w+rd*along)-planetRadius)/7.;
     if(along<0.)return sky;
     float d=ball(ro,rd,planetCenter,planetRadius);float thin=exp(-max(0.,miss)*2.23);
@@ -368,23 +400,74 @@ vec3 atmosphere(vec3 ro,vec3 rd,vec3 light,float t,vec3 moon,out vec2 discs){
     float shell=exp(-abs(miss-(.41+.71*cirrus))*(.44+.30*cirrus));
     float front=routeField(t*.031,33.);
     vec3 veil=mix(vec3(.07,.24,.42),vec3(.13,.38,.32),cirrus)*shell*smoothstep(.36-.20*front,.79,cirrus)*(.65+front);
-    if(d>800.)return sky+haze*.60*thin+veil;
-    discs=vec2(0);
+    if(d>800.){
+        // Only the lowest limb haze lies close enough to the bright planet
+        // to register against the black lunar face. Higher cloud veils and
+        // distant forward scatter lose contrast behind this sightline.
+        vec3 lunar=normalize(moon-ro);
+        float faceRadius=asin(moonRadius/length(moon-ro));
+        float angularDistance=atan(length(cross(rd,lunar)),dot(rd,lunar));
+        float lunarSight=1.-smoothstep(.88,1.12,angularDistance/faceRadius);
+        float lowMist=haze.g*.09*exp(-max(0.,miss)*4.3);
+        vec3 airLight=haze*.54*thin+veil*.80;
+        return sky+mix(airLight,vec3(.36,.64,.82)*lowMist,lunarSight);
+    }
+    discs=vec2(0);coronaLight=0.;
     vec3 surface=ro+rd*d;
     vec3 n=normalize(surface-planetCenter);
     float insolation=sunVisible(surface,moon);
-    vec2 uv=vec2(atan(n.y,n.x)*.78+.99+.00044*t,.46+asin(clamp(n.z,-1.,1.))*.69);
-    // Follow different weather belts of the photographed planet without
-    // dissolving the terrain or switching plates.
-    uv+=vec2(.108,.135)*(vec2(routeField(t*.018,8.),routeField(t*.014,17.))-.5);
-    vec3 ground=IMG_NORM_PIXEL(worldMap,mirrored(uv)).rgb;
-    ground=.50*ground+.125*(IMG_NORM_PIXEL(worldMap,mirrored(uv+vec2(.003,0))).rgb
-       +IMG_NORM_PIXEL(worldMap,mirrored(uv-vec2(.003,0))).rgb
-       +IMG_NORM_PIXEL(worldMap,mirrored(uv+vec2(0,.003))).rgb
-       +IMG_NORM_PIXEL(worldMap,mirrored(uv-vec2(0,.003))).rgb);
-    ground=mix(ground,vec3(.18,.33,.37),.18);
-    float daylight=max(0.,dot(n,light))*insolation;float fres=pow(1.-clamp(dot(-rd,n),0.,1.),5.);
-    return tint(ground,bodyHue*.33)*(.22+.56*daylight)*(1.-.48*fres)+(haze*(.055+.39*fres)+veil*.46+vec3(.32,.59,.75)*exp(-abs(miss)*2.8))*(.32+.68*insolation);
+    float obscuration=1.-insolation;
+    landTest=vec3(obscuration,1.,smoothstep(.976,.987,obscuration));
+
+    // The coastline is fixed to the sphere. Cloud streets occupy a separate
+    // shell above it so both receive the shadow at their own point in space.
+    vec2 terrain=mat2(.946,.324,-.324,.946)*n.xy*19.+vec2(4.16,11.85);
+    float ridge=.58*fleck(terrain*1.8)+.28*fleck(terrain*4.4+3.7)+.14*fleck(terrain*10.5);
+    float coast=terrain.y-.27*terrain.x-12.11+.62*sin(terrain.x*2.05+.24)
+                +.24*sin(terrain.x*5.3-.5)+.59*(ridge-.5);
+    // A pair of low rocky islands brackets the blue inlet. Their headlands
+    // give the eye a fixed reference while the umbra crosses this latitude.
+    vec2 shoal=terrain-vec2(3.08,12.68);
+    shoal=mat2(.91,.415,-.415,.91)*shoal;
+    float island=.17-length(shoal*vec2(.79,1.9))+.038*(ridge-.5);
+    vec2 cay=terrain-vec2(2.83,12.57);
+    float islet=.064-length(cay*vec2(.85,1.5));
+    coast=max(coast,max(island,islet));
+    float land=smoothstep(-.018,.019,coast);
+    vec2 atlas=vec2(atan(n.y,n.x)*.75+.99,.46+asin(clamp(n.z,-1.,1.))*.66);
+    vec3 minerals=IMG_NORM_PIXEL(worldMap,mirrored(.65*atlas+.152*terrain+vec2(.13,.21))).rgb;
+    float sediment=dot(minerals,vec3(.30,.58,.12));
+    vec3 stone=mix(vec3(.32,.236,.171),vec3(.88,.644,.408),.18+.48*ridge+.36*sediment);
+    stone*=.65+.67*minerals;
+    float lowland=exp(-abs(coast)*4.7);
+    stone=mix(stone,vec3(.72,.62,.40)*(.48+.44*sediment),lowland*.52);
+    vec3 sea=mix(vec3(.037,.143,.209),vec3(.15,.53,.52),exp(-8.*abs(coast)));
+    sea*=.87+.31*fleck(terrain*14.4+ridge);
+    vec3 ground=mix(sea,stone,land);
+    float beach=exp(-abs(coast-.012)*65.)*(.55+.45*ridge);
+    ground=mix(ground,vec3(.75,.71,.53),.75*beach);
+    vec3 tangent=normalize(cross(n,vec3(0,1,0))),bitangent=cross(n,tangent);
+    vec3 relief=normalize(n+.32*land*(tangent*(ridge-.5)+bitangent*(sediment-.48)));
+    float direct=smoothstep(-.077,.18,dot(relief,light));
+    vec3 daylight=vec3(1.,.91,.79)*(.53+.48*direct);
+    vec3 fill=vec3(.033,.054,.084)+vec3(.16,.21,.25)*pow(insolation,.68);
+    vec3 surfaceLight=fill+insolation*daylight;
+    vec3 result=tint(ground,bodyHue*.33)*surfaceLight;
+    float cloudRange=ball(ro,rd,planetCenter,planetRadius+.38);
+    if(cloudRange<800.){
+        vec3 cloudPos=ro+rd*cloudRange,cn=normalize(cloudPos-planetCenter);
+        vec2 cloud=mat2(.94,-.34,.34,.94)*cn.xy*42.+vec2(1.41+.0009*t,3.32);
+        float broad=fleck(cloud*1.9+fleck(cloud*.84)*2.);
+        float detailCloud=fleck(cloud*vec2(4.7,9.2)+vec2(1.86*broad,4.6*broad));
+        float streak=fleck(cloud*vec2(12.7,20.1)+detailCloud*1.91);
+        float cover=smoothstep(.49,.72,.56*broad+.32*detailCloud+.12*streak);
+        float skySun=sunVisible(cloudPos,moon);
+        vec3 ice=mix(vec3(.072,.11,.157),vec3(.87,.89,.91),skySun*(.72+.22*detailCloud));
+        result=mix(result,ice,.70*cover);
+    }
+    float fres=pow(1.-clamp(dot(-rd,n),0.,1.),5.);
+    return result*(1.-.21*fres)+(haze*(.017+.26*fres)+veil*.25+
+           vec3(.31,.56,.72)*exp(-abs(miss)*2.7))*(.20+.80*insolation);
 }
 float bands(float v,float repeat,float width){float d=abs(fract(v*repeat)-.5);return 1.-smoothstep(width,width+max(.008,fwidth(v*repeat)),d);}
 vec3 radiometry(float heat){vec3 cool=vec3(.025,.033,.087),mid=vec3(.43,.13,.32),hot=vec3(1.0,.66,.29);return mix(mix(cool,mid,smoothstep(.04,.60,heat)),mix(hot,vec3(1.,.96,.75),smoothstep(.72,1.,heat)),smoothstep(.50,.86,heat));}
@@ -437,7 +520,7 @@ void main(){
     vec3 ro=mix(vec3(-4.3,-7.05,1.38),vec3(2.76,-2.84,-.37),o);
     float lead=along*1.62*(1.-.89*o);
     ro.x+=lead;
-    vec3 aim=mix(vec3(-.24,.06,1.23),vec3(.40,-.06,.04),o)+vec3(lead+.16*(structure-.5),0,.03*(width-.5));
+    vec3 aim=mix(vec3(-.24,.06,.52),vec3(.40,-.06,.04),o)+vec3(lead+.16*(structure-.5),0,.03*(width-.5));
     vec3 forward=normalize(aim-ro),right=normalize(cross(forward,vec3(0,0,1))),up=cross(right,forward);
     float roll=-.028+.069*o;
     p=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*p;
@@ -452,8 +535,14 @@ void main(){
         float z=clamp(.5*heroRange/max(.01,range),0.,1.)*float(range<800.);
         gl_FragColor=vec4(vec3(z),1.);return;
     }
-    vec2 discs;
-    vec3 col=atmosphere(worldEye,worldRay,worldSun,t,moon,discs);
+    vec2 discs;vec3 landTest;float coronaLight;
+    vec3 col=atmosphere(worldEye,worldRay,worldSun,t,moon,discs,landTest,coronaLight);
+    if(depthView>3.5){
+        gl_FragColor=vec4(coronaLight,coronaLight*float(h.id<.5),float(h.id>.5&&h.id<20.),1.);return;
+    }
+    if(depthView>2.5){
+        gl_FragColor=vec4(landTest*float(h.id<.5),1.);return;
+    }
     if(depthView>1.5){
         gl_FragColor=vec4(float(h.id>.5&&h.id<20.),discs*float(h.id<.5),1.);return;
     }

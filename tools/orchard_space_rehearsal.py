@@ -138,6 +138,24 @@ def score_pcm(folder, music, length, tracks=TRACKS, cues_per_track=4):
     return path
 
 
+def motion_summary(frames):
+    level=frames.mean(axis=(1,2,3))
+    dark=np.flatnonzero(level<1.5)
+    wide=frames.astype(np.int16)
+    changes=np.abs(np.diff(wide,axis=0)).mean(axis=3)
+    steps=changes.mean(axis=(1,2))
+    # Count an isolated wrong frame when a large patch changes twice and returns to its old pixels.
+    back=np.abs(wide[2:]-wide[:-2]).mean(axis=3)
+    reversal=((changes[:-1]>32)&(changes[1:]>32)&(back<4)).mean(axis=(1,2))
+    def longest(indices):
+        runs=np.split(indices,np.flatnonzero(np.diff(indices)>1)+1)
+        return round(max(map(len,runs))/FPS,3)
+    return dict(min_mean_rgb=round(float(level.min()),2),black_frames=len(dark),longest_black_sec=longest(dark),
+                longest_static_sec=longest(np.flatnonzero(steps<.05)),rgb_step_p95=round(float(np.quantile(steps,.95)),3),
+                max_single_frame_reversal_share=round(float(reversal.max()),4),
+                single_frame_reversals_sec=((np.flatnonzero(reversal>.15)+1)/FPS).round(4).tolist())
+
+
 def cue_visibility(movie, seconds, names=None):
     raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(movie), "-vf", "scale=64:36",
                                    "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
@@ -150,16 +168,7 @@ def cue_visibility(movie, seconds, names=None):
     result = {}
     for i, name in enumerate(names):
         frame = frames[i*chunk:(i+1)*chunk]
-        level = frame.mean(axis=(1, 2, 3))
-        dark = np.flatnonzero(level < 1.5)
-        runs = np.split(dark, np.flatnonzero(np.diff(dark) > 1) + 1)
-        step = np.abs(np.diff(frame.astype(np.int16), axis=0)).mean(axis=(1, 2, 3))
-        held = np.flatnonzero(step < .05)
-        holds = np.split(held, np.flatnonzero(np.diff(held) > 1) + 1)
-        result[name] = {"min_mean_rgb": round(float(level.min()), 2), "black_frames": len(dark),
-                        "longest_black_sec": round(max(map(len, runs)) / FPS, 3),
-                        "longest_static_sec": round(max(map(len, holds)) / FPS, 3),
-                        "rgb_step_p95": round(float(np.quantile(step, .95)), 3)}
+        result[name] = motion_summary(frame)
     return result
 
 

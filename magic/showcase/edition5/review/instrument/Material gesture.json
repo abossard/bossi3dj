@@ -1,0 +1,393 @@
+{
+  "passed": true,
+  "stages": {
+    "quiet": {
+      "RouteTarget": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "RouteIndex": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "MaterialOwner": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      },
+      "MaterialPressure": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MaterialVelocity": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MaterialRelease": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MaterialTip": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MaterialTail": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "HoldTotality": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "PrevHoldTotality": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "Clock": {
+        "last": 6.5887,
+        "lo": 6.2956,
+        "hi": 6.5887
+      },
+      "ClockPrev": {
+        "last": 6.5673,
+        "lo": 6.2726,
+        "hi": 6.5673
+      },
+      "MaterialDepth": {
+        "last": 1.0,
+        "lo": 1.0,
+        "hi": 1.0
+      },
+      "PressureBassDrive": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "ReleaseKickDrive": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MacroFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "ImmersionFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "StudyFader": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      },
+      "EclipseEffectivePhase": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      }
+    },
+    "load": {
+      "RouteTarget": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "RouteIndex": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "MaterialOwner": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "MaterialPressure": {
+        "last": 0.9976,
+        "lo": 0.0074,
+        "hi": 0.9976
+      },
+      "MaterialVelocity": {
+        "last": 0.0112,
+        "lo": 0.0112,
+        "hi": 1.9106
+      },
+      "MaterialRelease": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MaterialTip": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MaterialTail": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "HoldTotality": {
+        "last": 1.0,
+        "lo": 1.0,
+        "hi": 1.0
+      },
+      "PrevHoldTotality": {
+        "last": 1.0,
+        "lo": 1.0,
+        "hi": 1.0
+      },
+      "Clock": {
+        "last": 8.1918,
+        "lo": 6.6132,
+        "hi": 8.1918
+      },
+      "ClockPrev": {
+        "last": 8.1747,
+        "lo": 6.5887,
+        "hi": 8.1747
+      },
+      "MaterialDepth": {
+        "last": 1.0,
+        "lo": 1.0,
+        "hi": 1.0
+      },
+      "PressureBassDrive": {
+        "last": 0.9973,
+        "lo": 0.0074,
+        "hi": 0.9973
+      },
+      "ReleaseKickDrive": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "MacroFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "ImmersionFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "StudyFader": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      },
+      "EclipseEffectivePhase": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      }
+    },
+    "release": {
+      "RouteTarget": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "RouteIndex": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "MaterialOwner": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "MaterialPressure": {
+        "last": 0.4427,
+        "lo": 0.4427,
+        "hi": 0.9978
+      },
+      "MaterialVelocity": {
+        "last": -1.4986,
+        "lo": -1.9073,
+        "hi": 0.0104
+      },
+      "MaterialRelease": {
+        "last": 0.4339,
+        "lo": 0.4339,
+        "hi": 1.0
+      },
+      "MaterialTip": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.9978
+      },
+      "MaterialTail": {
+        "last": 0.2622,
+        "lo": 0.2622,
+        "hi": 0.9978
+      },
+      "HoldTotality": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "PrevHoldTotality": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "Clock": {
+        "last": 8.573,
+        "lo": 8.2168,
+        "hi": 8.573
+      },
+      "ClockPrev": {
+        "last": 8.5509,
+        "lo": 8.1918,
+        "hi": 8.5509
+      },
+      "MaterialDepth": {
+        "last": 1.0,
+        "lo": 1.0,
+        "hi": 1.0
+      },
+      "PressureBassDrive": {
+        "last": 0.4833,
+        "lo": 0.4833,
+        "hi": 0.9978
+      },
+      "ReleaseKickDrive": {
+        "last": 0.4736,
+        "lo": 0.4736,
+        "hi": 1.0
+      },
+      "MacroFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "ImmersionFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "StudyFader": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      },
+      "EclipseEffectivePhase": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      }
+    },
+    "recovery": {
+      "RouteTarget": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "RouteIndex": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "MaterialOwner": {
+        "last": 2.0,
+        "lo": 2.0,
+        "hi": 2.0
+      },
+      "MaterialPressure": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.4105
+      },
+      "MaterialVelocity": {
+        "last": -0.0,
+        "lo": -1.4184,
+        "hi": -0.0
+      },
+      "MaterialRelease": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.3906
+      },
+      "MaterialTip": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "MaterialTail": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.24
+      },
+      "HoldTotality": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "PrevHoldTotality": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "Clock": {
+        "last": 10.9594,
+        "lo": 8.5957,
+        "hi": 10.9594
+      },
+      "ClockPrev": {
+        "last": 10.9378,
+        "lo": 8.573,
+        "hi": 10.9378
+      },
+      "MaterialDepth": {
+        "last": 1.0,
+        "lo": 1.0,
+        "hi": 1.0
+      },
+      "PressureBassDrive": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.4427
+      },
+      "ReleaseKickDrive": {
+        "last": 0.0,
+        "lo": 0.0,
+        "hi": 0.4339
+      },
+      "MacroFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "ImmersionFocus": {
+        "last": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "StudyFader": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      },
+      "EclipseEffectivePhase": {
+        "last": -1.0,
+        "lo": -1.0,
+        "hi": -1.0
+      }
+    }
+  }
+}

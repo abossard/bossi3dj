@@ -1,6 +1,6 @@
 /*{
  "ISFVSN": "2.0",
- "DESCRIPTION": "Aurelia. A macro study through overlapping moon jelly tissues in an illuminated aquarium.",
+ "DESCRIPTION": "Aurelia. A school of moon jellies tips from a rising edge-on swim to a close study through overlapping bells. Pressure shortens the skirt; a sector of the radial canals lights under hats.",
  "CREDIT": "Original for bossi3dj by Codex, November 2026.",
  "CATEGORIES": [
   "Generator"
@@ -460,9 +460,14 @@ vec3 animal(vec3 behind,vec2 p,vec2 center,float size,float roll,float tilt,
     float cs=sqrt(1.0-tilt*tilt);
     float beat=phase+0.54*sin(phase-0.40);
     float stroke=0.5+0.5*cos(beat);
-    float H=0.47+0.23*stroke+0.025*kick;
-    float R=1.015-0.125*stroke+0.026*bass;
-    q.y+=0.043*stroke;
+    // Contraction narrows the mouth and deepens the dome before the rim
+    // recoils. The arms lag behind the enclosed bell near full compression.
+    float pressure=sat(0.93*kick+0.37*bass);
+    float squeeze=pressure*(0.70+0.30*stroke);
+    float H=0.47+0.23*stroke+0.23*squeeze;
+    float R=(1.015-0.125*stroke)*(1.0-0.225*squeeze);
+    q.y+=0.043*stroke-0.095*squeeze;
+    q.x+=0.069*squeeze*(1.0-smoothstep(-0.5,0.15,q.y))*sin(beat-2.2*q.y);
     q.x-=0.032*sin(3.13*q.y+seed+0.63*beat);
     float px=pixel/size;
     float defocus=0.002+0.010*distance*distance;
@@ -500,6 +505,17 @@ vec3 animal(vec3 behind,vec2 p,vec2 center,float size,float roll,float tilt,
                 float dr=(outerRadius(phi+0.019,yp,beat,seed)-outerRadius(phi-0.019,yp,beat,seed))/0.038;
                 vec3 normal=normalize(vec3(pos.x+pos.z*dr/rr,pos.y*sq(R*rr/H),pos.z-pos.x*dr/rr));
                 vec3 scatter=rectLight(normal,view,key,milk,lilac,pos,H,rad,t,seed,fine);
+                // A conduction front chases the eight forked radial canals
+                // through the mantle. It lives on the tissue, including the
+                // back face passing behind the gonads and the curled lip.
+                float arc=phi-(1.48*t+2.1*seed+0.22*sin(beat));
+                float branch=phi+0.14*sin(5.4*rad+seed)+0.085*cos(yp*4.8-3.0*phi);
+                float canals=pow(0.5+0.5*cos(8.0*branch),7.0);
+                canals+=0.46*smoothstep(0.50,0.94,rad)*pow(0.5+0.5*cos(16.0*branch+2.1*rad),10.0);
+                float nerve=exp(-2.7*(1.0-cos(arc)))*smoothstep(0.24,0.86,rad);
+                float front=exp(-11.8*sq(rad-(0.52+0.25*cos(arc))));
+                scatter+=tint(0.48+accentHue,0.63,1.0)*
+                         (0.17+2.45*canals+0.40*front)*nerve*hats;
                 float ang=0.5+0.5*cos(3.0*phi+seed);
                 float density=(3.10+1.02*ang+0.36*bass)*(0.84+0.16*smoothstep(0.02,0.44,yp));
                 float transmission=exp(-gel*density);
@@ -531,11 +547,15 @@ void main() {
     float pixel=2.0/RENDERSIZE.y;
     vec2 p=(2.0*orchardLensPixel().xy-RENDERSIZE.xy)/RENDERSIZE.y;
     float t=motionClock*0.31;
+    float swim=1.0-smoothstep(0.0,1.0,opposite);
     p*=1.08-0.11*shape;
     p+=vec2(0.035*sin(0.38*t)+0.11*(width-0.5),0.052*cos(0.29*t)+0.065*(opposite-0.5));
     vec3 col=tank(p,t);
     vec2 mainCenter=vec2(-0.49+0.095*sin(t*0.33),-0.14+0.085*cos(t*0.38));
     vec2 foreground=vec2(1.25+0.09*cos(t*0.28),-0.67+0.072*sin(t*0.52));
+    float glide=0.5+0.5*sin(1.88*t-0.76);
+    mainCenter+=swim*vec2(0.36+0.27*glide,0.31+0.19*glide);
+    foreground+=swim*vec2(-0.25+0.085*sin(1.1*t),0.05);
     // Image of the two posterior swimmers is bent by the near body before
     // its actual thickness is integrated. Refraction vanishes in the water.
     vec2 through=(p-mainCenter)/1.06;
@@ -543,14 +563,16 @@ void main() {
     vec2 shifted=p+through*lens*(0.085+0.030*shape);
     vec2 fg=(p-foreground)*vec2(0.86,1.44);
     shifted+=fg*(1.0-smoothstep(0.33,1.03,dot(fg,fg)))*0.075;
-    col=animal(col,shifted,vec2(1.10+0.085*cos(t*.70),1.00+0.08*sin(t*0.43)),
-               0.91,-2.42+0.14*cos(t*0.31),0.45+0.08*sin(t*0.29),1.42*t+3.1,0.20,1.10,pixel,t);
-    col=animal(col,shifted,vec2(-1.20+0.105*sin(t*.37),0.81+0.077*cos(t*0.43)),
-               1.13,2.45+0.13*cos(t*0.32),-0.51+0.07*sin(t*0.31),1.29*t+1.6,1.34,0.64,pixel,t);
-    col=animal(col,p,mainCenter,1.035+0.13*shape,-0.34+0.13*sin(t*0.31),
-               -0.908+0.056*cos(t*0.36),1.88*t,0.76,0.13,pixel,t);
-    col=animal(col,p,foreground,1.21,-0.69+0.13*cos(t*.43),0.35+0.09*sin(t*0.28),
-               1.56*t+4.2,2.20,0.54,pixel,t);
+    vec2 rear=vec2(1.10+0.085*cos(t*.70),1.00+0.08*sin(t*0.43));
+    col=animal(col,shifted,rear+swim*vec2(0.05,-0.32),0.91-0.38*swim,
+               -2.42+0.14*cos(t*0.31)+swim,0.45+0.08*sin(t*0.29),1.42*t+3.1,0.20,1.10+0.31*swim,pixel,t);
+    vec2 flank=vec2(-1.20+0.105*sin(t*.37),0.81+0.077*cos(t*0.43));
+    col=animal(col,shifted,flank+swim*vec2(0.22,-0.77),1.13-0.42*swim,
+               2.45+0.13*cos(t*0.32)-2.00*swim,-0.51+0.07*sin(t*0.31),1.29*t+1.6,1.34,0.64+0.28*swim,pixel,t);
+    col=animal(col,p,mainCenter,1.035+0.13*shape-0.13*swim,-0.34+0.13*sin(t*0.31)+1.24*swim,
+               -0.908+0.056*cos(t*0.36)+0.66*swim,1.88*t,0.76,0.13,pixel,t);
+    col=animal(col,p,foreground,1.21-0.38*swim,-0.69+0.13*cos(t*.43)+1.25*swim,
+               0.35+0.09*sin(t*0.28)+0.24*swim,1.56*t+4.2,2.20,0.54+0.11*swim,pixel,t);
     float vignette=1.0-0.095*min(1.0,dot(p*vec2(0.52,0.76),p*vec2(0.52,0.76)));
     col=pow(max(col*vec3(0.998,1.115,1.115)*vignette,vec3(0.0)),vec3(0.86));
     gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);

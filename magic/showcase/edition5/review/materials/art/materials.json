@@ -1,0 +1,139 @@
+{
+  "AsteroidFoundry": {
+    "poses": [
+      "Crucible",
+      "Intact charge",
+      "Contact",
+      "Deep cut",
+      "Opening jaws",
+      "Blade withdrawn"
+    ],
+    "before_after_mean_rgb_delta": [
+      18.758,
+      18.605,
+      20.598,
+      19.389,
+      20.693,
+      20.274
+    ],
+    "new_frame_statistics": [
+      {
+        "mean_luma": 34.87,
+        "p95_minus_p05": 67.99,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 32.82,
+        "p95_minus_p05": 57.19,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 34.48,
+        "p95_minus_p05": 60.92,
+        "lit_share": 1.0,
+        "white_share": 0.0008
+      },
+      {
+        "mean_luma": 32.94,
+        "p95_minus_p05": 59.4,
+        "lit_share": 1.0,
+        "white_share": 0.0003
+      },
+      {
+        "mean_luma": 36.27,
+        "p95_minus_p05": 72.25,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 35.12,
+        "p95_minus_p05": 62.11,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    ]
+  },
+  "MyceliumRelay": {
+    "poses": [
+      "Ghost Veins",
+      "Transmitted light",
+      "Attached tissue",
+      "Pulse advance"
+    ],
+    "before_after_mean_rgb_delta": [
+      35.947,
+      39.571,
+      42.575,
+      43.421
+    ],
+    "new_frame_statistics": [
+      {
+        "mean_luma": 50.17,
+        "p95_minus_p05": 119.14,
+        "lit_share": 0.999,
+        "white_share": 0.001
+      },
+      {
+        "mean_luma": 57.61,
+        "p95_minus_p05": 149.94,
+        "lit_share": 0.9982,
+        "white_share": 0.005
+      },
+      {
+        "mean_luma": 65.0,
+        "p95_minus_p05": 153.74,
+        "lit_share": 0.9966,
+        "white_share": 0.0036
+      },
+      {
+        "mean_luma": 65.77,
+        "p95_minus_p05": 158.8,
+        "lit_share": 0.9964,
+        "white_share": 0.0044
+      }
+    ]
+  },
+  "QuarryHall": {
+    "poses": [
+      "Sluice",
+      "Half turn",
+      "Open cut",
+      "Tracked lip"
+    ],
+    "before_after_mean_rgb_delta": [
+      0.0,
+      8.578,
+      28.661,
+      29.331
+    ],
+    "new_frame_statistics": [
+      {
+        "mean_luma": 28.63,
+        "p95_minus_p05": 52.51,
+        "lit_share": 0.9692,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 37.76,
+        "p95_minus_p05": 44.53,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 52.16,
+        "p95_minus_p05": 80.2,
+        "lit_share": 0.9998,
+        "white_share": 0.0
+      },
+      {
+        "mean_luma": 51.5,
+        "p95_minus_p05": 84.77,
+        "lit_share": 0.9996,
+        "white_share": 0.0
+      }
+    ]
+  },
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7"
+}

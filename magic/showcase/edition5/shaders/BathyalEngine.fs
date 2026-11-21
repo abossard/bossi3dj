@@ -217,17 +217,69 @@ vec3 survey(vec3 c,vec2 p,float t,float k,vec3 lamp){
     float beam=step(0.,q.x)*exp(-max(0.,q.x)*12.-pow(q.y/(.004+.12*max(0.,q.x)),2.));
     return c+lamp*(.16*beam+(1.2+.35*snare)*exp(-r*150.));
 }
+
+// The funnel points past the head. Its wake trails the animal as the posterior
+// mantle leads the escape. Each parcel widens, twists and dissipates with age.
+vec3 jetWake(vec3 waterColor,vec2 local,vec2 nozzle,float t,float thrust,vec3 scatter){
+    vec2 facing=normalize(vec2(-1.,-.52));
+    vec2 q=local-nozzle;
+    float s=dot(q,facing),v=dot(q,vec2(-facing.y,facing.x));
+    if(s<0. || s>.90 || thrust<.002) return waterColor;
+    float jetRadius=.007+.128*s;
+    float age=s/(.27+.28*thrust);
+    float advected=t-age;
+    v-=(.008+.083*s)*sin(1.87*advected+8.5*s)*smoothstep(.008,.33,s);
+    float eddies=field(vec2(s*31.-t*3.9,v*54.+.44*t));
+    float radial=v/jetRadius+.42*(eddies-.5)*smoothstep(.02,.25,s);
+    float radial2=radial*radial;
+    float carrier=exp(-1.18*radial2);
+    float release=.25+.75*pow(.5+.5*cos(advected*2.55),2.);
+    float swirl=exp(-7.*pow(abs(radial)-.73-.11*cos(4.*s-.55*t),2.));
+    float roll=.5+.5*cos(46.*s-5.4*t+radial2*1.42+1.8*eddies);
+    float wisps=pow(eddies,2.)*(.49*carrier+.90*swirl*roll);
+    float taper=smoothstep(0.,.018,s)*(1.-smoothstep(.49,.90,s));
+    float mass=thrust*taper*(.52+.48*release);
+    vec3 lit=scatter*(.23*carrier+1.07*wisps)+vec3(.42,.56,.57)*swirl*roll*.27;
+    return waterColor*(1.-.21*mass*carrier)+lit*mass;
+}
+
+float pigmentCells(vec2 p){
+    vec2 cell=floor(p),local=fract(p)-.5;
+    float nearest=4.;
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+        vec2 tile=vec2(float(i),float(j));
+        vec2 d=tile-local+.56*(vec2(hash21(cell+tile),hash21(cell+tile+13.7))-.5);
+        nearest=min(nearest,dot(d,d));
+    }
+    return 1.-smoothstep(.095,.274,nearest);
+}
+
 void main(){
     vec2 p=(gl_FragCoord.xy-.5*RENDERSIZE)/RENDERSIZE.y;
     float t=motionClock, phase=t*.74;
     vec2 drift=vec2(.11*sin(.23*t),.033*cos(.31*t));
     vec3 teal=hueRotate(vec3(.12,.55,.65),.24*bodyHue);
     vec3 lamp=hueRotate(mix(vec3(.14,.71,1.0),vec3(1.,.36,.095),opposite*.78),accentHue);
-    float sail=.92+.065*sin(t*.23)+.12*(shape-.5)+.065*(routeField(t*.027,2.)-.5);
+    float escape=smoothstep(0.,1.,opposite);
+    float impulse=sat(.84*kick+.39*bass);
+    float piston=.5+.5*cos(2.55*t);
+    float thrust=escape*(.32+.40*piston+.44*impulse);
+    float sail=.92+.065*sin(t*.23)+.12*(shape-.5)+.065*(routeField(t*.027,2.)-.5)-.11*escape;
     vec2 actor=vec2(-.09+.26*sin(.18*t),.058*sin(t*.34)+.018*bass)
         +vec2(.28,.11)*(vec2(routeField(t*.049,4.),routeField(t*.064,9.))-.5);
-    vec2 body=spin(.054*sin(.38*t)+.10*(opposite-.5))*(p-actor+drift*.40);
+    actor+=escape*vec2(.12+.10*sin(.79*t-.6)+.076*impulse,.045+.053*cos(.79*t)+.040*impulse);
+    float attitude=.054*sin(.38*t)-.05-escape*(.46+.095*sin(.79*t)+.10*impulse);
+    vec2 body=spin(attitude)*(p-actor+drift*.40);
     vec2 uv=body/(vec2(1.55,1.033)*sail)+.5;
+    vec2 unbent=uv;
+    vec2 funnel=vec2(.322,.389+.008*sin(phase*1.4));
+    // Lower the head and contract the posterior fin against the mantle.
+    // The signed centreline varies across the silhouette, then recoils.
+    float lengthwise=smoothstep(.20,.88,uv.x);
+    float mantle=sin(3.14159*lengthwise);
+    uv.y=.52+(uv.y-.52)*(1.+thrust*mantle*.80);
+    uv.y+=escape*(.035*sin(6.*uv.x-1.05*t)*lengthwise-.044*(1.-lengthwise));
+    uv.x=.40+(uv.x-.40)/(1.+thrust*.12);
     float tail=smoothstep(.44,1.,uv.x);
     float fin=(1.-smoothstep(.30,.56,uv.y))*smoothstep(.18,.56,uv.x);
     float wave=sin(phase*1.5-11.*uv.x);
@@ -255,11 +307,23 @@ void main(){
     }
     vec3 c=water(p,t,drift,teal);
     for(int j=0;j<3;j++) c=survey(c,p+drift*.37,t,float(j),lamp);
+    c=jetWake(c,unbent,funnel,t,thrust,mix(teal,vec3(.45,.73,.73),.46));
     c+=teal*plankton(p+drift*.58,t,.5)*.31;
     vec3 flesh=hueRotate(animal.rgb,.32*bodyHue);
     float iridescence=.5+.5*cos(phase*.51-8.*uv.x+5.*uv.y);
     vec3 sourceLight=mix(vec3(.72,.88,1.05),vec3(1.15,.92,.76),iridescence);
     flesh*=sourceLight*(.86+.23*iridescence);
+    vec2 cape=(uv-vec2(.48,.65))*vec2(3.1,5.7);
+    float mantleArea=exp(-dot(cape,cape));
+    if(mantleArea>.035 && escape>.002){
+        vec2 chromatophore=uv*vec2(105.,77.);
+        chromatophore+=vec2(1.6*sin(67.*uv.y+4.*uv.x),.94*sin(33.*uv.x));
+        float freckles=pigmentCells(chromatophore);
+        float veils=.5+.5*cos(25.*uv.x+7.7*sin(6.*uv.y+2.*uv.x)-t*2.55);
+        float flash=smoothstep(.27,.92,veils)*(.31+.69*max(impulse,hats));
+        flesh*=1.-.39*escape*freckles*mantleArea;
+        flesh+=hueRotate(vec3(.91,.28,.095),accentHue)*mantleArea*flash*freckles*escape*1.15;
+    }
     float blue=sat((animal.b-animal.r)*4.)*smoothstep(.48,.90,animal.b);
     float relay=pow(.5+.5*cos(phase*2.8-15.*uv.x),6.);
     flesh+=lamp*blue*(.26+1.55*relay+.95*kick);

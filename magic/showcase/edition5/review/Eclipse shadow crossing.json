@@ -1,0 +1,369 @@
+{
+  "shader_sha256": "fc53695dab5128c13f4d213e4d102509f0d8eea3525aac92114786be087f2b09",
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "clock": 44.0,
+  "size": [
+    480,
+    270
+  ],
+  "settings": {
+    "lensZoom": 0.22,
+    "lensX": 0.5,
+    "lensY": 0.5,
+    "lensRoll": 0.5,
+    "opposite": 0.07,
+    "structure": 0.45,
+    "shape": 0.5,
+    "worldSeed": 0.37,
+    "laserGain": 0.4,
+    "instrumentMix": 0,
+    "energy": 0.36,
+    "bass": 0.42,
+    "kick": 0.21
+  },
+  "selected_phases": [
+    0.525,
+    0.65
+  ],
+  "umbra_centroid_travel_px": 136.62,
+  "dawn": {
+    "pixels": 3972,
+    "median_luma_rise": 41.16,
+    "full_sun_entry_and_exit": [
+      123.69,
+      123.69
+    ]
+  },
+  "dusk": {
+    "pixels": 4157,
+    "median_luma_fall": 37.42,
+    "full_sun_entry_and_exit": [
+      109.31,
+      109.31
+    ]
+  },
+  "corona": {
+    "visible_pixels": 5957,
+    "blocked_by_ship_pixels": 1250,
+    "brightest_leak_on_hull": 0
+  },
+  "measurements": [
+    {
+      "phase": 0.0,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.025,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.05,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.075,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.1,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.125,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.15,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.175,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.2,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.225,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.25,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.275,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 4696
+    },
+    {
+      "phase": 0.3,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 12577
+    },
+    {
+      "phase": 0.325,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 19489
+    },
+    {
+      "phase": 0.35,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 26046
+    },
+    {
+      "phase": 0.375,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 32564
+    },
+    {
+      "phase": 0.4,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 38828
+    },
+    {
+      "phase": 0.425,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 42483
+    },
+    {
+      "phase": 0.45,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 44454
+    },
+    {
+      "phase": 0.475,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 43661
+    },
+    {
+      "phase": 0.5,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 31722
+    },
+    {
+      "phase": 0.525,
+      "planet_pixels": 49305,
+      "core_pixels": 5465,
+      "center": [
+        261.54,
+        211.38
+      ],
+      "partial_pixels": 25900
+    },
+    {
+      "phase": 0.55,
+      "planet_pixels": 49305,
+      "core_pixels": 13898,
+      "center": [
+        303.76,
+        223.5
+      ],
+      "partial_pixels": 22048
+    },
+    {
+      "phase": 0.575,
+      "planet_pixels": 49305,
+      "core_pixels": 17301,
+      "center": [
+        340.09,
+        223.35
+      ],
+      "partial_pixels": 21229
+    },
+    {
+      "phase": 0.6,
+      "planet_pixels": 49305,
+      "core_pixels": 16795,
+      "center": [
+        365.12,
+        219.86
+      ],
+      "partial_pixels": 22011
+    },
+    {
+      "phase": 0.625,
+      "planet_pixels": 49305,
+      "core_pixels": 13451,
+      "center": [
+        387.72,
+        214.39
+      ],
+      "partial_pixels": 23836
+    },
+    {
+      "phase": 0.65,
+      "planet_pixels": 49305,
+      "core_pixels": 6318,
+      "center": [
+        397.41,
+        197.05
+      ],
+      "partial_pixels": 26632
+    },
+    {
+      "phase": 0.675,
+      "planet_pixels": 49305,
+      "core_pixels": 395,
+      "center": [
+        338.17,
+        161.8
+      ],
+      "partial_pixels": 31498
+    },
+    {
+      "phase": 0.7,
+      "planet_pixels": 49305,
+      "core_pixels": 18,
+      "center": [
+        329.67,
+        154.83
+      ],
+      "partial_pixels": 35661
+    },
+    {
+      "phase": 0.725,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 33360
+    },
+    {
+      "phase": 0.75,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 29345
+    },
+    {
+      "phase": 0.775,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 24392
+    },
+    {
+      "phase": 0.8,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 18381
+    },
+    {
+      "phase": 0.825,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 11039
+    },
+    {
+      "phase": 0.85,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 5244
+    },
+    {
+      "phase": 0.875,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 2366
+    },
+    {
+      "phase": 0.9,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 806
+    },
+    {
+      "phase": 0.925,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 6
+    },
+    {
+      "phase": 0.95,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 0.975,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    },
+    {
+      "phase": 1.0,
+      "planet_pixels": 49305,
+      "core_pixels": 0,
+      "center": null,
+      "partial_pixels": 0
+    }
+  ],
+  "checks": {
+    "local_sweep": true,
+    "surface_darkens_and_recovers": true,
+    "feathered_partial_shadow": true,
+    "corona_passes_behind_ship": true
+  }
+}

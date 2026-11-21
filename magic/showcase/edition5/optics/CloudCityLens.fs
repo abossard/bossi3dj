@@ -208,6 +208,21 @@ void refinery(inout vec3 col,vec2 q,float s,float distant,float o){
     }
     float port=min(rect(q-vec2(.132,.049),vec2(.049,.014)),length((q-vec2(.132,.059))*vec2(1.,2.1))-.048);
     float flare=line(x-.005*sin(32.*y+.5*motionClock),.0035)*smoothstep(-.48,-.34,y)*step(y,-.32);
+    // Vapor leaves the raised port under pressure. The plume rolls away from its
+    // mouth, curls up in the slipstream, then disappears behind the near rim.
+    vec2 jet=q-vec2(.132,.076);
+    float reach=max(0.,jet.x);
+    float run=reach*18.-3.55*motionClock;
+    float fade=smoothstep(-.007,.045,jet.x)*(1.-smoothstep(.24,.54,reach));
+    float wobble=sin(run)*(.009+.045*reach)+.013*sin(1.81*run+.8);
+    float mid=.215*reach+.029*sin(reach*7.)+wobble*smoothstep(0.,.11,reach);
+    float plumeWidth=.010+.145*reach;
+    float section=(jet.y-mid)/plumeWidth;
+    float eddy=grain(vec2(7.9*reach-.78*motionClock,1.4*section));
+    float vapor=exp(-section*section*1.15)*fade*(.26+.69*eddy);
+    float rim=exp(-pow((jet.y-mid-.80*plumeWidth)/(.006+.27*plumeWidth),2.))*fade;
+    vec3 mist=mix(vec3(.90,.71,.57),vec3(.44,.61,.74),o);
+    col=mix(col,dye(mist,bodyHue),(.72*vapor+.35*rim*(.4+.6*eddy))*(1.-distant));
     float cover=ink(min(shell,min(shaft,port))*s);
     vec3 surface=mix(dye(bronze,bodyHue),vec3(.48,.43,.44),distant*.46);
     col=mix(col,surface,cover*(1.-.17*distant));col+=vec3(.33,.61,.72)*flare*(.23+.5*bass);

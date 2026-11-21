@@ -96,7 +96,8 @@ class Desk:
         raise RuntimeError("Dune route or lens did not settle: "+str({k:self.last.get(k) for k in FIXED}))
 
 
-def capture(pcm, folder, video, server=SERVER, *, desk_type=Desk, seconds=DURATION, speed=SPEED):
+def capture(pcm, folder, video, server=SERVER, *, desk_type=Desk, seconds=DURATION, speed=SPEED,
+            on_audio=None, trace_interval=.15, size=SIZE, hardware_bitrate="8M"):
     binary = folder/"player"
     flags = subprocess.check_output(["pkg-config","--cflags","--libs","portaudio-2.0"],text=True).split()
     subprocess.run(["cc","-std=c11",str(ROOT/"tools/orchard_music_player.c"),*flags,"-o",str(binary)],check=True)
@@ -111,7 +112,7 @@ def capture(pcm, folder, video, server=SERVER, *, desk_type=Desk, seconds=DURATI
         bridge = launch(stack,[sys.executable,str(ROOT/"tools/orchard_audio_input.py"),"--port","19346"])
         recorder = launch(stack,[sys.executable,str(ROOT/"tools/syphon_record.py"),"--app","Magic","--server",server,
                           "--ready",str(ready),"--flag",str(start_file),"--seconds",str(seconds),"--fps",str(FPS),
-                          "--size",f"{SIZE[0]}x{SIZE[1]}","--hardware-h264","--vflip","--wall-clock","--out",str(video)],
+                          "--size",f"{size[0]}x{size[1]}","--hardware-h264","--hardware-bitrate",hardware_bitrate,"--vflip","--wall-clock","--out",str(video)],
                           env=env,stdout=subprocess.PIPE,text=True)
         deadline = time.monotonic()+25
         while not ready.is_file():
@@ -129,9 +130,11 @@ def capture(pcm, folder, video, server=SERVER, *, desk_type=Desk, seconds=DURATI
         begin = time.monotonic()
         trace = []
         while recorder.poll() is None:
+            if on_audio is not None:
+                on_audio(desk.udp,audio_start)
             desk.poll()
             now = time.monotonic()
-            if not trace or now-trace[-1][0]>=.15:
+            if not trace or now-trace[-1][0]>=trace_interval:
                 trace.append((now,desk.last.copy()))
             if bridge.poll() is not None or now-begin>seconds+20:
                 raise RuntimeError("Audio bridge or Syphon capture stopped responding")

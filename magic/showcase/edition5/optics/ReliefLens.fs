@@ -337,8 +337,7 @@ float stripe(float x,float w,float aa){return 1.-smoothstep(w-aa,w+aa,abs(fract(
 // The projector coordinates are physically shared by every ply face; a turn
 // or setback changes incidence and the drawing narrows over the edge. A
 // displaced copy of the drawing is used only on the shuttered plates.
-vec2 projectorUV(vec3 p){
-    vec3 source=vec3(3.6,3.35,8.50);
+vec2 projectorUV(vec3 p,vec3 source){
     float plane=source.z/(source.z-p.z);
     return source.xy+(p.xy-source.xy)*plane;
 }
@@ -434,7 +433,9 @@ vec3 stage(vec2 p,vec3 ro,vec3 rd,float aa){
 void main(){
     vec2 p=(orchardLensPixel().xy-.5*RENDERSIZE)/RENDERSIZE.y;
     float t=motionClock;
-    vec3 ro=vec3(4.63+.36*sin(.09*t),-1.13+.18*sin(.13*t+.9),10.20+.17*opposite);
+    float rake=smoothstep(0.,1.,opposite);
+    vec3 ro=mix(vec3(4.63,-1.13,10.20),vec3(-.71,.38,10.65),rake)
+            +vec3(.36*sin(.09*t),.18*sin(.13*t+.9),0.)*(1.-.77*rake);
     vec3 aim=vec3(-.08+.085*sin(.12*t),.16+.048*cos(.16*t),-.13);
     vec3 look=normalize(aim-ro),right=normalize(cross(look,vec3(0,1,0))),up=cross(right,look);
     vec3 rd=normalize(look*(1.94+.052*shape)+p.x*right+p.y*up);
@@ -445,14 +446,16 @@ void main(){
         vec3 pos=ro+rd*hit.t;
         vec3 N=hit.n;
         vec3 material=plywood(hit,pos,N,aa);
-        vec3 source=vec3(3.6,3.35,8.50);
+        // A side balcony lantern takes over from the high front projector.
+        // The shadows trace the same box geometry as the audience ray.
+        vec3 source=mix(vec3(3.6,3.35,8.50),vec3(-7.75,2.48,4.38),rake);
         vec3 toLamp=source-pos;float dist=length(toLamp);vec3 light=toLamp/dist;
         float facing=dot(N,light), lightCover=0.;
         if(facing>.01){
             Hit shadow=trace(pos+N*.009,light,dist);
             lightCover=step(-.5,-shadow.id);
         }
-        vec2 uv=projectorUV(pos);
+        vec2 uv=projectorUV(pos,source);
         float pixel=clamp(aa*.86,.0015,.032);
         vec3 marks=drawing(uv,t,hit.id,pixel);
         float perm=h1(hit.id*3.+7.);
@@ -473,11 +476,25 @@ void main(){
         float cutFilm=smoothstep(.28,.32,pos.y+.34*pos.x-.31+.036*sin(.19*t));
         solid+=.62*mirrorPlate*cutFilm;
         vec3 colLight=(ink*(projected+solid*(1.-.64*marks.x))+silver*pilot)*receiving;
+        // A slotted metal iris throws broad strips on to the facade. Opening
+        // it shifts the knife edges by over one cassette; the shift in each
+        // received image depends on its depth and includes actual occlusion.
+        float iris=smoothstep(0.,1.,.70*kick+.40*bass);
+        float leaf=uv.y+.27*uv.x-.21*sin(.68*uv.x-.14*t);
+        float position=leaf-(.56+.88*sin(.20*t)+1.48*iris);
+        float blade=1.-smoothstep(.26,.30,abs(position)-.15*iris);
+        float edge=lineMask(abs(position)-(.32+.15*iris),.019,pixel);
+        float divisions=stripe(2.02*uv.x-.53*uv.y+.12*t,.024+.017*hats,pixel*2.);
+        float slots=stripe(.755*leaf-.26*sin(.18*t)-.73*iris,.125+.075*iris,pixel);
+        float warmField=blade*(.62+.32*divisions)+.65*edge+.36*slots;
+        vec3 copper=mix(vec3(1.,.49,.22),ivory,.27)*pigment(bodyHue,.42*bodyHue);
+        vec3 raking=receiving*(copper*(.043+warmField)+ivory*(.17*marks.x+.40*edge));
+        colLight=mix(colLight,raking,rake);
         // Narrow veneer grain remains visible beneath lit pigment.
         // A lower stage-right projector illuminates the returns concealed from
         // the upper machine. Its engraved section follows the actual depth of
         // every cassette, with a real occlusion test for both beams.
-        vec3 lowHead=vec3(5.9,-1.47,5.25);
+        vec3 lowHead=mix(vec3(5.9,-1.47,5.25),vec3(7.2,-.78,4.25),rake);
         vec3 lowVec=lowHead-pos;
         float lowDist=length(lowVec);
         vec3 lowDir=lowVec/lowDist;
@@ -490,9 +507,14 @@ void main(){
         float skirt=lineMask(mech.y+.52+.11*cos(mech.x*2.-.16*t),.038,pixel);
         float plate=(.32+.68*smoothstep(.16,.75,N.x-.51*N.y))*
                     smoothstep(-1.4,.52,reg.x)*(.57+.43*snare);
-        if(lowFacing>.03 && (dial+skirt)*plate>.005){
+        float returnLine=reg.x-.35*reg.y-.76*cos(.11*t);
+        float louvers=stripe(.55*returnLine-.21*t-.56*snare,.115+.035*hats,pixel);
+        float aperture=exp(-.27*abs(reg.y-.18*reg.x))*smoothstep(-3.8,-.8,reg.x);
+        float lowerInk=mix(.74*plate*min(1.,dial+skirt),(.10+.73*louvers)*aperture,rake);
+        if(lowFacing>.03 && lowerInk>.005){
             Hit lowerShadow=trace(pos+N*.009,lowDir,lowDist);
-            colLight+=ivory*.74*sqrt(lowFacing)*plate*min(1.,dial+skirt)*step(-.5,-lowerShadow.id);
+            vec3 lowerGel=mix(ivory,vec3(.37,.67,1.)*pigment(.61+accentHue,.4*accentHue),rake);
+            colLight+=lowerGel*sqrt(lowFacing)*lowerInk*step(-.5,-lowerShadow.id);
         }
         // With the shutters closed the routered rims are almost black. Their
         // layers pick up the beams only where the mapped image crosses them.

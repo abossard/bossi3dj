@@ -192,13 +192,32 @@
  }
 }*/
 
+float freightZoomSegment(float lo,float hi,float u,float span,float startSlope,float endSlope) {
+    return mix(lo,hi,u*u*(3.0-2.0*u)) + span*u*(1.0-u)*((1.0-u)*startSlope-u*endSlope);
+}
+float freightLensZoom(float z) {
+    if(z<=0.18) return z;
+    if(z<0.50) return freightZoomSegment(0.18,0.29,(z-0.18)/0.32,0.32,1.0,0.34);
+    return freightZoomSegment(0.29,1.0,(z-0.50)/0.50,0.50,0.34,1.0);
+}
+// The camera looks across the road on A. Give its approaching nose room at
+// neutral while preserving both the surveyed wide lens and the close-up end.
+float freightHorizontalCenter() {
+    float neutral = smoothstep(0.18,0.49,lensZoom)*(1.0-smoothstep(0.51,0.94,lensZoom));
+    float crossing = 1.0-smoothstep(0.02,0.92,opposite);
+    return lensX-0.19*neutral*crossing;
+}
+// Only the shared lens below reads this handle; the actual horizontal knob
+// is read directly above and retains its full continuous range.
+#define lensX freightHorizontalCenter()
+
 // Performer lens, applied before scene geometry and material evaluation.
 vec2 orchardLensUV() {
     vec2 aspect = vec2(RENDERSIZE.x / RENDERSIZE.y, 1.0);
     vec2 film = (gl_FragCoord.xy / RENDERSIZE - 0.5) * aspect;
     float a = (lensRoll - 0.5) * 6.283185307;
     film = mat2(cos(a), sin(a), -sin(a), cos(a)) * film;
-    return 0.5 + film * exp2((0.5-lensZoom)*2.4) / aspect + (vec2(lensX,lensY)-0.5)*0.84;
+    return 0.5 + film * exp2((0.5-freightLensZoom(lensZoom))*2.4) / aspect + (vec2(lensX,lensY)-0.5)*0.84;
 }
 vec4 orchardLensPixel() {
     return vec4(orchardLensUV() * RENDERSIZE, gl_FragCoord.zw);

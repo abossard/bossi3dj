@@ -1,6 +1,6 @@
 /*{
  "ISFVSN": "2.0",
- "DESCRIPTION": "Brown Smoke archive adaptation. Retains the source\u2019s three frequency bands of absolute classic noise. The weather front moves through a projected cloud layer with counterlight and shaped wind shear.",
+ "DESCRIPTION": "Brown Smoke archive adaptation. Retains the source\u2019s three frequency bands of absolute classic noise. Three advected fronts share the original Brown Smoke field. Front-to-back density, open sky and depth-dependent scattering give the near and far banks different scales.",
  "CREDIT": "Source brownsmoke, with smoke adjustments signed _gtoledo3; classic three-dimensional noise by Stefan Gustavson, with contributions acknowledged to Ian McEwan and Ashima Arts.",
  "CATEGORIES": [
   "Generator"
@@ -268,20 +268,69 @@ vec3 orchardTint(vec3 color, float hue) {
     vec3 axis=vec3(.57735027);float a=hue*6.2831853;
     return max(vec3(0.),color*cos(a)+cross(axis,color)*sin(a)+axis*dot(axis,color)*(1.-cos(a)));
 }
+// Brown Smoke, interpreted as advected particulate layers. Distances below
+// are scene units. Front-to-back optical depth occludes the far ribbon.
+float squareField(float a){return a*a;}
 void main(){
     vec2 p=(orchardLensPixel().xy-.5*RENDERSIZE)/RENDERSIZE.y;
-    float shear=.13*sin(3.*p.y+.16*motionClock)+.27*(opposite-.5)+.07*bass;
-    vec2 front=vec2(p.x+shear*p.y,p.y*(.49+.53*shape));
-    front=front*(.71+.81*structure)+vec2(.014*motionClock+.13*(width-.5),.12*opposite);
-    float z=.013*motionClock+.06*kick;
-    float n=surface3(vec3(front,z));
-    float coarse=surface3(vec3(front*.41+vec2(4.6,1.2),z*.49));
-    float edge=surface3(vec3(front+vec2(-.009,.012),z)) - n;
-    float vignette=1.13-.50*length(p);
-    vec3 smoke=vec3(n-.05,n-.20,n-.30)*vignette*1.6;
-    vec3 shadow=vec3(.06,.10,.17)+.11*coarse;
-    vec3 cold=mix(shadow,vec3(.60,.71,.83),clamp(.67*n+.19*coarse,0.,1.));
-    vec3 color=mix(orchardTint(smoke,bodyHue),orchardTint(cold,accentHue),opposite*.88);
-    color+=vec3(.52,.38,.21)*max(-.16,edge)*(.48+.61*detail+.13*hats);
-    gl_FragColor=vec4(clamp(color*(.81+.19*energy+.06*snare),0.,1.),1.);
+    float t=motionClock, night=smoothstep(.04,.96,opposite);
+    vec3 ro=vec3(.33*(width-.5),.65+.12*shape,-3.35);
+    vec3 rd=normalize(vec3(p.x+.053*(width-.5),p.y-.045+.028*shape,1.17));
+    vec3 lamp=normalize(vec3(-.70,.26,.68));
+    float up=rd.y, horizon=exp(-squareField((up-.018)/.155));
+    vec3 zenith=orchardTint(mix(vec3(.080,.096,.14),vec3(.024,.044,.083),night),bodyHue);
+    vec3 distant=orchardTint(mix(vec3(.51,.34,.245),vec3(.23,.34,.43),night),accentHue);
+    vec3 sky=mix(zenith,distant,horizon*.80);
+    // The far stratus turns through a thin bright opening. Its apparent scale
+    // contracts toward the horizon independently of the nearer rolling banks.
+    vec2 highUV=vec2(p.x*(1.57+.40*structure)-.0085*t,(p.y-.024)*3.8);
+    float cirrus=surface3(vec3(highUV*.39+vec2(1.7,-2.8),.013*t));
+    float veil=exp(-squareField((p.y-.113-.041*sin(2.7*p.x)-.055*(cirrus-.46))/.043));
+    sky+=distant*veil*(.028+.19*cirrus);
+    vec3 acc=vec3(0.);float trans=1.;
+    float z=.16;
+    for(int i=0;i<37;++i){
+        float stepLength=.080+.067*z;
+        z+=stepLength;
+        vec3 q=ro+rd*(z-.5*stepLength);
+        float swell=.19*sin(.82*q.x+.23*q.z-.077*t);
+        // Three broken fronts leave open sightlines through the middle of the
+        // image. The nearest and farthest fronts travel at distinct speeds.
+        float nearBank=exp(-squareField((q.z-.33-.39*q.x-.35*sin(.87*q.x-.086*t))/1.26));
+        float nearHead=exp(-squareField((q.x+1.50-.32*sin(.13*t))/.98));
+        float middle=exp(-squareField((q.z-4.2+.24*q.x-.77*sin(.68*q.x+.085*t))/1.84));
+        float middleHead=.18+.82*exp(-squareField((q.x-2.0-.46*sin(.075*t))/2.37));
+        float farBank=exp(-squareField((q.z-9.8-.59*q.x)/3.5));
+        float mass=nearBank*(.46+1.20*nearHead)+middle*(.32+.76*middleHead)+farBank*.58;
+        float upper=-.61+.85*mass+swell*.43+.11*bass*nearBank;
+        if(mass<.016 || q.y>upper+.44 || q.y< -2.8)continue;
+        // Advection is in world space. Unequal spectral bands are Gustavson's
+        // original three-frequency Brown Smoke field, including its dark folds.
+        float depth=clamp((q.z+.9)/12.,0.,1.);
+        vec3 adv=q;
+        adv.x-=t*mix(.104,.028,depth);
+        adv.z+=.15*sin(.51*q.x-.106*t)+.033*t;
+        adv.y+=.10*sin(.57*q.x+.22*q.z-.16*t);
+        vec3 noiseCoord=adv*vec3(.12+.018*structure,.135+.055*shape,.103);
+        float grain=surface3(noiseCoord+vec3(.49,-.81,1.66));
+        float shoulder=upper+.41*(grain-.49)-q.y;
+        float cap=smoothstep(-.035,.26,shoulder);
+        float density=cap*mass*(.21+.69*grain)*(.80+.30*energy);
+        if(density<.004)continue;
+        float absorb=1.-exp(-density*stepLength*1.74);
+        float crest=exp(-max(.0,shoulder)*5.6);
+        float windward=.52+.39*sin(.63*q.x+.59*q.z+.26)*nearBank;
+        float derivative=cnoise((noiseCoord+vec3(.49,-.81,1.66))*7.+.42*lamp);
+        float carve=clamp(.42+.58*grain+.27*derivative,0.,1.);
+        float sun=clamp(.12+.62*crest+.23*carve+.13*windward,0.,1.);
+        vec3 shadow=orchardTint(mix(vec3(.075,.091,.132),vec3(.037,.070,.116),night),bodyHue);
+        vec3 warm=orchardTint(mix(vec3(1.04,.69,.43),vec3(.69,.78,.95),night),accentHue);
+        vec3 mineral=mix(shadow,warm,pow(sun,1.55));
+        mineral+=warm*(.043+.089*detail+.033*hats)*crest*carve;
+        mineral=mix(mineral,distant,.37*depth);
+        acc+=trans*absorb*mineral;trans*=1.-absorb;
+        if(trans<.014)break;
+    }
+    vec3 color=acc+trans*sky;
+    gl_FragColor=vec4(clamp(color*(.90+.13*energy+.032*snare+.025*kick),0.,1.),1.);
 }

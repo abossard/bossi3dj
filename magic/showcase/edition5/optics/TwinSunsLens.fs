@@ -252,6 +252,18 @@ void main(){
     }
     sandCol+=vec3(.062,.042,.021)*(ripple*filtered*(.3+.65*detail)+field(u*19.)-.4);
     c=mix(c,dye(sandCol,bodyHue),ink(-sand));
+    // Fine windborne sand lifts off the lee of the crest in packets; the bazaar and
+    // moisture towers are drawn in front of it. Its darker foot stays on the ground.
+    float fetch=w.x-.21*t;
+    float pocket=grain(vec2(fetch*4.7,4.1))*.68+grain(vec2(fetch*11.3,7.8))*.32;
+    float lift=.003+.049*smoothstep(.22,.72,pocket);
+    float wake=w.y-crest;
+    float ribbon=.47+.53*grain(vec2(fetch*21.,wake*58.-.28*t));
+    float lampSide=.49+.51*smoothstep(.16,.74,pocket);
+    float drift=exp(-pow((wake-lift)/(.010+.014*pocket),2.))*lampSide*ribbon;
+    float foot=exp(-pow((wake+.009)/.015,2.))*pocket;
+    c*=1.-.19*foot;
+    c=mix(c,dye(vec3(.99,.77,.48),bodyHue),drift*(.60+.18*snare));
     for(int i=0;i<5;i++){float k=float(i),x=-.59+.32*k-.17*o;vaporator(c,p-vec2(x,-.185+.027*sin(k*2.3)),.22+.14*hash(vec2(k,1.)));}
     // Crossing the market threshold lowers the actual fringed awning over the suns.
     vec2 m=(p-vec2(.98-.96*o+.18*(.5-structure),-.35+.04*o))/(.52+.66*o+.46*(structure-.5));

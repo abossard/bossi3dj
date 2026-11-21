@@ -24,19 +24,19 @@
       "long_clock_lit_share": 1.0
     },
     "Destroyer Passage": {
-      "shader_sha256": "35138cd367232b3b460b36cac556ae667458448524b26fd586c36ea31aa5b136",
-      "long_clock_quarter_step_rgb": 0.3734,
+      "shader_sha256": "8d005e827bb5dd795eb1638ff00fe64acd0f57edca1414ab8cd8e7c74f379031",
+      "long_clock_quarter_step_rgb": 0.5254,
       "seed_lattice_boundary_rgb": 0.0,
-      "fresh_seed_rgb": 2.4344,
-      "seed_changed_pixel_share_gt8": 0.11157,
+      "fresh_seed_rgb": 1.6554,
+      "seed_changed_pixel_share_gt8": 0.11829,
       "same_seed_and_clock_identical": true,
       "same_seed_rgb": 0.0,
       "repeat_max_channel_error": 0,
-      "to_1803_rgb": 17.0063,
-      "to_999990_rgb": 28.0789,
+      "to_1803_rgb": 42.6305,
+      "to_999990_rgb": 37.8635,
       "boundary_clock": 19.2308,
-      "boundary_step_rgb": 0.1418,
-      "long_clock_lit_share": 0.84475
+      "boundary_step_rgb": 0.1702,
+      "long_clock_lit_share": 0.7155
     },
     "Dune Freight": {
       "shader_sha256": "692b8eb216b6c0ae5c90a06f62da46bc5565eec5a78e6e92cf3981c8de5424f8",
@@ -69,19 +69,19 @@
       "long_clock_lit_share": 1.0
     },
     "Bathyal Engine": {
-      "shader_sha256": "0195ab756f3d7ac54ae65b20cc62c41133cb53f4c51b55ae85f5b2933ee27b40",
-      "long_clock_quarter_step_rgb": 9.2376,
-      "seed_lattice_boundary_rgb": 0.2599,
-      "fresh_seed_rgb": 17.5334,
-      "seed_changed_pixel_share_gt8": 0.47776,
+      "shader_sha256": "5cbc366dc6b698938a2c97e0c32820829ba68cef406a104f2fbc0f2d9ffd2961",
+      "long_clock_quarter_step_rgb": 8.1665,
+      "seed_lattice_boundary_rgb": 0.2547,
+      "fresh_seed_rgb": 16.7946,
+      "seed_changed_pixel_share_gt8": 0.46589,
       "same_seed_and_clock_identical": true,
       "same_seed_rgb": 0.0,
       "repeat_max_channel_error": 0,
-      "to_1803_rgb": 24.6605,
-      "to_999990_rgb": 25.5848,
+      "to_1803_rgb": 23.7594,
+      "to_999990_rgb": 24.1179,
       "boundary_clock": 20.4082,
-      "boundary_step_rgb": 2.2813,
-      "long_clock_lit_share": 0.99848
+      "boundary_step_rgb": 2.6354,
+      "long_clock_lit_share": 0.99905
     }
   }
 }

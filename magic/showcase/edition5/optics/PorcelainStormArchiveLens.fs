@@ -157,7 +157,7 @@ vec3 archiveWheel(vec3 c,float hue) {
 }
 vec4 archiveResult;
 #define resolution RENDERSIZE
-#define time (.46*motionClock)
+#define time (.19*motionClock+1.92)
 #define bin0 (.10+.89*bass)
 #define bin1 (.12+.86*snare)
 #define bin2 hats
@@ -261,8 +261,8 @@ vec2 get_all_octas_dist(vec3 p, float cell_size, in float green_size, in float o
 
 // "beat-sync" with music
 void get_sizes(float t, out float green_size, out float orange_size){
-    float fix0 = max(bin0-0.55, 0.0)*2.0;
-    float fix1 = max(bin1-0.4, 0.0)*2.0;
+    float fix0 = max(bin0-0.55, 0.0)*0.27;
+    float fix1 = max(bin1-0.4, 0.0)*0.32;
     green_size = mix(0.4, 0.7, t)+fix0;
     orange_size = mix(0.8, 0.3, t)+fix1;
 }
@@ -357,10 +357,14 @@ vec3 camera_fish(
     vec3 v = normalize(cross(ray, u));
 
     fov = radians(fov/2.0);
-    float w = sin(fov);
-    float x = pos.x * w * aspect;
-    float y = pos.y * w;
-    float z = sqrt(1.0 - x*x - y*y);
+    // Equidistant fisheye. The old hemisphere sqrt was undefined at wide corners.
+    vec2 film = vec2(pos.x*aspect, pos.y);
+    float radius = length(film);
+    float angle = radius*fov;
+    vec2 angular = film*(sin(angle)/max(.00001, radius));
+    float x = angular.x;
+    float y = angular.y;
+    float z = cos(angle);
 
     //vec3 vp_ray = vec3(pos.x, pos.y, z);
     vec3 vp_ray = (x*u+y*v+ray*z);
@@ -419,7 +423,7 @@ vec3 gen_eye(float t){
 
 void archiveDraw() {
 
-    vec3 up = vec3(0.0, 1.0, sin(time)*(1.62+.55*structure)+.12*kick);
+    vec3 up = vec3(0.0, 1.0, sin(time)*(.91+.35*structure));
     vec3 lookat = gen_eye(time+1.2); //vec3(0.0, 0.0, 0.0);
     vec3 eye = gen_eye(time); //vec3(CELL_SIZE/2.0, 0.0, 2.0);
     //vec3 eye = vec3(sin(time)+6.0, 10.0+cos(time)*2.0, sin(time)*2.0);
@@ -486,18 +490,19 @@ void archiveDraw() {
             if(dot(n,ray)>0.0)
                 ray = -ray;
             vec3 q = p;
-            f = 0.0;
+            float internalDistance = 0.0;
             for(int i=0;i<64;i++){
                 march_step_(p, o);
                 if(o.x>=-0.01)
                     break;
                 o.x = -1.0*o.x;
-                f = f+o.x;
-                p = eye+f*ray;
+                internalDistance += o.x;
+                p = eye+internalDistance*ray;
             }
-            if(f>0.01){
-                f = 1.0+1.0/(f);
-                color *= f;
+            if(internalDistance>0.01){
+                // A thin facet transmits a concentrated caustic while the deeper color survives.
+                float transmission = .28/(.20 + internalDistance);
+                color *= 1.0 + transmission*(.74+.32*kick);
             }
         }
      }
@@ -516,5 +521,8 @@ void main() {
     float value=max(c.r,max(c.g,c.b));
     c=archiveWheel(c,mix(bodyHue,accentHue,smoothstep(.14,.88,value)));
     c*=.88+.13*energy+.08*hats;
-    gl_FragColor=vec4(clamp(c,0.,1.),1.);
+    float peak=max(c.r,max(c.g,c.b));
+    float excess=max(0.,peak-.58);
+    float mapped=min(peak,.58)+.42*excess/(.42+excess);
+    gl_FragColor=vec4(c*(mapped/max(.00001,peak)),1.);
 }

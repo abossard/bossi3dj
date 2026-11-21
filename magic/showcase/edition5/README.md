@@ -4,11 +4,23 @@ Play a capital ship, six-legged ice walker, freight crawler and orbital station 
 
 [Open the MIDImix / BlackHole project](Night%20Orchard%20V%20MIDImix%20Audio%20Bridge.magic) · [Controller map](../README.md#midimix-strip-card) · [Listen to the rehearsal on this Mac](../review/local/edition5/Cinema%20performance%20with%20music.mp4)
 
+## The instrument
+
+Start with the [performance plan and acceptance criteria](INSTRUMENT.md). The [seven-bank atlas](review/instrument/index.html) gives each of the 28 routes a controller map, matched screenshots and its alternate subjects. Use the numbered bank selector in the atlas to mirror the MIDImix. [Independent visual review](review/instrument/REVIEW.md)
+
+**SOLO** is the standalone momentary key on channel 1, note 27. In Destroyer Passage it holds totality. Elsewhere it loads the selected material: hold for a weighted response, then release for a short discharge. A tap stores less energy than a long press. On the ring shepherd the ring ripples and its wake lights up, on the sail the membrane loads and the spars flex, and in Porcelain Storm the separated pieces spread and the lightning flashes. **MaterialDepth** controls the strength. Switch scenes and press again to acquire the new subject. Mute 7 still plays Supernova across the frame. The connected controller returned its stored preset: all 24 knobs, nine faders and 16 programmable buttons matched the production project. The standalone SOLO gesture was checked separately through Magic over IAC. [Hardware assignments](review/instrument/MIDImix%20preset.json) · [Live load and release trace](review/instrument/Material%20gesture.json)
+
+In the Night Orchard bank, **StudyFader** at −1 follows the authored Structure/Opposite combination. Learn it to a spare knob and set it to 1 to keep the macro on screen while you sweep Opposite through its entire local range. At 0 the wide scene owns the frame. Dune Freight's center zoom now includes the cab and running gear. The original 18% wide bend and the closest end stop retain their framing.
+
 ## Destroyer Passage · solar eclipse
 
 The opening capital ship coasts bow-first above the planet. The camera flies alongside and lets the ship overtake it. Watch the prow against the blue limb. The two patrols cross on separate headings, while the inspection tender keeps station beside the armour. The shader calculates how much sunlight reaches the camera, the hull and each visible point on the planet. The direct sunlight on the hull falls away and the windows, running lights and engines remain visible.
 
 Select **Outer Rim**, set **fader 1** to the bottom, keep **Structure** below 0.70 and pull **Zoom** wide. **Fader 4** controls travel. **EclipsePhase** defaults to **−1** for automatic passage. With a spare knob mapped, **0** puts the moon before contact, **0.5** holds totality and **1** restores the full sun. Set it back to **−1** for automatic travel. The camera, field of view and ship’s heading stay independent of this control.
+
+**Hold SOLO through the breakdown and lift your finger on the drop.** The moon stays over the solar disc as the ship and planet continue to travel. Release opens the disc over half a second. An early release holds the bright side until the natural orbit catches up. On a manual eclipse knob, move the knob after the return to take control again.
+
+The new 38-second take starts at 3:28 of Gregor Tresher’s *Goliath*. Press at **0:07.3**, hold for 24 beats, and release at **0:18.7**. Magic received both factory note messages through the local IAC MIDI bus. The source’s first new bass attack and the onset in the muxed stereo recording agree within 3 ms. The first Syphon frame with measurable returning sunlight followed the drop by 60 ms. In a separate fixed-camera study, the shadow core moved 137 pixels across a 480-pixel-wide frame while a patch near one shore brightened and another darkened. [Hear and watch the drop](../review/local/edition5/Destroyer%20eclipse%20drop%20with%20music.mp4) · [Nine live frames](review/Destroyer%20eclipse%20drop.jpg) · [Follow the shadow on the same terrain](review/Eclipse%20shadow%20crossing.jpg) · [Exact MIDI, audio and image measurements](review/Destroyer%20eclipse%20drop.json)
 
 The 43-second rehearsal uses Gregor Tresher’s *Goliath*. The lens stays wide through ingress and egress. The moon crosses the solar face and the corona emerges behind its silhouette. [Watch with music on this Mac](../review/local/edition5/Destroyer%20solar%20eclipse%20with%20music.mp4) · [Watch the silent film](review/Destroyer%20solar%20eclipse.mp4) · [Six moments from Magic](review/Destroyer%20solar%20eclipse.jpg) · [Measured visibility of the solar disk](review/Destroyer%20solar%20eclipse%20geometry.json)
 

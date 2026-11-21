@@ -1,10 +1,15 @@
 /*{
  "ISFVSN": "2.0",
- "DESCRIPTION": "Ghost Veins and Ember Truffles. A branching mycelium links cut fruiting bodies inside damp wood.",
+ "DESCRIPTION": "Ghost Veins and Ember Shelves. Three depths of joined rhizomorphs carry finite excitation waves into attached, translucent gilled tissue.",
  "CREDIT": "Original artwork for bossi3dj by Codex, November 2026",
  "CATEGORIES": [
   "Generator"
  ],
+ "IMPORTED": {
+  "hyphalBed": {
+   "PATH": "MyceliumRelay-MyceliumHyphae.png"
+  }
+ },
  "INPUTS": [
   {
    "NAME": "motionClock",
@@ -172,134 +177,115 @@ vec3 paint(float h,float s,float v) {
 
 float inside(float d,float px) { return 1.0-smoothstep(-px,px,d); }
 
-float segment(vec2 p,vec2 a,vec2 b,out float u) {
-    vec2 line=b-a;
-    u=sat(dot(p-a,line)/max(0.000001,dot(line,line)));
-    return length(p-a-line*u);
-}
-
 vec2 frame() { return (2.0*orchardLensPixel().xy-RENDERSIZE.xy)/RENDERSIZE.y; }
 
 vec4 finish(vec3 col) {
     return vec4(clamp(pow(max(vec3(0.0),col),vec3(0.85)),0.0,1.0),1.0);
 }
 
-// A trunk, its successive lateral forks and their fibrils share a parametric
-// path. Each conduction pulse keeps that path distance at a branch junction.
-vec2 trunk(float u,float t) {
-    return vec2(-1.98+4.19*u,-0.57+1.20*u+0.20*sin(u*6.1+0.19*t)+0.053*sin(16.4*u));
+// Registration shared with the archive optics: stage is a screen coordinate
+// spanning -1 to +1 vertically, and the front root is at (.20,-.46).
+vec2 myceliumPlane(vec2 stage,float layer,float t,float m){
+    vec2 sway=vec2(.082*sin(.20*t)+.031*(width-.5),.035*cos(.24*t));
+    float z=.18+.41*layer;
+    return rot(-.092+.15*m+.015*z*sin(.14*t))*(stage+sway*z)*(1.08-.056*layer);
 }
-void fibre(inout vec3 color,vec2 q,vec2 a,vec2 b,float radius,float path,float t,
-           float seed,vec3 ivory,vec3 pulse,float px,float depth) {
-    float along;
-    float d=segment(q,a,b,along);
-    if(d>radius*4.0+px*2.0) return;
-    float mask=inside(d-radius,px);
-    float progress=path+along*length(b-a);
-    float wave=pow(0.5+0.5*cos(progress*8.9-1.67*t+seed),13.0);
-    float cord=sqrt(max(0.0,1.0-sq(d/max(radius,0.001))));
-    vec3 hypha=ivory*(0.19+0.58*cord)+pulse*wave*(0.29+0.40*hats);
-    color=mix(color,hypha,mask*depth);
-    color+=pulse*exp(-sq(d/(0.018+2.0*radius)))*wave*(0.08+0.12*snare)*depth;
+vec2 fanLocal(vec2 material,float m,float index,float t){
+    float fold=.024*bass+.015*kick;
+    vec2 q=material-vec2(.20,-.46);
+    float yaw=index<.5?-.23:.82;
+    q=rot(yaw+.055*sin(.31*t+index)+fold)*q;
+    float reach=(index<.5?1.:.57)*(.43+.65*m)*(1.+.11*(shape-.5));
+    return vec2((q.x-.31*q.y-.077*q.y*q.y)/(1.16*reach),q.y/(.83*reach));
 }
-void truffle(inout vec3 col,vec2 p,vec2 center,vec2 axes,float twist,float born,float seed,
-             vec3 rind,vec3 honey,vec3 ivory,float t,float px) {
-    if(born<=0.001) return;
-    // A fleshy stem originates at the live central cord and passes behind the fruit.
-    vec2 root=trunk(clamp((center.x+1.64)/4.19,0.0,1.0),t);
-    vec2 collar=center-vec2(0.36*axes.x,0.60*axes.y)*born;
-    vec2 elbow=mix(root,collar,.54)+vec2(-.042,.063*sin(seed));
-    for(int j=0;j<4;++j) {
-        float h=float(j)/3.0;
-        vec2 foot=mix(root,elbow,h*.41);
-        vec2 end=collar+vec2(.13*(h-.5),.10*(h-.5))*born;
-        vec2 bend=elbow+vec2(.059*(h-.5),.072*(h-.5))*born;
-        float along;
-        float lineDist=min(segment(p,foot,bend,along),segment(p,bend,end,along));
-        float castDistance=min(segment(p-vec2(.009,-.015),foot,bend,along),
-                       segment(p-vec2(.009,-.015),bend,end,along));
-        float thick=(.007+.012*(1.-h))*born;
-        col*=1.-.42*exp(-sq(castDistance/(.019+thick)))*born;
-        vec3 tendon=mix(rind,ivory,.21+.38*h)*(.47+.36*exp(-sq(lineDist/(thick+.002))));
-        col=mix(col,tendon,inside(lineDist-thick,px)*born);
+vec4 fanSheet(vec2 q,float index,float t){
+    float r=length(q),a=atan(q.x,q.y+.0001),ridge=sin(16.*a+2.4*r+.39*sin(5.*a+index));
+    float rim=.98+.13*cos(3.1*a+index+1.1)+.048*cos(11.*a+index)+.034*ridge;
+    float edge=max(r-rim,(abs(a+.095*sin(3.*r+index))-(1.19+.12*sin(r*4.4+index)))*r);
+    float angular=.20+1.27*smoothstep(.11,.54,r);
+    return vec4(r,a,edge,angular);
+}
+float excitation(float path,float t,float id){
+    float travel=mod(.32*t+.59*id,4.85);
+    float target=min(abs(travel-path),abs(travel+4.85-path));
+    float front=exp(-sq(target/(.086+.046*snare)));
+    float tail=mod(travel-path+4.85,4.85);
+    return front+.26*exp(-tail/.30);
+}
+vec4 hypha(vec2 q,float layer,float blur){
+    vec2 uv=q/vec2(4.9,2.96)+.5;
+    vec2 pixel=vec2(1./1360.,1./820.);
+    uv=clamp(uv,pixel*3.,1.-pixel*3.);
+    vec2 st=vec2((layer+uv.x)/3.,uv.y);
+    vec2 off=pixel*vec2(.333333,1.)*blur;
+    vec4 raw=IMG_NORM_PIXEL(hyphalBed,st);
+    if(blur>.04){
+        vec4 u=IMG_NORM_PIXEL(hyphalBed,st+off),v=IMG_NORM_PIXEL(hyphalBed,st-off);
+        // Path distance is carried by material, never averaged with empty wood.
+        float path=(raw.b*raw.r*2.+u.b*u.r+v.b*v.r)/max(.0001,2.*raw.r+u.r+v.r);
+        raw=(2.*raw+u+v)*.25; raw.b=path;
     }
-    vec2 q=rot(twist)*(p-center)/(axes*born);
-    float angle=atan(q.y,q.x+0.0001);
-    float ridges=0.075*cos(5.0*angle+seed)+0.036*sin(12.0*angle+0.17*t);
-    float r=length(q)*(1.0+ridges);
-    float edge=px/(min(axes.x,axes.y)*born);
-    if(r>1.32+edge) return;
-    // Offset core and wider penumbra follow the displaced contour of the gnarled rind.
-    vec2 shadowQ=q-vec2(.105,-.125);
-    float shadowDistance=length(shadowQ)*(1.0+ridges);
-    float shadow=1.-smoothstep(.82,1.22,shadowDistance);
-    col*=1.0-(.43*shadow+.26*(1.-smoothstep(.75,1.04,shadowDistance)))*born;
-    if(r>1.02+edge)return;
-    float n=cloud(q*4.8+seed);
-    float pits=noiseField(q*38.0+seed);
-    float z=sqrt(max(0.0,1.0-min(1.0,r*r)));
-    float rough=0.46+0.32*n+0.22*pits;
-    vec3 normal=normalize(vec3(q.x+.08*(n-.5),q.y,z));
-    float key=max(0.,dot(normal,normalize(vec3(-.57,.68,.48))));
-    float wrinkles=.5+.5*cos(34.*angle+7.2*n+3.3*sin(angle*5.+seed));
-    float papilla=smoothstep(.42,.75,pits)*(.4+.6*wrinkles);
-    vec3 cortex=mix(rind*.64,honey*.78,.20+.60*n);
-    vec3 flesh=cortex*(.37+.73*key)*(.49+.46*rough)
-              +ivory*(.030+.094*key)*papilla;
-    float cut=.84+.064*cos(angle*2.-seed*.26)+.032*sin(angle*7.+seed)+.031*(n-.5);
-    cut+=.038*(q.y-q.x);
-    if(r<cut){
-        vec2 warped=q+0.10*vec2(sin(q.y*7.1),cos(5.6*q.x));
-        float marrow=cloud(warped*3.8+seed+2.2*n);
-        float lesser=noiseField(warped*20.0+4.3*marrow);
-        float vein=exp(-sq((marrow+0.065*lesser-0.52)/0.052));
-        float thin=exp(-sq((lesser+0.17*marrow-0.57)/0.060));
-        float charge=pow(0.5+0.5*cos(marrow*8.0+angle*1.9-t*0.85),8.0);
-        flesh=mix(rind*.24,honey*(.46+.20*pits),smoothstep(.28,.88,marrow));
-        flesh+=ivory*(vein*(.35+.32*charge+.17*bass)+thin*(.10+.11*detail));
-        flesh*=.67+.20*z+.20*key;
-    }
-    float rim=exp(-sq((r-cut)/0.026))*smoothstep(-0.7,0.8,q.y-q.x);
-    flesh+=ivory*rim*(.19+.12*hats);
-    col=mix(col,flesh,inside(r-1.0,edge));
+    return raw;
+}
+vec3 fruit(vec3 behind,vec2 material,float m,float index,float t,vec3 ivory,vec3 amber,float px){
+    vec2 q=fanLocal(material,m,index,t);
+    vec4 f=fanSheet(q,index,t);
+    float r=f.x,a=f.y,d=f.z;
+    if(d>.18 || r<.022) return behind;
+    vec4 shadow=fanSheet(q-vec2(.027,-.048),index,t);
+    vec3 col=behind*(1.-.43*(1.-smoothstep(.008,.12,shadow.z)));
+    float cover=inside(d,px*1.5);
+    if(cover<.001) return col;
+    float splay=a+.065*sin(2.7*r+4.2*a)+.033*cos(6.3*r-3.*a);
+    float rootBranch=splay*(7.2+index*1.12);
+    float nearest=floor(rootBranch+.5),delta=abs(fract(rootBranch+.5)-.5);
+    float division=.255*smoothstep(.21+.065*sin(nearest),.84,r);
+    float sub=.110*smoothstep(.56+.05*cos(nearest),1.,r);
+    float dist=abs(abs(delta-division)-sub);
+    float lane=exp(-sq(dist/(.035+.024*(1.-min(1.,r)))));
+    float broad=cos(splay*23.+3.*r+index);
+    vec3 N=normalize(vec3(-.51*splay-.22*sin(splay*23.+3.*r),
+                          .21+.72*r-.42*broad,1.0));
+    vec3 lamp=normalize(vec3(-.60,.74,.48));
+    float key=max(0.,dot(N,lamp));
+    float optical=.27+.58*lane+.40*pow(1.-sat(r),1.7);
+    float trans=exp(-optical*(1.25+.77*m));
+    float bright=.20+.88*key+.16*broad+.10*cloud(q*17.+8.*r);
+    vec3 skin=mix(ivory,amber,.11+.59*m)*bright;
+    skin+=ivory*(.13+.18*lane)*pow(key,8.);
+    float arc=r*(1.47+.16*index)+.23*abs(a)*r;
+    float pumping=excitation(arc,t,0.);
+    skin+=mix(ivory,amber,.58)*(lane*.98+.20)*pumping*(.23+.75*energy);
+    float edges=exp(-sq((d+.016)/.019));
+    float undercut=exp(-sq((d+.063+.018*sin(4.*a))/.021));
+    skin*=1.-.38*undercut;
+    col=mix(col,skin*(1.-trans)+behind*trans+ivory*edges*(.30+.23*key+.09*hats),cover);
+    return col;
 }
 void main(){
-    vec2 p=frame();float t=motionClock*.43,px=2.0/RENDERSIZE.y;
-    float m=smoothstep(.04,.98,opposite);
-    vec2 q=rot(-.14+.24*m+.023*sin(.16*t))*(p+vec2(.12*(width-.5),.035*cos(t*.24)));
-    float wood=cloud(q*vec2(1.8,9.4)+vec2(q.y+0.10*t,2.9));
-    float bark=noiseField(q*vec2(4.,57.)+wood*4.6);
-    vec3 peat=paint(.104+bodyHue,.64,.35), moss=paint(.302+bodyHue,.76,.58);
-    vec3 ivory=mix(paint(.14+accentHue,.38,.92),vec3(.94,.94,.82),.32);
-    vec3 pulse=mix(paint(.413+accentHue,.78,.89),paint(.054+accentHue,.80,.98),m);
-    vec3 col=mix(peat*.11,moss*.35,wood)*(0.72+.28*bark);
-    for(int i=0;i<14;++i) {
-        float n=float(i),u0=n/14.0,u1=(n+1.)/14.;
-        vec2 a=trunk(u0,t),b=trunk(u1,t);
-        fibre(col,q,a,b,.015+.018*(1.-u0)+.010*bass,4.2*u0,t,0.,ivory,pulse,px,1.-.57*m);
-        for(int j=0;j<2;++j) {
-            float side=float(j)*2.-1.,seed=hash(vec2(n,float(j)+3.9));
-            vec2 root=mix(a,b,.17+.62*seed);
-            float scale=.19+.42*seed+.22*structure;
-            vec2 mid=root+vec2(.21+.12*seed,side*scale*.57);
-            vec2 tip=mid+vec2(.07+.15*seed,side*scale*(.52+.10*sin(.37*t+n)));
-            float path=u0*4.2;
-            fibre(col,q,root,mid,.009+.010*seed,path,t,0.,ivory,pulse,px,.81-.4*m);
-            fibre(col,q,mid,tip,.0054+.004*seed,path+length(mid-root),t,0.,ivory,pulse,px,.71-.32*m);
-            for(int k=0;k<3;++k){
-                float z=float(k),h=(z+.40)/3.;
-                vec2 start=mix(mid,tip,h);
-                vec2 end=start+vec2(.085+.13*seed,side*(.03+.11*abs(sin(n+z))));
-                fibre(col,q,start,end,.0036,path+length(mid-root)+length(start-mid),t,0.,
-                      ivory,pulse,px,(.32+.50*detail)*(1.-.53*m));
-            }
-        }
+    vec2 p=frame();float t=motionClock*.77,m=smoothstep(.015,.98,opposite),px=2./RENDERSIZE.y;
+    vec2 barkP=myceliumPlane(p,0.,t,m);
+    float wood=cloud(barkP*vec2(1.65,5.7)+vec2(0.,1.74));
+    float bark=noiseField(barkP*vec2(4.90,41.)+4.6*wood);
+    vec3 jade=paint(.415+bodyHue,.48,.70), peat=paint(.084+bodyHue,.55,.34);
+    vec3 ivory=mix(paint(.135+accentHue,.24,.95),vec3(.82,.88,.83),.22);
+    vec3 amber=paint(.061+accentHue,.73,.99);
+    vec3 signal=mix(paint(.446+accentHue,.73,1.1),amber,m);
+    vec3 col=mix(peat*.075,jade*.135,wood)*(.59+.52*bark);
+    for(int i=0;i<3;++i){
+        float layer=float(i);vec2 q=myceliumPlane(p,layer,t,m);
+        vec4 bed=hypha(q,layer,(2.-layer)*(.45+.23*(1.-detail)));
+        float op=.40+.27*layer;
+        float pulse=excitation(8.*bed.b,t,2.-layer);
+        col*=1.-(.15+.13*layer)*bed.a*op;
+        vec3 dye=mix(jade,ivory,.26+.24*layer);
+        vec3 filament=dye*(.10+.72*bed.g)*(.74+.2*wood);
+        filament+=signal*pulse*(.19+.66*energy+.25*kick)*(.27+.73*bed.g);
+        col=mix(col,filament,op*bed.r);
+        col+=signal*.091*pulse*bed.r*(.43+.41*hats);
     }
-    vec3 rind=paint(.978+bodyHue,.73,.41),honey=paint(.066+accentHue,.81,.86);
-    float open=m*(.91+.09*kick);
-    truffle(col,q,vec2(-1.13,.48),vec2(.55,.37),.52,open*.82,5.1,rind,honey,ivory,t,px);
-    truffle(col,q,vec2(.99,.62),vec2(.59,.45),-.22,open*.88,11.4,rind,honey,ivory,t,px);
-    truffle(col,q,vec2(-.61,-.56),vec2(.44,.30),-.30,open*.79,18.3,rind,honey,ivory,t,px);
-    truffle(col,q,vec2(.28,-.18),vec2(.87+.10*shape,.58),.29,open,2.4,rind,honey,ivory,t,px);
-    col*=.89+.11*energy;gl_FragColor=finish(col);
+    vec2 mat=myceliumPlane(p,2.,t,m);
+    col=fruit(col,mat,m,1.,t,ivory,amber,px);
+    col=fruit(col,mat,m,0.,t,ivory,amber,px);
+    gl_FragColor=finish(col);
 }

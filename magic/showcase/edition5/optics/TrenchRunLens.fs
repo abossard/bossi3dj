@@ -193,7 +193,10 @@ void main(){
     for(int i=0;i<53;i++){h=lining(ro+rd*d,run);if(h.x<.009+.001*d||d>43.)break;d+=clamp(h.x*.77,.015,2.8);}
     vec3 c=mix(vec3(.069,.10,.14),vec3(.012,.017,.035),smoothstep(-.04,.51,p.y));
     float planet=length((p-vec2(-.36,.25))*vec2(1.,1.02));c+=vec3(.18,.23,.26)*ink(planet-.063)*smoothstep(-.43,-.29,p.x);
-    if(d<43.&&h.x<.013+.001*d){
+    // Derivatives need every lane in the fragment quad, including its missed rays.
+    bool surfaceHit=d<43.&&h.x<.013+.001*d;
+    vec3 sky=c;
+    {
         vec3 q=ro+rd*d;float rock=h.z;
         vec2 v=h.y<.5?vec2(q.z,q.y):(h.y<1.5?q.xz:vec2(q.x,q.y));
         vec3 n=normalize(vec3(lining(q+vec3(.018,0,0),run).x-lining(q-vec3(.018,0,0),run).x,
@@ -208,7 +211,9 @@ void main(){
         vec3 metal=mix(vec3(.11,.15,.17),vec3(.53,.55,.48),.26+.65*tile);
         metal*=.45+.73*light;metal*=1.-.69*gasket;metal+=vec3(.054)*flange;
         metal-=vec3(.07)*hatch*step(.62,tile);
-        float guide=h.y<.5?line(q.y+.22+.06*step(.4,tile),.027):line(abs(q.x)-.66,.024);
+        float guideWall=line(q.y+.22+.06*step(.4,tile),.027);
+        float guideFloor=line(abs(q.x)-.66,.024);
+        float guide=mix(guideFloor,guideWall,float(h.y<.5));
         float shutter=smoothstep(-.34,.22,sin(q.z*1.92-.95*t-1.34*kick));
         vec3 lightInk=dye(vec3(.97,.38,.115),accentHue);
         metal+=lightInk*guide*(.28+.72*shutter);
@@ -234,5 +239,5 @@ void main(){
         float haze=1.-exp(-d*.031);
         c=mix(c,mix(vec3(.14,.19,.20),vec3(.093,.19,.204),rock),haze);
     }
-    gl_FragColor=vec4(clamp(c,0.,1.),1.);
+    gl_FragColor=vec4(clamp(mix(sky,c,float(surfaceHit)),0.,1.),1.);
 }

@@ -4,6 +4,8 @@
 
 Play an entire DJ set from one AKAI MIDImix. A listener at the back of the room should be able to see what the kick did, what the performer did, and when the track changed character. Faders shape a scene over a phrase. Buttons can fracture it on one kick, repeat an accent with the groove, and bring the unbroken picture back for the next vocal. The master fader always owns the final light level.
 
+[Play Edition V from the seven-bank visual atlas](edition5/review/instrument/index.html) · [Instrument plan and show criteria](edition5/INSTRUMENT.md) · [Perform the Goliath eclipse](edition5/README.md#destroyer-passage--solar-eclipse)
+
 ## The plan
 
 1. **Give each chapter a recognizable world.** Work in opposites: wet heliconia and cut lacquer, a flooded sluice and a fractured quarry, suspended metal and a forging press, open water and a jellyfish bloom. Review each at five positions on the Opposite fader. A good midpoint should be playable for a whole phrase.

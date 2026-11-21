@@ -7,6 +7,7 @@ import edm_analysis_magic as edm
 import magicproj as mp
 import orchard_instrument as instrument
 import orchard_lens as lens
+import orchard_materials as materials
 import orchard_worlds as worlds
 
 HERE = Path(__file__).resolve().parent
@@ -59,6 +60,10 @@ BANK_NOTES = {"BankLeft": 25, "BankRight": 26}
 # Calibrated against the live 51% Syphon view. A dense source leaves more
 # silhouette exposed, while the godray lattice needs help through the dark pipes.
 ARCHIVE_BIAS = {"Cloud City": -0.55, "Porcelain Storm": -0.65, "Ion Choir": 0.60, "Lava Ballet": -0.24}
+ARCHIVE_MATERIALS = {name: i for i, name in enumerate(
+    ("Cloud City", "Paper Comet", "Ion Choir", "Solar Sail", "Mycelium Relay", "Ring Shepherd"), 1)}
+SPACE_REVISIONS = {"Asteroid Foundry", "Mycelium Relay", "Trench Run", "Hyperdrive", "Twin Suns", "Cloud City"}
+ARCHIVE_REVISIONS = {"Gravity Loom", "Porcelain Storm", "Cloud City"}
 MACRO_STUDIES = {
     "Disco Jungle": EDITION3 / "shaders/Drosera.fs",
     "Dark Buildup": EDITION3 / "shaders/Relief.fs",
@@ -119,7 +124,7 @@ def analysis_bank():
     return [row for row in bank if row[0] in needed]
 
 
-def performance_signals(b, bridge, edition):
+def performance_signals(b, bridge, edition, probe=False):
     def signal(name, expr):
         b.glob(name, 0, "calc", [("Expression", expr)])
 
@@ -142,8 +147,12 @@ def performance_signals(b, bridge, edition):
         # Use the last two-fifths of Strip 1's Structure knob to travel into the macro.
         # Opposite still reaches the lacquer and press, even with Structure at maximum.
         signal("StudyDepth", "var u := min(1,max(0,(Structure-0.58)/0.34)); u*u*(3-2*u)")
-        signal("MacroFocus", "var v := min(1,max(0,(FaceMix-0.04)/0.48)); StudyDepth*(1-v*v*(3-2*v))")
-        signal("ImmersionFocus", "var v := min(1,max(0,(FaceMix-0.52)/0.44)); StudyDepth*v*v*(3-2*v)")
+        if edition >= 5:
+            b.glob("StudyFader", -1, "osc:/orchard/StudyFader" if probe else None)
+        def study_mix(expression):
+            return f"if(StudyFader>=0,min(1,StudyFader),{expression})" if edition >= 5 else expression
+        signal("MacroFocus", "var v := min(1,max(0,(FaceMix-0.04)/0.48)); " + study_mix("StudyDepth*(1-v*v*(3-2*v))"))
+        signal("ImmersionFocus", "var v := min(1,max(0,(FaceMix-0.52)/0.44)); " + study_mix("StudyDepth*v*v*(3-2*v)"))
     # An opt-in phrase director. Latch the chapter between musical events and through silence.
     # The manual route always takes over as soon as AutoDirector is turned off.
     signal("AutoChapter", "if(AutoDirector < 0.5, round(3*Chapter), if(Live < 0.5 or Run < 8, y, "
@@ -309,7 +318,7 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             b.glob(name, 0, source, mods)
     if edition >= 4:
         add_space_controls(b, probe, midimix, edition)
-    performance_signals(b, bridge, edition)
+    performance_signals(b, bridge, edition, probe)
     master = b.scene(EDITIONS[edition][0])
     router = b.scene("Chapter Router")
     chapters = []
@@ -369,18 +378,22 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         b.glob("EncounterMix", 0, "calc", [("Expression",
                "var target := if(EncounterFader<0,min(1,max(0,(Structure-0.70)/0.26)),EncounterFader); "
                "y+min(max(target-y,-Dt*2),Dt*2)")])
+        instrument.eclipse_controls(b, osc=probe and not midimix, comparison=comparison)
+        materials.add_material_controls(b)
         animal = b.scene("Bathyal Engine")
         animal_path = EDITION5 / "shaders/BathyalEngine.fs"
-        animal.output(focused_artwork(animal, animal_path, {**FAMILY_PINS, "structure": "Structure",
-                                                   "instrumentMix": "ArchivePrintMix"}))
+        animal.output(focused_artwork(animal, animal_path, {**materials.voiced_pins("Bathyal Engine", FAMILY_PINS),
+                                                   "structure": "Structure", "instrumentMix": "ArchivePrintMix"}))
         for title, path in CINEMA_SCENES.items():
             scene = b.scene(title)
             pins = {**FAMILY_PINS, "opposite": title.replace(" ", "") + "Face", "structure": "Structure",
                     "instrumentMix": "ArchivePrintMix"}
+            if not comparison:
+                pins = materials.voiced_pins(title, pins)
             if title in LASER_SCENES:
                 pins["laserGain"] = "LaserDrive"
             if title == "Destroyer Passage":
-                pins["eclipsePhase"] = "EclipsePhase"
+                pins["eclipsePhase"] = "EclipseEffectivePhase"
                 fleet = focused_artwork(scene, path, pins, enabled="EncounterMix<1")
                 visitor = scene.scene_module(animal, power=("calc", [("Expression", "if(EncounterMix>0,1,0)")]))
                 scene.output(scene.node("Mix", {"Amount": ("global:EncounterMix",)}, inputs=[visitor, fleet]))
@@ -394,25 +407,41 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
             chapters.append(scene)
     if edition >= 4:
         for title, path in SPACE_SCENES.items():
+            if edition >= 5 and title in SPACE_REVISIONS:
+                path = EDITION5 / "shaders" / path.name
             scene = b.scene(title)
             pins = {**FAMILY_PINS, "opposite": path.stem + "Face", "structure": "Structure"}
+            if edition >= 5:
+                pins = materials.voiced_pins(title, pins)
             original = artwork(scene, path, pins, power=("calc", [("Expression", "if(ArchivePrintMix<1,1,0)")]))
-            paired = EDITION4 / "archive" / (path.stem + "Archive.fs")
+            archive_dir = EDITION5 if edition >= 5 and title in ARCHIVE_REVISIONS else EDITION4
+            paired = archive_dir / "archive" / (path.stem + "Archive.fs")
             library = artwork(scene, paired, pins, power=("calc", [("Expression", "if(ArchivePrintMix>0,1,0)")]))
-            scene.output(shader(scene, EDITION4 / "shaders/ArchivePrint.fs",
-                                {"archiveMix": "ArchivePrintMix", "archiveBias": ARCHIVE_BIAS.get(title, 0)},
-                                [original, library]))
+            print_shader = EDITION4 / "shaders/ArchivePrint.fs"
+            print_pins = {"archiveMix": "ArchivePrintMix", "archiveBias": ARCHIVE_BIAS.get(title, 0)}
+            if edition >= 5 and title in ARCHIVE_MATERIALS:
+                print_shader = EDITION5 / "shaders/ArchiveMaterial.fs"
+                registered = ("motionClock", "opposite", "structure", "shape", "bass", "kick", "snare", "width")
+                print_pins.update({k: pins[k] for k in registered}, **lens.PINS,
+                                  routeMaterial=ARCHIVE_MATERIALS[title])
+            scene.output(shader(scene, print_shader, print_pins, [original, library]))
             chapters.append(scene)
     for title, stem in FAMILIES:
         scene = b.scene(title)
         path = SHADERS / (stem + ".fs")
         if edition >= 2:
             path = (EDITION3_SHADERS if edition >= 3 else EDITION2_SHADERS)[title]
+        if edition >= 5 and title == "Dark Buildup":
+            path = EDITION5 / "shaders" / path.name
         pins = {**FAMILY_PINS, **BOTANICAL_PINS} if edition >= 2 and title == "Disco Jungle" else FAMILY_PINS
+        if edition >= 5:
+            pins = materials.voiced_pins(title, pins)
         if edition >= 3:
             mix = "ImmersionFocus" if title == "Release" else "MacroFocus"
             wide = artwork(scene, path, pins, power=("calc", [("Expression", f"if({mix} < 1,1,0)")]))
             study = EDITION3 / "shaders/Fold.fs" if edition >= 5 and title == "Peak" else MACRO_STUDIES[title]
+            if edition >= 5 and title in ("Dark Buildup", "Release"):
+                study = EDITION5 / "shaders" / study.name
             macro = artwork(scene, study, pins,
                            power=("calc", [("Expression", f"if({mix} > 0,1,0)")]))
             if title == "Release":
@@ -482,7 +511,8 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         if edition >= 4:
             outputs.extend(("BankIndex", "RouteTarget", "ArchivePrintMix"))
         if edition >= 5:
-            outputs.extend(("Zoom", "EncounterMix", "LaserLevel", "LaserDrive", "Aperture", "FocusPlane", "WorldSeed", "EclipsePhase"))
+            outputs.extend(("Zoom", "EncounterMix", "LaserLevel", "LaserDrive", "Aperture", "FocusPlane", "WorldSeed",
+                            "EclipsePhase", "HoldTotality", "EclipseEffectivePhase", "MaterialPressure", "MaterialRelease"))
             if not comparison:
                 outputs.extend(("WorldClockA", "WorldClockB", "WorldSeedA", "WorldSeedB",
                                 "WorldMix", "WorldPowerA", "WorldPowerB", "HoldFreeze"))
@@ -511,6 +541,9 @@ def build(*, probe=False, midimix=None, audio=None, device="BlackHole 2ch", prob
         if edition >= 4:
             for name, note in BANK_NOTES.items():
                 mp.set_source(root, mp.find_global(root, name), f"midi:MIDImix:Note Velocity:{note}")
+        if edition >= 5:
+            mp.set_source(root, mp.find_global(root, "HoldTotality"),
+                          f"midi:MIDImix:Note Velocity:{instrument.TOTALITY_NOTE}")
     if audio:
         root = mp.add_audio(root, str(Path(audio).resolve()), source="Source 0", loop=True)
     return root

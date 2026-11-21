@@ -171,7 +171,7 @@ class NightOrchardTests(unittest.TestCase):
         fleet = [n for n in depth_nodes if Path(n.get("isfFilename")).stem=="DestroyerPassageLens"]
         self.assertEqual(len(fleet),4)
         for n in fleet:
-            self.assertEqual(mp.describe_source(mp.param(n,"EclipsePhase"),root),"global:EclipsePhase")
+            self.assertEqual(mp.describe_source(mp.param(n,"EclipsePhase"),root),"global:EclipseEffectivePhase")
         dune = next(scene for scene in mp.scenes(root) if scene.get("name")=="Dune Freight")
         prop = [n for n in depth_nodes if Path(n.get("isfFilename")).stem=="DuneFreightLens"]
         self.assertEqual(len(prop),2)

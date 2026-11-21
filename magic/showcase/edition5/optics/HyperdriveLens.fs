@@ -178,7 +178,8 @@ void crystal(inout vec3 c,vec2 p,vec2 base,vec2 tip,float radius,float seed,floa
     vec2 local=p-base;float h=dot(local,tangent)/len,x=dot(local,vec2(-tangent.y,tangent.x))/radius;
     float breadth=max(.0,min(1.,min((h+.05)*4.2,(1.-h)*3.6)));
     float d=max(abs(x)-breadth,max(-h,h-1.))*radius;
-    if(d>.004 || o<.001)return;
+    // Only the uniform growth value can skip derivative-based star and edge masking.
+    if(o<.001)return;
     float ridge=.06+.23*h+.07*sin(seed);
     float face=step(ridge,x);vec2 bent=p+vec2((face-.5)*.094,.055*sin(x+h));
     float facets=field(vec2(bent.x*8.+seed,bent.y*3.2));
@@ -189,7 +190,7 @@ void crystal(inout vec3 c,vec2 p,vec2 base,vec2 tip,float radius,float seed,floa
     float facetEdge=abs(x-ridge)*radius;
     inner+=vec3(.43,.57,.62)*line(facetEdge,.0027+.001*hats)+vec3(.21,.26,.30)*line(d,.0035);
     inner+=vec3(.45,.29,.18)*line(h-.83-.11*x,.011)*step(.05,x);
-    c=mix(c,dye(inner,accentHue),ink(d)*o);
+    c=mix(c,dye(inner,accentHue),ink(d)*o*step(d,.004));
 }
 void main(){
     vec2 p=(orchardLensPixel().xy-.5*RENDERSIZE)/RENDERSIZE.y;float t=motionClock,o=opposite;
