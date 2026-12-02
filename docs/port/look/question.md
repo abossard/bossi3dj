@@ -15,6 +15,18 @@ The user's bar (2026-12-02): "its ok that this work can be much better than the 
 - B. Chrome studio realism: PBR chrome and carbon, studio HDRI, mirror floor. References: Boston Dynamics Atlas videos, Daft Punk helmet shoots.
 - C. Graphic neon: outline shading, flat neon fills, X-Ray as a full stylistic layer. References: "Tron: Legacy".
 
+Motion is part of the look. The user (2026-12-02): "I'm not a fan of how the robot is animated at all, veryunnatural". Re-rendering the current motion is not the goal; the motion source and method are a separate choice (#33 open question 7), proposed after the motion audit (`docs/port/robot-motion-audit.md`).
+
+- Motion references: real fight choreography (boxing and MMA footage, the stunt-team fights of "Real Steel"), mocap-driven game fighters ("Tekken 8", "Street Fighter 6"), heavy film robots ("Pacific Rim" for the giant's weight, "Ex Machina" Ava for the Android's precision).
+- Motion rubric (frozen with the look):
+  - Weight transfer: the hips lead, the centre of mass moves over the support foot before a strike.
+  - Foot contact: planted feet don't slide (target under 1 cm per planted frame in world space).
+  - Anticipation and follow-through: a wind-up before each strike, overshoot and settle after.
+  - Arcs: hands and head move on arcs, not straight lines or linear interpolation.
+  - Idle: breathing and small weight shifts, never a frozen pose or a visible loop seam.
+  - Contact timing: the hit frame equals the closest approach of fist to target; the target reacts on that frame or the next.
+  - Seams: no pose or velocity jump where clips blend or cut.
+
 ## Colossus Scene
 
 - **A. Scale through atmosphere** (recommended): monochrome haze, deep aerial perspective, low sun, the Wanderer tiny against the Colossus, true blacks. References: the desert scale shots of "Dune" (2021), the opening of "Prometheus" (Iceland).
