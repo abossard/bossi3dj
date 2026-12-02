@@ -1,0 +1,153 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 2097523425000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 5065706
+    },
+    "cache_read": {
+      "tokenCount": 14212075
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 243087
+    }
+  },
+  "totalApiDurationMs": 2574583,
+  "sessionStartTime": "2026-12-02T12:38:29.944Z",
+  "codeChanges": {
+    "linesAdded": 4231,
+    "linesRemoved": 1223,
+    "filesModifiedCount": 14,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/shared/signal.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/shared/concept_host.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/extract_osc_slices.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/check.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/render.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/monolith_weather/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/monolith_weather/index.html",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/tectonic_wake/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/tectonic_wake/index.html",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/gravity_lattice/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/gravity_lattice/index.html",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/tectonic_wake/concept.md",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/gravity_lattice/concept.md",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/monolith_weather/concept.md"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 77,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 19277781,
+        "outputTokens": 243087,
+        "cacheReadTokens": 14212075,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 49769
+      },
+      "totalNanoAiu": 2097523425000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 5065706
+        },
+        "cache_read": {
+          "tokenCount": 14212075
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 243087
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 2574583,
+      "totalNanoAiu": 2097523425000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 77,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 19277781,
+            "outputTokens": 243087,
+            "cacheReadTokens": 14212075,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 49769
+          },
+          "totalNanoAiu": 2097523425000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 5065706
+            },
+            "cache_read": {
+              "tokenCount": 14212075
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 243087
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 77,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 19277781,
+          "outputTokens": 243087,
+          "cacheReadTokens": 14212075,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 49769
+        },
+        "totalNanoAiu": 2097523425000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 5065706
+          },
+          "cache_read": {
+            "tokenCount": 14212075
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 243087
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 398440,
+  "lastCallOutputTokens": 3027
+}

@@ -1,0 +1,414 @@
+{
+  "planet": {
+    "label": "REAL (scenes/planet/concepts/aurora/shots/build.png)",
+    "synthetic": false,
+    "hueSpreadDeg": 26.0,
+    "c95": 0.078,
+    "fftMacroRatio": 14.64,
+    "sobelVH": 0.53
+  },
+  "concepts": {
+    "monolith_weather": {
+      "frames": {
+        "idle": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.28327,
+          "p99": 0.36115,
+          "std": 0.0979,
+          "darkFracLt005": 0.8396,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.0984,
+          "value240Span": 0.2902,
+          "addClipDelta": 0.00294,
+          "lumaKeyBgLeak": 0.00288,
+          "oklchHueSpreadDeg": 1.4,
+          "oklchP95Chroma": 0.0481,
+          "fftMacroRatio": 3.693,
+          "sobelVertHorizRatio": 2.132,
+          "pass": true,
+          "fails": []
+        },
+        "build": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.32811,
+          "p99": 0.45559,
+          "std": 0.1123,
+          "darkFracLt005": 0.8168,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1138,
+          "value240Span": 0.3294,
+          "addClipDelta": 0.00131,
+          "lumaKeyBgLeak": 0.00278,
+          "oklchHueSpreadDeg": 2.5,
+          "oklchP95Chroma": 0.0442,
+          "fftMacroRatio": 13.259,
+          "sobelVertHorizRatio": 1.762,
+          "pass": true,
+          "fails": []
+        },
+        "drop": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.62594,
+          "p99": 0.93524,
+          "std": 0.2226,
+          "darkFracLt005": 0.7953,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.2152,
+          "value240Span": 0.6314,
+          "addClipDelta": 0.01895,
+          "lumaKeyBgLeak": 0.00114,
+          "oklchHueSpreadDeg": 3.9,
+          "oklchP95Chroma": 0.0465,
+          "fftMacroRatio": 31.272,
+          "sobelVertHorizRatio": 1.528,
+          "pass": true,
+          "fails": []
+        },
+        "hero": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.44571,
+          "p99": 0.58301,
+          "std": 0.1652,
+          "darkFracLt005": 0.7999,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1674,
+          "value240Span": 0.4549,
+          "addClipDelta": 0.00971,
+          "lumaKeyBgLeak": 0.00196,
+          "oklchHueSpreadDeg": 1.7,
+          "oklchP95Chroma": 0.0499,
+          "fftMacroRatio": 6.956,
+          "sobelVertHorizRatio": 2.036,
+          "pass": true,
+          "fails": []
+        }
+      },
+      "deltas": {
+        "idle_vs_build": {
+          "l2": 0.0916,
+          "histL1": 0.0716,
+          "pass": true
+        },
+        "build_vs_drop": {
+          "l2": 0.1598,
+          "histL1": 0.1103,
+          "pass": true
+        },
+        "drop_vs_hero": {
+          "l2": 0.1327,
+          "histL1": 0.0654,
+          "pass": true
+        },
+        "idle_vs_hero": {
+          "l2": 0.1124,
+          "histL1": 0.1469,
+          "pass": true
+        },
+        "idle_vs_drop": {
+          "l2": 0.1779,
+          "histL1": 0.1512,
+          "pass": true
+        },
+        "build_vs_hero": {
+          "l2": 0.1058,
+          "histL1": 0.1068,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "sheet": "three/scenes/colossus/concepts/out/sheet_monolith_weather.png"
+    },
+    "tectonic_wake": {
+      "frames": {
+        "idle": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.33589,
+          "p99": 0.56305,
+          "std": 0.1272,
+          "darkFracLt005": 0.6981,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1238,
+          "value240Span": 0.3333,
+          "addClipDelta": 0.01003,
+          "lumaKeyBgLeak": 0.00795,
+          "oklchHueSpreadDeg": 5.6,
+          "oklchP95Chroma": 0.0114,
+          "fftMacroRatio": 4.101,
+          "sobelVertHorizRatio": 1.198,
+          "pass": true,
+          "fails": []
+        },
+        "build": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.31628,
+          "p99": 0.60703,
+          "std": 0.1263,
+          "darkFracLt005": 0.6936,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1263,
+          "value240Span": 0.3216,
+          "addClipDelta": 0.00736,
+          "lumaKeyBgLeak": 0.00544,
+          "oklchHueSpreadDeg": 14.3,
+          "oklchP95Chroma": 0.0364,
+          "fftMacroRatio": 2.66,
+          "sobelVertHorizRatio": 1.109,
+          "pass": true,
+          "fails": []
+        },
+        "drop": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.54502,
+          "p99": 0.87366,
+          "std": 0.2022,
+          "darkFracLt005": 0.6703,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1821,
+          "value240Span": 0.4902,
+          "addClipDelta": 0.03075,
+          "lumaKeyBgLeak": 0.00057,
+          "oklchHueSpreadDeg": 14.2,
+          "oklchP95Chroma": 0.077,
+          "fftMacroRatio": 5.549,
+          "sobelVertHorizRatio": 1.098,
+          "pass": true,
+          "fails": []
+        },
+        "hero": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.42608,
+          "p99": 0.70114,
+          "std": 0.1576,
+          "darkFracLt005": 0.6816,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1567,
+          "value240Span": 0.4235,
+          "addClipDelta": 0.01617,
+          "lumaKeyBgLeak": 0.00199,
+          "oklchHueSpreadDeg": 13.2,
+          "oklchP95Chroma": 0.0392,
+          "fftMacroRatio": 2.807,
+          "sobelVertHorizRatio": 1.109,
+          "pass": true,
+          "fails": []
+        }
+      },
+      "deltas": {
+        "idle_vs_build": {
+          "l2": 0.0851,
+          "histL1": 0.037,
+          "pass": true
+        },
+        "build_vs_drop": {
+          "l2": 0.158,
+          "histL1": 0.1427,
+          "pass": true
+        },
+        "drop_vs_hero": {
+          "l2": 0.1359,
+          "histL1": 0.087,
+          "pass": true
+        },
+        "idle_vs_hero": {
+          "l2": 0.1112,
+          "histL1": 0.0562,
+          "pass": true
+        },
+        "idle_vs_drop": {
+          "l2": 0.1603,
+          "histL1": 0.127,
+          "pass": true
+        },
+        "build_vs_hero": {
+          "l2": 0.1124,
+          "histL1": 0.0687,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "sheet": "three/scenes/colossus/concepts/out/sheet_tectonic_wake.png"
+    },
+    "gravity_lattice": {
+      "frames": {
+        "idle": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.40591,
+          "p99": 0.57932,
+          "std": 0.1411,
+          "darkFracLt005": 0.8153,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1368,
+          "value240Span": 0.4039,
+          "addClipDelta": 0.00393,
+          "lumaKeyBgLeak": 7e-05,
+          "oklchHueSpreadDeg": 3.7,
+          "oklchP95Chroma": 0.0472,
+          "fftMacroRatio": 4.261,
+          "sobelVertHorizRatio": 2.487,
+          "pass": true,
+          "fails": []
+        },
+        "build": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.37929,
+          "p99": 0.58216,
+          "std": 0.1291,
+          "darkFracLt005": 0.8284,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1238,
+          "value240Span": 0.3686,
+          "addClipDelta": 0.00414,
+          "lumaKeyBgLeak": 0.00016,
+          "oklchHueSpreadDeg": 3.7,
+          "oklchP95Chroma": 0.0272,
+          "fftMacroRatio": 2.509,
+          "sobelVertHorizRatio": 2.371,
+          "pass": true,
+          "fails": []
+        },
+        "drop": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.57121,
+          "p99": 0.72929,
+          "std": 0.1965,
+          "darkFracLt005": 0.7688,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1862,
+          "value240Span": 0.5451,
+          "addClipDelta": 0.0123,
+          "lumaKeyBgLeak": 0.00061,
+          "oklchHueSpreadDeg": 3.1,
+          "oklchP95Chroma": 0.0457,
+          "fftMacroRatio": 4.194,
+          "sobelVertHorizRatio": 1.758,
+          "pass": true,
+          "fails": []
+        },
+        "hero": {
+          "size": [
+            1920,
+            1080
+          ],
+          "p1": 0.0,
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.53335,
+          "p99": 0.70059,
+          "std": 0.1836,
+          "darkFracLt005": 0.7828,
+          "clipFracGe099": 0.0,
+          "value240Std": 0.1779,
+          "value240Span": 0.5294,
+          "addClipDelta": 0.01009,
+          "lumaKeyBgLeak": 1e-05,
+          "oklchHueSpreadDeg": 3.7,
+          "oklchP95Chroma": 0.0363,
+          "fftMacroRatio": 5.771,
+          "sobelVertHorizRatio": 2.394,
+          "pass": true,
+          "fails": []
+        }
+      },
+      "deltas": {
+        "idle_vs_build": {
+          "l2": 0.1274,
+          "histL1": 0.0303,
+          "pass": true
+        },
+        "build_vs_drop": {
+          "l2": 0.1661,
+          "histL1": 0.0916,
+          "pass": true
+        },
+        "drop_vs_hero": {
+          "l2": 0.1319,
+          "histL1": 0.0258,
+          "pass": true
+        },
+        "idle_vs_hero": {
+          "l2": 0.1045,
+          "histL1": 0.063,
+          "pass": true
+        },
+        "idle_vs_drop": {
+          "l2": 0.1424,
+          "histL1": 0.0746,
+          "pass": true
+        },
+        "build_vs_hero": {
+          "l2": 0.1537,
+          "histL1": 0.0772,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "sheet": "three/scenes/colossus/concepts/out/sheet_gravity_lattice.png"
+    }
+  }
+}
