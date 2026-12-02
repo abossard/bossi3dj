@@ -4,12 +4,14 @@ import * as THREE from "three/webgpu";
 import { createControls } from "./controls.js";
 import { createPost } from "./post.js";
 import { createCapture } from "./capture.js";
+import { createReplay, loadRecording } from "./replay.js";
 import { ROWS } from "./rows.js";
 import scene from "../scene/scene.js";
 
 const invoke = window.__TAURI__?.core?.invoke;
 const query = new URLSearchParams(location.search);
 const FIXED_DT = 1 / 60;
+const NO_MESSAGES = [];
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -41,6 +43,8 @@ async function main() {
   const seed = Number(query.get("seed") ?? cfg.seed ?? 1);
   const stillAt = query.get("still") ? Number(query.get("t") ?? 0) : null;
   const fixed = stillAt !== null || query.get("fixed") === "1" || cfg.fixed_dt === true;
+  const from = Number(query.get("from") ?? 0);
+  const replay = query.get("replay") ? createReplay(await loadRecording(query.get("replay"))) : null;
 
   const renderer = new THREE.WebGPURenderer({
     canvas: document.getElementById("stage"),
@@ -78,8 +82,12 @@ async function main() {
     scene.update(f);
   }
 
+  // A replay starts at song time `from`: everything recorded before it sets the controls first, without trigger edges.
+  if (replay) controls.apply(replay.upTo(from), 0);
+  const recorded = (dt) => (replay ? replay.upTo(from + f.t + dt) : NO_MESSAGES);
+
   if (stillAt !== null) {
-    while (f.t + FIXED_DT <= stillAt + 1e-9) step(FIXED_DT, []);
+    while (f.t + FIXED_DT <= stillAt + 1e-9) step(FIXED_DT, recorded(FIXED_DT));
     const still = () => {
       post.render();
       kit.frames += 1;
@@ -93,10 +101,10 @@ async function main() {
   let prev = performance.now();
   async function frame(now) {
     try {
-      const messages = invoke ? await invoke("osc_take") : [];
       const dt = fixed ? FIXED_DT : Math.min(0.1, Math.max(0, (now - prev) / 1000));
       prev = now;
-      step(dt, Array.isArray(messages) ? messages : []);
+      const messages = replay ? recorded(dt) : invoke ? await invoke("osc_take") : NO_MESSAGES;
+      step(dt, Array.isArray(messages) ? messages : NO_MESSAGES);
       post.render();
       kit.frames += 1;
       kit.ready = true;

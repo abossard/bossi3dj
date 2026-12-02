@@ -17,6 +17,8 @@ three/host/target/release/three-host --scene three/scenes/<name>/dist --osc-port
   - `?scale=0.75` locks the internal resolution (still and fixed modes lock it at 1.0); `?budget=6.5` sets the GPU ms budget the scaler keeps to.
   - `?seed=7` sets `ctx.seed`. `?c=level:0.8,drop:1` sets controls as a page hold. `?fixed=1` runs live at a fixed 1/60 s.
   - `window.__kit` reports `backend` (`webgpu` or `webgl2`), `ready`, `frames` and `error`.
+  - `?replay=/docs/port/osc/show__drowning.jsonl.gz&from=60` feeds a recorded OSC stream (`.jsonl` or `.jsonl.gz`, the `tools/magic_osc_record.py` format) through the normal intake at its times, from song second `from` (default 0): what was recorded before `from` sets the controls first, without trigger edges. With `still=1&t=2` it steps 2 s at 1/60 s from there and holds the frame, so triggers give real `f.hits`. Serve the repo root to reach `docs/`: `python3 -m http.server -b 127.0.0.1 18080`, then `http://127.0.0.1:18080/three/scenes/<name>/dist/?...`.
+- Page checks and captures without a window: `python3 tools/chrome_shared.py start` starts or attaches to one shared headless Chrome with WebGPU (CDP on 127.0.0.1:19222; Playwright `connectOverCDP`, open and close your own tab). `node tools/chrome_page.mjs URL [--eval EXPR] [--png OUT.png]` does a one-shot check in it.
 - v0 has no Syphon out from a WebGPU page yet: the kit's readback path (goal 2) adds it without scene changes. `--capture-mode sck` publishes 0 frames on this Mac today, even for the proof scene.
 - Kit smoke check: `python3 three/tests/kit_smoke.py`. The smallest scene on this API is `three/kit/smoke/scene.js`.
 
@@ -106,6 +108,7 @@ Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), dither, s
 
 | Version | Date | Change |
 |---|---|---|
+| v0.4 | 2026-12-02 | Post round 2 (4x MSAA scene pass, FXAA after AgX, Catmull-Rom upscale, scale floor 0.75); `?replay=` of recorded OSC; shared headless Chrome. |
 | v0.3 | 2026-12-02 | Post chain: HDR, Jimenez bloom, AgX, dither, FXAA, internal resolution scaling with `ctx.post.scale` and `ctx.post.gpu` (docs/port/kit-post-notes.md). |
 | v0.2 | 2026-12-02 | Both slots on the one scene port (Magic sends to one port per project); Colossus tests on 19201. |
 | v0.1 | 2026-12-02 | Song rows `/vj/build`, `/vj/breakdown`, `/vj/drop`, `/vj/drop_env` in the core. |
