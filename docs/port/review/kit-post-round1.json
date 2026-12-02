@@ -1,0 +1,5 @@
+{"round": 1, "rubric": "three/tests/post_scene/rubric.md", "image": "three/tests/post_scene/sheet.png", "reviewer": "shot-reviewer",
+ "rows": {"aa_fxaa": {"score": 2, "pass": false, "defects": ["thin HDR line is a dim dotted chain with gaps", "silhouette still stair-steps", "MSAA4+FXAA keeps the line continuous"]},
+          "upscale_bilinear_fxaa": {"score": 2, "pass": false, "defects": ["0.75 and 0.5 break the line into blocky dashes", "stair-steps at 0.5", "orange fringe on the diagonal edge", "the scale 1.0 reference line is itself dotted"]},
+          "bloom_jimenez": {"score": 5, "pass": true},
+          "dither_cut_motion": {"score": 5, "pass": true, "notes": ["cut and no-velocity tiles show no difference to stock TRAA at this crop; pass is for no defect, not proven improvement"]}}}

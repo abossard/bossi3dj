@@ -14,6 +14,7 @@ three/host/target/release/three-host --scene three/scenes/<name>/dist --osc-port
 - `build.mjs` copies the kit runtime, three.js (`three/webgpu`, `three/tsl`, `three/addons/*`) and the scene folder into `<name>/dist/`, and writes the scene's control list from `osc/contract.json`. `dist/` is build output; never edit it.
 - In a browser without the host (Chrome runs WebGPU), the page runs with defaults and no OSC: `python3 -m http.server -b 127.0.0.1 -d three/scenes/<name>/dist 18080`, then open `http://127.0.0.1:18080/`.
   - `?still=1&t=12.5` steps the scene at a fixed 1/60 s to t = 12.5 s and keeps showing that frame (for screenshots).
+  - `?scale=0.75` locks the internal resolution (still and fixed modes lock it at 1.0); `?budget=6.5` sets the GPU ms budget the scaler keeps to.
   - `?seed=7` sets `ctx.seed`. `?c=level:0.8,drop:1` sets controls as a page hold. `?fixed=1` runs live at a fixed 1/60 s.
   - `window.__kit` reports `backend` (`webgpu` or `webgl2`), `ready`, `frames` and `error`.
 - v0 has no Syphon out from a WebGPU page yet: the kit's readback path (goal 2) adds it without scene changes. `--capture-mode sck` publishes 0 frames on this Mac today, even for the proof scene.
@@ -54,7 +55,7 @@ export default {
 |---|---|
 | `renderer` | the kit's `WebGPURenderer`. Do not resize it, set its tone mapping or output colour space, or call `render` yourself. |
 | `width`, `height` | output size in pixels (1920x1080 in the show). |
-| `post` | post settings the scene may change at any time: `exposure`, `bloom.strength`, `bloom.radius`, `bloom.threshold`, `grade` (optional TSL function `color => color`, applied in linear HDR before bloom). |
+| `post` | post settings the scene may change at any time, live and without recompiles: `exposure` (default 1), `bloom.strength` (0 skips bloom), `bloom.radius` (0..1), `bloom.threshold` (linear HDR, soft knee), `grade` (optional TSL function `color => color`, applied in linear HDR before bloom; set it once in `init` and drive it through TSL `uniform`s). Read-only: `scale` (internal resolution 0.5..1.0) and `gpu` (`totalGpuMs`, `frameMs`, `passes`, `timestampSupported`). |
 | `random()` | seeded random in [0, 1). Use it for all autonomous variation so test mode is reproducible. |
 | `seed` | the seed (number). |
 | `url(path)` | absolute URL of a file in the scene folder. |
@@ -99,12 +100,13 @@ Until the host runs two slots in one process (planned after the Syphon readback 
 
 ## What the kit owns (do not build it in a scene)
 
-Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), sRGB output, AA, internal resolution scaling to 1920x1080, OSC intake, Takeover, Syphon out, frame timing, the control page, replay and conformance tools. Ask for what is missing: a post node, a control, a budget number.
+Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), dither, sRGB output, AA (FXAA after tone mapping), internal resolution scaling to 1920x1080, OSC intake, Takeover, Syphon out, frame timing, the control page, replay and conformance tools. Ask for what is missing: a post node, a control, a budget number.
 
 ## Versions
 
 | Version | Date | Change |
 |---|---|---|
+| v0.3 | 2026-12-02 | Post chain: HDR, Jimenez bloom, AgX, dither, FXAA, internal resolution scaling with `ctx.post.scale` and `ctx.post.gpu` (docs/port/kit-post-notes.md). |
 | v0.2 | 2026-12-02 | Both slots on the one scene port (Magic sends to one port per project); Colossus tests on 19201. |
 | v0.1 | 2026-12-02 | Song rows `/vj/build`, `/vj/breakdown`, `/vj/drop`, `/vj/drop_env` in the core. |
 | v0 | 2026-12-02 | First shape: scene module, `ctx`, `f`, controls, ports. Renders straight to the canvas with AgX and sRGB; `post.exposure` works, bloom and `grade` not yet; no Syphon out. |
