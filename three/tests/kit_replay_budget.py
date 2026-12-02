@@ -5,7 +5,7 @@ and reads Syphon with `syphon_probe monitor` in back-to-back windows for the son
 fps p50/p99 over the windows (p99 = the slowest 1 %), frame interval p50/p99 (ms), missed 60 Hz vsyncs, load before
 and after, and the slot's state at the end.
 
-    python3 tools/gpu_lock.py run --owner night -- \
+    python3 tools/gpu_lock.py run --owner budget -- \
         python3 three/tests/kit_replay_budget.py --scene three/scenes/gravity_lattice \
         --recording docs/port/osc/three_show__synthetic_sim.jsonl.gz --out OUT.json
 """
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import three_host as th  # noqa: E402
 
 PROBE = os.path.join(ROOT, "three", "tests", "dist", "syphon_probe")
-OSC_PORT, PAGE_PORT, SLOT, SYPHON = 19201, 19210, "night", "THREE_TEST_NIGHT"
+OSC_PORT, PAGE_PORT, SLOT, SYPHON = 19201, 19210, "budget", "THREE_TEST_BUDGET"
 
 
 def status():
