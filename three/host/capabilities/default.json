@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capability for the three-host main window",
-  "windows": ["main"],
+  "description": "Default capability for all three-host slot windows",
+  "windows": ["*"],
   "permissions": ["core:default"]
 }

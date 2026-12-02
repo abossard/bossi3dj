@@ -1,0 +1,534 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-02T15:47:31.379887+00:00",
+  "pass": true,
+  "host_pid": 7044,
+  "environment_before": {
+    "load_1m": 69.04,
+    "fps_trustworthy": false,
+    "blender_gui_pids": [],
+    "godot_gui_pids": []
+  },
+  "environment_after": {
+    "load_1m": 74.54,
+    "fps_trustworthy": false,
+    "blender_gui_pids": [],
+    "godot_gui_pids": []
+  },
+  "baseline_frontmost": {
+    "pid": 62558,
+    "name": "Ghostty"
+  },
+  "attach_ok": true,
+  "host_never_stole_focus": true,
+  "focus_never_moved": true,
+  "focus_checks": [
+    {
+      "phase": "cold_start",
+      "frontmost_pid": 62558,
+      "frontmost_name": "Ghostty",
+      "host_stole_focus": false,
+      "unchanged": true
+    },
+    {
+      "phase": "after_attach",
+      "frontmost_pid": 62558,
+      "frontmost_name": "Ghostty",
+      "host_stole_focus": false,
+      "unchanged": true
+    },
+    {
+      "phase": "after_scene_switch",
+      "frontmost_pid": 62558,
+      "frontmost_name": "Ghostty",
+      "host_stole_focus": false,
+      "unchanged": true
+    },
+    {
+      "phase": "after_reload",
+      "frontmost_pid": 62558,
+      "frontmost_name": "Ghostty",
+      "host_stole_focus": false,
+      "unchanged": true
+    }
+  ],
+  "window_counts_ok": true,
+  "window_count_checks": [
+    {
+      "phase": "cold_start",
+      "three_host_pids": [
+        7044
+      ],
+      "onscreen_window_count": 2,
+      "layer0_window_count": 1,
+      "total_window_count": 3,
+      "ok": true
+    },
+    {
+      "phase": "after_attach",
+      "three_host_pids": [
+        7044
+      ],
+      "onscreen_window_count": 2,
+      "layer0_window_count": 1,
+      "total_window_count": 3,
+      "ok": true
+    },
+    {
+      "phase": "after_scene_switch",
+      "three_host_pids": [
+        7044
+      ],
+      "onscreen_window_count": 2,
+      "layer0_window_count": 1,
+      "total_window_count": 3,
+      "ok": true
+    },
+    {
+      "phase": "after_reload",
+      "three_host_pids": [
+        7044
+      ],
+      "onscreen_window_count": 2,
+      "layer0_window_count": 1,
+      "total_window_count": 3,
+      "ok": true
+    }
+  ],
+  "osc_fanout": {
+    "a_dark": 0,
+    "b_dark": 0,
+    "a_bright": 0.7915,
+    "b_bright": 0.7915,
+    "pass": true
+  },
+  "scene_switch": {
+    "b_gen_before": 1,
+    "b_gen_after": 2,
+    "b_uuid_before": "info.v002.Syphon.13EB69CB-6347-4985-97FC-945FDA028086",
+    "b_uuid_after": "info.v002.Syphon.13EB69CB-6347-4985-97FC-945FDA028086",
+    "uuid_preserved": true,
+    "b_full_luma_before": 0.0192,
+    "b_full_luma_after": 0.1257,
+    "b_pixels_changed": true,
+    "slot_a_during_switch": {
+      "fps": 58.82,
+      "frames_received": 473,
+      "missed_vsyncs_60hz": 9,
+      "frame_interval_ms": {
+        "max": 80.346,
+        "mean": 17.016,
+        "count": 472,
+        "p50": 16.267,
+        "p95": 27.199,
+        "p99": 41.672
+      }
+    },
+    "pass": true
+  },
+  "reload": {
+    "gen_before": 2,
+    "gen_after": 3,
+    "uuid_preserved": true,
+    "frames_after": 5,
+    "grab_width": 1920,
+    "pass": true
+  },
+  "http_guards": {
+    "pass": true,
+    "checks": {
+      "foreign_host_403": {
+        "status": 403,
+        "ok": true
+      },
+      "non_json_post_415": {
+        "status": 415,
+        "ok": true
+      },
+      "json_charset_post_200": {
+        "status": 200,
+        "ok": true
+      },
+      "unknown_field_400": {
+        "status": 400,
+        "ok": true
+      },
+      "malformed_json_400": {
+        "status": 400,
+        "ok": true
+      },
+      "empty_dir_400": {
+        "status": 400,
+        "ok": true
+      },
+      "traversal_dir_400": {
+        "status": 400,
+        "ok": true
+      },
+      "missing_dir_400": {
+        "status": 400,
+        "ok": true
+      },
+      "unknown_path_404": {
+        "status": 404,
+        "ok": true
+      }
+    }
+  },
+  "polling_20hz": {
+    "duration_s": 60,
+    "status_before": {
+      "load_1m": 66.19,
+      "fps_trustworthy": false,
+      "blender_gui_pids": [],
+      "godot_gui_pids": []
+    },
+    "status_after": {
+      "load_1m": 39.96,
+      "fps_trustworthy": false,
+      "blender_gui_pids": [],
+      "godot_gui_pids": []
+    },
+    "baseline": {
+      "fps": 59.85,
+      "frames_received": 3592,
+      "missed_vsyncs_60hz": 9,
+      "frame_interval_ms": {
+        "max": 79.098,
+        "mean": 16.707,
+        "count": 3591,
+        "p50": 16.618,
+        "p95": 21.197,
+        "p99": 26.947
+      }
+    },
+    "with_20hz_polling": {
+      "fps": 58.41,
+      "frames_received": 3505,
+      "missed_vsyncs_60hz": 96,
+      "frame_interval_ms": {
+        "max": 149.413,
+        "mean": 17.119,
+        "count": 3504,
+        "p50": 16.65,
+        "p95": 25.84,
+        "p99": 37.253
+      },
+      "poll_requests": 1208,
+      "poll_errors": 0,
+      "occ_vis_false_polls": 0,
+      "poll_latency_ms": {
+        "count": 1208,
+        "p50": 1.0481,
+        "p95": 3.4694,
+        "p99": 9.0577,
+        "max": 46.4593,
+        "mean": 1.5281
+      }
+    },
+    "added_missed_vsyncs": 87,
+    "zero_errors": true
+  },
+  "window_state_matrix": {
+    "invisible": {
+      "window_state": "invisible",
+      "duration_s": 10,
+      "status_before": {
+        "load_1m": 38.61,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "status_after": {
+        "load_1m": 37.67,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "occlusion_visible": true,
+      "occluded": false,
+      "offscreen": false,
+      "miniaturized": false,
+      "is_visible": true,
+      "logical_size": [
+        2,
+        2
+      ],
+      "backing_size": [
+        4,
+        4
+      ],
+      "frame": [
+        -129.0,
+        1117.0,
+        2.0,
+        2.0
+      ],
+      "host_stole_focus": false,
+      "frontmost_changed": false,
+      "frames_delta_host": 752,
+      "raf_delta_host": 767,
+      "fps": 58.76,
+      "frames_received": 590,
+      "expected_frames": 602,
+      "missed_vsyncs_60hz": 12,
+      "frame_interval_p50_ms": 16.067,
+      "frame_interval_p99_ms": 39.95,
+      "frame_interval_max_ms": 59.426,
+      "monitor_error": null
+    },
+    "background": {
+      "window_state": "background",
+      "duration_s": 10,
+      "status_before": {
+        "load_1m": 37.67,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "status_after": {
+        "load_1m": 33.5,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "occlusion_visible": true,
+      "occluded": false,
+      "offscreen": false,
+      "miniaturized": false,
+      "is_visible": true,
+      "logical_size": [
+        64,
+        36
+      ],
+      "backing_size": [
+        128,
+        72
+      ],
+      "frame": [
+        -105.0,
+        1141.0,
+        64.0,
+        36.0
+      ],
+      "host_stole_focus": false,
+      "frontmost_changed": false,
+      "frames_delta_host": 642,
+      "raf_delta_host": 642,
+      "fps": 60.13,
+      "frames_received": 603,
+      "expected_frames": 602,
+      "missed_vsyncs_60hz": 0,
+      "frame_interval_p50_ms": 16.388,
+      "frame_interval_p99_ms": 32.05,
+      "frame_interval_max_ms": 38.733,
+      "monitor_error": null
+    },
+    "occluded": {
+      "window_state": "occluded",
+      "duration_s": 10,
+      "status_before": {
+        "load_1m": 33.5,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "status_after": {
+        "load_1m": 37.97,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "occlusion_visible": false,
+      "occluded": true,
+      "offscreen": false,
+      "miniaturized": false,
+      "is_visible": true,
+      "logical_size": [
+        64,
+        36
+      ],
+      "backing_size": [
+        128,
+        72
+      ],
+      "frame": [
+        -105.0,
+        1141.0,
+        64.0,
+        36.0
+      ],
+      "host_stole_focus": false,
+      "frontmost_changed": false,
+      "frames_delta_host": 0,
+      "raf_delta_host": 0,
+      "fps": 0,
+      "frames_received": 0,
+      "expected_frames": 603,
+      "missed_vsyncs_60hz": 603,
+      "frame_interval_p50_ms": null,
+      "frame_interval_p99_ms": null,
+      "frame_interval_max_ms": null,
+      "monitor_error": null
+    },
+    "hidden": {
+      "window_state": "hidden",
+      "duration_s": 10,
+      "status_before": {
+        "load_1m": 37.97,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "status_after": {
+        "load_1m": 39.49,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "occlusion_visible": false,
+      "occluded": true,
+      "offscreen": false,
+      "miniaturized": false,
+      "is_visible": false,
+      "logical_size": [
+        64,
+        36
+      ],
+      "backing_size": [
+        128,
+        72
+      ],
+      "frame": [
+        -105.0,
+        1141.0,
+        64.0,
+        36.0
+      ],
+      "host_stole_focus": false,
+      "frontmost_changed": false,
+      "frames_delta_host": 0,
+      "raf_delta_host": 0,
+      "fps": 0,
+      "frames_received": 0,
+      "expected_frames": 602,
+      "missed_vsyncs_60hz": 602,
+      "frame_interval_p50_ms": null,
+      "frame_interval_p99_ms": null,
+      "frame_interval_max_ms": null,
+      "monitor_error": null
+    },
+    "offscreen": {
+      "window_state": "offscreen",
+      "duration_s": 10,
+      "status_before": {
+        "load_1m": 39.45,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "status_after": {
+        "load_1m": 44.71,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "occlusion_visible": false,
+      "occluded": true,
+      "offscreen": true,
+      "miniaturized": false,
+      "is_visible": true,
+      "logical_size": [
+        64,
+        36
+      ],
+      "backing_size": [
+        128,
+        72
+      ],
+      "frame": [
+        -593.0,
+        -436.0,
+        64.0,
+        36.0
+      ],
+      "host_stole_focus": false,
+      "frontmost_changed": false,
+      "frames_delta_host": 0,
+      "raf_delta_host": 0,
+      "fps": 0,
+      "frames_received": 0,
+      "expected_frames": 602,
+      "missed_vsyncs_60hz": 602,
+      "frame_interval_p50_ms": null,
+      "frame_interval_p99_ms": null,
+      "frame_interval_max_ms": null,
+      "monitor_error": null
+    },
+    "minimized": {
+      "window_state": "minimized",
+      "duration_s": 10,
+      "status_before": {
+        "load_1m": 44.71,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "status_after": {
+        "load_1m": 51.85,
+        "fps_trustworthy": false,
+        "blender_gui_pids": [],
+        "godot_gui_pids": []
+      },
+      "occlusion_visible": false,
+      "occluded": true,
+      "offscreen": false,
+      "miniaturized": true,
+      "is_visible": true,
+      "logical_size": [
+        64,
+        36
+      ],
+      "backing_size": [
+        128,
+        72
+      ],
+      "frame": [
+        -105.0,
+        1141.0,
+        64.0,
+        36.0
+      ],
+      "host_stole_focus": false,
+      "frontmost_changed": false,
+      "frames_delta_host": 0,
+      "raf_delta_host": 0,
+      "fps": 0,
+      "frames_received": 0,
+      "expected_frames": 603,
+      "missed_vsyncs_60hz": 603,
+      "frame_interval_p50_ms": null,
+      "frame_interval_p99_ms": null,
+      "frame_interval_max_ms": null,
+      "monitor_error": null
+    }
+  },
+  "cleanup": {
+    "stop_result": {
+      "stopped": true,
+      "pid": 7044,
+      "forced": false
+    },
+    "our_gpu_pids_during": [
+      7126
+    ],
+    "our_webcontent_pids_during": [
+      7128,
+      7132
+    ],
+    "orphan_gpu_pids": [],
+    "orphan_webcontent_pids": [],
+    "bound_ports_after_stop": {},
+    "pass": true
+  }
+}
