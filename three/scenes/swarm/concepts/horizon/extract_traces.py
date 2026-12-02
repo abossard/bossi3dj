@@ -2,7 +2,7 @@
 into traces.json for the Horizon concept vertical slice.
 
 Usage:
-    python3 three/scenes/planet/concepts/horizon/extract_traces.py
+    python3 three/scenes/swarm/concepts/horizon/extract_traces.py
 """
 import gzip
 import json

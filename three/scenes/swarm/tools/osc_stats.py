@@ -1,6 +1,6 @@
 """Per-row statistics of a recorded Magic OSC show (docs/port/osc/*.jsonl.gz).
 
-python3 three/scenes/planet/tools/osc_stats.py docs/port/osc/show__drowning.jsonl.gz
+python3 three/scenes/swarm/tools/osc_stats.py docs/port/osc/show__drowning.jsonl.gz
 Prints one JSON line per address: rate after pre-roll, distinct values, range,
 percentiles, mean absolute step between packets (jitter), longest gap, and
 rising edges for triggers. Rows that only change in the pre-roll show as static.

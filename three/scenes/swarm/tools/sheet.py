@@ -1,6 +1,6 @@
 """Contact sheet and luma numbers for one concept's captured states.
 
-.venv/bin/python three/scenes/planet/tools/sheet.py <capture dir> <state,...> <out.png>
+.venv/bin/python three/scenes/swarm/tools/sheet.py <capture dir> <state,...> <out.png>
 Row 1: the states in colour, row 2: the same in luma (Rec. 709), 480x270 tiles.
 Prints one JSON line per state: luma mean, p5, p50, p95, share of pixels under
 0.02 (black floor) and over 0.98 (clipped), and the additive-mix clip share

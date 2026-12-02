@@ -1,7 +1,7 @@
 """Automated acceptance and lookdev verification for Planet Concept: Swarm.
 
 Run from repo root:
-    .venv/bin/python three/scenes/planet/concepts/swarm/check.py
+    .venv/bin/python three/scenes/swarm/concepts/swarm/check.py
 """
 import hashlib
 import json
@@ -17,8 +17,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[4]
 SHOTS = HERE / "shots"
 COMPANION = REPO / "docs/port/look/colossus-baseline.jpg"
-CAPTURE_SCRIPT = REPO / "three/scenes/planet/tools/capture.mjs"
-PAGE_REL = "scenes/planet/concepts/swarm/index.html"
+CAPTURE_SCRIPT = REPO / "three/scenes/swarm/tools/capture.mjs"
+PAGE_REL = "scenes/swarm/concepts/swarm/index.html"
 
 PRIMARY = ["calm", "build", "drop", "stress"]
 MOTION = [f"motion{i}" for i in range(6)]

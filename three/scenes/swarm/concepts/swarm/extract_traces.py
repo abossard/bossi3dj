@@ -1,7 +1,7 @@
 """Extract real OSC trace windows from docs/port/osc/show__drowning.jsonl.gz into traces.json.
 
 Stdlib only. Run from repo root:
-    python3 three/scenes/planet/concepts/swarm/extract_traces.py
+    python3 three/scenes/swarm/concepts/swarm/extract_traces.py
 """
 import gzip
 import json

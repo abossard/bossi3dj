@@ -1,9 +1,9 @@
 """Extract real OSC trace windows from docs/port/osc/show__drowning.jsonl.gz.
 
 Run from repo root:
-    python3 three/scenes/planet/concepts/aurora/extract_traces.py
+    python3 three/scenes/swarm/concepts/aurora/extract_traces.py
 
-Writes three/scenes/planet/concepts/aurora/traces.json containing:
+Writes three/scenes/swarm/concepts/aurora/traces.json containing:
 - calm:   real 9.0 s breakdown window [255.0, 264.0] (low bass, real hue seam wrap)
 - build:  real 9.0 s rising-tension window [211.0, 220.0] (pre-drop build)
 - drop:   real 9.3 s heavy-kick window [4.0, 13.3] (three overlapping shocks; capture at +0.15 s after 3rd)

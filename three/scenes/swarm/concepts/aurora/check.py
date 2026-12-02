@@ -2,7 +2,7 @@
 """Automated acceptance verification for the aurora Planet-slot concept slice.
 
 Run from repo root:
-  .venv/bin/python three/scenes/planet/concepts/aurora/check.py
+  .venv/bin/python three/scenes/swarm/concepts/aurora/check.py
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ REPO_ROOT = Path(__file__).resolve().parents[5]
 AURORA_DIR = Path(__file__).resolve().parent
 SHOTS_DIR = AURORA_DIR / "shots"
 COLOSSUS_REF = REPO_ROOT / "docs/port/look/colossus-baseline.jpg"
-CAPTURE_SCRIPT = REPO_ROOT / "three/scenes/planet/tools/capture.mjs"
-PAGE_REL = "scenes/planet/concepts/aurora/index.html"
+CAPTURE_SCRIPT = REPO_ROOT / "three/scenes/swarm/tools/capture.mjs"
+PAGE_REL = "scenes/swarm/concepts/aurora/index.html"
 
 PRIMARY_STATES = ["calm", "build", "drop", "stress"]
 MOTION_STATES = [f"motion{i}" for i in range(6)]

@@ -1,6 +1,6 @@
 """Two-slot mix check: one Planet frame against one frame of the other slot, as Magic mixes them.
 
-.venv/bin/python three/scenes/planet/tools/mix.py <planet.png> <other.png> <out.png>
+.venv/bin/python three/scenes/swarm/tools/mix.py <planet.png> <other.png> <out.png>
 Writes a sheet of 480x270 tiles: planet, other, 50/50 crossfade, additive.
 Prints the clip share (luma > 0.98) of crossfade and additive, and the hue
 overlap: share of saturated planet pixels whose hue lies within 20 degrees of

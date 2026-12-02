@@ -1,7 +1,7 @@
 // Renders concept pages to PNG stills in headless Chrome (WebGPU), no npm deps.
 //
-// node three/scenes/planet/tools/capture.mjs <page path under three/> <out dir> <state,...> [WxH]
-// e.g. node three/scenes/planet/tools/capture.mjs scenes/planet/concepts/a/index.html /tmp/a calm,build,drop,stress
+// node three/scenes/swarm/tools/capture.mjs <page path under three/> <out dir> <state,...> [WxH]
+// e.g. node three/scenes/swarm/tools/capture.mjs scenes/swarm/concepts/a/index.html /tmp/a calm,build,drop,stress
 //
 // Attaches to the kit's one shared headless Chrome (tools/chrome_shared.py) and opens
 // and closes its own tab; it never starts a browser of its own.

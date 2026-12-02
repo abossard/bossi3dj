@@ -1,7 +1,7 @@
 """Self-verification suite for the Horizon concept vertical slice.
 
 Usage:
-    .venv/bin/python three/scenes/planet/concepts/horizon/check.py
+    .venv/bin/python three/scenes/swarm/concepts/horizon/check.py
 """
 import hashlib
 import json
@@ -18,7 +18,7 @@ REPO = HERE.parents[4]
 SHOTS = HERE / "shots"
 COLOSSUS_REF = REPO / "docs" / "port" / "look" / "colossus-baseline.jpg"
 CAPTURE_SCRIPT = REPO / "three" / "scenes" / "planet" / "tools" / "capture.mjs"
-PAGE_REL = "scenes/planet/concepts/horizon/index.html"
+PAGE_REL = "scenes/swarm/concepts/horizon/index.html"
 
 PRIMARY = ["calm", "build", "drop", "stress"]
 MOTION = [f"motion{i}" for i in range(6)]
