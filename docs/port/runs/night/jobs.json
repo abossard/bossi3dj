@@ -60,6 +60,27 @@
   }
  },
  {
+  "name": "replay_gravity_lattice_synthetic",
+  "timeout_s": 900,
+  "cmd": [
+   "python3",
+   "three/tests/kit_replay_budget.py",
+   "--scene",
+   "three/scenes/gravity_lattice",
+   "--recording",
+   "docs/port/osc/three_show__synthetic_sim.jsonl.gz",
+   "--out",
+   "{out}"
+  ],
+  "summary": {
+   "fps_p50": "fps_p50",
+   "fps_p99": "fps_p99",
+   "frame_ms_p50": "frame_ms_p50",
+   "frame_ms_p99": "frame_ms_p99",
+   "missed_vsyncs": "missed_vsyncs"
+  }
+ },
+ {
   "name": "replay_swarm",
   "timeout_s": 900,
   "cmd": [
