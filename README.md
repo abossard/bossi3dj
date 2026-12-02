@@ -217,15 +217,15 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
-<summary><b>Tectonic Wake</b> (5)</summary>
+<summary><b>Gravity Lattice</b> (5)</summary>
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
-| `/vj/rise` | Lifts the giant from kneeling with its head bowed (0) to half risen and looking up (1). | 0..1, default 0 | three.js tectonic_wake |  |
-| `/vj/rift` | Opens the big glowing rifts across the giant's body wider; 0 closes them to hairlines. | 0..1, default 0.2 | three.js tectonic_wake |  |
-| `/vj/heat` | Makes the glow in the rifts hotter, from dull red to white-gold. | 0..1, default 0.4 | three.js tectonic_wake |  |
-| `/vj/ash` | Fills the air with drifting ash and dust that the light catches. | 0..1, default 0.3 | three.js tectonic_wake |  |
-| `/vj/key` | Swings the main light around the giant, from behind (0) through the side to the front (1). | 0..1, default 0.35 | three.js tectonic_wake |  |
+| `/vj/shear` | Pulls the slab towers apart into floating, cantilevered blocks; 0 keeps them solid. | 0..1, default 0.15 | three.js gravity_lattice |  |
+| `/vj/collapse` | Lets slabs break loose and fall in a wave down the towers, then stack back. | 0..1, default 0 | three.js gravity_lattice |  |
+| `/vj/datum` | Moves the thin blue light plane up and down the chasm between the towers. | 0..1, default 0.5 | three.js gravity_lattice |  |
+| `/vj/glow` | Makes the blue light plane and the edges it lights brighter. | 0..1, default 0.4 | three.js gravity_lattice |  |
+| `/vj/key` | Swings the main light across the towers, from grazing left (0) to grazing right (1). | 0..1, default 0.35 | three.js gravity_lattice |  |
 
 </details>
 

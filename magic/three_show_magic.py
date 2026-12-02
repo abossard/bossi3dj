@@ -48,7 +48,7 @@ DEFAULT_OUT = os.path.join(HERE, "projects", "three_show.magic")
 # One data table for three.js show slots: the scene folder each slot runs and its SyphonClient server string ("<NAME> - three-host").
 SLOTS = (
     {"name": "planet", "scene": "planet", "syphon_name": "PLANET_OUT", "syphon_server": "PLANET_OUT - " + SYPHON_APP},
-    {"name": "colossus", "scene": "tectonic_wake", "syphon_name": "COLOSSUS_OUT", "syphon_server": "COLOSSUS_OUT - " + SYPHON_APP},
+    {"name": "colossus", "scene": "gravity_lattice", "syphon_name": "COLOSSUS_OUT", "syphon_server": "COLOSSUS_OUT - " + SYPHON_APP},
 )
 
 # One data table for what the music does per three.js contract row (in wire units).
@@ -153,35 +153,35 @@ MUSIC_TABLE = {
         "pulse": None,
         "plain": "Faster on builds and drops, slower in breakdowns.",
     },
-    "/vj/rise": {
+    "/vj/shear": {
         "steered": True,
-        "expr": "min(1, max(0, {ctl} + {follow}*(min(1, 0.6*Build + 0.9*DropEnv) - {ctl})))",
+        "expr": "min(1, max(0, {ctl} + {follow}*(0.5*Build + 0.4*DropEnv)))",
         "pulse": None,
-        "plain": "Rises through a build, stands fully at a drop, kneels again as the drop fades.",
+        "plain": "Pulls apart through a build and at a drop.",
     },
-    "/vj/rift": {
+    "/vj/collapse": {
         "steered": True,
-        "expr": "min(1, max(0, {ctl} + {follow}*(0.5*Kick + 0.4*DropEnv - 0.15*Breakdown)))",
+        "expr": "min(1, max(0, {ctl} + {follow}*(max(0, 1.5*DropEnv - 0.5) + 0.3*Breakdown)))",
         "pulse": None,
-        "plain": "Opens on every kick and wide at a drop, narrows in breakdowns.",
+        "plain": "Falls at a drop and stacks back over about 4 s; a little loose in breakdowns.",
     },
-    "/vj/heat": {
+    "/vj/datum": {
         "steered": True,
-        "expr": "min(1, max(0, {ctl} + {follow}*(0.5*DropEnv + 0.3*Build + 0.2*BeatNow - 0.2*Breakdown)))",
+        "expr": "min(1, max(0, {ctl} + {follow}*0.3*sin(Bars*0.3927)))",
         "pulse": None,
-        "plain": "Hotter on the beat, through builds and at drops, cooler in breakdowns.",
+        "plain": "Sweeps up and down the chasm, one cycle every 16 bars.",
     },
-    "/vj/ash": {
+    "/vj/glow": {
         "steered": True,
-        "expr": "min(1, max(0, {ctl} + {follow}*(0.4*Breakdown + 0.3*DropEnv)))",
+        "expr": "min(1, max(0, {ctl} + {follow}*(0.4*BeatNow + 0.25*min(1, EnergyNow/max(EnergyAvg, 0.02)) - 0.25)))",
         "pulse": None,
-        "plain": "Thickens in breakdowns and after a drop.",
+        "plain": "Brighter on the beat and when the music is louder than its average.",
     },
     "/vj/key": {
         "steered": True,
-        "expr": "min(1, max(0, {ctl} + {follow}*0.25*sin(Bars*0.3927)))",
+        "expr": "min(1, max(0, {ctl} + {follow}*0.25*sin(Bars*0.19635)))",
         "pulse": None,
-        "plain": "Swings slowly around the giant, one full swing every 16 bars.",
+        "plain": "Swings slowly across the towers, one full swing every 32 bars.",
     },
 }
 

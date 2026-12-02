@@ -21,7 +21,7 @@ three/kit/build.mjs builds a scene's control list from `three.scenes`.
 
 Validation separates hard errors (`problems()`) from warnings (`warnings()`):
 - Hard errors fail `contract.py check` and `contract.py sync`: `three` on a `"to_magic"` row, unknown `three` keys, missing/empty/duplicate/non-string `three.scenes`, a scene name not in `{"core"} | THREE_PLANNED_SCENES | three_built_scenes()`, or invalid `three.effects` (non-dict, key not in `three.scenes`, empty/multiline/pipe value).
-- Warnings print cleanly without failing `check`: a name in `THREE_PLANNED_SCENES` (`planet`, `tectonic_wake`) whose `three/scenes/<name>/scene.js` does not exist yet.
+- Warnings print cleanly without failing `check`: a name in `THREE_PLANNED_SCENES` (`planet`, `gravity_lattice`) whose `three/scenes/<name>/scene.js` does not exist yet.
 
 Every Blender row says in `blender.scenes` which Blender scenes read it: "planet" (synthwave_planet), "island"
 (synthwave_pyramids), "robot" (the live Robot scene, robot/). The manual's Scene column names the scenes unless they are the planet and the island.
@@ -43,12 +43,12 @@ MANUAL_IMAGES = os.path.join("docs", "images", "readme", "osc")      # relative 
 TABLE_BEGIN, TABLE_END = "<!-- contract-table:begin -->", "<!-- contract-table:end -->"
 MANUAL_BEGIN, MANUAL_END = "<!-- osc-manual:begin -->", "<!-- osc-manual:end -->"
 BLENDER_SCENES = ("planet", "island", "robot")     # blender.scenes: the Blender scenes that read a row (synthwave_planet, synthwave_pyramids, the live Robot scene)
-THREE_PLANNED_SCENES = ("planet", "tectonic_wake")      # declared three.js show slots (allowed with a warning until three/scenes/<name>/scene.js exists)
+THREE_PLANNED_SCENES = ("planet", "gravity_lattice")      # declared three.js show slots (allowed with a warning until three/scenes/<name>/scene.js exists)
 THREE_KEYS = frozenset(("scenes", "effects"))
 DIRECTIONS = ("to_scene", "to_magic")             # direction: who sends the row; absent means "to_scene"
 MAGIC_PORT = 9202                                  # Magic's OSC input, where a "to_magic" row is sent
 SYNTHWAVE_SCENES = ("planet", "island")            # the synthwave show's scenes (synthwave_runtime.py); the manual calls a row of both "Blender"
-GROUPS = ["Light and colour", "Song", "Sky, sun and moon", "Ground, water and things on it", "Fog", "Camera", "Triggers", "Tectonic Wake", "Robot", "Godot only"]
+GROUPS = ["Light and colour", "Song", "Sky, sun and moon", "Ground, water and things on it", "Fog", "Camera", "Triggers", "Gravity Lattice", "Robot", "Godot only"]
 SCALES_BEGIN = "# --- contract:begin (generated from osc/contract.json by `python3 osc/contract.py sync`, do not edit) ---"
 SCALES_END = "# --- contract:end ---"
 
