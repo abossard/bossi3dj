@@ -47,7 +47,7 @@ DEFAULT_OUT = os.path.join(HERE, "projects", "three_show.magic")
 
 # One data table for three.js show slots: the scene folder each slot runs and its SyphonClient server string ("<NAME> - three-host").
 SLOTS = (
-    {"name": "planet", "scene": "planet", "syphon_name": "PLANET_OUT", "syphon_server": "PLANET_OUT - " + SYPHON_APP},
+    {"name": "planet", "scene": "swarm", "syphon_name": "PLANET_OUT", "syphon_server": "PLANET_OUT - " + SYPHON_APP},
     {"name": "colossus", "scene": "gravity_lattice", "syphon_name": "COLOSSUS_OUT", "syphon_server": "COLOSSUS_OUT - " + SYPHON_APP},
 )
 

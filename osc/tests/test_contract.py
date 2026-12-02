@@ -329,8 +329,8 @@ class ThreeScenesTests(unittest.TestCase):
                 ("core only", {"scenes": ["core"]}, 0, 0),
                 ("core with effect", {"scenes": ["core"], "effects": {"core": "Moves light."}}, 0, 0),
                 ("built scene.js folder", {"scenes": ["built_slot"], "effects": {"built_slot": "Built effect."}}, 0, 0),
-                ("planned planet without scene.js warns", {"scenes": ["planet"]}, 0, 1),
-                ("planned pair warns twice", {"scenes": ["planet", "gravity_lattice"], "effects": {"planet": "A.", "gravity_lattice": "B."}}, 0, 2),
+                ("planned swarm without scene.js warns", {"scenes": ["swarm"]}, 0, 1),
+                ("planned pair warns twice", {"scenes": ["swarm", "gravity_lattice"], "effects": {"swarm": "A.", "gravity_lattice": "B."}}, 0, 2),
                 ("unknown folder without scene.js errors", {"scenes": ["nope"]}, 1, 0),
             ]
             for label, three, want_errs, want_warns in cases:

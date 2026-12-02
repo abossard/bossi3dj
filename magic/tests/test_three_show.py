@@ -328,12 +328,16 @@ def simulate_xml(root, seconds, fps=60.0, overrides=None, seed=7):
     return {"frames": frames, "non_finite": non_finite, "globals_end": prev, "trace": trace}
 
 
+PLANET_SCENE = tsm.SLOTS[0]["scene"]   # the scene folder the Planet slot runs
+
+
 def received(res):
     """The contract rows a receiver run read (its scene's rows), in contract order."""
     return [r for r in ACTIVE_ROWS if r["address"] in res["stats"]]
 
 
-def run_js_receiver(frames, scene="planet", controls_rows=None):
+def run_js_receiver(frames, scene=None, controls_rows=None):
+    scene = scene or PLANET_SCENE
     """Pipe simulated OSC frames into Node running three/kit/build.mjs:sceneRows() + controls.js:createControls()."""
     payload = {
         "controls": CONTRACT_ROWS if controls_rows is None else controls_rows,
@@ -551,7 +555,7 @@ class ExtensibilityTests(unittest.TestCase):
         planet_only = {
             "address": "/vj/planet_accent", "kind": "float", "min": 0, "max": 1, "default": 0.25,
             "group": "Song", "plain": "Planet only.", "label": "Planet Accent",
-            "blender": None, "godot": None, "three": {"scenes": ["planet"]},
+            "blender": None, "godot": None, "three": {"scenes": [PLANET_SCENE]},
         }
         orphan = {
             "address": "/vj/orphan_slot_row", "kind": "float", "min": 0, "max": 1, "default": 0.0,
@@ -578,7 +582,7 @@ class ExtensibilityTests(unittest.TestCase):
 
         # Verify Node controls.js isolation on planet_only row.
         sim = simulate_xml(root_both, seconds=3.0, fps=60.0)
-        res_planet = run_js_receiver(sim["frames"], scene="planet", controls_rows=rows)
+        res_planet = run_js_receiver(sim["frames"], scene=PLANET_SCENE, controls_rows=rows)
         res_col = run_js_receiver(sim["frames"], scene=tsm.SLOTS[1]["scene"], controls_rows=rows)
         self.assertIn("/vj/planet_accent", res_planet["rows"])
         self.assertNotIn("/vj/planet_accent", res_col["rows"])
@@ -648,7 +652,7 @@ class SimulationTests(unittest.TestCase):
                 for v in sent_vals:
                     self.assertTrue(0.0 <= v <= 11.0, "out of range %r" % v)
                     self.assertEqual(round(v), want_int, "jittered %r rounded to %d != %d" % (v, round(v), want_int))
-                res = run_js_receiver(sim["frames"], scene="planet")
+                res = run_js_receiver(sim["frames"], scene=PLANET_SCENE)
                 st = res["stats"]["/vj/cam"]
                 self.assertEqual(st["final"], want_int)
                 self.assertEqual(st["seen_max"], want_int)
@@ -666,7 +670,7 @@ class SimulationTests(unittest.TestCase):
 
         sim = simulate_xml(root, seconds=7.0, fps=60.0, overrides=press_pads)
         self.assertEqual(sim["non_finite"], [])
-        res = run_js_receiver(sim["frames"], scene="planet")
+        res = run_js_receiver(sim["frames"], scene=PLANET_SCENE)
         for addr, want_peak in (("/vj/hit", 1.0), ("/vj/shock", 1.5), ("/vj/drop", 1.0)):
             with self.subTest(address=addr):
                 st = res["stats"][addr]
@@ -680,7 +684,7 @@ class SimulationTests(unittest.TestCase):
             with self.subTest(fps=fps):
                 sim = simulate_xml(root, seconds=46.0, fps=fps, seed=11)
                 self.assertEqual(sim["non_finite"], [])
-                res = run_js_receiver(sim["frames"], scene="planet")
+                res = run_js_receiver(sim["frames"], scene=PLANET_SCENE)
                 stats = res["stats"]
 
                 # Every row stays in [min, max] with zero non-finite values.
@@ -739,7 +743,7 @@ class SimulationTests(unittest.TestCase):
 
         sim = simulate_xml(root, seconds=15.0, fps=60.0, overrides=touch_level, seed=11)
         self.assertEqual(sim["non_finite"], [])
-        res = run_js_receiver(sim["frames"], scene="planet")
+        res = run_js_receiver(sim["frames"], scene=PLANET_SCENE)
         samples = res["stats"]["/vj/level"]["samples"]
 
         during = [v for t, v in samples if 4.3 <= t <= 9.8]
@@ -751,7 +755,7 @@ class SimulationTests(unittest.TestCase):
         root = mp.read(SYN_PATH)
         sim = simulate_xml(root, seconds=46.0, fps=60.0, overrides=lambda f, t, p: {"React": 0.0}, seed=11)
         self.assertEqual(sim["non_finite"], [])
-        res = run_js_receiver(sim["frames"], scene="planet")
+        res = run_js_receiver(sim["frames"], scene=PLANET_SCENE)
         for r in received(res):
             st = res["stats"][r["address"]]
             with self.subTest(address=r["address"]):
