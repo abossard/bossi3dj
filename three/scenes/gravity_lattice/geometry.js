@@ -772,8 +772,15 @@ export function evaluateSlabTransform(st, restX, restY, restZ, sx, sy, sz, canyo
   const wAngle = canCalve ? st.waveAngle[wIdx] : 0.0;
   const wLat = canCalve ? st.waveLateral[wIdx] : 0.0;
 
-  // 1. Subtle bass tremor on all architectural elements.
-  const tremor = Math.sin(restY * 0.22 + st.simTime * 16.0 + seed * 19.0) * st.bassTremor * 0.14 * canyonFace;
+  // 1. Sub-bass vertical slab shudder (largest near the datum seam, damped away & damped once calved airborne) + subtle lateral tremor.
+  const dyToDatum = Math.abs(restY - st.datumY);
+  const nearSeam = Math.exp(-dyToDatum * 0.018);
+  const attachedMask = 1.0 - smoothstepNum(0.2, 4.0, wFall);
+  const shudderTier = (isCantilever || isCantileverRib || isCluster) ? 1.0 : (kinRole === 3.0 ? 0.85 : 0.62);
+  const shudderAmp = (st.bassShudderAmp || 0.0) * nearSeam * attachedMask * shudderTier * (0.45 + 0.55 * canyonFace);
+  const bPhase = st.bassPhase || 0.0;
+  const bassShudderY = shudderAmp * (Math.sin(bPhase + seed * 19.3 + restY * 0.17) - 0.45);
+  const tremor = Math.sin(restY * 0.22 + bPhase + seed * 19.0) * st.bassTremor * attachedMask * (0.14 + 0.16 * nearSeam) * canyonFace;
 
   // 2. Build shear: dramatic stepped horizontal cantilever extension (+11..14 m) & deep vertical void opening
   //    (tapered smoothly on uppermost crown y > 170 m so Cam 3 upper abyss opening stays wide & dramatic!).
@@ -814,7 +821,7 @@ export function evaluateSlabTransform(st, restX, restY, restZ, sx, sy, sz, canyo
   const totalInward = Math.max(-4.5, Math.min(shearInward + suspInward + calveInward, maxInward));
 
   const dx = -pierSign * totalInward + tremor;
-  const dy = -wFall + shearY + suspY;
+  const dy = -wFall + shearY + suspY + bassShudderY;
   const dz = Math.sin(seed * 29.7) * wLat * 3.5 + suspZ;
 
   const tumble = wAngle * pierSign;
@@ -886,12 +893,14 @@ export function evaluateDustTransform(st, restX, restY, restZ, seed, pierSign, w
   const wLat = st.waveLateral[wIdx];
   const wShatter = st.waveShatter[wIdx];
 
-  const release = clamp(wShatter * 0.95 + (wFall / 120.0) * 0.70 + st.dustExcitation * 0.45, 0.0, 1.25);
+  const bassLift = st.bassDustLift || 0.0;
+  const release = clamp(wShatter * 0.95 + (wFall / 120.0) * 0.70 + st.dustExcitation * 0.45 + bassLift * 0.95, 0.0, 1.35);
   const driftX = -pierSign * (wLat * (7.5 + 8.5 * fractNum(seed * 13.7)) + release * 3.5);
-  const driftY = -wFall * 0.82 + Math.sin(st.driftPhase * 0.9 + seed * 21.0) * 2.2;
+  const bassLiftY = bassLift * (2.2 + 4.8 * fractNum(seed * 9.7)) * Math.exp(-Math.abs(restY - st.datumY) * 0.032);
+  const driftY = -wFall * 0.82 + Math.sin(st.driftPhase * 0.9 + seed * 21.0) * 2.2 + bassLiftY;
   const driftZ = Math.cos(st.driftPhase * 0.7 + seed * 17.0) * 3.0;
 
-  const effRadius = radius * smoothstepNum(0.08, 0.32, release);
+  const effRadius = radius * (0.75 + bassLift * 1.15) * smoothstepNum(0.08, 0.32, release);
   return {
     pos: [restX + driftX, restY + driftY, restZ + driftZ],
     radius: effRadius,

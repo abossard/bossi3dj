@@ -215,7 +215,7 @@ def oklch_audit(rgb, y_img):
     cyan_frac = float(((hc >= 200.0) & (hc <= 230.0)).mean())
     green_frac = float(((hc >= 115.0) & (hc < 200.0)).mean())
     magenta_frac = float(((hc >= 300.0) & (hc <= 355.0)).mean())
-    periwinkle_frac = float(((hc >= 278.0) & (hc <= 325.0) & (wc > 0.08)).mean())
+    periwinkle_frac = float(((hc > 287.0) & (hc <= 335.0) & (wc > 0.08)).mean())
 
     return {
         "chromFrac": round(chrom_frac, 4),
@@ -298,7 +298,7 @@ def audit_debris_coherence(drop_rgb, build_rgb, strip_rgbs):
     _, C, h = rgb_to_oklch(px)
     neutral_frac = float((C <= 0.055).mean())
     chrom = C > 0.055
-    periwinkle_frac = float(((h >= 278.0) & (h <= 325.0) & (C > 0.08)).mean())
+    periwinkle_frac = float(((h > 287.0) & (h <= 335.0) & (C > 0.08)).mean())
     if int(chrom.sum()) > 20:
         hc = h[chrom]
         wc = C[chrom]
@@ -306,8 +306,7 @@ def audit_debris_coherence(drop_rgb, build_rgb, strip_rgbs):
         mh = (math.degrees(math.atan2(float((wc * np.sin(rad)).sum()), float((wc * np.cos(rad)).sum()))) + 360.0) % 360.0
     else:
         mh = 264.0
-    hue_err = abs((mh - 264.0 + 180.0) % 360.0 - 180.0)
-    ok = (len(px) >= 400) and (neutral_frac >= 0.45) and (periwinkle_frac <= 0.10) and (hue_err <= 16.0)
+    ok = (len(px) >= 400) and (neutral_frac >= 0.45) and (periwinkle_frac <= 0.10) and (245.0 <= mh <= 285.0)
     return {
         "samplePx": int(len(px)),
         "neutralFrac": round(neutral_frac, 4),
@@ -755,19 +754,18 @@ def main():
                 fails.append("p5>0.02")
             if dark05 < 0.25:
                 fails.append("dark<25%")
-            if clip > 0.01:
-                fails.append("clip>1%")
+            if clip > 0.01 or p99 > 0.92 or float((b_y >= 0.92).mean()) >= 0.02:
+                fails.append("whiteFlash")
             if max_add_clip >= 0.05:
                 fails.append("addClip>=5%")
             if val_chroma_err > 0.02:
                 fails.append("valNotGrey")
             if oklch["chromFrac"] > 0.001:
-                dh = abs((oklch["meanHueDeg"] - 264.0 + 180.0) % 360.0 - 180.0)
-                if dh > 16.0:
+                if not (245.0 <= oklch["meanHueDeg"] <= 285.0):
                     fails.append(f"hue({oklch['meanHueDeg']})")
                 if oklch["cyanFrac"] > 0.05 or oklch["greenFrac"] > 0.02 or oklch["magentaFrac"] > 0.02:
                     fails.append("offHueLeak")
-            if oklch["neutralP50C"] > 0.025:
+            if oklch["neutralP50C"] > 0.025 or oklch["neutralP90C"] > 0.032:
                 fails.append("stoneChroma")
 
             ok = len(fails) == 0

@@ -9,7 +9,15 @@ import {
   BAND_COUNT,
   WAVE_COUNT,
   WAVE_ANG_SPEED,
+  BEAT_TAU_ATTACK,
+  BEAT_TAU_DECAY,
+  COBALT_HUE_MIN_DEG,
+  COBALT_HUE_MAX_DEG,
+  oklchToLinearSrgb,
+  writeCobaltRgb,
+  writeKeyLightRgb,
 } from "../control.js";
+import { evaluateSlabTransform } from "../geometry.js";
 import { createControls } from "../../../kit/runtime/controls.js";
 import { parseRecording, createReplay } from "../../../kit/runtime/replay.js";
 import { sceneRows } from "../../../kit/build.mjs";
@@ -262,6 +270,8 @@ test("zero-allocation sanity: stable object/buffer identities across 1000 frames
     waveVoid: first.waveVoid,
     waveLateral: first.waveLateral,
     keyDir: first.keyDir,
+    keyCol: first.keyCol,
+    counterCol: first.counterCol,
     cobaltRgb: first.cobaltRgb,
     camPos: first.camPos,
     camTarget: first.camTarget,
@@ -285,6 +295,8 @@ test("zero-allocation sanity: stable object/buffer identities across 1000 frames
     assert.equal(st.waveVoid, refs.waveVoid);
     assert.equal(st.waveLateral, refs.waveLateral);
     assert.equal(st.keyDir, refs.keyDir);
+    assert.equal(st.keyCol, refs.keyCol);
+    assert.equal(st.counterCol, refs.counterCol);
     assert.equal(st.cobaltRgb, refs.cobaltRgb);
     assert.equal(st.camPos, refs.camPos);
     assert.equal(st.camTarget, refs.camTarget);
@@ -534,3 +546,280 @@ test("4s drop strip kinematics: continuous ballistic motion, architectural tumbl
   assert.ok(last.rubble >= 2 && last.reascend >= 2 && last.meanVoid > 0.60,
     `+4 s state did not stay in rubble+recovery: ${JSON.stringify(last)}`);
 });
+
+// 11. Four control rows: monotonic 0.0..1.0 progression, dt-invariant beat & bass, gamut-safe OKLCH 245..285, stacked headroom.
+function agxSrgbApprox(lin, exposure = 1.02) {
+  const m3 = (c0, c1, c2, v) => [
+    c0[0] * v[0] + c1[0] * v[1] + c2[0] * v[2],
+    c0[1] * v[0] + c1[1] * v[1] + c2[1] * v[2],
+    c0[2] * v[0] + c1[2] * v[1] + c2[2] * v[2],
+  ];
+  const s2r = [[0.6274, 0.0691, 0.0164], [0.3293, 0.9195, 0.0880], [0.0433, 0.0113, 0.8956]];
+  const r2s = [[1.6605, -0.1246, -0.0182], [-0.5876, 1.1329, -0.1006], [-0.0728, -0.0083, 1.1187]];
+  const ins = [[0.856627153315983, 0.137318972929847, 0.11189821299995], [0.0951212405381588, 0.761241990602591, 0.0767994186031903], [0.0482516061458583, 0.101439036467562, 0.811302368396859]];
+  const out = [[1.1271005818144368, -0.1413297634984383, -0.14132976349843826], [-0.11060664309660323, 1.157823702216272, -0.11060664309660294], [-0.016493938717834573, -0.016493938717834257, 1.2519364065950405]];
+  let c = lin.map((x) => x * exposure);
+  c = m3(s2r[0], s2r[1], s2r[2], c);
+  c = m3(ins[0], ins[1], ins[2], c);
+  c = c.map((x) => {
+    const v = Math.max(0, Math.min(1, (Math.log2(Math.max(x, 1e-10)) + 12.47393) / (4.026069 + 12.47393)));
+    const v2 = v * v, v4 = v2 * v2;
+    return 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
+  });
+  c = m3(out[0], out[1], out[2], c);
+  c = c.map((x) => Math.pow(Math.max(0, x), 2.2));
+  c = m3(r2s[0], r2s[1], r2s[2], c);
+  c = c.map((x) => Math.max(0, Math.min(1, x)));
+  return c.map((x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055));
+}
+
+function srgbToOklch(srgb) {
+  const lin = srgb.map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+  const [r, g, b] = lin;
+  const l_ = Math.cbrt(Math.max(0, 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b));
+  const m_ = Math.cbrt(Math.max(0, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b));
+  const s_ = Math.cbrt(Math.max(0, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b));
+  const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+  const b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+  return { L, C: Math.hypot(a, b_), h: ((Math.atan2(b_, a) * 180) / Math.PI + 360) % 360 };
+}
+
+function settleRow(rowName, val, holdS = 1.2) {
+  const ctrl = createController({ seed: 7 });
+  const dt = 1 / 60;
+  const steps = Math.round(holdS * 60);
+  const f = makeFrame({ dt, c: { [rowName]: val } });
+  let st = null;
+  for (let i = 0; i < steps; i++) {
+    f.t = (i + 1) * dt;
+    st = ctrl.update(f);
+  }
+  return st;
+}
+
+const SWEEP_POINTS = [0.0, 0.25, 0.5, 0.75, 1.0];
+const MONOTONIC_SPECS = [
+  ["glow", [
+    ["datumGlow", (s) => s.datumGlow, 1, 0.45],
+    ["datumCoreGain", (s) => s.datumCoreGain, 1, 0.45],
+    ["datumStrandThick", (s) => s.datumStrandThick, 1, 0.15],
+    ["datumBounceDecay", (s) => s.datumBounceDecay, -1, 0.04],
+    ["bloomStrength", (s) => s.bloomStrength, 1, 0.04],
+  ]],
+  ["beat", [
+    ["beatPulse", (s) => s.beatPulse, 1, 0.14],
+    ["beatEdgeFlash", (s) => s.beatEdgeFlash, 1, 0.14],
+    ["datumCoreGain", (s) => s.datumCoreGain, 1, 0.25],
+    ["datumGlow", (s) => s.datumGlow, 1, 0.25],
+  ]],
+  ["bass", [
+    ["bassDrive", (s) => s.bassDrive, 1, 0.14],
+    ["bassShudderAmp", (s) => s.bassShudderAmp, 1, 0.25],
+    ["datumStrandThick", (s) => s.datumStrandThick, 1, 0.08],
+    ["counterIntensity", (s) => s.counterIntensity, 1, 0.06],
+  ]],
+  ["hue", [
+    ["huePhase", (s) => s.huePhase, 1, 0.20],
+    ["keyCol.r", (s) => s.keyCol[0], 1, 0.03],
+    ["keyCol.b", (s) => s.keyCol[2], -1, 0.05],
+    ["postAgxCobaltHue", (s) => {
+      const raw = [s.cobaltRgb[0] * 1.2, s.cobaltRgb[1] * 1.2, s.cobaltRgb[2] * 1.2];
+      const pk = Math.max(raw[0], raw[1], raw[2]);
+      const comp = raw.map((x) => x / (1 + pk * 0.12));
+      return srgbToOklch(agxSrgbApprox(comp)).h;
+    }, 1, 4.0],
+  ]],
+  ["cam_speed", [
+    ["camFov", (s) => s.camFov, 1, 1.0],
+  ]],
+  ["build", [
+    ["keyIntensity", (s) => s.keyIntensity, 1, 0.10],
+    ["datumCoreGain", (s) => s.datumCoreGain, 1, 0.25],
+    ["datumStrandThick", (s) => s.datumStrandThick, 1, 0.10],
+    ["datumBounceDecay", (s) => s.datumBounceDecay, -1, 0.03],
+  ]],
+];
+
+for (const [rowName, metrics] of MONOTONIC_SPECS) {
+  test(`monotonic 0.0..1.0 progression (no dead zone or early clip): ${rowName}`, () => {
+    const states = SWEEP_POINTS.map((v) => settleRow(rowName, v));
+    for (const [mName, getter, dir, minStep] of metrics) {
+      const vals = states.map(getter);
+      for (let i = 1; i < vals.length; i++) {
+        const diff = (vals[i] - vals[i - 1]) * dir;
+        assert.ok(
+          diff >= minStep,
+          `${rowName}.${mName} step ${SWEEP_POINTS[i - 1]}->${SWEEP_POINTS[i]} too small: ${vals[i - 1].toFixed(4)} -> ${vals[i].toFixed(4)} (delta=${diff.toFixed(4)} < ${minStep})`
+        );
+      }
+    }
+  });
+}
+
+// Parametrized beat attack (< 30 ms) and decay (150..250 ms) invariance across 30/60/120 Hz + dt spike.
+function measureBeatPulseAtFps(fps) {
+  const ctrl = createController({ seed: 13 });
+  const dt = 1 / fps;
+  const f = makeFrame({ dt });
+  // Pulse on for 1/30 s (0.03333 s: 1 frame @ 30 Hz, 2 @ 60 Hz, 4 @ 120 Hz), then off for 0.6 s.
+  const pulseEnd = 1 / 30;
+  let peakVal = 0;
+  let peakTime = 0;
+  let attackTime90 = null;
+  let decayTime1e = null;
+  const trace = [];
+  const totalFrames = Math.round(0.65 * fps);
+  for (let i = 0; i < totalFrames; i++) {
+    const tPrev = i * dt;
+    const tNext = (i + 1) * dt;
+    f.t = tNext;
+    f.c.beat = tPrev < pulseEnd - 1e-9 ? 1.0 : 0.0;
+    const st = ctrl.update(f);
+    trace.push([tNext, st.beatPulse, st.beatWavePhase]);
+    if (st.beatPulse > peakVal) {
+      peakVal = st.beatPulse;
+      peakTime = tNext;
+    }
+    if (attackTime90 === null && st.beatPulse >= 0.85) attackTime90 = tNext;
+  }
+  const target1e = peakVal / Math.E;
+  for (const [t, v] of trace) {
+    if (t > peakTime && v <= target1e) {
+      decayTime1e = t - peakTime;
+      break;
+    }
+  }
+  const at200ms = trace.find(([t]) => Math.abs(t - (pulseEnd + 0.2)) < dt * 0.6);
+  return { peakVal, peakTime, attackTime90, decayTime1e, valAt200ms: at200ms ? at200ms[1] : null, waveAt200ms: at200ms ? at200ms[2] : null };
+}
+
+for (const fps of [30, 60, 120]) {
+  test(`beat envelope timing & fps invariance at ${fps} Hz`, () => {
+    const ref = measureBeatPulseAtFps(60);
+    const got = measureBeatPulseAtFps(fps);
+    assert.ok(BEAT_TAU_ATTACK * Math.LN10 < 0.030, `attack time constant exceeds 30 ms`);
+    assert.ok(BEAT_TAU_DECAY >= 0.15 && BEAT_TAU_DECAY <= 0.25, `decay tau ${BEAT_TAU_DECAY} outside 150..250 ms`);
+    assert.ok(got.peakVal > 0.92, `beat pulse peak too weak at ${fps} Hz: ${got.peakVal}`);
+    assert.ok(got.attackTime90 !== null && got.attackTime90 <= Math.max(0.030, 1 / fps + 1e-6),
+      `attack to 85% too slow at ${fps} Hz: ${got.attackTime90}`);
+    assert.ok(got.decayTime1e !== null && got.decayTime1e >= 0.145 && got.decayTime1e <= 0.260,
+      `1/e decay time out of 150..250 ms range at ${fps} Hz: ${got.decayTime1e}`);
+    assert.ok(Math.abs(got.valAt200ms - ref.valAt200ms) < 0.015,
+      `beat decay mismatch vs 60 Hz at ${fps} Hz: ${got.valAt200ms} vs ${ref.valAt200ms}`);
+    assert.ok(Math.abs(got.waveAt200ms - ref.waveAt200ms) < 0.02,
+      `beatWavePhase mismatch vs 60 Hz at ${fps} Hz: ${got.waveAt200ms} vs ${ref.waveAt200ms}`);
+  });
+}
+
+test("beat & bass handle dt spike cleanly (clamped dt, finite, bounded)", () => {
+  const ctrl = createController({ seed: 19 });
+  const f = makeFrame({ dt: 0.75, c: { beat: 1.0, bass: 1.0, glow: 1.0 } });
+  const st1 = ctrl.update(f);
+  assertAllFinite(st1, "dt spike beat/bass high");
+  assert.ok(st1.beatPulse >= 0.9 && st1.beatPulse <= 1.0);
+  assert.ok(st1.bassDrive > 0.8 && st1.bassDrive <= 1.0);
+  f.dt = 0.50;
+  f.c.beat = 0.0;
+  f.c.bass = 0.0;
+  const st2 = ctrl.update(f);
+  assertAllFinite(st2, "dt spike beat/bass release");
+  assert.ok(st2.beatPulse > 0.25 && st2.beatPulse < 0.85, `beat decay after clamped 0.1s spike: ${st2.beatPulse}`);
+});
+
+// Bass shudder: largest near datum seam, damped away from it, and 30/60/120 Hz invariant.
+test("bass shudder: largest near seam, damped away, fps invariant", () => {
+  const st = settleRow("bass", 1.0, 0.6);
+  const near = evaluateSlabTransform(st, 30, st.datumY, -50, 12, 8, 12, 1.0, 0.25, 1, 2.0, 4, 0);
+  const far = evaluateSlabTransform(st, 30, st.datumY + 110, -50, 12, 8, 12, 1.0, 0.25, 1, 2.0, 4, 0);
+  const nearDisp = Math.abs(near.pos[1] - st.datumY);
+  const farDisp = Math.abs(far.pos[1] - (st.datumY + 110));
+  assert.ok(nearDisp > 0.20, `near-seam vertical shudder too small: ${nearDisp}`);
+  assert.ok(farDisp < nearDisp * 0.20, `far-from-seam shudder must damp strongly: far=${farDisp} vs near=${nearDisp}`);
+
+  const phases = [30, 60, 120].map((fps) => {
+    const ctrl = createController({ seed: 23 });
+    const dt = 1 / fps;
+    const f = makeFrame({ dt, c: { bass: 0.8 } });
+    let s = null;
+    for (let i = 0; i < fps * 2; i++) {
+      f.t = (i + 1) * dt;
+      s = ctrl.update(f);
+    }
+    return { bassDrive: s.bassDrive, bassPhase: s.bassPhase, bassShudderAmp: s.bassShudderAmp };
+  });
+  for (const p of [phases[0], phases[2]]) {
+    assert.ok(Math.abs(p.bassDrive - phases[1].bassDrive) < 1e-3);
+    assert.ok(Math.abs(p.bassPhase - phases[1].bassPhase) < 1e-2);
+    assert.ok(Math.abs(p.bassShudderAmp - phases[1].bassShudderAmp) < 1e-3);
+  }
+});
+
+// Gamut-safe OKLCH 245..285 conversion across glow=0 and glow=1, plus low stone chroma on key light.
+for (const glowLevel of [0.0, 0.4, 1.0]) {
+  test(`OKLCH 245..285 cobalt conversion & low stone chroma at glow=${glowLevel}`, () => {
+    const rgb = new Float32Array(3);
+    const keyRgb = new Float32Array(3);
+    const ctrRgb = new Float32Array(3);
+    const energies = glowLevel === 0 ? [0.15, 0.4] : glowLevel === 1 ? [0.4, 2.0, 6.0] : [0.25, 1.2, 2.5];
+    let prevHue = -1;
+    for (const h of SWEEP_POINTS) {
+      // Raw gamut-safe conversion stays strictly in [0, 1]^3.
+      oklchToLinearSrgb(0.54, 0.35, 245 + h * 40, rgb);
+      for (let k = 0; k < 3; k++) {
+        assert.ok(Number.isFinite(rgb[k]) && rgb[k] >= 0 && rgb[k] <= 1, `out of gamut channel: ${rgb[k]}`);
+      }
+      writeCobaltRgb(h, rgb, glowLevel);
+      let midHue = 0;
+      for (const e of energies) {
+        const raw = [rgb[0] * e, rgb[1] * e, rgb[2] * e];
+        const pk = Math.max(raw[0], raw[1], raw[2]);
+        const comp = raw.map((x) => x / (1 + pk * 0.12));
+        const ok = srgbToOklch(agxSrgbApprox(comp));
+        assert.ok(
+          ok.h >= COBALT_HUE_MIN_DEG && ok.h <= COBALT_HUE_MAX_DEG,
+          `post-AgX hue ${ok.h.toFixed(1)} outside [${COBALT_HUE_MIN_DEG}, ${COBALT_HUE_MAX_DEG}] at glow=${glowLevel}, hue=${h}, e=${e}`
+        );
+        midHue = ok.h;
+      }
+      if (prevHue >= 0) {
+        assert.ok(midHue > prevHue + 3.0, `hue not monotonically increasing at glow=${glowLevel}: ${prevHue} -> ${midHue}`);
+      }
+      prevHue = midHue;
+
+      // Key light stone chroma check on basalt diffuse (0.95, 0.965, 0.99).
+      writeKeyLightRgb(h, keyRgb, ctrRgb);
+      for (const rad of [0.06, 0.18, 0.36]) {
+        const stone = srgbToOklch(agxSrgbApprox([0.95 * keyRgb[0] * rad, 0.965 * keyRgb[1] * rad, 0.99 * keyRgb[2] * rad]));
+        assert.ok(stone.C <= 0.024, `stone chroma too high at hue=${h}, rad=${rad}: C=${stone.C.toFixed(4)}`);
+      }
+    }
+  });
+}
+
+// Bounded stacked high-drive outputs (glow=1, beat=1, bass=1 across hue=0/1 and strobe=1).
+const STACKED_CASES = [
+  ["stacked hue=0 no strobe", { glow: 1, beat: 1, bass: 1, hue: 0, strobe: 0 }],
+  ["stacked hue=1 no strobe", { glow: 1, beat: 1, bass: 1, hue: 1, strobe: 0 }],
+  ["stacked hue=0 with strobe", { glow: 1, beat: 1, bass: 1, hue: 0, strobe: 1 }],
+  ["stacked hue=1 with strobe", { glow: 1, beat: 1, bass: 1, hue: 1, strobe: 1 }],
+];
+for (const [label, cOverrides] of STACKED_CASES) {
+  test(`bounded stacked high drive: ${label}`, () => {
+    const ctrl = createController({ seed: 31 });
+    const f = makeFrame({ dt: 1 / 60, c: cOverrides });
+    let st = null;
+    for (let i = 0; i < 60; i++) {
+      f.t = (i + 1) / 60;
+      st = ctrl.update(f);
+      assertAllFinite(st, label);
+      assert.ok(st.datumGlow <= 8.2, `datumGlow exceeded headroom cap: ${st.datumGlow}`);
+      assert.ok(st.datumCoreGain <= 8.4, `datumCoreGain exceeded headroom cap: ${st.datumCoreGain}`);
+      assert.ok(st.bloomStrength <= 0.46, `bloomStrength exceeded headroom cap: ${st.bloomStrength}`);
+      assert.ok(st.exposure <= 1.18, `exposure exceeded headroom cap: ${st.exposure}`);
+      assert.ok(st.datumStrandThick <= 2.25, `strandThick exceeded cap: ${st.datumStrandThick}`);
+      assert.ok(st.beatEdgeFlash <= 1.0, `beatEdgeFlash exceeded 1.0: ${st.beatEdgeFlash}`);
+      assert.ok(st.strobeFlash <= 0.85, `strobeFlash exceeded 0.85: ${st.strobeFlash}`);
+    }
+  });
+}

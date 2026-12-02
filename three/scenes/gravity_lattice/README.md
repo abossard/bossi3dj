@@ -37,9 +37,9 @@ All 15 core rows and 6 `gravity_lattice` scene rows come directly from `osc/cont
 | Row | Wire | On-screen effect |
 |---|---|---|
 | `/vj/level` | float 0..1 | Modulates raking key and canyon counter illumination balance and slow camera zoom depth. |
-| `/vj/bass` | float 0..1 | Drives sub-bass architectural micro-tremor, datum ripple excitation, and canyon counter fill. |
-| `/vj/beat` | float 0..1 | Pulses datum radiance and chamfered steel edge rim glint on each beat. |
-| `/vj/hue` | float 0..1 | Circular unwrapped bounded trim (`+-3.5 deg`) anchored on post-AgX OKLCH 264 deg cobalt. |
+| `/vj/bass` | float 0..1 | Shows low-frequency weight: shudders tower slabs with fast vertical offsets (largest near the datum seam, damped away), lifts mineral dust into the datum beam, thickens the seam, and lifts lower canyon counter-light. |
+| `/vj/beat` | float 0..1 | Sends a fast pulse outward along the datum plane and flashes lit slab edges and chamfers (attack < 30 ms, decay 150 to 250 ms), never flashing full-frame white. |
+| `/vj/hue` | float 0..1 | Rotates cobalt monotonically inside OKLCH hue 245 to 285 deg (AgX-compensated at both low and high glow) and shifts the key light from cold steel to warm sodium-grey while keeping stone low-chroma. |
 | `/vj/intensity` | float 0..1 | Scales key, datum radiance, and `ctx.post.exposure` within whiteout-safe bounds (`0.82..1.18`). |
 | `/vj/strobe` | float 0..1 | Specular chamfer glint strictly gated to `<= 3 flashes/s` (1.0 s window) and `<= 2` peak frames. |
 | `/vj/energy` | float 0..1 | Scales autonomous camera drift amplitude from a slow wide glide to tighter dynamic motion. |
@@ -59,7 +59,7 @@ All 15 core rows and 6 `gravity_lattice` scene rows come directly from `osc/cont
 | `/vj/shear` | float 0..1 | Slides cantilevered floor bands outward into the chasm and spreads vertical shadow voids. |
 | `/vj/collapse` | float 0..1 | Below yield threshold (`0.58`): poised mid-air suspension; above threshold: hysteretic 12-wave ballistic calving. |
 | `/vj/datum` | float 0..1 | Sweeps the living cobalt datum sheet from `-22 m` to `+96 m` through a critically damped gantry spring. |
-| `/vj/glow` | float 0..1 | Controls datum core energy, shared cobalt bounce on surfaces and dust, and restrained bloom strength. |
+| `/vj/glow` | float 0..1 | Brightens the datum plane and every surface it lights, and thickens the strands. Leaves a faint seam at 0 and a blazing seam with strong cobalt wall bounce at 1. |
 | `/vj/key` | float 0..1 | Swings the raking directional key light smoothly from grazing left (`-70 deg`) to grazing right (`+70 deg`). |
 | `/vj/cam_speed` | float 0..1 | Controls integration speed of the incommensurate autonomous drift harmonics. |
 

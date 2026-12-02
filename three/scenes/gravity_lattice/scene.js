@@ -289,11 +289,16 @@ export default {
     u.uDatumFlicker.value = st.datumFlicker;
     u.uDatumGlow.value = st.datumGlow;
     u.uDatumCoreGain.value = st.datumCoreGain;
+    u.uDatumStrandThick.value = st.datumStrandThick;
+    u.uDatumBounceDecay.value = st.datumBounceDecay;
+    u.uGlowDrive.value = st.glowDrive;
     u.uDatumWakeY.value = st.datumWakeY;
     u.uDatumWakeStrength.value = st.datumWakeStrength;
     u.uCobaltRgb.value.set(st.cobaltRgb[0], st.cobaltRgb[1], st.cobaltRgb[2]);
 
     u.uKeyDir.value.set(st.keyDir[0], st.keyDir[1], st.keyDir[2]);
+    u.uKeyCol.value.set(st.keyCol[0], st.keyCol[1], st.keyCol[2]);
+    u.uCounterCol.value.set(st.counterCol[0], st.counterCol[1], st.counterCol[2]);
     u.uKeyInt.value = st.keyIntensity;
     u.uCounterInt.value = st.counterIntensity;
     u.uFillInt.value = st.fillIntensity;
@@ -303,6 +308,10 @@ export default {
     u.uShearMeters.value = st.shearMeters;
     u.uShearLift.value = st.shearLiftMeters;
     u.uBassTremor.value = st.bassTremor;
+    u.uBassDrive.value = st.bassDrive;
+    u.uBassDustLift.value = st.bassDustLift;
+    u.uBassShudderAmp.value = st.bassShudderAmp;
+    u.uBassPhase.value = st.bassPhase;
     u.uSuspendAmount.value = st.suspendAmount;
     u.uSuspendDriftPhase.value = st.suspendDriftPhase;
 
@@ -314,6 +323,8 @@ export default {
     u.uBuildTension.value = st.buildTension;
     u.uBreakdownPoise.value = st.breakdownPoise;
     u.uBeatPulse.value = st.beatPulse;
+    u.uBeatWavePhase.value = st.beatWavePhase;
+    u.uBeatEdgeFlash.value = st.beatEdgeFlash;
     u.uDustExcitation.value = st.dustExcitation;
     u.uDriftPhase.value = st.driftPhase;
     u.uSimTime.value = st.simTime;

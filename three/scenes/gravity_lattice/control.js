@@ -15,6 +15,12 @@ export const BAND_Y_MAX = 200.0;
 export const DATUM_Y_MIN = -22.0;
 export const DATUM_Y_MAX = 96.0;
 
+// Calibrated cobalt OKLCH bounds (Planet keeps 230..290 clear) & frame-rate-invariant beat envelope constants.
+export const COBALT_HUE_MIN_DEG = 245.0;
+export const COBALT_HUE_MAX_DEG = 285.0;
+export const BEAT_TAU_ATTACK = 0.0065; // 90% rise in ~15 ms (< 30 ms)
+export const BEAT_TAU_DECAY = 0.19;    // 1/e decay in 190 ms (within 150..250 ms)
+
 // Fracture hysteresis thresholds (separates sub-yield suspension from super-yield ballistic calving).
 export const FRACTURE_YIELD_THRESH = 0.58;
 export const FRACTURE_RELOCK_THRESH = 0.14;
@@ -111,23 +117,125 @@ function expFollow(cur, target, dt, tauAttack, tauRelease) {
   return cur + (target - cur) * k;
 }
 
+function softCap(x, knee, ceiling) {
+  if (x <= knee) return x;
+  const head = Math.max(1e-4, ceiling - knee);
+  const excess = x - knee;
+  return knee + head * (excess / (excess + head));
+}
+
 // Precomputed vertical band centers (-40..+200 m -> 8 bands of 30 m).
 export const BAND_CENTERS = new Float32Array(BAND_COUNT);
 for (let b = 0; b < BAND_COUNT; b++) {
   BAND_CENTERS[b] = BAND_Y_MIN + ((b + 0.5) / BAND_COUNT) * (BAND_Y_MAX - BAND_Y_MIN);
 }
 
-// Narrow post-AgX cobalt-indigo linear chromaticity anchored tightly on OKLCH h ~ 264 deg.
-// Calibrated through Three.js AgX + sRGB OETF to resist lavender/periwinkle drift at high radiance
-// and stay clear of cyan (200..230), green, and magenta.
-export function writeCobaltRgb(huePhase, outRgb) {
-  const shift = Math.sin(huePhase * TWO_PI); // bounded +-3.5 deg tint trim around 264 deg
-  const r = clamp(0.088 + 0.011 * shift, 0.072, 0.104);
-  const g = clamp(0.194 - 0.010 * shift, 0.178, 0.210);
-  const b = clamp(1.44 - 0.012 * Math.abs(shift), 1.41, 1.46);
-  outRgb[0] = r;
-  outRgb[1] = g;
-  outRgb[2] = b;
+function rawOklchToLinearSrgb(L, C, hueDeg, outRgb) {
+  const hr = (hueDeg * Math.PI) / 180.0;
+  const a = C * Math.cos(hr);
+  const b = C * Math.sin(hr);
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  outRgb[0] = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  outRgb[1] = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  outRgb[2] = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+}
+
+// Gamut-safe OKLCH -> linear sRGB conversion (zero allocations, clamps chroma cleanly into [0, 1]^3).
+export function oklchToLinearSrgb(L, C, hueDeg, outRgb) {
+  const cClamped = Math.max(0.0, finite(C, 0.0));
+  const lClamped = clamp01(finite(L, 0.5));
+  const h = finite(hueDeg, 264.0);
+  rawOklchToLinearSrgb(lClamped, cClamped, h, outRgb);
+  if (
+    outRgb[0] >= 0.0 && outRgb[1] >= 0.0 && outRgb[2] >= 0.0 &&
+    outRgb[0] <= 1.0 && outRgb[1] <= 1.0 && outRgb[2] <= 1.0
+  ) {
+    return outRgb;
+  }
+  let lo = 0.0;
+  let hi = cClamped;
+  let bestR = lClamped;
+  let bestG = lClamped;
+  let bestB = lClamped;
+  rawOklchToLinearSrgb(lClamped, 0.0, h, outRgb);
+  bestR = clamp01(outRgb[0]);
+  bestG = clamp01(outRgb[1]);
+  bestB = clamp01(outRgb[2]);
+  for (let i = 0; i < 18; i++) {
+    const mid = 0.5 * (lo + hi);
+    rawOklchToLinearSrgb(lClamped, mid, h, outRgb);
+    if (
+      outRgb[0] >= 0.0 && outRgb[1] >= 0.0 && outRgb[2] >= 0.0 &&
+      outRgb[0] <= 1.0 && outRgb[1] <= 1.0 && outRgb[2] <= 1.0
+    ) {
+      bestR = outRgb[0];
+      bestG = outRgb[1];
+      bestB = outRgb[2];
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  outRgb[0] = bestR;
+  outRgb[1] = bestG;
+  outRgb[2] = bestB;
+  return outRgb;
+}
+
+// Post-AgX calibrated cobalt-indigo chromaticity sweeping monotonically inside OKLCH 245..285 deg.
+// Pre-compensates AgX radiance-dependent hue splay so both glow=0 and glow=1 stay strictly inside 245..285 deg.
+export function writeCobaltRgb(hueNorm, outRgb, glowDrive = 0.4) {
+  const h01 = clamp01(finite(hueNorm, 0.0));
+  const g = clamp01(finite(glowDrive, 0.4));
+  // Monotonic input sweep calibrated so post-AgX sRGB OKLCH lands cleanly in ~248..282 deg across glow=0..1.
+  const hIn = 254.2 + h01 * 30.6;
+  const dev = hIn - 267.0;
+  const hComp = clamp(hIn - dev * (0.14 * g) + (1.0 - h01) * (1.2 * g), 248.0, 284.5);
+  oklchToLinearSrgb(0.54, 0.24, hComp, outRgb);
+  const peak = Math.max(outRgb[0], outRgb[1], outRgb[2], 1e-4);
+  const scale = 1.44 / peak;
+  outRgb[0] = Math.max(0.024, outRgb[0] * scale);
+  outRgb[1] = Math.max(0.034, outRgb[1] * scale);
+  outRgb[2] = Math.max(0.10, outRgb[2] * scale);
+  return outRgb;
+}
+
+// Luminance-normalized key & counter light temperature shift: cold steel (hue=0) -> neutral (0.5) -> warm sodium-grey (hue=1).
+// Keeps stone low-chroma (post-AgX OKLCH C <= 0.020) across the full sweep.
+export function writeKeyLightRgb(hueNorm, outKeyRgb, outCounterRgb) {
+  const h = clamp01(finite(hueNorm, 0.0));
+  let kr, kg, kb;
+  let cr, cg, cb;
+  if (h <= 0.5) {
+    const t = h * 2.0;
+    kr = 0.895 + (0.980 - 0.895) * t;
+    kg = 0.988 + (0.985 - 0.988) * t;
+    kb = 1.163 + (1.000 - 1.163) * t;
+    cr = 0.820 + (0.920 - 0.820) * t;
+    cg = 0.920 + (0.940 - 0.920) * t;
+    cb = 1.120 + (0.980 - 1.120) * t;
+  } else {
+    const t = (h - 0.5) * 2.0;
+    kr = 0.980 + (1.158 - 0.980) * t;
+    kg = 0.985 + (0.962 - 0.985) * t;
+    kb = 1.000 + (0.736 - 1.000) * t;
+    cr = 0.920 + (1.100 - 0.920) * t;
+    cg = 0.940 + (0.940 - 0.940) * t;
+    cb = 0.980 + (0.740 - 0.980) * t;
+  }
+  outKeyRgb[0] = kr;
+  outKeyRgb[1] = kg;
+  outKeyRgb[2] = kb;
+  if (outCounterRgb) {
+    outCounterRgb[0] = cr;
+    outCounterRgb[1] = cg;
+    outCounterRgb[2] = cb;
+  }
 }
 
 export function createController(options = {}) {
@@ -143,6 +251,8 @@ export function createController(options = {}) {
   let idleClock = 0.0;
   let datumScanPhase = 0.0;
   let suspendDriftPhase = 0.0;
+  let beatWavePhase = 0.0;
+  let bassPhase = 0.0;
 
   // Smoothed core & scene signals.
   let levelFast = DEFAULTS.level;
@@ -158,9 +268,8 @@ export function createController(options = {}) {
   let camSpeedEnv = DEFAULTS.cam_speed;
   let glowEnv = DEFAULTS.glow;
 
-  // Circular unwrapped hue phase.
-  let hueUnwrapped = DEFAULTS.hue;
-  let prevRawHue = DEFAULTS.hue;
+  // Monotonic smoothed hue (0..1 -> OKLCH 245..285 cobalt + cold steel to warm sodium-grey key).
+  let hueEnv = DEFAULTS.hue;
 
   // Heavy second-order spring states (basalt shear, datum gantry, raking key azimuth).
   let shearPos = DEFAULTS.shear;
@@ -274,6 +383,10 @@ export function createController(options = {}) {
     shearMeters: 0.0,
     shearLiftMeters: 0.0,
     bassTremor: 0.0,
+    bassDrive: 0.0,
+    bassDustLift: 0.0,
+    bassShudderAmp: 0.0,
+    bassPhase: 0.0,
 
     // Sub-yield poised suspension (orthogonal axis for sub-yield collapse / breakdown).
     suspendAmount: 0.0,
@@ -326,6 +439,9 @@ export function createController(options = {}) {
     datumFlicker: 1.0,
     datumGlow: 1.0,
     datumCoreGain: 2.0,
+    datumStrandThick: 0.95,
+    datumBounceDecay: 0.34,
+    glowDrive: 0.244,
     datumWakeY: w0OriginY,
     datumWakeStrength: 0.0,
 
@@ -333,6 +449,8 @@ export function createController(options = {}) {
     keyNorm: DEFAULTS.key,
     keyAzimuth: 0.0,
     keyDir: new Float32Array([-0.86, 0.34, 0.38]),
+    keyCol: new Float32Array([0.895, 0.988, 1.163]),
+    counterCol: new Float32Array([0.820, 0.920, 1.120]),
     keyIntensity: 3.4,
     counterIntensity: 0.45,
     fillIntensity: 0.03,
@@ -340,7 +458,7 @@ export function createController(options = {}) {
     bloomStrength: 0.20,
     bloomThreshold: 1.24,
     bloomRadius: 0.22,
-    cobaltRgb: new Float32Array([0.088, 0.194, 1.44]),
+    cobaltRgb: new Float32Array([0.025, 0.298, 1.44]),
     huePhase: 0.0,
 
     // Impulses & seizure-safe flash.
@@ -353,6 +471,8 @@ export function createController(options = {}) {
     buildTension: 0.0,
     breakdownPoise: 0.0,
     beatPulse: 0.0,
+    beatWavePhase: 0.0,
+    beatEdgeFlash: 0.0,
     strobeFlash: 0.0,
     strobePeakActive: false,
     flashesAccepted: 0,
@@ -477,33 +597,31 @@ export function createController(options = {}) {
     simTime += dt;
     idleClock += dt;
 
-    // 1. Asymmetric followers for fast/slow controls.
+    // 1. Asymmetric followers for fast/slow controls (integrated at fixed 1/120 s for exact 30/60/120 Hz timing).
     levelFast = expFollow(levelFast, inLevel, dt, 0.030, 0.20);
     levelSlow = expFollow(levelSlow, inLevel, dt, 0.45, 1.25);
-    bassFast = expFollow(bassFast, inBass, dt, 0.022, 0.16);
-    bassSlow = expFollow(bassSlow, inBass, dt, 0.35, 1.05);
-    beatEnv = expFollow(beatEnv, inBeat, dt, 0.014, 0.17);
+    bassFast = expFollow(bassFast, inBass, dt, 0.018, 0.14);
+    bassSlow = expFollow(bassSlow, inBass, dt, 0.085, 0.35);
+    beatEnv = expFollow(beatEnv, inBeat, dt, BEAT_TAU_ATTACK, BEAT_TAU_DECAY);
     intensityEnv = expFollow(intensityEnv, inIntensity, dt, 0.18, 0.35);
     energyEnv = expFollow(energyEnv, inEnergy, dt, 0.35, 0.65);
-    buildEnv = expFollow(buildEnv, inBuild, dt, 0.25, 0.45);
+    buildEnv = expFollow(buildEnv, inBuild, dt, 0.08, 0.45);
     breakdownEnv = expFollow(breakdownEnv, inBreakdown, dt, 0.38, 0.50);
     dropEnvSmooth = expFollow(dropEnvSmooth, inDropEnv, dt, 0.030, 0.30);
-    camSpeedEnv = expFollow(camSpeedEnv, inCamSpeed, dt, 0.35, 0.55);
-    glowEnv = expFollow(glowEnv, inGlow, dt, 0.040, 0.22);
+    camSpeedEnv = expFollow(camSpeedEnv, inCamSpeed, dt, 0.08, 0.40);
+    glowEnv = expFollow(glowEnv, inGlow, dt, 0.032, 0.14);
+    hueEnv = expFollow(hueEnv, inHue, dt, 0.045, 0.045);
 
-    // Circular hue unwrap so 0.99 -> 0.01 never snaps.
-    let dh = inHue - prevRawHue;
-    if (dh < -0.5) dh += 1.0;
-    if (dh > 0.5) dh -= 1.0;
-    hueUnwrapped += dh * Math.min(1.0, dt * 3.0);
-    prevRawHue = inHue;
-
-    // 2. Autonomous slow drift & living datum scan phase.
+    // 2. Autonomous slow drift, living datum scan phase, dt-integrated beat pulse wave & bass shudder phase.
     const driftRate = 0.55 + 0.90 * camSpeedEnv;
     driftPhase += dt * driftRate;
     const scanRate = 0.85 + 1.85 * buildEnv + 2.20 * dropPulseEnv - 0.50 * breakdownEnv;
     datumScanPhase += dt * Math.max(0.20, scanRate);
     suspendDriftPhase += dt * (0.45 + 0.35 * breakdownEnv);
+    const beatCurStep = 0.45 * beatEnv + 0.55 * Math.pow(beatEnv, 1.45);
+    const bassCurStep = 0.40 * bassFast + 0.60 * Math.pow(bassFast, 1.35);
+    beatWavePhase = (beatWavePhase + dt * (2.8 + 4.8 * beatCurStep)) % 1000.0;
+    bassPhase = (bassPhase + dt * (20.0 + 12.0 * bassCurStep)) % (TWO_PI * 1000.0);
 
     // 3. Heavy basalt shear spring (drives cantilevered floor bands & deep horizontal voids).
     const shearOmega = inShear > shearPos ? 4.0 : 2.6;
@@ -789,7 +907,15 @@ export function createController(options = {}) {
     state.bandVoidGapMeters = cantileverExtend * 5.2;
     state.shearMeters = cantileverExtend * 14.5 + shearPos * 2.5;
     state.shearLiftMeters = cantileverExtend * 4.4;
-    state.bassTremor = bassFast * 0.50 + shockEnv * 0.45;
+    const glowCurve = 0.35 * glowEnv + 0.65 * glowEnv * glowEnv;
+    const beatCurve = 0.45 * beatEnv + 0.55 * Math.pow(beatEnv, 1.45);
+    const bassCurve = 0.40 * bassFast + 0.60 * Math.pow(bassFast, 1.35);
+    const bassDustCurve = 0.40 * bassSlow + 0.60 * Math.pow(bassSlow, 1.35);
+    state.bassDrive = bassCurve;
+    state.bassDustLift = bassDustCurve;
+    state.bassShudderAmp = bassCurve * 2.45;
+    state.bassPhase = bassPhase;
+    state.bassTremor = bassCurve * 0.85 + shockEnv * 0.45;
 
     // Orthogonal Axis 2 (sub-yield suspension): slabs hang suspended mid-air in poised slow drift.
     state.suspendAmount = clamp01(suspendEnv);
@@ -862,19 +988,25 @@ export function createController(options = {}) {
     state.flashesAccepted = totalFlashesAccepted;
     state.flashesSuppressed = totalFlashesSuppressed;
 
-    // Datum HDR radiance & core energy (anchored to OKLCH 264, alive & active through drop_env, dims cleanly in breakdown).
+    // Datum HDR radiance, strand thickness, & wall bounce reach (faint seam at glow=0, blazing cobalt wall bounce at glow=1,
+    // soft-capped under stacked high drive so peak luma never clips to white).
     const intScale = 0.72 + 0.62 * intensityEnv;
     const bdDim = state.datumFlicker;
-    state.datumGlow = clamp(
-      (1.45 + glowEnv * 1.85 + beatEnv * 0.45 + dropEnvSmooth * 0.95 + dropPulseEnv * 1.35 + strobeFlash * 0.65) * intScale * bdDim,
-      0.45,
-      4.6
-    );
-    state.datumCoreGain = clamp(
-      (2.10 + glowEnv * 1.80 + buildEnv * 0.50 + dropEnvSmooth * 0.85 + dropPulseEnv * 1.25 + strobeFlash * 0.55) * intScale * bdDim,
-      0.55,
-      4.5
-    );
+    const glowBase = 0.14 + glowEnv * 1.50 + glowCurve * 6.45;
+    const rawDatumGlow = (
+      glowBase + beatCurve * 2.15 + bassCurve * 1.85 + buildEnv * 1.10 + dropEnvSmooth * 0.95 + dropPulseEnv * 1.35 + strobeFlash * 0.65
+    ) * intScale * bdDim;
+    state.datumGlow = clamp(softCap(rawDatumGlow, 6.4, 8.2), 0.10, 8.2);
+
+    const coreBase = 0.20 + glowEnv * 3.15 + glowCurve * 4.65;
+    const rawCoreGain = (
+      coreBase + beatCurve * 2.55 + bassCurve * 1.85 + buildEnv * 1.40 + dropEnvSmooth * 0.85 + dropPulseEnv * 1.25 + strobeFlash * 0.55
+    ) * intScale * bdDim;
+    state.datumCoreGain = clamp(softCap(rawCoreGain, 6.4, 8.4), 0.16, 8.4);
+
+    state.glowDrive = glowCurve;
+    state.datumStrandThick = clamp(0.48 + glowEnv * 0.56 + glowCurve * 0.82 + bassCurve * 0.95 + buildEnv * 0.55, 0.44, 2.25);
+    state.datumBounceDecay = clamp(0.48 - 0.425 * glowCurve - 0.12 * bassCurve - 0.05 * beatCurve - 0.16 * buildEnv, 0.052, 0.50);
     state.datumWakeY = datumWakeY;
     state.datumWakeStrength = clamp01(datumWakeStrength);
 
@@ -894,30 +1026,29 @@ export function createController(options = {}) {
     // Keeps volcanic basalt deeply dark while lit ridges and machined steel bevels punch cleanly over aurora & swarm.
     const keyBdScale = 1.0 - 0.24 * breakdownEnv;
     state.keyIntensity = clamp(
-      (2.75 + levelSlow * 1.25 + levelFast * 0.45 + dropEnvSmooth * 0.55 + dropPulseEnv * 0.65) * intScale * keyBdScale,
+      (2.75 + levelSlow * 1.25 + levelFast * 0.45 + buildEnv * 0.70 + dropEnvSmooth * 0.55 + dropPulseEnv * 0.65) * intScale * keyBdScale,
       1.75,
       4.9
     );
     state.counterIntensity = clamp(
-      (0.24 + levelSlow * 0.16 + bassSlow * 0.10) * intScale * keyBdScale,
+      (0.24 + levelSlow * 0.16 + bassCurve * 0.85) * intScale * keyBdScale,
       0.14,
-      0.62
+      1.45
     );
     state.fillIntensity = clamp(0.012 + levelSlow * 0.018 + dropEnvSmooth * 0.016, 0.008, 0.05);
 
-    // Post-processing settings handed to ctx.post (bounded against whiteout).
+    // Post-processing settings handed to ctx.post (bounded against whiteout under stacked drive).
     state.exposure = clamp(0.95 + intensityEnv * 0.18 + strobeFlash * 0.07, 0.82, 1.18);
-    state.bloomStrength = clamp(
-      0.15 + glowEnv * 0.10 + dropPulseEnv * 0.08 + strobeFlash * 0.06,
-      0.09,
-      0.34
-    );
-    state.bloomThreshold = 1.26;
+    const rawBloom = 0.06 + glowEnv * 0.24 + glowCurve * 0.18 + beatCurve * 0.08 + bassCurve * 0.05 + dropPulseEnv * 0.08 + strobeFlash * 0.06;
+    state.bloomStrength = clamp(softCap(rawBloom, 0.38, 0.46), 0.05, 0.46);
+    state.bloomThreshold = clamp(1.36 - glowEnv * 0.24 - glowCurve * 0.16 - beatCurve * 0.08, 0.92, 1.38);
     state.bloomRadius = 0.22;
 
-    const huePhase = ((hueUnwrapped % 1.0) + 1.0) % 1.0;
+    const huePhase = clamp01(hueEnv);
     state.huePhase = huePhase;
-    writeCobaltRgb(huePhase, state.cobaltRgb);
+    const radianceNorm = clamp01(glowCurve + beatCurve * 0.25 + bassCurve * 0.15);
+    writeCobaltRgb(huePhase, state.cobaltRgb, radianceNorm);
+    writeKeyLightRgb(huePhase, state.keyCol, state.counterCol);
 
     // Impulses & song-arc tension/poise.
     state.shockEnv = shockEnv;
@@ -928,7 +1059,9 @@ export function createController(options = {}) {
     state.dropAge = dropAge;
     state.buildTension = buildEnv;
     state.breakdownPoise = breakdownEnv;
-    state.beatPulse = beatEnv;
+    state.beatPulse = beatCurve;
+    state.beatWavePhase = beatWavePhase;
+    state.beatEdgeFlash = beatCurve;
     state.cumulativeImpulse = cumulativeImpulse;
 
     // Camera selection & collision-safe trajectories for all 4 shots (min(cam, 3)).
@@ -986,6 +1119,8 @@ export function createController(options = {}) {
       state.camFov = clamp(50.0 + hitZoom * 0.8, 44.0, 56.0);
       state.camRoll = clamp(dC * 0.015 * motionAmp, -0.05, 0.05);
     }
+    // A faster camera opens the lens: wider angle reads as speed in every shot.
+    state.camFov += 7.0 * (camSpeedEnv - DEFAULTS.cam_speed);
   }
 
   function update(f) {

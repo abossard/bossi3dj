@@ -173,11 +173,16 @@ export function createSceneUniforms(valueMode = false) {
     uDatumFlicker: uniform(1.0),
     uDatumGlow: uniform(2.2),
     uDatumCoreGain: uniform(2.4),
+    uDatumStrandThick: uniform(0.95),
+    uDatumBounceDecay: uniform(0.34),
+    uGlowDrive: uniform(0.244),
     uDatumWakeY: uniform(37.0),
     uDatumWakeStrength: uniform(0.3),
-    uCobaltRgb: uniform(new THREE.Vector3(0.088, 0.194, 1.44)),
+    uCobaltRgb: uniform(new THREE.Vector3(0.025, 0.298, 1.44)),
 
     uKeyDir: uniform(new THREE.Vector3(-0.86, 0.34, 0.38)),
+    uKeyCol: uniform(new THREE.Vector3(0.895, 0.988, 1.163)),
+    uCounterCol: uniform(new THREE.Vector3(0.820, 0.920, 1.120)),
     uKeyInt: uniform(3.6),
     uCounterInt: uniform(0.42),
     uFillInt: uniform(0.03),
@@ -187,6 +192,10 @@ export function createSceneUniforms(valueMode = false) {
     uShearMeters: uniform(0.0),
     uShearLift: uniform(0.0),
     uBassTremor: uniform(0.0),
+    uBassDrive: uniform(0.0),
+    uBassDustLift: uniform(0.0),
+    uBassShudderAmp: uniform(0.0),
+    uBassPhase: uniform(0.0),
     uSuspendAmount: uniform(0.0),
     uSuspendDriftPhase: uniform(0.0),
 
@@ -198,6 +207,8 @@ export function createSceneUniforms(valueMode = false) {
     uBuildTension: uniform(0.0),
     uBreakdownPoise: uniform(0.0),
     uBeatPulse: uniform(0.0),
+    uBeatWavePhase: uniform(0.0),
+    uBeatEdgeFlash: uniform(0.0),
     uDustExcitation: uniform(0.0),
     uDriftPhase: uniform(0.0),
     uSimTime: uniform(0.0),
@@ -284,25 +295,29 @@ function makeDatumSurfaceLighting(u, seamYFn) {
     const rawSpecRibbon = ggxSpecVec3(n, vDir, lSpecRibbon, roughness, f0).mul(outerSpecMask);
     const specRibbon = rawSpecRibbon.div(vec3(1.0).add(rawSpecRibbon.mul(1.35)));
 
-    // Tight grazing vertical falloff around the seam so ONLY the nearest 3-5 m catch textured grazing cobalt bounce
-    // (ZERO flat unshadowed blue plastic ceilings 15 m above the seam!).
+    // Dynamic vertical & radial falloff driven by glow/bass: tight faint whisper at glow=0,
+    // wide blazing cobalt bounce across flanking canyon cliffs at glow=1.
     const dyUnified = max(float(0.0), abs(p.y.sub(sY)).sub(splitHalf));
     const dyTwin = min(dUp, dLo);
     const dySeam = mix(dyUnified, dyTwin, u.uDatumSplitFrac);
 
-    const radialAtten = float(1.0).div(float(1.0).add(distRibbon.mul(distRibbon).mul(0.016)));
-    const vertAtten = exp(dySeam.negate().mul(0.42));
-    const lateralGate = smoothstep(float(36.0), float(21.0), abs(p.x));
+    const radialK = mix(float(0.016), float(0.0028), u.uGlowDrive);
+    const radialAtten = float(1.0).div(float(1.0).add(distRibbon.mul(distRibbon).mul(radialK)));
+    const vertAtten = exp(dySeam.negate().mul(u.uDatumBounceDecay));
+    const lateralGate = smoothstep(float(36.0).add(u.uGlowDrive.mul(16.0)), float(21.0), abs(p.x));
     const zDatumFade = smoothstep(float(-112.0), float(-70.0), p.z).mul(smoothstep(float(-4.0), float(-18.0), p.z));
     const ribbonAtten = radialAtten.mul(vertAtten).mul(lateralGate).mul(canyonVis).mul(zDatumFade);
 
-    // Living scan interference modulation broken up sharply by rock strata, crevices & grazing incidence!
+    // Living scan interference modulation + fast beat pulse reaching cliff edges, broken up by strata & grazing angle.
+    const beatPulseX = fract(u.uBeatWavePhase).mul(23.5);
+    const beatCliffHit = exp(pow(abs(p.x).sub(beatPulseX).div(5.0), float(2.0)).negate()).mul(u.uBeatPulse).mul(0.95);
     const scanMod = float(0.78)
-      .add(sin(p.x.mul(0.45).add(p.z.mul(0.18)).add(u.uDatumScanPhase.mul(2.1))).mul(0.22));
+      .add(sin(p.x.mul(0.45).add(p.z.mul(0.18)).add(u.uDatumScanPhase.mul(2.1))).mul(0.22))
+      .add(beatCliffHit);
     const texBreakup = pow(clamp(matTexR, float(0.05), float(1.0)), float(1.35));
-    // Suppress flat upward/downward ceiling wash; emphasize grazing carved faces & bevel catchlights!
-    const grazingMask = mix(float(0.32), float(1.0), float(1.0).sub(abs(nGeo.y).mul(0.68)));
-    const diffShape = pow(nDotLRibbon, float(1.85)).mul(grazingMask);
+    const grazingMask = mix(float(0.32).add(u.uGlowDrive.mul(0.36)), float(1.0), float(1.0).sub(abs(nGeo.y).mul(0.68)));
+    const diffShape = pow(nDotLRibbon, mix(float(1.85), float(1.05), u.uGlowDrive)).mul(grazingMask);
+    const diffGain = float(1.55).add(u.uGlowDrive.mul(4.85));
 
     const lowCamMask = float(1.0).sub(highCamMask);
     const highCamBounceVis = mix(float(1.0), smoothstep(float(0.18), float(0.55), floorOcc), highCamMask);
@@ -312,7 +327,7 @@ function makeDatumSurfaceLighting(u, seamYFn) {
       .mul(u.uDatumGlow)
       .mul(scanMod)
       .mul(texBreakup)
-      .mul(diffuseCol.mul(diffShape).mul(1.55).add(specRibbon.mul(mix(float(0.30), float(1.15), effBevel))))
+      .mul(diffuseCol.mul(diffShape).mul(diffGain).add(specRibbon.mul(mix(float(0.30), float(1.15), effBevel))))
       .mul(effectiveAo.mul(0.82).add(0.18))
       .mul(highCamBounceVis);
 
@@ -320,7 +335,7 @@ function makeDatumSurfaceLighting(u, seamYFn) {
     // Suppressed on steep high-cam abyss views where grazing vertical cliff walls project into 1-px detached blue slivers on black rock.
     const chasmFacing = smoothstep(float(0.18), float(0.60), max(dot(nGeo, lRibbon), float(0.0)))
       .mul(smoothstep(float(0.82), float(0.35), abs(nGeo.y)));
-    const physSliceW = float(0.20);
+    const physSliceW = float(0.20).mul(mix(float(0.68), float(1.75), clamp(u.uDatumStrandThick.sub(0.52).mul(0.75), float(0.0), float(1.0))));
     const pxY = max(fwidth(p.y), float(0.02));
     const effSliceW = max(physSliceW, pxY.mul(1.55));
     const sliceEnergy = clamp(physSliceW.div(effSliceW), float(0.28), float(1.0));
@@ -367,9 +382,10 @@ function makeDatumSurfaceLighting(u, seamYFn) {
       .mul(lowCamMask);
     const cobaltWave = u.uCobaltRgb.mul(waveCrest);
 
-    // Soft shoulder keeps cobalt radiance tightly anchored near post-AgX OKLCH hue 264 (never lavender/periwinkle!).
+    // Scalar chromaticity-preserving shoulder keeps cobalt wall bounce strictly inside OKLCH 245..285 (zero cyan/lavender drift!).
     const rawTotal = bounceRaw.add(cobaltSlice).add(cobaltWake).add(cobaltWave);
-    const totalCobalt = rawTotal.div(vec3(1.0).add(rawTotal.mul(0.22)));
+    const rawPeak = max(rawTotal.x, max(rawTotal.y, rawTotal.z));
+    const totalCobalt = rawTotal.div(float(1.0).add(rawPeak.mul(0.14)));
     return { totalCobalt, specRibbon };
   };
 }
@@ -572,18 +588,18 @@ function makeSurfaceShading(u, seamYFn, textures) {
       highCamMask
     );
 
-    // --- 5. Strong Value-First Raking Directional Key Light (Controlled Specular Ceiling -> Zero Glare Pops!) ---
+    // --- 5. Strong Value-First Raking Directional Key Light (Cold Steel -> Warm Sodium-Grey via uKeyCol, Low-Chroma Stone) ---
     const nDotLKey = max(dot(n, u.uKeyDir), float(0.0));
     const rawSpecKey = ggxSpecVec3(n, vDir, u.uKeyDir, roughness, f0).mul(outerSpecMask);
     const specKey = rawSpecKey.div(vec3(1.0).add(rawSpecKey.mul(1.45)));
-    const keyCol = vec3(0.98, 0.985, 1.0).mul(u.uKeyInt).mul(floorOcc);
+    const keyCol = u.uKeyCol.mul(u.uKeyInt).mul(floorOcc);
     const directKey = diffuseCol.mul(nDotLKey).add(specKey.mul(0.88)).mul(keyCol).mul(ao);
 
     const counterDir = normalize(vec3(u.uKeyDir.x.negate(), float(0.28), float(0.30)));
     const nDotLCounter = max(dot(n, counterDir), float(0.0));
     const rawSpecCounter = ggxSpecVec3(n, vDir, counterDir, roughness, f0).mul(outerSpecMask);
     const specCounter = rawSpecCounter.div(vec3(1.0).add(rawSpecCounter.mul(1.45)));
-    const counterCol = vec3(0.92, 0.94, 0.98).mul(u.uCounterInt).mul(floorOcc).mul(canyonVis);
+    const counterCol = u.uCounterCol.mul(u.uCounterInt).mul(floorOcc).mul(canyonVis);
     const directCounter = diffuseCol.mul(nDotLCounter).add(specCounter.mul(0.75)).mul(counterCol).mul(ao);
 
     // Directional canyon-sky sheen strictly on machined blackened steel faces & chamfered bevels.
@@ -607,14 +623,14 @@ function makeSurfaceShading(u, seamYFn, textures) {
       .mul(ao)
       .mul(outerSpecMask)
       .mul(floorOcc);
-    const steelSheenCol = vec3(0.86, 0.90, 0.96).mul(steelSkySheen);
+    const steelSheenCol = mix(vec3(0.86, 0.90, 0.96), u.uKeyCol, float(0.65)).mul(steelSkySheen);
 
     // Subtle upward canyon fill on deep overhangs only (strictly directional, zero floor lift).
     // On tumbling falling boulders in Cam 3 (isFalling * highCamMask), provide subtle chasm-sky bounce
     // so shadowed boulder facets read as solid 3D stone/steel masses rather than black cutouts over the beam.
     const fillDir = normalize(vec3(0.06, -0.82, 0.56));
     const nDotLFill = max(dot(n, fillDir), float(0.0));
-    const directFill = diffuseCol.mul(nDotLFill).mul(vec3(0.88, 0.91, 0.96)).mul(u.uFillInt).mul(floorOcc).mul(canyonVis).mul(ao);
+    const directFill = diffuseCol.mul(nDotLFill).mul(mix(vec3(0.88, 0.91, 0.96), u.uCounterCol, float(0.50))).mul(u.uFillInt).mul(floorOcc).mul(canyonVis).mul(ao);
     const sYFill = seamYFn(p.x, p.z);
     const nearDatumFill = exp(max(float(0.0), abs(p.y.sub(sYFill)).sub(12.0)).negate().mul(0.055))
       .mul(smoothstep(float(-82.0), float(-64.0), p.z))
@@ -630,11 +646,34 @@ function makeSurfaceShading(u, seamYFn, textures) {
     const fresnel = pow(clamp(float(1.0).sub(max(dot(n, vDir), float(0.0))), 0.0, 1.0), float(3.8));
     const bevelRim = fresnel
       .mul(mix(effBevel.mul(0.24), effWear.mul(0.62).add(sTap.r.mul(0.22)), matType))
-      .mul(float(0.18).add(u.uBeatPulse.mul(0.10)).add(u.uDropPulse.mul(0.18)))
+      .mul(float(0.18).add(u.uBeatPulse.mul(0.24)).add(u.uDropPulse.mul(0.18)))
       .mul(ao)
       .mul(outerSpecMask)
       .mul(floorOcc);
-    const rimCol = vec3(0.92, 0.94, 0.98).mul(bevelRim);
+    const rimCol = u.uKeyCol.mul(bevelRim);
+
+    // Beat flash strictly on lit slab edges, chamfers, and sharp grazing silhouettes (never full-frame white, keeps stone neutral!).
+    const litGate = smoothstep(float(0.10), float(0.45), nDotLKey.add(nDotLCounter.mul(0.45)));
+    const edgeFresnel = pow(clamp(float(1.0).sub(max(dot(n, vDir), float(0.0))), 0.0, 1.0), float(3.4));
+    const slabRim = smoothstep(float(0.43), float(0.495), max(axL, azL));
+    const beatEdgeMask = clamp(
+      effBevel.mul(0.95)
+        .add(effWear.mul(0.65))
+        .add(edgeFresnel.mul(0.60))
+        .add(slabRim.mul(0.45)),
+      float(0.0),
+      float(1.20)
+    );
+    const beatEdgeRaw = beatEdgeMask
+      .mul(litGate)
+      .mul(u.uBeatEdgeFlash)
+      .mul(canyonVis.mul(0.80).add(0.20))
+      .mul(ao.mul(0.70).add(0.30))
+      .mul(floorOcc)
+      .mul(mix(float(0.38), float(0.16), highCamMask));
+    const beatEdgeCap = beatEdgeRaw.div(float(1.0).add(beatEdgeRaw.mul(0.85)));
+    const beatEdgeTint = mix(u.uKeyCol, vec3(0.92, 0.96, 1.02), float(0.35));
+    const beatEdgeCol = beatEdgeTint.mul(beatEdgeCap);
 
     // --- 6. Shared Analytical Datum-Intersection Lighting ---
     const matTexR = mix(bTap.r, sTap.r, matType);
@@ -654,6 +693,7 @@ function makeSurfaceShading(u, seamYFn, textures) {
       .add(directFill)
       .add(fallingChasmFill)
       .add(rimCol)
+      .add(beatEdgeCol)
       .add(datumOut.totalCobalt)
       .add(glint);
 
@@ -722,10 +762,27 @@ export function createSlabMaterial(u, attrs, textures) {
     const canCalve = kinRole.greaterThan(1.25).and(kinRole.lessThan(2.25))
       .or(kinRole.greaterThan(4.25));
 
-    // 1. Subtle architectural bass tremor on all elements.
-    const tremor = sin(rest.y.mul(0.22).add(u.uSimTime.mul(16.0)).add(seed.mul(19.0)))
+    // 1. Sub-bass vertical slab shudder (largest near the datum seam, damped away & damped once calved airborne) + subtle lateral tremor.
+    const fallScale = computeHeadroomFallScaleTSL(rest.y, seed, waveIdx);
+    const rawWaveFall = sampleWave12(waveIdx, u.uWaveFall0, u.uWaveFall1, u.uWaveFall2);
+    const rawWaveAngle = sampleWave12(waveIdx, u.uWaveAngle0, u.uWaveAngle1, u.uWaveAngle2);
+    const rawWaveLat = sampleWave12(waveIdx, u.uWaveLat0, u.uWaveLat1, u.uWaveLat2);
+
+    const wFall = select(canCalve, rawWaveFall.mul(fallScale), float(0.0));
+    const wAngle = select(canCalve, rawWaveAngle, float(0.0));
+    const wLat = select(canCalve, rawWaveLat, float(0.0));
+
+    const dyToDatum = abs(rest.y.sub(u.uDatumY));
+    const nearSeam = exp(dyToDatum.negate().mul(0.018));
+    const attachedMask = float(1.0).sub(smoothstep(float(0.2), float(4.0), wFall));
+    const isCladding = kinRole.greaterThan(2.5).and(kinRole.lessThan(3.5));
+    const shudderTier = select(isMovable, float(1.0), select(isCladding, float(0.85), float(0.62)));
+    const shudderAmp = u.uBassShudderAmp.mul(nearSeam).mul(attachedMask).mul(shudderTier).mul(float(0.45).add(canyonFace.mul(0.55)));
+    const bassShudderY = shudderAmp.mul(sin(u.uBassPhase.add(seed.mul(19.3)).add(rest.y.mul(0.17))).sub(0.45));
+    const tremor = sin(rest.y.mul(0.22).add(u.uBassPhase).add(seed.mul(19.0)))
       .mul(u.uBassTremor)
-      .mul(0.14)
+      .mul(attachedMask)
+      .mul(float(0.14).add(nearSeam.mul(0.16)))
       .mul(canyonFace);
 
     // 2. Build shear (/vj/shear): bold stepped horizontal cantilever thrust & deep vertical void opening
@@ -758,14 +815,6 @@ export function createSlabMaterial(u, attrs, textures) {
 
     // 4. Staggered 12-wave ballistic calving & slow weighty architectural tumble (0.35..1.13 rad/s).
     // Broad asymmetric inward spread breaks symmetrical wall curtains so heavy masses cross into the chasm!
-    const fallScale = computeHeadroomFallScaleTSL(rest.y, seed, waveIdx);
-    const rawWaveFall = sampleWave12(waveIdx, u.uWaveFall0, u.uWaveFall1, u.uWaveFall2);
-    const rawWaveAngle = sampleWave12(waveIdx, u.uWaveAngle0, u.uWaveAngle1, u.uWaveAngle2);
-    const rawWaveLat = sampleWave12(waveIdx, u.uWaveLat0, u.uWaveLat1, u.uWaveLat2);
-
-    const wFall = select(canCalve, rawWaveFall.mul(fallScale), float(0.0));
-    const wAngle = select(canCalve, rawWaveAngle, float(0.0));
-    const wLat = select(canCalve, rawWaveLat, float(0.0));
 
     const crownSightGuard = smoothstep(float(125.0), float(185.0), rest.y);
     const calveInward = wLat.mul(float(7.0).add(fract(seed.mul(17.31)).mul(13.5))).mul(float(1.0).sub(crownSightGuard.mul(0.55)));
@@ -775,7 +824,7 @@ export function createSlabMaterial(u, attrs, textures) {
     const totalInward = max(float(-4.5), min(shearInward.add(suspInward).add(calveInward), maxInward));
 
     const dx = select(isMovable, pierSign.negate().mul(totalInward), float(0.0)).add(tremor);
-    const dy = wFall.negate().add(shearY).add(suspY);
+    const dy = wFall.negate().add(shearY).add(suspY).add(bassShudderY);
     const dz = sin(seed.mul(29.7)).mul(wLat).mul(3.5).add(suspZ);
 
     const tumble = wAngle.mul(pierSign);
@@ -991,28 +1040,29 @@ export function createDustMaterial(u, attrs) {
     const wLat = sampleWave12(waveIdx, u.uWaveLat0, u.uWaveLat1, u.uWaveLat2);
     const wShatter = sampleWave12(waveIdx, u.uWaveShatter0, u.uWaveShatter1, u.uWaveShatter2);
 
-    const release = clamp(wShatter.mul(0.95).add(wFall.div(120.0).mul(0.70)).add(u.uDustExcitation.mul(0.45)), float(0.0), float(1.25));
+    const release = clamp(wShatter.mul(0.95).add(wFall.div(120.0).mul(0.70)).add(u.uDustExcitation.mul(0.45)).add(u.uBassDustLift.mul(0.95)), float(0.0), float(1.35));
 
     const driftX = pierSign.negate().mul(wLat.mul(float(7.5).add(fract(seed.mul(13.7)).mul(8.5))).add(release.mul(3.5)));
-    const driftY = wFall.mul(0.82).negate().add(sin(u.uDriftPhase.mul(0.9).add(seed.mul(21.0))).mul(2.2));
+    const bassLiftY = u.uBassDustLift.mul(float(2.2).add(fract(seed.mul(9.7)).mul(4.8))).mul(exp(abs(rest.y.sub(u.uDatumY)).negate().mul(0.032)));
+    const driftY = wFall.mul(0.82).negate().add(sin(u.uDriftPhase.mul(0.9).add(seed.mul(21.0))).mul(2.2)).add(bassLiftY);
     const driftZ = cos(u.uDriftPhase.mul(0.7).add(seed.mul(17.0))).mul(3.0);
 
     const center = rest.add(vec3(driftX, driftY, driftZ));
 
-    // Strictly gated to the live datum plane volume (supports breakdown twin-split sheets too!).
+    // Strictly gated to the live datum plane volume (supports breakdown twin-split sheets & bass beam lift!).
     const sY = seamYFn(center.x, center.z);
     const splitHalf = u.uDatumSplitWidth.mul(0.38).mul(u.uDatumSplitFrac.mul(0.75).add(0.25));
     const dyUnified = max(float(0.0), abs(center.y.sub(sY)).sub(splitHalf));
     const dyTwin = min(abs(center.y.sub(sY.add(splitHalf))), abs(center.y.sub(sY.sub(splitHalf))));
     const dyBeam = mix(dyUnified, dyTwin, u.uDatumSplitFrac);
 
-    const beamRange = float(3.2).add(u.uDatumSplitWidth.mul(0.45));
+    const beamRange = float(3.2).add(u.uDatumSplitWidth.mul(0.45)).add(u.uBassDustLift.mul(12.0));
     const inBeam = smoothstep(beamRange, float(0.0), dyBeam);
     const zBeamGate = smoothstep(float(-92.0), float(-74.0), center.z).mul(smoothstep(float(-10.0), float(-22.0), center.z));
     const xGate = smoothstep(float(25.0), float(16.0), abs(center.x));
     const gate = inBeam.mul(zBeamGate).mul(xGate);
 
-    const effRadius = radius.mul(0.75).mul(smoothstep(float(0.08), float(0.32), release)).mul(stepScale(gate));
+    const effRadius = radius.mul(float(0.75).add(u.uBassDustLift.mul(1.15))).mul(smoothstep(float(0.08), float(0.32), release)).mul(stepScale(gate));
     const worldP = center
       .add(u.uCamRight.mul(positionGeometry.x.mul(effRadius)))
       .add(u.uCamUp.mul(positionGeometry.y.mul(effRadius)));
@@ -1028,28 +1078,30 @@ export function createDustMaterial(u, attrs) {
     const centered = vUv.sub(0.5).mul(2.0);
     const r2 = dot(centered, centered);
     // Crisp, whisper-fine mineral micro-mist strictly sliced by the razor datum plane (ZERO floating blue blobs!).
-    const wisp = smoothstep(float(0.45), float(0.92), valueNoise3(p.mul(0.45)));
-    const puff = exp(r2.negate().mul(3.8)).mul(smoothstep(float(1.0), float(0.20), r2)).mul(wisp);
+    const wispLo = mix(float(0.45), float(0.26), u.uBassDustLift);
+    const wisp = smoothstep(wispLo, float(0.90), valueNoise3(p.mul(0.45)));
+    const puff = exp(r2.negate().mul(3.4)).mul(smoothstep(float(1.0), float(0.18), r2)).mul(wisp);
 
-    // Tight razor datum-sheet intersection (invisible anywhere outside +-0.7 m of the active optical seam!).
+    // Tight datum-sheet intersection (widens smoothly when bass lifts dust inside the beam).
     const sY = seamYFn(p.x, p.z);
     const splitHalf = u.uDatumSplitWidth.mul(0.38).mul(u.uDatumSplitFrac.mul(0.75).add(0.25));
     const dyUnified = max(float(0.0), abs(p.y.sub(sY)).sub(splitHalf));
     const dyTwin = min(abs(p.y.sub(sY.add(splitHalf))), abs(p.y.sub(sY.sub(splitHalf))));
     const dyBand = mix(dyUnified, dyTwin, u.uDatumSplitFrac);
 
-    const beamThick = float(0.68);
+    const beamThick = float(0.68).add(u.uBassDustLift.mul(6.5));
     const beamLight = exp(dyBand.mul(dyBand).negate().div(beamThick.mul(beamThick)));
-    const zTight = smoothstep(float(12.0), float(2.0), abs(p.z.add(30.0)));
+    const zTight = smoothstep(float(12.0).add(u.uBassDustLift.mul(32.0)), float(2.0), abs(p.z.add(mix(float(30.0), float(44.0), u.uBassDustLift))));
 
     const distCam = length(p.sub(u.uCamPos));
     const nearFade = smoothstep(float(22.0), float(42.0), distCam);
     const farFade = exp(max(float(0.0), distCam.sub(135.0)).negate().mul(0.014));
     const highCamDustFade = float(1.0).sub(smoothstep(float(120.0), float(195.0), u.uCamPos.y));
 
-    const energy = puff.mul(beamLight).mul(zTight).mul(vDustVis).mul(nearFade).mul(farFade).mul(highCamDustFade).mul(u.uDatumGlow).mul(0.24);
+    const energy = puff.mul(beamLight).mul(zTight).mul(vDustVis).mul(nearFade).mul(farFade).mul(highCamDustFade).mul(u.uDatumGlow).mul(float(0.24).add(u.uBassDustLift.mul(1.65)));
     const rawRgb = u.uCobaltRgb.mul(energy);
-    const rgb = rawRgb.div(vec3(1.0).add(rawRgb.mul(0.45)));
+    const rawPeak = max(rawRgb.x, max(rawRgb.y, rawRgb.z));
+    const rgb = rawRgb.div(float(1.0).add(rawPeak.mul(0.35)));
     const valRgb = vec3(luminance(rgb));
     return vec4(mix(rgb, valRgb, u.uValueMode), float(1.0));
   })();
@@ -1100,8 +1152,8 @@ export function createDatumMaterial(u) {
     const isEchoSlice = vRole.greaterThan(0.25).and(vRole.lessThan(0.75));
     const vDir = normalize(u.uCamPos.sub(p));
 
-    // Pixel-footprint-clamped razor line width (>= 1.5 px) with energy-conserving distance fade.
-    const physHalfW = float(0.072);
+    // Pixel-footprint-clamped strand width (>= 1.5 px) thickened smoothly by glow & bass.
+    const physHalfW = float(0.072).mul(u.uDatumStrandThick);
     const pxY = max(fwidth(vLocalY), float(0.006));
     const effHalfW = max(physHalfW, pxY.mul(0.95));
     const energyConserv = pow(clamp(physHalfW.div(effHalfW), float(0.22), float(1.0)), float(0.80));
@@ -1116,7 +1168,12 @@ export function createDatumMaterial(u) {
     const vertEdgeFeather = smoothstep(float(4.8), float(2.8), abs(vLocalY));
 
     const splitHalf = u.uDatumSplitWidth.mul(0.36).mul(u.uDatumSplitFrac.mul(0.75).add(0.25));
-    const strandSpread = bowEnv.mul(float(0.75).add(u.uDatumRippleAmp.mul(0.70)).add(u.uDropEnv.mul(1.25)).add(u.uDropPulse.mul(0.95)));
+    const strandSpread = bowEnv.mul(
+      float(0.75).mul(mix(float(0.72), float(1.42), clamp(u.uDatumStrandThick.sub(0.52).mul(0.65), float(0.0), float(1.0))))
+        .add(u.uDatumRippleAmp.mul(0.70))
+        .add(u.uDropEnv.mul(1.25))
+        .add(u.uDropPulse.mul(0.95))
+    );
     const strandA = sin(p.x.mul(0.22).add(u.uDatumScanPhase.mul(1.85))).mul(strandSpread);
     const strandB = cos(p.x.mul(0.31).sub(u.uDatumScanPhase.mul(1.45))).mul(strandSpread.mul(0.85));
 
@@ -1142,15 +1199,21 @@ export function createDatumMaterial(u) {
 
     const coreSignal = mix(unifiedCore, twinCore, u.uDatumSplitFrac).add(splitInterf).mul(vertEdgeFeather);
     const haloDist = mix(min(dMain, min(dStrA, dStrB)), dTwin, u.uDatumSplitFrac);
-    const tightHalo = exp(haloDist.negate().div(effHalfW.mul(7.0))).mul(0.28).mul(energyConserv).mul(vertEdgeFeather);
+    const haloMult = float(7.0).add(u.uGlowDrive.mul(3.4)).add(u.uBassDrive.mul(2.4));
+    const haloAmp = float(0.28).add(u.uGlowDrive.mul(0.26)).add(u.uBassDrive.mul(0.20));
+    const tightHalo = exp(haloDist.negate().div(effHalfW.mul(haloMult))).mul(haloAmp).mul(energyConserv).mul(vertEdgeFeather);
 
-    // Living longitudinal energy waves & macro traveling plasma crests visible from both 40 m (Cam 2) AND 250 m (Cam 0/3)!
+    // Living longitudinal energy waves + fast beat pulse racing outward along the datum seam!
     const pulseWaveA = exp(abs(fract(p.x.mul(0.024).sub(u.uDatumScanPhase.mul(0.24))).sub(0.5)).negate().mul(6.0));
     const pulseWaveB = exp(abs(fract(p.x.mul(0.036).add(u.uDatumScanPhase.mul(0.16))).sub(0.5)).negate().mul(8.5));
+    const beatPulseX = fract(u.uBeatWavePhase).mul(23.5);
+    const beatWaveCrest = exp(pow(xAbs.sub(beatPulseX).div(3.8), float(2.0)).negate()).mul(u.uBeatPulse).mul(1.85);
     const breathMod = float(0.56)
       .add(sin(p.x.mul(0.24).add(u.uDatumScanPhase.mul(1.75))).mul(0.24))
       .add(pulseWaveA.mul(1.25))
-      .add(pulseWaveB.mul(0.60));
+      .add(pulseWaveB.mul(0.60))
+      .add(beatWaveCrest)
+      .add(u.uBeatPulse.mul(0.45));
 
     // Smooth feathering inside open chasm for low cams; fully off on steep Cam 3 overlook so Role 0 never leaks below Role 1.
     const highCamMask = smoothstep(float(120.0), float(195.0), u.uCamPos.y);
@@ -1217,7 +1280,7 @@ export function createDatumMaterial(u) {
     const effZW = max(float(0.24), pxZ.mul(1.15));
     const zCons = pow(clamp(float(0.24).div(effZW), float(0.35), float(1.0)), float(0.58));
 
-    const wCore = effZW.mul(1.25);
+    const wCore = effZW.mul(1.25).mul(mix(float(1.0), u.uDatumStrandThick, float(0.40)));
     const wStr = wCore.mul(1.45);
     const tU0 = dZUnified.div(wCore);
     const tUA = dZStrA.div(wStr);
@@ -1249,23 +1312,30 @@ export function createDatumMaterial(u) {
       .add(exp(aTA2.mul(aTA2).negate()).add(exp(aTB2.mul(aTB2).negate())).mul(0.020))
       .add(exp(aTMid.mul(aTMid).negate()).mul(0.008));
 
+    const horizBreath = float(0.56)
+      .add(sin(p.x.mul(0.24).add(u.uDatumScanPhase.mul(1.75))).mul(0.24))
+      .add(pulseWaveA.mul(1.25))
+      .add(pulseWaveB.mul(0.60))
+      .add(beatWaveCrest.mul(0.42))
+      .add(u.uBeatPulse.mul(0.20));
     const zCore = mix(zCoreUnified, zCoreTwin, u.uDatumSplitFrac).mul(xCoreCompact).mul(rCompact);
     const zAura = mix(zAuraUnified, zAuraTwin, u.uDatumSplitFrac).mul(rCompact).mul(auraNarrowScale);
     const horizEnergy = zCore.add(zAura)
       .mul(zCons)
-      .mul(breathMod)
+      .mul(horizBreath)
       .mul(steepDownAngle)
       .mul(1.75);
 
-    const rawEnergy = select(isHorizSlice, horizEnergy, vertEnergy);
-
     const distCam = length(p.sub(u.uCamPos));
     const camDistFade = exp(max(float(0.0), distCam.sub(320.0)).negate().mul(0.0035));
-    const totalEnergy = rawEnergy.mul(u.uDatumCoreGain).mul(camDistFade);
+    // Soft headroom compression on Cam 3 abyss sheet preserves C6 glow-edge smoothness under stacked high drive.
+    const horizCoreGain = u.uDatumCoreGain.div(float(1.0).add(max(float(0.0), u.uDatumCoreGain.sub(2.8)).mul(0.22)));
+    const totalEnergy = select(isHorizSlice, horizEnergy.mul(horizCoreGain), vertEnergy.mul(u.uDatumCoreGain)).mul(camDistFade);
 
-    // Controlled cobalt compression keeps beam highlights strictly anchored near OKLCH 264 (never lavender!).
+    // Scalar chromaticity-preserving shoulder keeps beam highlights strictly inside OKLCH 245..285 at both glow=0 and glow=1!
     const rawRgb = u.uCobaltRgb.mul(totalEnergy);
-    const rgb = rawRgb.div(vec3(1.0).add(rawRgb.mul(0.16)));
+    const rawPeak = max(rawRgb.x, max(rawRgb.y, rawRgb.z));
+    const rgb = rawRgb.div(float(1.0).add(rawPeak.mul(0.12)));
     const valRgb = vec3(luminance(rgb));
     return vec4(mix(rgb, valRgb, u.uValueMode), float(1.0));
   })();

@@ -3,15 +3,15 @@
   "scene_path": "three/scenes/gravity_lattice",
   "read_only_staged": true,
   "pass": true,
-  "host_pid": 70432,
+  "host_pid": 34013,
   "status_before": {
-    "load_1m": 34.8,
+    "load_1m": 40.0,
     "fps_trustworthy": false,
     "blender_pids": [],
     "godot_pids": []
   },
   "status_after": {
-    "load_1m": 117.4,
+    "load_1m": 30.8,
     "fps_trustworthy": false,
     "blender_pids": [],
     "godot_pids": []
@@ -20,22 +20,22 @@
     "pass": true,
     "idle_replicates": 4,
     "syphon_idle_floor": {
-      "mad": 1.0883,
-      "max_tile_delta": 16.0225,
-      "changed_frac": 0.038038,
-      "max_signed_bias": 0.1231
+      "mad": 1.0139,
+      "max_tile_delta": 13.33,
+      "changed_frac": 0.028507,
+      "max_signed_bias": 0.1974
     },
     "host_check_idle_floor_steady": {
-      "changed_frac": 0.106157,
-      "mad": 2.5057,
-      "max_signed_bias": 0.2583,
-      "max_tile_delta": 16.5797
+      "changed_frac": 0.107971,
+      "mad": 2.7736,
+      "max_signed_bias": 0.3485,
+      "max_tile_delta": 16.7494
     },
     "host_check_idle_floor_burst": {
-      "changed_frac": 0.100988,
-      "mad": 2.3464,
-      "max_signed_bias": 0.2375,
-      "max_tile_delta": 16.0744
+      "changed_frac": 0.101759,
+      "mad": 2.546,
+      "max_signed_bias": 0.3273,
+      "max_tile_delta": 15.5336
     },
     "counts": {
       "total": 21,
@@ -43,7 +43,7 @@
       "scene_effect": 20,
       "scene_no_effect": 0,
       "syphon_direct_effect": 20,
-      "host_check_effect": 14
+      "host_check_effect": 20
     },
     "kit_rows": [
       {
@@ -67,19 +67,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 27.34,
+        "syphon_ratio": 18.1,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 6.7048,
-          "max_tile_delta": 38.355,
-          "changed_frac": 0.305747,
-          "max_signed_bias": 3.3655
+          "mad": 6.2435,
+          "max_tile_delta": 32.64,
+          "changed_frac": 0.302899,
+          "max_signed_bias": 3.5738
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 13.34,
+        "host_check_ratio": 10.68,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 5564
+        "quiesce_ms": 6255
       },
       {
         "address": "/vj/bass",
@@ -89,19 +89,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 2.11,
+        "syphon_ratio": 9.84,
         "syphon_metric": "max_signed_bias",
-        "syphon_point": 0.25,
+        "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 1.518,
-          "max_tile_delta": 16.0725,
-          "changed_frac": 0.056285,
-          "max_signed_bias": 0.2595
+          "mad": 5.1427,
+          "max_tile_delta": 33.57,
+          "changed_frac": 0.17934,
+          "max_signed_bias": 1.9422
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.41,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 7.36,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6966
+        "quiesce_ms": 6179
       },
       {
         "address": "/vj/beat",
@@ -111,19 +111,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 3.64,
-        "syphon_metric": "changed_frac",
+        "syphon_ratio": 83.22,
+        "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 3.1693,
-          "max_tile_delta": 25.7725,
-          "changed_frac": 0.138437,
-          "max_signed_bias": 0.3524
+          "mad": 16.5688,
+          "max_tile_delta": 57.88,
+          "changed_frac": 0.407049,
+          "max_signed_bias": 16.4272
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 2.04,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 46.84,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6287
+        "quiesce_ms": 6221
       },
       {
         "address": "/vj/hue",
@@ -133,19 +133,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 2.32,
-        "syphon_metric": "changed_frac",
-        "syphon_point": 0.5,
+        "syphon_ratio": 22.56,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 0.25,
         "syphon_peak": {
-          "mad": 2.3657,
-          "max_tile_delta": 20.8625,
-          "changed_frac": 0.088264,
-          "max_signed_bias": 0.2059
+          "mad": 5.3939,
+          "max_tile_delta": 31.6025,
+          "changed_frac": 0.357309,
+          "max_signed_bias": 4.4536
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.92,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 14.35,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6519
+        "quiesce_ms": 6171
       },
       {
         "address": "/vj/intensity",
@@ -155,19 +155,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 57.67,
+        "syphon_ratio": 32.96,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 7.2355,
-          "max_tile_delta": 26.3825,
-          "changed_frac": 0.360295,
-          "max_signed_bias": 7.0989
+          "mad": 6.9989,
+          "max_tile_delta": 26.285,
+          "changed_frac": 0.353194,
+          "max_signed_bias": 6.507
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 25.51,
+        "host_check_ratio": 17.75,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 1343
+        "quiesce_ms": 1372
       },
       {
         "address": "/vj/strobe",
@@ -177,19 +177,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 4.15,
+        "syphon_ratio": 2.64,
         "syphon_metric": "changed_frac",
         "syphon_point": 0.5,
         "syphon_peak": {
-          "mad": 4.1011,
-          "max_tile_delta": 29.505,
-          "changed_frac": 0.157899,
-          "max_signed_bias": 0.4291
+          "mad": 1.6752,
+          "max_tile_delta": 25.515,
+          "changed_frac": 0.075122,
+          "max_signed_bias": 0.4929
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 4.51,
+        "host_check_ratio": 2.64,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6778
+        "quiesce_ms": 6216
       },
       {
         "address": "/vj/build",
@@ -199,19 +199,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 25.85,
+        "syphon_ratio": 12.07,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 9.4426,
-          "max_tile_delta": 76.29,
-          "changed_frac": 0.2775,
-          "max_signed_bias": 3.1826
+          "mad": 3.5869,
+          "max_tile_delta": 38.06,
+          "changed_frac": 0.16467,
+          "max_signed_bias": 2.3823
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.74,
-        "host_check_metric": "max_tile_delta",
-        "quiesce_ms": 1315
+        "host_check_verdict": "effect",
+        "host_check_ratio": 6.97,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 6330
       },
       {
         "address": "/vj/breakdown",
@@ -221,19 +221,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 12.42,
+        "syphon_ratio": 14.77,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 5.5928,
-          "max_tile_delta": 27.775,
-          "changed_frac": 0.215503,
-          "max_signed_bias": 1.5295
+          "mad": 6.4348,
+          "max_tile_delta": 30.2025,
+          "changed_frac": 0.253976,
+          "max_signed_bias": 2.9163
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 7.23,
+        "host_check_ratio": 5.26,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 3351
+        "quiesce_ms": 3575
       },
       {
         "address": "/vj/drop",
@@ -243,19 +243,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 21.54,
+        "syphon_ratio": 11.46,
         "syphon_metric": "max_signed_bias",
         "syphon_peak": {
-          "mad": 12.9862,
-          "max_tile_delta": 77.35,
-          "changed_frac": 0.311944,
-          "max_signed_bias": 2.651
+          "mad": 9.2419,
+          "max_tile_delta": 95.37,
+          "changed_frac": 0.264392,
+          "max_signed_bias": 2.2614
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 14.06,
-        "host_check_metric": "max_signed_bias",
+        "host_check_ratio": 6.43,
+        "host_check_metric": "max_tile_delta",
         "hits_delta": 1,
-        "quiesce_ms": 6705
+        "quiesce_ms": 6238
       },
       {
         "address": "/vj/drop_env",
@@ -265,19 +265,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 8.12,
+        "syphon_ratio": 12.18,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 8.1986,
-          "max_tile_delta": 64.6325,
-          "changed_frac": 0.239219,
-          "max_signed_bias": 0.9995
+          "mad": 9.0536,
+          "max_tile_delta": 77.365,
+          "changed_frac": 0.243385,
+          "max_signed_bias": 2.4043
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 6.14,
-        "host_check_metric": "max_tile_delta",
-        "quiesce_ms": 1369
+        "host_check_ratio": 6.52,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 6244
       },
       {
         "address": "/vj/cam",
@@ -287,19 +287,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 91.24,
+        "syphon_ratio": 80.9,
         "syphon_metric": "max_signed_bias",
-        "syphon_point": 3.0,
+        "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 33.0927,
-          "max_tile_delta": 90.6,
-          "changed_frac": 0.801163,
-          "max_signed_bias": 11.232
+          "mad": 36.1775,
+          "max_tile_delta": 99.2725,
+          "changed_frac": 0.812483,
+          "max_signed_bias": 15.9701
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 49.66,
+        "host_check_ratio": 44.79,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6231
+        "quiesce_ms": 6348
       },
       {
         "address": "/vj/cam_speed",
@@ -309,19 +309,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 4.58,
+        "syphon_ratio": 16.34,
         "syphon_metric": "max_signed_bias",
-        "syphon_point": 0.0,
+        "syphon_point": 0.25,
         "syphon_peak": {
-          "mad": 2.712,
-          "max_tile_delta": 26.2125,
-          "changed_frac": 0.09717,
-          "max_signed_bias": 0.5635
+          "mad": 15.1416,
+          "max_tile_delta": 73.3525,
+          "changed_frac": 0.40559,
+          "max_signed_bias": 3.2257
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.17,
-        "host_check_metric": "max_tile_delta",
-        "quiesce_ms": 6083
+        "host_check_verdict": "effect",
+        "host_check_ratio": 9.97,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 6322
       },
       {
         "address": "/vj/energy",
@@ -331,19 +331,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 21.47,
-        "syphon_metric": "max_signed_bias",
-        "syphon_point": 0.25,
+        "syphon_ratio": 6.98,
+        "syphon_metric": "changed_frac",
+        "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 11.6909,
-          "max_tile_delta": 72.15,
-          "changed_frac": 0.333993,
-          "max_signed_bias": 2.6427
+          "mad": 5.2051,
+          "max_tile_delta": 30.555,
+          "changed_frac": 0.199097,
+          "max_signed_bias": 1.132
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 3.58,
-        "host_check_metric": "mad",
-        "quiesce_ms": 6114
+        "host_check_ratio": 4.78,
+        "host_check_metric": "max_tile_delta",
+        "quiesce_ms": 6240
       },
       {
         "address": "/vj/shock",
@@ -353,19 +353,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 13.45,
+        "syphon_ratio": 11.95,
         "syphon_metric": "max_signed_bias",
         "syphon_peak": {
-          "mad": 10.0329,
-          "max_tile_delta": 51.58,
-          "changed_frac": 0.29099,
-          "max_signed_bias": 1.6561
+          "mad": 9.6628,
+          "max_tile_delta": 68.595,
+          "changed_frac": 0.236858,
+          "max_signed_bias": 2.3595
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 6.48,
-        "host_check_metric": "max_signed_bias",
+        "host_check_ratio": 6.41,
+        "host_check_metric": "max_tile_delta",
         "hits_delta": 1,
-        "quiesce_ms": 7179
+        "quiesce_ms": 6320
       },
       {
         "address": "/vj/hit",
@@ -375,19 +375,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 9.81,
-        "syphon_metric": "max_signed_bias",
+        "syphon_ratio": 12.54,
+        "syphon_metric": "mad",
         "syphon_peak": {
-          "mad": 7.4672,
-          "max_tile_delta": 53.18,
-          "changed_frac": 0.261007,
-          "max_signed_bias": 1.2072
+          "mad": 12.7117,
+          "max_tile_delta": 95.475,
+          "changed_frac": 0.314444,
+          "max_signed_bias": 1.0151
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 8.46,
+        "host_check_ratio": 5.53,
         "host_check_metric": "max_signed_bias",
         "hits_delta": 1,
-        "quiesce_ms": 6671
+        "quiesce_ms": 6707
       },
       {
         "address": "/vj/shear",
@@ -397,19 +397,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 22.66,
+        "syphon_ratio": 13.54,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 11.8627,
-          "max_tile_delta": 57.85,
-          "changed_frac": 0.334306,
-          "max_signed_bias": 2.7895
+          "mad": 11.8952,
+          "max_tile_delta": 82.6075,
+          "changed_frac": 0.350521,
+          "max_signed_bias": 2.6729
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 9.87,
+        "host_check_ratio": 6.78,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 2819
+        "quiesce_ms": 6268
       },
       {
         "address": "/vj/collapse",
@@ -419,19 +419,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 12.04,
-        "syphon_metric": "max_signed_bias",
+        "syphon_ratio": 9.2,
+        "syphon_metric": "mad",
         "syphon_point": 0.75,
         "syphon_peak": {
-          "mad": 9.1213,
-          "max_tile_delta": 71.475,
-          "changed_frac": 0.263993,
-          "max_signed_bias": 1.4822
+          "mad": 9.3284,
+          "max_tile_delta": 81.7775,
+          "changed_frac": 0.226528,
+          "max_signed_bias": 1.7907
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 6.87,
+        "host_check_ratio": 7.42,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6447
+        "quiesce_ms": 6341
       },
       {
         "address": "/vj/datum",
@@ -441,19 +441,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 16.77,
-        "syphon_metric": "max_signed_bias",
+        "syphon_ratio": 9.11,
+        "syphon_metric": "mad",
         "syphon_point": 0.0,
         "syphon_peak": {
-          "mad": 6.3083,
-          "max_tile_delta": 72.1175,
-          "changed_frac": 0.136493,
-          "max_signed_bias": 2.0643
+          "mad": 9.2413,
+          "max_tile_delta": 99.7875,
+          "changed_frac": 0.236858,
+          "max_signed_bias": 1.5738
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 13.96,
+        "host_check_ratio": 7.58,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 4732
+        "quiesce_ms": 1418
       },
       {
         "address": "/vj/glow",
@@ -463,19 +463,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 2.82,
+        "syphon_ratio": 13.22,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 1.2962,
-          "max_tile_delta": 13.66,
-          "changed_frac": 0.048056,
-          "max_signed_bias": 0.3468
+          "mad": 2.8594,
+          "max_tile_delta": 81.1825,
+          "changed_frac": 0.06,
+          "max_signed_bias": 2.6091
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 2.02,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 6.9,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6921
+        "quiesce_ms": 6152
       },
       {
         "address": "/vj/key",
@@ -485,19 +485,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 53.75,
+        "syphon_ratio": 37.25,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 12.189,
-          "max_tile_delta": 94.3125,
-          "changed_frac": 0.32349,
-          "max_signed_bias": 6.6162
+          "mad": 14.3973,
+          "max_tile_delta": 113.1,
+          "changed_frac": 0.292795,
+          "max_signed_bias": 7.3525
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 22.84,
+        "host_check_ratio": 23.15,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6566
+        "quiesce_ms": 6238
       }
     ],
     "rows": [
@@ -509,19 +509,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 27.34,
+        "syphon_ratio": 18.1,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 6.7048,
-          "max_tile_delta": 38.355,
-          "changed_frac": 0.305747,
-          "max_signed_bias": 3.3655
+          "mad": 6.2435,
+          "max_tile_delta": 32.64,
+          "changed_frac": 0.302899,
+          "max_signed_bias": 3.5738
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 13.34,
+        "host_check_ratio": 10.68,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 5564
+        "quiesce_ms": 6255
       },
       {
         "address": "/vj/bass",
@@ -531,19 +531,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 2.11,
+        "syphon_ratio": 9.84,
         "syphon_metric": "max_signed_bias",
-        "syphon_point": 0.25,
+        "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 1.518,
-          "max_tile_delta": 16.0725,
-          "changed_frac": 0.056285,
-          "max_signed_bias": 0.2595
+          "mad": 5.1427,
+          "max_tile_delta": 33.57,
+          "changed_frac": 0.17934,
+          "max_signed_bias": 1.9422
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.41,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 7.36,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6966
+        "quiesce_ms": 6179
       },
       {
         "address": "/vj/beat",
@@ -553,19 +553,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 3.64,
-        "syphon_metric": "changed_frac",
+        "syphon_ratio": 83.22,
+        "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 3.1693,
-          "max_tile_delta": 25.7725,
-          "changed_frac": 0.138437,
-          "max_signed_bias": 0.3524
+          "mad": 16.5688,
+          "max_tile_delta": 57.88,
+          "changed_frac": 0.407049,
+          "max_signed_bias": 16.4272
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 2.04,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 46.84,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6287
+        "quiesce_ms": 6221
       },
       {
         "address": "/vj/hue",
@@ -575,19 +575,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 2.32,
-        "syphon_metric": "changed_frac",
-        "syphon_point": 0.5,
+        "syphon_ratio": 22.56,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 0.25,
         "syphon_peak": {
-          "mad": 2.3657,
-          "max_tile_delta": 20.8625,
-          "changed_frac": 0.088264,
-          "max_signed_bias": 0.2059
+          "mad": 5.3939,
+          "max_tile_delta": 31.6025,
+          "changed_frac": 0.357309,
+          "max_signed_bias": 4.4536
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.92,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 14.35,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6519
+        "quiesce_ms": 6171
       },
       {
         "address": "/vj/intensity",
@@ -597,19 +597,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 57.67,
+        "syphon_ratio": 32.96,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 7.2355,
-          "max_tile_delta": 26.3825,
-          "changed_frac": 0.360295,
-          "max_signed_bias": 7.0989
+          "mad": 6.9989,
+          "max_tile_delta": 26.285,
+          "changed_frac": 0.353194,
+          "max_signed_bias": 6.507
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 25.51,
+        "host_check_ratio": 17.75,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 1343
+        "quiesce_ms": 1372
       },
       {
         "address": "/vj/strobe",
@@ -619,19 +619,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 4.15,
+        "syphon_ratio": 2.64,
         "syphon_metric": "changed_frac",
         "syphon_point": 0.5,
         "syphon_peak": {
-          "mad": 4.1011,
-          "max_tile_delta": 29.505,
-          "changed_frac": 0.157899,
-          "max_signed_bias": 0.4291
+          "mad": 1.6752,
+          "max_tile_delta": 25.515,
+          "changed_frac": 0.075122,
+          "max_signed_bias": 0.4929
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 4.51,
+        "host_check_ratio": 2.64,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6778
+        "quiesce_ms": 6216
       },
       {
         "address": "/vj/build",
@@ -641,19 +641,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 25.85,
+        "syphon_ratio": 12.07,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 9.4426,
-          "max_tile_delta": 76.29,
-          "changed_frac": 0.2775,
-          "max_signed_bias": 3.1826
+          "mad": 3.5869,
+          "max_tile_delta": 38.06,
+          "changed_frac": 0.16467,
+          "max_signed_bias": 2.3823
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.74,
-        "host_check_metric": "max_tile_delta",
-        "quiesce_ms": 1315
+        "host_check_verdict": "effect",
+        "host_check_ratio": 6.97,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 6330
       },
       {
         "address": "/vj/breakdown",
@@ -663,19 +663,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 12.42,
+        "syphon_ratio": 14.77,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 5.5928,
-          "max_tile_delta": 27.775,
-          "changed_frac": 0.215503,
-          "max_signed_bias": 1.5295
+          "mad": 6.4348,
+          "max_tile_delta": 30.2025,
+          "changed_frac": 0.253976,
+          "max_signed_bias": 2.9163
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 7.23,
+        "host_check_ratio": 5.26,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 3351
+        "quiesce_ms": 3575
       },
       {
         "address": "/vj/drop",
@@ -685,19 +685,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 21.54,
+        "syphon_ratio": 11.46,
         "syphon_metric": "max_signed_bias",
         "syphon_peak": {
-          "mad": 12.9862,
-          "max_tile_delta": 77.35,
-          "changed_frac": 0.311944,
-          "max_signed_bias": 2.651
+          "mad": 9.2419,
+          "max_tile_delta": 95.37,
+          "changed_frac": 0.264392,
+          "max_signed_bias": 2.2614
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 14.06,
-        "host_check_metric": "max_signed_bias",
+        "host_check_ratio": 6.43,
+        "host_check_metric": "max_tile_delta",
         "hits_delta": 1,
-        "quiesce_ms": 6705
+        "quiesce_ms": 6238
       },
       {
         "address": "/vj/drop_env",
@@ -707,19 +707,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 8.12,
+        "syphon_ratio": 12.18,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 8.1986,
-          "max_tile_delta": 64.6325,
-          "changed_frac": 0.239219,
-          "max_signed_bias": 0.9995
+          "mad": 9.0536,
+          "max_tile_delta": 77.365,
+          "changed_frac": 0.243385,
+          "max_signed_bias": 2.4043
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 6.14,
-        "host_check_metric": "max_tile_delta",
-        "quiesce_ms": 1369
+        "host_check_ratio": 6.52,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 6244
       },
       {
         "address": "/vj/cam",
@@ -729,19 +729,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 91.24,
+        "syphon_ratio": 80.9,
         "syphon_metric": "max_signed_bias",
-        "syphon_point": 3.0,
+        "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 33.0927,
-          "max_tile_delta": 90.6,
-          "changed_frac": 0.801163,
-          "max_signed_bias": 11.232
+          "mad": 36.1775,
+          "max_tile_delta": 99.2725,
+          "changed_frac": 0.812483,
+          "max_signed_bias": 15.9701
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 49.66,
+        "host_check_ratio": 44.79,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6231
+        "quiesce_ms": 6348
       },
       {
         "address": "/vj/cam_speed",
@@ -751,19 +751,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 4.58,
+        "syphon_ratio": 16.34,
         "syphon_metric": "max_signed_bias",
-        "syphon_point": 0.0,
+        "syphon_point": 0.25,
         "syphon_peak": {
-          "mad": 2.712,
-          "max_tile_delta": 26.2125,
-          "changed_frac": 0.09717,
-          "max_signed_bias": 0.5635
+          "mad": 15.1416,
+          "max_tile_delta": 73.3525,
+          "changed_frac": 0.40559,
+          "max_signed_bias": 3.2257
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 1.17,
-        "host_check_metric": "max_tile_delta",
-        "quiesce_ms": 6083
+        "host_check_verdict": "effect",
+        "host_check_ratio": 9.97,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 6322
       },
       {
         "address": "/vj/takeover",
@@ -784,19 +784,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 21.47,
-        "syphon_metric": "max_signed_bias",
-        "syphon_point": 0.25,
+        "syphon_ratio": 6.98,
+        "syphon_metric": "changed_frac",
+        "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 11.6909,
-          "max_tile_delta": 72.15,
-          "changed_frac": 0.333993,
-          "max_signed_bias": 2.6427
+          "mad": 5.2051,
+          "max_tile_delta": 30.555,
+          "changed_frac": 0.199097,
+          "max_signed_bias": 1.132
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 3.58,
-        "host_check_metric": "mad",
-        "quiesce_ms": 6114
+        "host_check_ratio": 4.78,
+        "host_check_metric": "max_tile_delta",
+        "quiesce_ms": 6240
       },
       {
         "address": "/vj/shock",
@@ -806,19 +806,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 13.45,
+        "syphon_ratio": 11.95,
         "syphon_metric": "max_signed_bias",
         "syphon_peak": {
-          "mad": 10.0329,
-          "max_tile_delta": 51.58,
-          "changed_frac": 0.29099,
-          "max_signed_bias": 1.6561
+          "mad": 9.6628,
+          "max_tile_delta": 68.595,
+          "changed_frac": 0.236858,
+          "max_signed_bias": 2.3595
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 6.48,
-        "host_check_metric": "max_signed_bias",
+        "host_check_ratio": 6.41,
+        "host_check_metric": "max_tile_delta",
         "hits_delta": 1,
-        "quiesce_ms": 7179
+        "quiesce_ms": 6320
       },
       {
         "address": "/vj/hit",
@@ -828,19 +828,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 9.81,
-        "syphon_metric": "max_signed_bias",
+        "syphon_ratio": 12.54,
+        "syphon_metric": "mad",
         "syphon_peak": {
-          "mad": 7.4672,
-          "max_tile_delta": 53.18,
-          "changed_frac": 0.261007,
-          "max_signed_bias": 1.2072
+          "mad": 12.7117,
+          "max_tile_delta": 95.475,
+          "changed_frac": 0.314444,
+          "max_signed_bias": 1.0151
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 8.46,
+        "host_check_ratio": 5.53,
         "host_check_metric": "max_signed_bias",
         "hits_delta": 1,
-        "quiesce_ms": 6671
+        "quiesce_ms": 6707
       },
       {
         "address": "/vj/shear",
@@ -850,19 +850,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 22.66,
+        "syphon_ratio": 13.54,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 11.8627,
-          "max_tile_delta": 57.85,
-          "changed_frac": 0.334306,
-          "max_signed_bias": 2.7895
+          "mad": 11.8952,
+          "max_tile_delta": 82.6075,
+          "changed_frac": 0.350521,
+          "max_signed_bias": 2.6729
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 9.87,
+        "host_check_ratio": 6.78,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 2819
+        "quiesce_ms": 6268
       },
       {
         "address": "/vj/collapse",
@@ -872,19 +872,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 12.04,
-        "syphon_metric": "max_signed_bias",
+        "syphon_ratio": 9.2,
+        "syphon_metric": "mad",
         "syphon_point": 0.75,
         "syphon_peak": {
-          "mad": 9.1213,
-          "max_tile_delta": 71.475,
-          "changed_frac": 0.263993,
-          "max_signed_bias": 1.4822
+          "mad": 9.3284,
+          "max_tile_delta": 81.7775,
+          "changed_frac": 0.226528,
+          "max_signed_bias": 1.7907
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 6.87,
+        "host_check_ratio": 7.42,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6447
+        "quiesce_ms": 6341
       },
       {
         "address": "/vj/datum",
@@ -894,19 +894,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 16.77,
-        "syphon_metric": "max_signed_bias",
+        "syphon_ratio": 9.11,
+        "syphon_metric": "mad",
         "syphon_point": 0.0,
         "syphon_peak": {
-          "mad": 6.3083,
-          "max_tile_delta": 72.1175,
-          "changed_frac": 0.136493,
-          "max_signed_bias": 2.0643
+          "mad": 9.2413,
+          "max_tile_delta": 99.7875,
+          "changed_frac": 0.236858,
+          "max_signed_bias": 1.5738
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 13.96,
+        "host_check_ratio": 7.58,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 4732
+        "quiesce_ms": 1418
       },
       {
         "address": "/vj/glow",
@@ -916,19 +916,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 2.82,
+        "syphon_ratio": 13.22,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 1.2962,
-          "max_tile_delta": 13.66,
-          "changed_frac": 0.048056,
-          "max_signed_bias": 0.3468
+          "mad": 2.8594,
+          "max_tile_delta": 81.1825,
+          "changed_frac": 0.06,
+          "max_signed_bias": 2.6091
         },
-        "host_check_verdict": "no_effect",
-        "host_check_ratio": 2.02,
+        "host_check_verdict": "effect",
+        "host_check_ratio": 6.9,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6921
+        "quiesce_ms": 6152
       },
       {
         "address": "/vj/key",
@@ -938,19 +938,19 @@
         "category": "scene_control",
         "verdict": "effect",
         "syphon_verdict": "effect",
-        "syphon_ratio": 53.75,
+        "syphon_ratio": 37.25,
         "syphon_metric": "max_signed_bias",
         "syphon_point": 1.0,
         "syphon_peak": {
-          "mad": 12.189,
-          "max_tile_delta": 94.3125,
-          "changed_frac": 0.32349,
-          "max_signed_bias": 6.6162
+          "mad": 14.3973,
+          "max_tile_delta": 113.1,
+          "changed_frac": 0.292795,
+          "max_signed_bias": 7.3525
         },
         "host_check_verdict": "effect",
-        "host_check_ratio": 22.84,
+        "host_check_ratio": 23.15,
         "host_check_metric": "max_signed_bias",
-        "quiesce_ms": 6566
+        "quiesce_ms": 6238
       }
     ]
   },
@@ -1136,77 +1136,87 @@
     },
     "syphon_activity": {
       "active": true,
-      "sample_count": 7,
+      "sample_count": 8,
       "max_inter_sample_delta": {
-        "mad": 18.933,
-        "max_tile_delta": 122.8175,
-        "changed_frac": 0.43467,
-        "max_signed_bias": 9.7411
+        "mad": 26.8638,
+        "max_tile_delta": 138.685,
+        "changed_frac": 0.495278,
+        "max_signed_bias": 18.6451
       },
       "samples": [
         {
           "song_t": 0.0,
-          "full_mean_luma": 0.0738,
+          "full_mean_luma": 0.1213,
           "delta_vs_prev": null
         },
         {
-          "song_t": 26.22,
-          "full_mean_luma": 0.0777,
+          "song_t": 19.23,
+          "full_mean_luma": 0.0958,
           "delta_vs_prev": {
-            "mad": 18.1906,
-            "max_tile_delta": 90.2175,
-            "changed_frac": 0.41941,
-            "max_signed_bias": 1.0805
+            "mad": 24.1556,
+            "max_tile_delta": 132.1275,
+            "changed_frac": 0.462222,
+            "max_signed_bias": 6.6515
           }
         },
         {
-          "song_t": 52.56,
-          "full_mean_luma": 0.049,
+          "song_t": 37.4,
+          "full_mean_luma": 0.1021,
           "delta_vs_prev": {
-            "mad": 18.3582,
-            "max_tile_delta": 93.4075,
-            "changed_frac": 0.428333,
-            "max_signed_bias": 7.3526
+            "mad": 20.787,
+            "max_tile_delta": 99.5575,
+            "changed_frac": 0.439705,
+            "max_signed_bias": 2.2331
           }
         },
         {
-          "song_t": 80.72,
-          "full_mean_luma": 0.0803,
+          "song_t": 56.73,
+          "full_mean_luma": 0.0962,
           "delta_vs_prev": {
-            "mad": 18.1847,
-            "max_tile_delta": 96.535,
-            "changed_frac": 0.424462,
-            "max_signed_bias": 9.5167
+            "mad": 20.0167,
+            "max_tile_delta": 122.455,
+            "changed_frac": 0.452899,
+            "max_signed_bias": 2.035
           }
         },
         {
-          "song_t": 99.39,
-          "full_mean_luma": 0.0488,
+          "song_t": 75.22,
+          "full_mean_luma": 0.1097,
           "delta_vs_prev": {
-            "mad": 17.9303,
-            "max_tile_delta": 94.1075,
-            "changed_frac": 0.43467,
-            "max_signed_bias": 9.7411
+            "mad": 25.2748,
+            "max_tile_delta": 129.15,
+            "changed_frac": 0.482726,
+            "max_signed_bias": 4.0661
           }
         },
         {
-          "song_t": 118.22,
-          "full_mean_luma": 0.0681,
+          "song_t": 94.73,
+          "full_mean_luma": 0.1243,
           "delta_vs_prev": {
-            "mad": 15.6549,
-            "max_tile_delta": 72.995,
-            "changed_frac": 0.415573,
-            "max_signed_bias": 4.9387
+            "mad": 26.8222,
+            "max_tile_delta": 117.5475,
+            "changed_frac": 0.495278,
+            "max_signed_bias": 3.9608
           }
         },
         {
-          "song_t": 138.06,
-          "full_mean_luma": 0.0772,
+          "song_t": 113.89,
+          "full_mean_luma": 0.0513,
           "delta_vs_prev": {
-            "mad": 18.933,
-            "max_tile_delta": 122.8175,
-            "changed_frac": 0.433785,
-            "max_signed_bias": 5.5413
+            "mad": 26.8638,
+            "max_tile_delta": 138.685,
+            "changed_frac": 0.476875,
+            "max_signed_bias": 18.6451
+          }
+        },
+        {
+          "song_t": 132.4,
+          "full_mean_luma": 0.1033,
+          "delta_vs_prev": {
+            "mad": 22.9707,
+            "max_tile_delta": 86.185,
+            "changed_frac": 0.452448,
+            "max_signed_bias": 13.5105
           }
         }
       ]
