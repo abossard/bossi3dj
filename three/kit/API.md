@@ -18,10 +18,12 @@ python3 tools/three_host.py start --slot <slot>=three/scenes/<name>/dist,THREE_T
   - `?seed=7` sets `ctx.seed`. `?c=level:0.8,drop:1` sets controls as a page hold. `?fixed=1` runs live at a fixed 1/60 s.
   - `window.__kit` reports `backend` (`webgpu` or `webgl2`), `ready`, `frames`, `error`, `controls` and `post` (with `post.scale` and `post.gpu` timings).
   - `?replay=/docs/port/osc/show__drowning.jsonl.gz&from=60` feeds a recorded OSC stream (`.jsonl` or `.jsonl.gz`, the `tools/magic_osc_record.py` format) through the normal intake at its times, from song second `from` (default 0): what was recorded before `from` sets the controls first, without trigger edges. With `still=1&t=2` it steps 2 s at 1/60 s from there and holds the frame, so triggers give real `f.hits`. Serve the repo root to reach `docs/`: `python3 -m http.server -b 127.0.0.1 18080`, then `http://127.0.0.1:18080/three/scenes/<name>/dist/?...`.
+  - Inside `three-host`, the host serves `docs/port/osc/` read-only, so `POST /api/scene` with `page_query: "replay=/docs/port/osc/<file>.jsonl.gz&from=0"` replays a recording with live Syphon output and host telemetry. Optional `&to=<s>` and `&rate=<x>` bound the window and the speed.
 - Page checks and captures without a window: `python3 tools/chrome_shared.py start` starts or attaches to one shared headless Chrome with WebGPU (CDP on 127.0.0.1:19222; Playwright `connectOverCDP`, open and close your own tab). `node tools/chrome_page.mjs URL [--eval EXPR] [--png OUT.png]` does a one-shot check in it.
-- One `three-host` for everyone: never launch it yourself. `python3 tools/three_host.py start --slot NAME=SCENE_DIST,SYPHON_NAME,PAGE_PORT` starts it or attaches to the running one; `scene NAME DIR`, `reload NAME`, `status`, `grab NAME --out PNG`, `stop`. Its window is a 2x2 pt invisible accessory window that never takes focus. Page API per slot on its page port: `GET /api/state`, `POST /api/scene`, `POST /api/reload` (docs/port/kit-host-daemon-notes.md).
+- One `three-host` for everyone: never launch it yourself. `python3 tools/three_host.py start --slot NAME=SCENE_DIST,SYPHON_NAME,PAGE_PORT` starts it or attaches to the running one; `scene NAME DIR`, `reload NAME`, `status`, `grab NAME --out PNG`, `stop`. Its window is a 2x2 pt invisible accessory window that never takes focus.
+- One shared dark-booth control page per slot on `http://127.0.0.1:<PAGE_PORT>/`: faders from `osc/contract.json` for the slot's rows, hold and release with source and Takeover countdown, trigger pads, scene-scoped presets, a beat simulator in the host, a live preview, and `Check all`. Its API: `GET /api/state`, `POST /api/scene`, `POST /api/reload`, `POST /api/set`, `/api/hold`, `/api/fire`, `/api/defaults`, `GET/POST /api/presets`, `/api/presets/recall`, `/api/presets/delete`, `POST /api/sim`, `GET /api/frame.bmp`, `POST /api/check`, `GET /api/check`, `POST /api/check/abort` (docs/port/kit-page-notes.md, docs/port/kit-host-daemon-notes.md).
 - Syphon out from the WebGPU page: pipelined readback of the canvas (`--capture-mode ipc`, the default). `sck` publishes only while the window is visible.
-- Kit smoke check: `python3 three/tests/kit_smoke.py`. The smallest scene on this API is `three/kit/smoke/scene.js`.
+- Kit checks: `python3 three/tests/kit_smoke.py`, `python3 three/tests/kit_page_test.py`, `python3 three/tests/kit_conformance.py --scene <scene dir>`; run each as `python3 tools/gpu_lock.py run --owner <you> -- ...`. The smallest scene on this API is `three/kit/smoke/scene.js`.
 
 ## The scene module
 
@@ -109,6 +111,7 @@ Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), dither, s
 
 | Version | Date | Change |
 |---|---|---|
+| v0.6 | 2026-12-02 | Shared control page per slot, one ordered stream for OSC and page actions, host beat simulator, live preview, `Check all`, replay inside the host, `kit_conformance.py`. Rebuild your scene (`build.mjs`) to get the new kit runtime. |
 | v0.5 | 2026-12-02 | One long-lived `three-host` with slots, start-or-attach helper, Syphon out by WebGPU readback; `__kit.post`; build skips work folders. |
 | v0.4 | 2026-12-02 | Post round 2 (4x MSAA scene pass, FXAA after AgX, Catmull-Rom upscale, scale floor 0.75); `?replay=` of recorded OSC; shared headless Chrome. |
 | v0.3 | 2026-12-02 | Post chain: HDR, Jimenez bloom, AgX, dither, FXAA, internal resolution scaling with `ctx.post.scale` and `ctx.post.gpu` (docs/port/kit-post-notes.md). |

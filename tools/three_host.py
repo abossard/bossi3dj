@@ -288,6 +288,7 @@ def start_or_attach(
     size="1920x1080",
     page_query=None,
     page_report=None,
+    presets_file=None,
     wait_timeout=25.0,
     restart_if_stale=False,
 ):
@@ -374,6 +375,8 @@ def start_or_attach(
                 cmd += ["--page-query", norm_query]
             if norm_report:
                 cmd += ["--page-report", norm_report]
+            if presets_file:
+                cmd += ["--presets-file", os.path.abspath(str(presets_file))]
 
             host_pid = _spawn_detached(cmd, log_path)
 
@@ -612,6 +615,7 @@ def main():
     p_start.add_argument("--size", default="1920x1080")
     p_start.add_argument("--query", default=None)
     p_start.add_argument("--page-report", default=None)
+    p_start.add_argument("--presets-file", default=None)
     p_start.add_argument("--wait-timeout", type=float, default=25.0)
     p_start.add_argument("--restart-if-stale", action="store_true")
 
@@ -659,6 +663,7 @@ def main():
                 size=args.size,
                 page_query=args.query,
                 page_report=args.page_report,
+                presets_file=args.presets_file,
                 wait_timeout=args.wait_timeout,
                 restart_if_stale=args.restart_if_stale,
             )

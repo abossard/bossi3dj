@@ -93,6 +93,7 @@ pub struct CliConfig {
     pub stats_out: Option<PathBuf>,
     pub frame_log: Option<PathBuf>,
     pub duration_s: Option<f64>,
+    pub presets_file: Option<PathBuf>,
 }
 
 pub fn parse_size(raw: &str) -> Result<(u32, u32), String> {
@@ -195,6 +196,7 @@ where
     let mut page_report: Option<PathBuf> = None;
     let mut page_query: Option<String> = None;
     let mut duration_s: Option<f64> = None;
+    let mut presets_file: Option<PathBuf> = None;
 
     let mut iter = args.into_iter().skip(1);
     while let Some(arg) = iter.next() {
@@ -316,6 +318,16 @@ where
                 }
                 duration_s = Some(d);
             }
+            "--presets-file" => {
+                let val = iter
+                    .next()
+                    .ok_or_else(|| "--presets-file requires a path".to_string())?;
+                let p = PathBuf::from(val.as_ref());
+                if p.as_os_str().is_empty() {
+                    return Err("--presets-file must not be empty".to_string());
+                }
+                presets_file = Some(p);
+            }
             other if other.starts_with("-psn_") => {
                 // macOS LaunchServices process serial number arg, ignore cleanly.
             }
@@ -385,11 +397,12 @@ where
         stats_out,
         frame_log,
         duration_s,
+        presets_file,
     })
 }
 
 pub fn usage() -> String {
-    "Usage: three-host (--slot NAME=SCENE_DIR,SYPHON_NAME,PAGE_PORT ... | --syphon-name NAME [--scene PATH] [--page-port PORT]) [--osc-port PORT] [--size WxH] [--capture-mode sck|ipc] [--window-state offscreen|background|occluded|minimized|hidden] [--stats-out FILE] [--frame-log FILE] [--page-report FILE] [--page-query QUERY] [--duration-s SECS]".to_string()
+    "Usage: three-host (--slot NAME=SCENE_DIR,SYPHON_NAME,PAGE_PORT ... | --syphon-name NAME [--scene PATH] [--page-port PORT]) [--osc-port PORT] [--size WxH] [--capture-mode sck|ipc] [--window-state offscreen|background|occluded|minimized|hidden|invisible] [--stats-out FILE] [--frame-log FILE] [--page-report FILE] [--page-query QUERY] [--presets-file FILE] [--duration-s SECS]".to_string()
 }
 
 #[cfg(test)]

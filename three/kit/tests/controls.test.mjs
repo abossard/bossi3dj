@@ -88,3 +88,84 @@ test("takeover: triggers always pass while a row is touched", () => {
   k.apply([msg("/vj/shock", 1)], 0.1);
   assert.equal(k.hits.shock, 1);
 });
+
+test("release: hold(false) deletes touched so later /vj/takeover increase never resurrects row", () => {
+  const k = createControls(ROWS);
+  k.apply([msg("/vj/takeover", 0.1)], 0); // 6 s pause
+  k.apply([
+    { op: "hold", addr: "/vj/level", on: true },
+    { op: "set", addr: "/vj/level", value: 0.9 },
+  ], 10);
+  assert.equal(k.c.level, 0.9);
+  assert.equal(k.source.level, "page");
+  // Release at t=10 when no OSC arrived while held, then immediately raise takeover to 60 s.
+  k.apply([
+    { op: "hold", addr: "/vj/level", on: false },
+    msg("/vj/takeover", 1.0),
+    msg("/vj/level", 0.25),
+  ], 10.1);
+  assert.equal(k.remaining("level", 10.1), 0);
+  assert.equal(k.c.level, 0.25);
+  assert.equal(k.source.level, "osc");
+});
+
+const fireCases = [
+  ["rapid double page fire in one frame", [{ op: "fire", addr: "/vj/shock", strength: 1.0 }, { op: "fire", addr: "/vj/shock", strength: 1.4 }], 2, 1.4, 2],
+  ["page fire after stuck-high OSC 1", [msg("/vj/shock", 1.0), { op: "fire", addr: "/vj/shock", strength: 0.9 }], 2, 1.0, 2],
+  ["interleaved OSC and page fires", [msg("/vj/shock", 1), msg("/vj/shock", 0), { op: "fire", addr: "/vj/shock", strength: 1.2 }, msg("/vj/shock", 0.8), msg("/vj/shock", 0)], 3, 1.2, 3],
+];
+for (const [label, events, wantHits, wantPeak, wantTotal] of fireCases) {
+  test(`fire: ${label}`, () => {
+    const k = createControls(ROWS);
+    k.apply(events, 1.0);
+    assert.equal(k.hits.shock, wantHits);
+    assert.equal(k.peak.shock, wantPeak);
+    assert.equal(k.hitsTotal.shock, wantTotal);
+    assert.equal(k.c.shock, 0);
+    // Next frame: per-frame hits reset, cumulative hitsTotal and lastPeak preserved.
+    k.apply([], 1.016);
+    assert.equal(k.hits.shock, 0);
+    assert.equal(k.peak.shock, 0);
+    assert.equal(k.hitsTotal.shock, wantTotal);
+    assert.equal(k.lastPeak.shock, wantPeak);
+    const snap = k.snapshot(1.016);
+    assert.equal(snap["/vj/shock"].hits_total, wantTotal);
+    assert.equal(snap["/vj/shock"].last_peak, wantPeak);
+  });
+}
+
+test("ordered stream: interleaved OSC, set, hold, release apply in arrival order", () => {
+  const k = createControls(ROWS);
+  k.apply([msg("/vj/takeover", 0.5)], 0); // 30 s pause
+  k.apply([
+    msg("/vj/level", 0.2),
+    { op: "set", addr: "/vj/level", value: 0.85 },
+    msg("/vj/level", 0.35), // buffered as music while page owns it
+  ], 1.0);
+  assert.equal(k.c.level, 0.85);
+  assert.equal(k.source.level, "page");
+  assert.ok(k.remaining("level", 1.0) > 29.0);
+
+  // Release restores buffered 0.35 immediately, then later OSC 0.4 applies cleanly.
+  k.apply([
+    { op: "hold", addr: "/vj/level", on: false },
+    msg("/vj/level", 0.4),
+  ], 2.0);
+  assert.equal(k.c.level, 0.4);
+  assert.equal(k.source.level, "osc");
+  assert.equal(k.remaining("level", 2.0), 0);
+});
+
+test("defaults: resets values and holds while keeping hitsTotal monotonic", () => {
+  const k = createControls(ROWS);
+  k.apply([
+    { op: "set", addr: "/vj/level", value: 0.9, hold: true },
+    { op: "fire", addr: "/vj/shock", strength: 1.1 },
+  ], 1.0);
+  assert.equal(k.hitsTotal.shock, 1);
+  k.apply([{ op: "defaults" }], 2.0);
+  assert.equal(k.c.level, 0.5);
+  assert.equal(k.source.level, "default");
+  assert.equal(k.held.level, undefined);
+  assert.equal(k.hitsTotal.shock, 1);
+});

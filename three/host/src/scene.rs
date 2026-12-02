@@ -22,17 +22,69 @@ impl<R: tauri::Runtime> tauri::Assets<R> for EmptyAssets {
     }
 }
 
-/// Dynamic multi-slot asset router on `tauri://localhost/__slot/<slot>/<gen>/...`.
+/// Dynamic multi-slot asset router on `tauri://localhost/__slot/<slot>/<gen>/...`
+/// plus validated read-only replay recordings restricted to `docs/port/osc/`.
 /// Changing `<gen>` on every scene switch or reload busts WKWebView's ES module cache.
 pub struct MultiSlotAssets<R: tauri::Runtime> {
     embedded: Box<dyn tauri::Assets<R>>,
     slots: SlotAssetMap,
+    replay_root: Option<PathBuf>,
 }
 
 impl<R: tauri::Runtime> MultiSlotAssets<R> {
-    pub fn new(embedded: Box<dyn tauri::Assets<R>>, slots: SlotAssetMap) -> Self {
-        Self { embedded, slots }
+    pub fn new(
+        embedded: Box<dyn tauri::Assets<R>>,
+        slots: SlotAssetMap,
+        replay_root: Option<PathBuf>,
+    ) -> Self {
+        let canonical_replay = replay_root.and_then(|p| std::fs::canonicalize(p).ok());
+        Self {
+            embedded,
+            slots,
+            replay_root: canonical_replay,
+        }
     }
+}
+
+/// Validates and resolves read-only replay recording paths restricted strictly to `docs/port/osc/`.
+/// Accepts `docs/port/osc/<file>` or `__replay/<file>` (with optional leading slash),
+/// blocks `..` traversal, symlinks outside `replay_root`, and non-`.jsonl`/`.jsonl.gz` files.
+pub fn resolve_replay_asset(replay_root: &Path, raw_key: &str) -> Result<PathBuf, u16> {
+    let without_query = raw_key.split(['?', '#']).next().unwrap_or("");
+    let decoded = percent_decode(without_query);
+    let trimmed = decoded.trim_start_matches('/');
+    let rel = trimmed
+        .strip_prefix("docs/port/osc/")
+        .or_else(|| trimmed.strip_prefix("__replay/"))
+        .ok_or(404u16)?;
+
+    if rel.is_empty() {
+        return Err(404);
+    }
+
+    let rel_path = Path::new(rel);
+    for comp in rel_path.components() {
+        match comp {
+            Component::Normal(_) | Component::CurDir => {}
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return Err(403),
+        }
+    }
+
+    let lower = rel.to_ascii_lowercase();
+    if !(lower.ends_with(".jsonl") || lower.ends_with(".jsonl.gz")) {
+        return Err(403);
+    }
+
+    let canonical_root = std::fs::canonicalize(replay_root).map_err(|_| 404u16)?;
+    let candidate = canonical_root.join(rel_path);
+    let canonical = std::fs::canonicalize(&candidate).map_err(|_| 404u16)?;
+    if !canonical.starts_with(&canonical_root) {
+        return Err(403);
+    }
+    if !canonical.is_file() {
+        return Err(404);
+    }
+    Ok(canonical)
 }
 
 /// Pure parser for `__slot/<slot>/<gen>/<rel>` keys.
@@ -71,7 +123,15 @@ pub fn slot_page_url(slot: &str, generation: u64, query: Option<&str>) -> String
 
 impl<R: tauri::Runtime> tauri::Assets<R> for MultiSlotAssets<R> {
     fn get(&self, key: &AssetKey) -> Option<Cow<'_, [u8]>> {
-        let (slot, _gen, rel) = parse_slot_asset_key(key.as_ref())?;
+        let raw_key = key.as_ref();
+        if let Some(ref replay_root) = self.replay_root {
+            let trimmed = raw_key.trim_start_matches('/');
+            if trimmed.starts_with("docs/port/osc/") || trimmed.starts_with("__replay/") {
+                let path = resolve_replay_asset(replay_root, raw_key).ok()?;
+                return std::fs::read(path).ok().map(Cow::Owned);
+            }
+        }
+        let (slot, _gen, rel) = parse_slot_asset_key(raw_key)?;
         let root_opt = {
             let guard = self.slots.read().ok()?;
             guard.get(slot)?.clone()
@@ -267,6 +327,34 @@ mod tests {
         assert_eq!(resolve_asset(&root, "/../etc/passwd"), Err(403));
         assert_eq!(resolve_asset(&root, "/missing.js"), Err(404));
         assert!(validate_scene_dir(Path::new("../bad")).is_err());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn resolves_replay_assets_only_inside_osc_dir_and_blocks_traversal() {
+        let base = std::env::temp_dir().join(format!(
+            "three_host_replay_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let osc_dir = base.join("docs/port/osc");
+        std::fs::create_dir_all(&osc_dir).unwrap();
+        std::fs::write(osc_dir.join("clip.jsonl.gz"), b"gz").unwrap();
+        std::fs::write(osc_dir.join("clip.jsonl"), b"{}\n").unwrap();
+        std::fs::write(osc_dir.join("secret.log"), b"log").unwrap();
+        std::fs::write(base.join("docs/port/escape.jsonl.gz"), b"bad").unwrap();
+
+        let ok_gz = resolve_replay_asset(&osc_dir, "/docs/port/osc/clip.jsonl.gz").unwrap();
+        assert_eq!(ok_gz, std::fs::canonicalize(osc_dir.join("clip.jsonl.gz")).unwrap());
+        let ok_alias = resolve_replay_asset(&osc_dir, "__replay/clip.jsonl").unwrap();
+        assert_eq!(ok_alias, std::fs::canonicalize(osc_dir.join("clip.jsonl")).unwrap());
+
+        assert_eq!(resolve_replay_asset(&osc_dir, "/docs/port/osc/../escape.jsonl.gz"), Err(403));
+        assert_eq!(resolve_replay_asset(&osc_dir, "/docs/port/osc/%2e%2e/escape.jsonl.gz"), Err(403));
+        assert_eq!(resolve_replay_asset(&osc_dir, "/docs/port/osc/secret.log"), Err(403));
+        assert_eq!(resolve_replay_asset(&osc_dir, "/docs/port/osc/missing.jsonl.gz"), Err(404));
+        assert_eq!(resolve_replay_asset(&osc_dir, "/other/clip.jsonl.gz"), Err(404));
 
         let _ = std::fs::remove_dir_all(&base);
     }

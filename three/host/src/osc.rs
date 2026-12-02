@@ -20,6 +20,39 @@ pub struct OscEvent {
     pub rx_ms: f64,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum PageCommand {
+    Set {
+        addr: String,
+        value: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        hold: Option<bool>,
+        rx_ms: f64,
+    },
+    Hold {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        addr: Option<String>,
+        on: bool,
+        rx_ms: f64,
+    },
+    Fire {
+        addr: String,
+        strength: f64,
+        rx_ms: f64,
+    },
+    Defaults {
+        rx_ms: f64,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum SlotEvent {
+    Osc(OscEvent),
+    Page(PageCommand),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DroppedOscMessage {
     pub addr: String,
@@ -49,13 +82,13 @@ impl OscDropLogger {
     }
 }
 
-/// Bounded FIFO queue of decoded OSC messages in arrival order.
-/// When full, pushing a new message drops the oldest message and increments the drop count.
+/// Bounded FIFO queue unifying decoded OSC messages and page control commands in arrival order.
+/// When full, pushing drops the oldest entry and increments the drop count.
 /// Messages arriving before the page starts pulling stay buffered (up to the bound) for the first `take`.
 #[derive(Debug)]
 pub struct OscQueue {
     max_len: usize,
-    pending: VecDeque<OscEvent>,
+    pending: VecDeque<SlotEvent>,
     dropped: u64,
 }
 
@@ -93,25 +126,38 @@ impl OscQueue {
         self.dropped
     }
 
+    fn push_slot_event(&mut self, ev: SlotEvent) -> u64 {
+        if self.max_len == 0 {
+            self.dropped += 1;
+            return 1;
+        }
+        let mut dropped_now = 0u64;
+        if self.pending.len() >= self.max_len {
+            self.pending.pop_front();
+            self.dropped += 1;
+            dropped_now = 1;
+        }
+        self.pending.push_back(ev);
+        dropped_now
+    }
+
     pub fn push(&mut self, events: impl IntoIterator<Item = OscEvent>) -> u64 {
         let mut dropped_now = 0u64;
         for ev in events {
-            if self.max_len == 0 {
-                self.dropped += 1;
-                dropped_now += 1;
-                continue;
-            }
-            if self.pending.len() >= self.max_len {
-                self.pending.pop_front();
-                self.dropped += 1;
-                dropped_now += 1;
-            }
-            self.pending.push_back(ev);
+            dropped_now += self.push_slot_event(SlotEvent::Osc(ev));
         }
         dropped_now
     }
 
-    pub fn take(&mut self) -> Vec<OscEvent> {
+    pub fn push_page(&mut self, cmd: PageCommand) -> u64 {
+        self.push_slot_event(SlotEvent::Page(cmd))
+    }
+
+    pub fn clear(&mut self) {
+        self.pending.clear();
+    }
+
+    pub fn take(&mut self) -> Vec<SlotEvent> {
         self.pending.drain(..).collect()
     }
 }
@@ -439,7 +485,8 @@ mod tests {
         assert_eq!(q.push(startup.clone()), 0);
 
         let first = q.take();
-        assert_eq!(first, startup);
+        let want_startup: Vec<SlotEvent> = startup.into_iter().map(SlotEvent::Osc).collect();
+        assert_eq!(first, want_startup);
         assert!(q.is_empty());
         assert!(q.take().is_empty());
 
@@ -456,7 +503,49 @@ mod tests {
             },
         ];
         assert_eq!(q.push(next.clone()), 0);
-        assert_eq!(q.take(), next);
+        let want_next: Vec<SlotEvent> = next.into_iter().map(SlotEvent::Osc).collect();
+        assert_eq!(q.take(), want_next);
+    }
+
+    #[test]
+    fn queue_preserves_interleaved_osc_and_page_commands_and_clears() {
+        let mut q = OscQueue::new();
+        q.push(vec![OscEvent {
+            addr: "/vj/level".into(),
+            args: vec![OscValue::Float(0.2)],
+            rx_ms: 1.0,
+        }]);
+        q.push_page(PageCommand::Set {
+            addr: "/vj/level".into(),
+            value: 0.9,
+            hold: Some(true),
+            rx_ms: 2.0,
+        });
+        q.push(vec![OscEvent {
+            addr: "/vj/level".into(),
+            args: vec![OscValue::Float(0.3)],
+            rx_ms: 3.0,
+        }]);
+        q.push_page(PageCommand::Fire {
+            addr: "/vj/shock".into(),
+            strength: 1.2,
+            rx_ms: 4.0,
+        });
+
+        let batch = q.take();
+        assert_eq!(batch.len(), 4);
+        let v = serde_json::to_value(&batch).unwrap();
+        assert_eq!(v[0]["addr"], "/vj/level");
+        assert!(v[0].get("op").is_none());
+        assert_eq!(v[1]["op"], "set");
+        assert_eq!(v[1]["hold"], true);
+        assert_eq!(v[2]["addr"], "/vj/level");
+        assert_eq!(v[3]["op"], "fire");
+        assert_eq!(v[3]["strength"], 1.2);
+
+        q.push_page(PageCommand::Defaults { rx_ms: 5.0 });
+        q.clear();
+        assert!(q.is_empty());
     }
 
     #[test]
@@ -483,10 +572,20 @@ mod tests {
 
             let taken = q.take();
             assert_eq!(taken.len(), limit);
-            assert_eq!(taken.first().unwrap().args, vec![OscValue::Int(overflow as i64)]);
-            assert_eq!(taken.last().unwrap().args, vec![OscValue::Int((total - 1) as i64)]);
-            assert_eq!(taken.first().unwrap().rx_ms, overflow as f64);
-            assert_eq!(taken.last().unwrap().rx_ms, (total - 1) as f64);
+            match taken.first().unwrap() {
+                SlotEvent::Osc(ev) => {
+                    assert_eq!(ev.args, vec![OscValue::Int(overflow as i64)]);
+                    assert_eq!(ev.rx_ms, overflow as f64);
+                }
+                _ => panic!("expected Osc event"),
+            }
+            match taken.last().unwrap() {
+                SlotEvent::Osc(ev) => {
+                    assert_eq!(ev.args, vec![OscValue::Int((total - 1) as i64)]);
+                    assert_eq!(ev.rx_ms, (total - 1) as f64);
+                }
+                _ => panic!("expected Osc event"),
+            }
             assert!(q.is_empty());
             assert_eq!(q.dropped_count(), overflow as u64);
         }
@@ -509,12 +608,22 @@ mod tests {
             }]);
             let batch = q.take();
             assert_eq!(batch.len(), 2);
-            assert_eq!(batch[0].addr, addr);
-            assert_eq!(batch[0].args, vec![OscValue::Float(1.0)]);
-            assert_eq!(batch[0].rx_ms, 100.0);
-            assert_eq!(batch[1].addr, addr);
-            assert_eq!(batch[1].args, vec![OscValue::Float(0.0)]);
-            assert_eq!(batch[1].rx_ms, 102.5);
+            assert_eq!(
+                batch[0],
+                SlotEvent::Osc(OscEvent {
+                    addr: addr.into(),
+                    args: vec![OscValue::Float(1.0)],
+                    rx_ms: 100.0,
+                })
+            );
+            assert_eq!(
+                batch[1],
+                SlotEvent::Osc(OscEvent {
+                    addr: addr.into(),
+                    args: vec![OscValue::Float(0.0)],
+                    rx_ms: 102.5,
+                })
+            );
 
             // Single OSC bundle carrying 1 then 0 decoded and queued together.
             let bundle = OscPacket::Bundle(OscBundle {
@@ -539,8 +648,8 @@ mod tests {
             q.push(decoded.events);
             let bundle_batch = q.take();
             assert_eq!(bundle_batch.len(), 2);
-            assert_eq!(bundle_batch[0].args, vec![OscValue::Float(1.0)]);
-            assert_eq!(bundle_batch[1].args, vec![OscValue::Float(0.0)]);
+            assert!(matches!(&bundle_batch[0], SlotEvent::Osc(e) if e.args == vec![OscValue::Float(1.0)]));
+            assert!(matches!(&bundle_batch[1], SlotEvent::Osc(e) if e.args == vec![OscValue::Float(0.0)]));
         }
     }
 }

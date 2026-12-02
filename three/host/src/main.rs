@@ -1,23 +1,37 @@
+mod check;
 mod cli;
+mod contract;
 mod http_api;
 mod metrics;
 mod osc;
+mod presets;
+mod preview;
 mod scene;
 mod syphon;
 
+use check::{
+    run_check_all, CheckHostBridge, CheckReport, PriorRowState, PriorSlotSnapshot,
+};
 use cli::{parse_args, CaptureMode, CliConfig, SlotSpec, WindowStateMode};
-use http_api::{start_slot_http_server, HttpResponse, HttpServerHandle, SceneSwitchRequest, SlotApiHandler};
+use contract::{find_repo_root, ContractCatalog, ControlSection, EnrichedRow, KitRowMeta};
+use http_api::{
+    start_slot_http_server, CheckStartRequest, FireTriggerRequest, HoldControlsRequest,
+    HttpResponse, HttpServerHandle, PresetDeleteRequest, PresetRecallRequest, PresetSaveRequest,
+    SceneSwitchRequest, SetControlsRequest, SimConfigRequest, SlotApiHandler,
+};
 use metrics::{IpcFrameStages, MetricsCollector};
-use osc::{decode_osc_packet, OscDropLogger, OscEvent, OscQueue};
+use osc::{decode_osc_packet, OscDropLogger, OscEvent, OscQueue, PageCommand, SlotEvent};
+use presets::{PresetStore, BUILTIN_DEFAULTS};
+use preview::{encode_bmp_24, SlotPreview, PREVIEW_H, PREVIEW_W};
 use scene::{slot_page_path, slot_page_url, validate_scene_dir, EmptyAssets, MultiSlotAssets, SlotAssetMap};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::ffi::{c_char, c_void, CStr};
 use std::net::UdpSocket;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex, RwLock};
+use std::sync::{mpsc, Arc, Condvar, Mutex, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use syphon::{validate_frame_request, SyphonPublisher, VJWindowInfo};
 use tauri::ipc::{InvokeBody, Request};
@@ -25,6 +39,82 @@ use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowB
 
 static ATOMIC_TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 const MAX_SLOT_ERRORS: usize = 32;
+
+const EMBEDDED_PAGE_HTML: &[u8] = include_bytes!("../../kit/page/index.html");
+const EMBEDDED_PAGE_CSS: &[u8] = include_bytes!("../../kit/page/page.css");
+const EMBEDDED_PAGE_JS: &[u8] = include_bytes!("../../kit/page/page.js");
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct KitRowValue {
+    value: f64,
+    source: String,
+    held: bool,
+    remaining_s: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    hits_total: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_peak: Option<f64>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct ReplayStatus {
+    active: bool,
+    #[serde(default)]
+    url: Option<String>,
+    #[serde(default)]
+    from: f64,
+    #[serde(default)]
+    song_t: f64,
+    #[serde(default)]
+    end_t: f64,
+    #[serde(default)]
+    done: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct KitStateReport {
+    scene_name: String,
+    #[serde(default)]
+    rows: Option<Vec<KitRowMeta>>,
+    values: HashMap<String, KitRowValue>,
+    #[serde(default)]
+    replay: Option<ReplayStatus>,
+}
+
+#[derive(Debug, Clone, Default)]
+struct SlotKitState {
+    connected: bool,
+    scene_name: String,
+    raw_rows: Vec<KitRowMeta>,
+    enriched_rows: Vec<EnrichedRow>,
+    sections: Vec<ControlSection>,
+    values: HashMap<String, KitRowValue>,
+    replay: Option<ReplayStatus>,
+    last_report_ms: Option<f64>,
+}
+
+#[derive(Debug, Clone)]
+struct SlotSimState {
+    on: bool,
+    paused_by_check: bool,
+    bpm: f64,
+    shock_every: u32,
+    started_ms: f64,
+    last_shock_beat: Option<u64>,
+}
+
+impl Default for SlotSimState {
+    fn default() -> Self {
+        Self {
+            on: false,
+            paused_by_check: false,
+            bpm: 124.0,
+            shock_every: 8,
+            started_ms: 0.0,
+            last_shock_beat: None,
+        }
+    }
+}
 
 #[derive(Serialize)]
 struct PageConfig {
@@ -81,6 +171,12 @@ struct SlotState {
     publish_lock: Mutex<()>,
     metrics: Mutex<MetricsCollector>,
     osc_queue: Mutex<OscQueue>,
+    kit: Mutex<SlotKitState>,
+    preview: SlotPreview,
+    sim: Mutex<SlotSimState>,
+    check_running: AtomicBool,
+    check_abort: Mutex<Arc<AtomicBool>>,
+    check_report: Mutex<CheckReport>,
     window_info: Mutex<Option<VJWindowInfo>>,
     cb_ctx_ptr: Mutex<usize>,
 }
@@ -95,6 +191,31 @@ impl SlotState {
             rt.push_error(msg);
         }
     }
+
+    fn abort_active_check(&self) {
+        if let Ok(g) = self.check_abort.lock() {
+            g.store(true, Ordering::SeqCst);
+        }
+    }
+
+    fn reset_control_state_for_generation(&self, new_gen: u64) {
+        self.abort_active_check();
+        if let Ok(mut r) = self.check_report.lock() {
+            *r = CheckReport::default();
+        }
+        if let Ok(mut s) = self.sim.lock() {
+            s.on = false;
+            s.paused_by_check = false;
+            s.last_shock_beat = None;
+        }
+        if let Ok(mut q) = self.osc_queue.lock() {
+            q.clear();
+        }
+        if let Ok(mut k) = self.kit.lock() {
+            *k = SlotKitState::default();
+        }
+        self.preview.reset_for_generation(new_gen);
+    }
 }
 
 struct HostState {
@@ -102,11 +223,15 @@ struct HostState {
     binary_path: String,
     binary_mtime: f64,
     started_unix_s: f64,
+    repo_root: Option<PathBuf>,
+    contract: ContractCatalog,
+    presets: PresetStore,
     config: CliConfig,
     slots: HashMap<String, Arc<SlotState>>,
     slot_order: Vec<String>,
     slot_roots: SlotAssetMap,
     shutdown: Arc<AtomicBool>,
+    sim_wake: (Mutex<bool>, Condvar),
     app_handle: Mutex<Option<AppHandle>>,
 }
 
@@ -116,6 +241,14 @@ impl HostState {
             .get(label)
             .cloned()
             .ok_or_else(|| format!("unknown slot '{label}'"))
+    }
+
+    fn notify_sim(&self) {
+        let (lock, cv) = &self.sim_wake;
+        if let Ok(mut flag) = lock.lock() {
+            *flag = true;
+            cv.notify_all();
+        }
     }
 }
 
@@ -327,8 +460,49 @@ fn write_page_report(
 }
 
 #[tauri::command]
-fn osc_take(window: WebviewWindow, state: State<'_, Arc<HostState>>) -> Result<Vec<OscEvent>, String> {
+fn report_kit_state(
+    window: WebviewWindow,
+    report: KitStateReport,
+    generation: Option<u64>,
+    state: State<'_, Arc<HostState>>,
+) -> Result<bool, String> {
     let slot = state.slot(window.label())?;
+    if !is_generation_current(slot.current_generation(), generation) {
+        return Ok(false);
+    }
+    let now_ms = syphon::monotonic_ms();
+    let enriched_opt = report
+        .rows
+        .as_ref()
+        .map(|bare| state.contract.enrich(&report.scene_name, bare));
+
+    let mut kit = slot.kit.lock().map_err(|_| "kit mutex poisoned")?;
+    if !is_generation_current(slot.current_generation(), generation) {
+        return Ok(false);
+    }
+    kit.connected = true;
+    kit.scene_name = report.scene_name;
+    if let (Some(raw_rows), Some((enriched, sections))) = (report.rows, enriched_opt) {
+        kit.raw_rows = raw_rows;
+        kit.enriched_rows = enriched;
+        kit.sections = sections;
+    }
+    kit.values = report.values;
+    kit.replay = report.replay;
+    kit.last_report_ms = Some(now_ms);
+    Ok(true)
+}
+
+#[tauri::command]
+fn osc_take(
+    window: WebviewWindow,
+    generation: Option<u64>,
+    state: State<'_, Arc<HostState>>,
+) -> Result<Vec<SlotEvent>, String> {
+    let slot = state.slot(window.label())?;
+    if !is_generation_current(slot.current_generation(), generation) {
+        return Ok(Vec::new());
+    }
     let events = {
         let mut queue = slot.osc_queue.lock().map_err(|_| "osc queue poisoned")?;
         queue.take()
@@ -470,7 +644,14 @@ fn publish_frame(
     drop(_publish_guard);
 
     let t_done = syphon::monotonic_ms();
-    let host_handler_ms = (t_done - t_enter).max(0.0);
+    let cur_gen = slot.current_generation();
+    if is_generation_current(cur_gen, incoming_gen) {
+        // Non-blocking, lease-gated preview copy: one relaxed atomic load when idle.
+        slot.preview
+            .maybe_capture_nonblocking(bytes, &spec, cur_gen, t_done);
+    }
+
+    let host_handler_ms = (syphon::monotonic_ms() - t_enter).max(0.0);
 
     if is_generation_current(slot.current_generation(), incoming_gen) {
         if let Ok(mut m) = slot.metrics.lock() {
@@ -728,11 +909,205 @@ fn apply_slot_navigation_on_main(
         .map_err(|_| "timed out waiting for main-thread scene switch".to_string())?
 }
 
+fn start_sim_thread(host: Arc<HostState>) -> Result<(), String> {
+    std::thread::Builder::new()
+        .name("beat-sim".to_string())
+        .spawn(move || {
+            let (lock, cv) = &host.sim_wake;
+            while !host.shutdown.load(Ordering::Relaxed) {
+                let mut any_active = false;
+                let now_ms = syphon::monotonic_ms();
+                for name in &host.slot_order {
+                    let Some(slot) = host.slots.get(name) else {
+                        continue;
+                    };
+                    let step_cfg = {
+                        let Ok(mut s) = slot.sim.lock() else {
+                            continue;
+                        };
+                        if !s.on || s.paused_by_check {
+                            continue;
+                        }
+                        any_active = true;
+                        let elapsed_s = ((now_ms - s.started_ms) / 1000.0).max(0.0);
+                        let beats = elapsed_s * s.bpm / 60.0;
+                        let beat_idx = beats.floor() as u64;
+                        let phase = beats.fract();
+                        let beat_val = (-6.0 * phase).exp();
+                        let bass_val = (-4.0 * phase).exp() * 0.9;
+                        let level_val = (0.55 + 0.25 * (beats * std::f64::consts::PI / 16.0).sin())
+                            .clamp(0.0, 1.0);
+                        let fire_shock = if s.shock_every > 0
+                            && beat_idx % (s.shock_every as u64) == 0
+                            && s.last_shock_beat != Some(beat_idx)
+                        {
+                            s.last_shock_beat = Some(beat_idx);
+                            true
+                        } else {
+                            false
+                        };
+                        (beat_val, bass_val, level_val, fire_shock)
+                    };
+
+                    let avail: HashSet<String> = slot
+                        .kit
+                        .lock()
+                        .ok()
+                        .filter(|k| k.connected)
+                        .map(|k| k.enriched_rows.iter().map(|r| r.address.clone()).collect())
+                        .unwrap_or_default();
+                    if avail.is_empty() {
+                        continue;
+                    }
+                    let (beat_val, bass_val, level_val, fire_shock) = step_cfg;
+                    if let Ok(mut q) = slot.osc_queue.lock() {
+                        for (addr, val) in [
+                            ("/vj/beat", beat_val),
+                            ("/vj/bass", bass_val),
+                            ("/vj/level", level_val),
+                        ] {
+                            if avail.contains(addr) {
+                                q.push_page(PageCommand::Set {
+                                    addr: addr.to_string(),
+                                    value: val,
+                                    hold: None,
+                                    rx_ms: now_ms,
+                                });
+                            }
+                        }
+                        if fire_shock && avail.contains("/vj/shock") {
+                            q.push_page(PageCommand::Fire {
+                                addr: "/vj/shock".to_string(),
+                                strength: 1.0,
+                                rx_ms: now_ms,
+                            });
+                        }
+                    }
+                }
+
+                if any_active {
+                    let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                    let _ = cv.wait_timeout(guard, Duration::from_millis(20));
+                } else {
+                    let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                    while !*guard && !host.shutdown.load(Ordering::Relaxed) {
+                        guard = cv.wait(guard).unwrap_or_else(|e| e.into_inner());
+                    }
+                    *guard = false;
+                }
+            }
+        })
+        .map_err(|e| format!("spawn beat-sim thread: {e}"))?;
+    Ok(())
+}
+
+struct SlotCheckBridge {
+    host: Arc<HostState>,
+    slot: Arc<SlotState>,
+}
+
+impl CheckHostBridge for SlotCheckBridge {
+    fn current_generation(&self) -> u64 {
+        self.slot.current_generation()
+    }
+
+    fn monotonic_ms(&self) -> f64 {
+        syphon::monotonic_ms()
+    }
+
+    fn unix_secs(&self) -> f64 {
+        unix_secs()
+    }
+
+    fn renew_preview_lease(&self, now_ms: f64) {
+        self.slot.preview.renew_lease(now_ms);
+    }
+
+    fn set_preview_interval_ms(&self, interval_ms: u64) {
+        self.slot.preview.set_min_interval_ms(interval_ms);
+    }
+
+    fn grab_preview(&self, expected_gen: u64) -> Option<(u64, Vec<u8>)> {
+        self.slot
+            .preview
+            .snapshot(expected_gen)
+            .map(|s| (s.seq, s.rgb))
+    }
+
+    fn push_page_cmd(&self, cmd: PageCommand) {
+        if let Ok(mut q) = self.slot.osc_queue.lock() {
+            q.push_page(cmd);
+        }
+    }
+
+    fn read_row_value(&self, addr: &str) -> Option<(f64, String, bool, Option<f64>, Option<u64>)> {
+        let kit = self.slot.kit.lock().ok()?;
+        let rv = kit.values.get(addr)?;
+        Some((
+            rv.value,
+            rv.source.clone(),
+            rv.held,
+            rv.remaining_s,
+            rv.hits_total,
+        ))
+    }
+
+    fn set_sim_paused(&self, paused: bool, restore_cfg: Option<(bool, f64, u32)>) {
+        if let Ok(mut s) = self.slot.sim.lock() {
+            s.paused_by_check = paused;
+            if let Some((on, bpm, shock_every)) = restore_cfg {
+                s.on = on;
+                s.bpm = bpm;
+                s.shock_every = shock_every;
+                if on {
+                    s.started_ms = syphon::monotonic_ms();
+                    s.last_shock_beat = None;
+                }
+            }
+        }
+        self.host.notify_sim();
+    }
+
+    fn update_report(&self, report: CheckReport) {
+        if let Ok(mut r) = self.slot.check_report.lock() {
+            *r = report;
+        }
+    }
+
+    fn mark_finished(&self) {
+        self.slot.check_running.store(false, Ordering::SeqCst);
+    }
+}
+
+fn load_page_asset(repo_root: Option<&Path>, path: &str) -> HttpResponse {
+    let (file_name, content_type, fallback): (&str, &'static str, &[u8]) = match path {
+        "/" | "/index.html" => ("index.html", "text/html; charset=utf-8", EMBEDDED_PAGE_HTML),
+        "/page.css" => ("page.css", "text/css; charset=utf-8", EMBEDDED_PAGE_CSS),
+        "/page.js" => (
+            "page.js",
+            "application/javascript; charset=utf-8",
+            EMBEDDED_PAGE_JS,
+        ),
+        _ => return HttpResponse::error(404, format!("unknown page asset '{path}'")),
+    };
+    if let Some(root) = repo_root {
+        let disk = root.join("three/kit/page").join(file_name);
+        if let Ok(bytes) = std::fs::read(&disk) {
+            return HttpResponse::bytes(200, content_type, bytes);
+        }
+    }
+    HttpResponse::bytes(200, content_type, fallback.to_vec())
+}
+
 struct DaemonApiHandler {
     host: Arc<HostState>,
 }
 
 impl SlotApiHandler for DaemonApiHandler {
+    fn get_page_asset(&self, path: &str) -> HttpResponse {
+        load_page_asset(self.host.repo_root.as_deref(), path)
+    }
+
     fn get_state(&self, slot_name: &str) -> HttpResponse {
         let Ok(slot) = self.host.slot(slot_name) else {
             return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
@@ -765,6 +1140,7 @@ impl SlotApiHandler for DaemonApiHandler {
             .and_then(|g| g.as_ref().map(|p| p.sck_diag()));
 
         let now_ms = syphon::monotonic_ms();
+        let cur_gen = slot.current_generation();
         let (cached_opt, raw_opt) = match slot.metrics.lock() {
             Ok(mut m) => {
                 if rt.capture_mode == CaptureMode::Sck {
@@ -800,6 +1176,50 @@ impl SlotApiHandler for DaemonApiHandler {
             .map(|p| p.display().to_string())
             .unwrap_or_else(|| "embedded".to_string());
 
+        let kit_json = match slot.kit.lock() {
+            Ok(k) => {
+                let age_ms = k
+                    .last_report_ms
+                    .map(|t| ((now_ms - t).max(0.0) * 10.0).round() / 10.0);
+                json!({
+                    "connected": k.connected,
+                    "scene_name": if k.connected { Value::String(k.scene_name.clone()) } else { Value::Null },
+                    "last_report_age_ms": age_ms,
+                    "controls": k.enriched_rows,
+                    "sections": k.sections,
+                    "values": k.values,
+                    "replay": k.replay,
+                })
+            }
+            Err(_) => json!({ "connected": false, "controls": [], "sections": [], "values": {} }),
+        };
+
+        let sim_json = match slot.sim.lock() {
+            Ok(s) => json!({
+                "on": s.on,
+                "bpm": s.bpm,
+                "shock_every": s.shock_every,
+            }),
+            Err(_) => json!({ "on": false, "bpm": 124.0, "shock_every": 8 }),
+        };
+
+        let preview_available = rt.capture_mode == CaptureMode::Ipc;
+        let preview_json = json!({
+            "available": preview_available,
+            "width": PREVIEW_W,
+            "height": PREVIEW_H,
+            "reason": if preview_available { Value::Null } else { Value::String("sck_mode".to_string()) },
+            "frame_seq": slot.preview.current_seq(cur_gen),
+            "delivered_fps": slot.preview.delivered_fps(now_ms),
+        });
+
+        let check_summary = slot
+            .check_report
+            .lock()
+            .ok()
+            .map(|r| r.summary())
+            .unwrap_or_else(|| CheckReport::default().summary());
+
         HttpResponse::json(
             200,
             &json!({
@@ -815,7 +1235,7 @@ impl SlotApiHandler for DaemonApiHandler {
                 },
                 "slot": slot.name,
                 "scene_dir": scene_dir_str,
-                "generation": slot.current_generation(),
+                "generation": cur_gen,
                 "capture_mode": rt.capture_mode.as_str(),
                 "page_query": rt.page_query,
                 "page_report": rt.page_report.as_ref().map(|p| p.display().to_string()),
@@ -851,9 +1271,562 @@ impl SlotApiHandler for DaemonApiHandler {
                     "queue_dropped": stats.osc_queue_dropped,
                     "take_calls": stats.osc_take_calls,
                 },
+                "kit": kit_json,
+                "sim": sim_json,
+                "preview": preview_json,
+                "check": check_summary,
                 "errors": rt.errors.iter().cloned().collect::<Vec<String>>(),
             }),
         )
+    }
+
+    fn get_frame_bmp(&self, slot_name: &str) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let is_sck = slot
+            .runtime
+            .lock()
+            .map(|rt| rt.capture_mode == CaptureMode::Sck)
+            .unwrap_or(false);
+        if is_sck {
+            return HttpResponse::json(
+                503,
+                &json!({
+                    "error": "preview unavailable in sck capture mode",
+                    "available": false,
+                    "reason": "sck_mode",
+                }),
+            );
+        }
+        let now_ms = syphon::monotonic_ms();
+        slot.preview.renew_lease(now_ms);
+        let cur_gen = slot.current_generation();
+        let Some(snap) = slot.preview.snapshot(cur_gen) else {
+            return HttpResponse::bytes(204, "image/bmp", Vec::new());
+        };
+        let bmp = encode_bmp_24(snap.width, snap.height, &snap.rgb);
+        slot.preview.record_http_delivery(now_ms);
+        HttpResponse::bytes(200, "image/bmp", bmp)
+            .with_header("X-Frame-Seq", snap.seq.to_string())
+            .with_header("X-Generation", snap.generation.to_string())
+    }
+
+    fn get_presets(&self, slot_name: &str) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let scene_name = slot
+            .kit
+            .lock()
+            .ok()
+            .filter(|k| k.connected)
+            .map(|k| k.scene_name.clone())
+            .unwrap_or_default();
+        let presets = if scene_name.is_empty() {
+            BTreeMap::new()
+        } else {
+            self.host.presets.list(&scene_name)
+        };
+        HttpResponse::json(
+            200,
+            &json!({
+                "scene": if scene_name.is_empty() { Value::Null } else { Value::String(scene_name) },
+                "builtin": [BUILTIN_DEFAULTS],
+                "presets": presets,
+            }),
+        )
+    }
+
+    fn get_check(&self, slot_name: &str) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let rep = slot
+            .check_report
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default();
+        HttpResponse::json(200, &serde_json::to_value(&rep).unwrap_or_else(|_| json!({})))
+    }
+
+    fn set_controls(&self, slot_name: &str, req: SetControlsRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        if req.values.is_empty() {
+            return HttpResponse::error(400, "values must not be empty");
+        }
+        let known: HashMap<String, EnrichedRow> = {
+            let Ok(kit) = slot.kit.lock() else {
+                return HttpResponse::error(500, "kit mutex poisoned");
+            };
+            if !kit.connected {
+                return HttpResponse::error(400, "slot has no active kit controls");
+            }
+            kit.enriched_rows
+                .iter()
+                .map(|r| (r.address.clone(), r.clone()))
+                .collect()
+        };
+
+        for (addr, &val) in &req.values {
+            let Some(row) = known.get(addr) else {
+                return HttpResponse::error(400, format!("unknown control address '{addr}'"));
+            };
+            if !val.is_finite() {
+                return HttpResponse::error(400, format!("non-finite value for '{addr}'"));
+            }
+            if row.kind == "trigger" {
+                return HttpResponse::error(
+                    400,
+                    format!("'{addr}' is a trigger; use POST /api/fire"),
+                );
+            }
+        }
+
+        let now_ms = syphon::monotonic_ms();
+        let gen = slot.current_generation();
+        if let Ok(mut q) = slot.osc_queue.lock() {
+            for (addr, val) in req.values {
+                q.push_page(PageCommand::Set {
+                    addr,
+                    value: val,
+                    hold: req.hold,
+                    rx_ms: now_ms,
+                });
+            }
+        }
+        HttpResponse::json(200, &json!({ "ok": true, "generation": gen }))
+    }
+
+    fn hold_controls(&self, slot_name: &str, req: HoldControlsRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let known: HashMap<String, EnrichedRow> = {
+            let Ok(kit) = slot.kit.lock() else {
+                return HttpResponse::error(500, "kit mutex poisoned");
+            };
+            if !kit.connected {
+                return HttpResponse::error(400, "slot has no active kit controls");
+            }
+            kit.enriched_rows
+                .iter()
+                .map(|r| (r.address.clone(), r.clone()))
+                .collect()
+        };
+
+        if let Some(ref addrs) = req.addresses {
+            for addr in addrs {
+                let Some(row) = known.get(addr) else {
+                    return HttpResponse::error(400, format!("unknown control address '{addr}'"));
+                };
+                if row.kind == "trigger" {
+                    return HttpResponse::error(
+                        400,
+                        format!("trigger '{addr}' cannot be held"),
+                    );
+                }
+            }
+        }
+
+        let now_ms = syphon::monotonic_ms();
+        let gen = slot.current_generation();
+        if let Ok(mut q) = slot.osc_queue.lock() {
+            match req.addresses {
+                Some(addrs) => {
+                    for addr in addrs {
+                        q.push_page(PageCommand::Hold {
+                            addr: Some(addr),
+                            on: req.on,
+                            rx_ms: now_ms,
+                        });
+                    }
+                }
+                None => {
+                    q.push_page(PageCommand::Hold {
+                        addr: None,
+                        on: req.on,
+                        rx_ms: now_ms,
+                    });
+                }
+            }
+        }
+        HttpResponse::json(200, &json!({ "ok": true, "generation": gen }))
+    }
+
+    fn fire_trigger(&self, slot_name: &str, req: FireTriggerRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let strength = req.strength.unwrap_or(1.0);
+        if !strength.is_finite() || strength < 0.0 {
+            return HttpResponse::error(400, "strength must be a finite non-negative number");
+        }
+        let row_opt = {
+            let Ok(kit) = slot.kit.lock() else {
+                return HttpResponse::error(500, "kit mutex poisoned");
+            };
+            if !kit.connected {
+                return HttpResponse::error(400, "slot has no active kit controls");
+            }
+            kit.enriched_rows
+                .iter()
+                .find(|r| r.address == req.address)
+                .cloned()
+        };
+        let Some(row) = row_opt else {
+            return HttpResponse::error(400, format!("unknown control address '{}'", req.address));
+        };
+        if row.kind != "trigger" {
+            return HttpResponse::error(400, format!("'{}' is not a trigger control", req.address));
+        }
+
+        let now_ms = syphon::monotonic_ms();
+        let gen = slot.current_generation();
+        if let Ok(mut q) = slot.osc_queue.lock() {
+            q.push_page(PageCommand::Fire {
+                addr: req.address,
+                strength,
+                rx_ms: now_ms,
+            });
+        }
+        HttpResponse::json(200, &json!({ "ok": true, "generation": gen }))
+    }
+
+    fn reset_defaults(&self, slot_name: &str) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let now_ms = syphon::monotonic_ms();
+        let gen = slot.current_generation();
+        if let Ok(mut q) = slot.osc_queue.lock() {
+            q.push_page(PageCommand::Defaults { rx_ms: now_ms });
+        }
+        HttpResponse::json(200, &json!({ "ok": true, "generation": gen }))
+    }
+
+    fn set_sim(&self, slot_name: &str, req: SimConfigRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        if let Some(bpm) = req.bpm {
+            if !bpm.is_finite() || !(20.0..=300.0).contains(&bpm) {
+                return HttpResponse::error(400, "bpm must be between 20 and 300");
+            }
+        }
+        if let Some(ev) = req.shock_every {
+            if ev > 64 {
+                return HttpResponse::error(400, "shock_every must be between 0 and 64");
+            }
+        }
+
+        let now_ms = syphon::monotonic_ms();
+        let (was_on, sim_out) = {
+            let Ok(mut s) = slot.sim.lock() else {
+                return HttpResponse::error(500, "sim mutex poisoned");
+            };
+            let prev = s.on;
+            if let Some(bpm) = req.bpm {
+                s.bpm = bpm;
+            }
+            if let Some(ev) = req.shock_every {
+                s.shock_every = ev;
+            }
+            if req.on && !s.on {
+                s.started_ms = now_ms;
+                s.last_shock_beat = None;
+            }
+            s.on = req.on;
+            (
+                prev,
+                json!({ "on": s.on, "bpm": s.bpm, "shock_every": s.shock_every }),
+            )
+        };
+
+        // Releasing simulator cleanly clears Takeover on beat/bass/level if not explicitly held.
+        if was_on && !req.on {
+            let to_release: Vec<String> = slot
+                .kit
+                .lock()
+                .ok()
+                .map(|k| {
+                    ["/vj/beat", "/vj/bass", "/vj/level"]
+                        .iter()
+                        .filter(|&&a| {
+                            k.enriched_rows.iter().any(|r| r.address == a)
+                                && !k.values.get(a).map(|v| v.held).unwrap_or(false)
+                        })
+                        .map(|&a| a.to_string())
+                        .collect()
+                })
+                .unwrap_or_default();
+            if !to_release.is_empty() {
+                if let Ok(mut q) = slot.osc_queue.lock() {
+                    for addr in to_release {
+                        q.push_page(PageCommand::Hold {
+                            addr: Some(addr),
+                            on: false,
+                            rx_ms: now_ms,
+                        });
+                    }
+                }
+            }
+        }
+
+        self.host.notify_sim();
+        HttpResponse::json(200, &json!({ "ok": true, "sim": sim_out }))
+    }
+
+    fn save_preset(&self, slot_name: &str, req: PresetSaveRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let (scene_name, allowed, current_vals) = {
+            let Ok(kit) = slot.kit.lock() else {
+                return HttpResponse::error(500, "kit mutex poisoned");
+            };
+            if !kit.connected || kit.scene_name.is_empty() {
+                return HttpResponse::error(400, "no active kit scene for presets");
+            }
+            let mut allowed = HashSet::new();
+            let mut current = BTreeMap::new();
+            for row in &kit.enriched_rows {
+                if row.kind == "trigger" {
+                    continue;
+                }
+                allowed.insert(row.address.clone());
+                let v = kit
+                    .values
+                    .get(&row.address)
+                    .map(|rv| rv.value)
+                    .unwrap_or(row.default);
+                current.insert(row.address.clone(), v);
+            }
+            (kit.scene_name.clone(), allowed, current)
+        };
+
+        let values = req.values.unwrap_or(current_vals);
+        match self
+            .host
+            .presets
+            .save(&scene_name, &req.name, &values, &allowed)
+        {
+            Ok(presets) => HttpResponse::json(
+                200,
+                &json!({ "ok": true, "scene": scene_name, "presets": presets }),
+            ),
+            Err(err) => HttpResponse::error(400, err),
+        }
+    }
+
+    fn recall_preset(&self, slot_name: &str, req: PresetRecallRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let name = req.name.trim();
+        let now_ms = syphon::monotonic_ms();
+        let gen = slot.current_generation();
+
+        if name.eq_ignore_ascii_case(BUILTIN_DEFAULTS) {
+            if let Ok(mut q) = slot.osc_queue.lock() {
+                q.push_page(PageCommand::Defaults { rx_ms: now_ms });
+                if req.hold == Some(true) {
+                    q.push_page(PageCommand::Hold {
+                        addr: None,
+                        on: true,
+                        rx_ms: now_ms,
+                    });
+                }
+            }
+            return HttpResponse::json(
+                200,
+                &json!({ "ok": true, "recalled": BUILTIN_DEFAULTS, "generation": gen }),
+            );
+        }
+
+        let (scene_name, allowed): (String, HashSet<String>) = {
+            let Ok(kit) = slot.kit.lock() else {
+                return HttpResponse::error(500, "kit mutex poisoned");
+            };
+            if !kit.connected || kit.scene_name.is_empty() {
+                return HttpResponse::error(400, "no active kit scene for presets");
+            }
+            let allowed = kit
+                .enriched_rows
+                .iter()
+                .filter(|r| r.kind != "trigger")
+                .map(|r| r.address.clone())
+                .collect();
+            (kit.scene_name.clone(), allowed)
+        };
+
+        let Some(preset) = self.host.presets.get(&scene_name, name) else {
+            return HttpResponse::error(
+                404,
+                format!("no preset named '{name}' for scene '{scene_name}'"),
+            );
+        };
+
+        if let Ok(mut q) = slot.osc_queue.lock() {
+            for (addr, val) in preset.values {
+                if allowed.contains(&addr) {
+                    q.push_page(PageCommand::Set {
+                        addr,
+                        value: val,
+                        hold: req.hold,
+                        rx_ms: now_ms,
+                    });
+                }
+            }
+        }
+        HttpResponse::json(
+            200,
+            &json!({ "ok": true, "recalled": name, "generation": gen }),
+        )
+    }
+
+    fn delete_preset(&self, slot_name: &str, req: PresetDeleteRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let scene_name = {
+            let Ok(kit) = slot.kit.lock() else {
+                return HttpResponse::error(500, "kit mutex poisoned");
+            };
+            if !kit.connected || kit.scene_name.is_empty() {
+                return HttpResponse::error(400, "no active kit scene for presets");
+            }
+            kit.scene_name.clone()
+        };
+
+        match self.host.presets.delete(&scene_name, &req.name) {
+            Ok(presets) => HttpResponse::json(
+                200,
+                &json!({ "ok": true, "scene": scene_name, "presets": presets }),
+            ),
+            Err(err) => HttpResponse::error(400, err),
+        }
+    }
+
+    fn start_check(&self, slot_name: &str, req: CheckStartRequest) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        let is_sck = slot
+            .runtime
+            .lock()
+            .map(|rt| rt.capture_mode == CaptureMode::Sck)
+            .unwrap_or(false);
+        if is_sck {
+            return HttpResponse::error(
+                400,
+                "Check all requires ipc capture mode (frame readback unavailable in sck mode)",
+            );
+        }
+
+        let (scene_name, rows_to_check, prior_rows) = {
+            let Ok(kit) = slot.kit.lock() else {
+                return HttpResponse::error(500, "kit mutex poisoned");
+            };
+            if !kit.connected || kit.enriched_rows.is_empty() {
+                return HttpResponse::error(400, "slot has no active kit controls to check");
+            }
+            let by_addr: HashMap<&str, &EnrichedRow> = kit
+                .enriched_rows
+                .iter()
+                .map(|r| (r.address.as_str(), r))
+                .collect();
+            let selected: Vec<EnrichedRow> = match req.only {
+                Some(ref list) => {
+                    if list.is_empty() {
+                        return HttpResponse::error(400, "only must not be empty");
+                    }
+                    let mut out = Vec::with_capacity(list.len());
+                    for addr in list {
+                        let Some(&row) = by_addr.get(addr.as_str()) else {
+                            return HttpResponse::error(
+                                400,
+                                format!("unknown control address '{addr}' in only"),
+                            );
+                        };
+                        out.push(row.clone());
+                    }
+                    out
+                }
+                None => kit.enriched_rows.clone(),
+            };
+            let mut prior_map = HashMap::new();
+            for row in &kit.enriched_rows {
+                let rv = kit.values.get(&row.address);
+                prior_map.insert(
+                    row.address.clone(),
+                    PriorRowState {
+                        value: rv.map(|v| v.value).unwrap_or(row.default),
+                        held: rv.map(|v| v.held).unwrap_or(false),
+                        kind: row.kind.clone(),
+                        default_val: row.default,
+                    },
+                );
+            }
+            (kit.scene_name.clone(), selected, prior_map)
+        };
+
+        if slot
+            .check_running
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return HttpResponse::error(409, "Check all is already running on this slot");
+        }
+
+        let (sim_on, sim_bpm, sim_shock_every) = slot
+            .sim
+            .lock()
+            .map(|s| (s.on, s.bpm, s.shock_every))
+            .unwrap_or((false, 124.0, 8));
+
+        let prior = PriorSlotSnapshot {
+            rows: prior_rows,
+            sim_on,
+            sim_bpm,
+            sim_shock_every,
+        };
+
+        let abort = Arc::new(AtomicBool::new(false));
+        if let Ok(mut g) = slot.check_abort.lock() {
+            *g = Arc::clone(&abort);
+        }
+
+        let generation = slot.current_generation();
+        let bridge = Arc::new(SlotCheckBridge {
+            host: Arc::clone(&self.host),
+            slot: Arc::clone(&slot),
+        });
+
+        let spawn_res = std::thread::Builder::new()
+            .name(format!("check-all-{}", slot.name))
+            .spawn(move || {
+                run_check_all(bridge, scene_name, generation, rows_to_check, prior, abort);
+            });
+        if let Err(err) = spawn_res {
+            slot.check_running.store(false, Ordering::SeqCst);
+            return HttpResponse::error(500, format!("failed to start Check all thread: {err}"));
+        }
+
+        HttpResponse::json(
+            200,
+            &json!({ "ok": true, "state": "running", "generation": generation }),
+        )
+    }
+
+    fn abort_check(&self, slot_name: &str) -> HttpResponse {
+        let Ok(slot) = self.host.slot(slot_name) else {
+            return HttpResponse::error(404, format!("unknown slot '{slot_name}'"));
+        };
+        slot.abort_active_check();
+        HttpResponse::json(200, &json!({ "ok": true }))
     }
 
     fn switch_scene(&self, slot_name: &str, req: SceneSwitchRequest) -> HttpResponse {
@@ -936,6 +1909,7 @@ impl SlotApiHandler for DaemonApiHandler {
 
         // Atomically bump generation BEFORE updating assets or navigating so stale old-page IPC is rejected.
         let new_gen = slot.generation.fetch_add(1, Ordering::AcqRel) + 1;
+        slot.reset_control_state_for_generation(new_gen);
 
         if let Ok(mut roots) = self.host.slot_roots.write() {
             roots.insert(slot.name.clone(), next_dir.clone());
@@ -951,9 +1925,6 @@ impl SlotApiHandler for DaemonApiHandler {
         }
         if let Ok(mut m) = slot.metrics.lock() {
             m.reset_for_generation(next_mode.as_str());
-        }
-        if let Ok(mut q) = slot.osc_queue.lock() {
-            let _ = q.take();
         }
 
         let mode_changed = next_mode != prev_mode;
@@ -1014,11 +1985,9 @@ impl SlotApiHandler for DaemonApiHandler {
         };
 
         let new_gen = slot.generation.fetch_add(1, Ordering::AcqRel) + 1;
+        slot.reset_control_state_for_generation(new_gen);
         if let Ok(mut m) = slot.metrics.lock() {
             m.reset_for_generation(mode.as_str());
-        }
-        if let Ok(mut q) = slot.osc_queue.lock() {
-            let _ = q.take();
         }
 
         match apply_slot_navigation_on_main(
@@ -1096,6 +2065,15 @@ fn main() {
 
     let (binary_path, binary_mtime) = binary_identity();
     let started_unix_s = unix_secs();
+    let repo_root = find_repo_root();
+    let contract = ContractCatalog::load_repo_default(repo_root.as_deref());
+    let presets_path = config
+        .presets_file
+        .clone()
+        .unwrap_or_else(PresetStore::default_path);
+    let presets = PresetStore::new(presets_path);
+    let replay_root = repo_root.as_ref().map(|r| r.join("docs/port/osc"));
+
     let shutdown = Arc::new(AtomicBool::new(false));
     let slot_roots: SlotAssetMap = Arc::new(RwLock::new(HashMap::new()));
     let mut slots_map: HashMap<String, Arc<SlotState>> = HashMap::new();
@@ -1152,6 +2130,12 @@ fn main() {
             publish_lock: Mutex::new(()),
             metrics: Mutex::new(metrics),
             osc_queue: Mutex::new(OscQueue::new()),
+            kit: Mutex::new(SlotKitState::default()),
+            preview: SlotPreview::new(),
+            sim: Mutex::new(SlotSimState::default()),
+            check_running: AtomicBool::new(false),
+            check_abort: Mutex::new(Arc::new(AtomicBool::new(false))),
+            check_report: Mutex::new(CheckReport::default()),
             window_info: Mutex::new(None),
             cb_ctx_ptr: Mutex::new(0),
         });
@@ -1165,11 +2149,15 @@ fn main() {
         binary_path,
         binary_mtime,
         started_unix_s,
+        repo_root,
+        contract,
+        presets,
         config: config.clone(),
         slots: slots_map,
         slot_order,
         slot_roots: Arc::clone(&slot_roots),
         shutdown: Arc::clone(&shutdown),
+        sim_wake: (Mutex::new(false), Condvar::new()),
         app_handle: Mutex::new(None),
     });
 
@@ -1185,6 +2173,7 @@ fn main() {
     context.set_assets(Box::new(MultiSlotAssets::new(
         embedded_assets,
         Arc::clone(&slot_roots),
+        replay_root,
     )));
 
     let mut app = match tauri::Builder::default()
@@ -1193,6 +2182,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_config,
             report_slot_info,
+            report_kit_state,
             write_page_report,
             osc_take,
             report_raf,
@@ -1249,12 +2239,20 @@ fn main() {
                 .focused(false)
                 .focusable(false)
                 .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled)
-                .on_web_resource_request(move |_req, resp| {
+                .on_web_resource_request(move |req, resp| {
                     let headers = resp.headers_mut();
                     headers.insert(
                         tauri::http::header::CACHE_CONTROL,
                         tauri::http::HeaderValue::from_static("no-store"),
                     );
+                    if req.uri().path().ends_with(".jsonl.gz") {
+                        // Ensure WKWebView receives raw gzip bytes for replay.js DecompressionStream.
+                        headers.remove(tauri::http::header::CONTENT_ENCODING);
+                        headers.insert(
+                            tauri::http::header::CONTENT_TYPE,
+                            tauri::http::HeaderValue::from_static("application/octet-stream"),
+                        );
+                    }
                     let want_coi = slot_for_headers
                         .runtime
                         .lock()
@@ -1411,6 +2409,9 @@ fn main() {
             )
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
 
+            start_sim_thread(Arc::clone(&setup_host))
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+
             if let Some(stats_path) = setup_host.config.stats_out.clone() {
                 if let Some(first_name) = setup_host.slot_order.first() {
                     let slot = Arc::clone(setup_host.slots.get(first_name).unwrap());
@@ -1470,6 +2471,12 @@ fn main() {
     app.run(move |_app_handle, event| {
         if let tauri::RunEvent::Exit = event {
             exit_host.shutdown.store(true, Ordering::SeqCst);
+            exit_host.notify_sim();
+            for name in &exit_host.slot_order {
+                if let Some(slot) = exit_host.slots.get(name) {
+                    slot.abort_active_check();
+                }
+            }
 
             // 1. Wake and join HTTP listener threads cleanly.
             if let Ok(mut handles) = exit_http_handles.lock() {
@@ -1566,8 +2573,8 @@ mod tests {
         assert_eq!(q_fast.lock().unwrap().take().len(), 3);
         let slow_taken = q_slow.lock().unwrap().take();
         assert_eq!(slow_taken.len(), 2);
-        assert_eq!(slow_taken[0].args, vec![OscValue::Float(0.5)]);
-        assert_eq!(slow_taken[1].args, vec![OscValue::Float(1.0)]);
+        assert!(matches!(&slow_taken[0], SlotEvent::Osc(e) if e.args == vec![OscValue::Float(0.5)]));
+        assert!(matches!(&slow_taken[1], SlotEvent::Osc(e) if e.args == vec![OscValue::Float(1.0)]));
     }
 
     #[test]
