@@ -48,7 +48,7 @@ async function main() {
 
   const renderer = new THREE.WebGPURenderer({
     canvas: document.getElementById("stage"),
-    antialias: true,
+    antialias: false,                 // post.js renders its own 4x MSAA scene pass; the canvas needs none
     powerPreference: "high-performance",
   });
   await renderer.init();

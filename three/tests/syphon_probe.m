@@ -270,7 +270,7 @@ static NSDictionary *analyze_and_save_texture(
             dstRow[x * 4 + 0] = bgra ? c2 : c0;
             dstRow[x * 4 + 1] = c1;
             dstRow[x * 4 + 2] = bgra ? c0 : c2;
-            dstRow[x * 4 + 3] = 255;
+            dstRow[x * 4 + 3] = srcRow[x * 4 + 3];
         }
     }
     free(raw);
@@ -689,6 +689,7 @@ static int cmd_latency(
     }
 
     close(sock);
+    pump_runloop(0.05);
     for (LatencyTarget *t in targets) {
         [t.client stop];
     }
