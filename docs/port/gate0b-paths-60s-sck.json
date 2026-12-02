@@ -1,0 +1,151 @@
+{
+  "mode": "sck",
+  "app_name": "three-host",
+  "status_before": {
+    "load_1m": 29.8,
+    "fps_trustworthy": false
+  },
+  "status_after": {
+    "load_1m": 29.7,
+    "fps_trustworthy": false
+  },
+  "grab_white": {
+    "full_mean_luma": 0.9643,
+    "cube_pixels": 147493,
+    "app_name": "three-host",
+    "cube_centroid_y": 0.3731,
+    "server": "THREE_TEST",
+    "width": 1920,
+    "cube_mean_diff": 0.5313,
+    "lower_right_cube_pixels": 20405,
+    "cube_centroid_x": 0.7016,
+    "center_luma": 1,
+    "cube_fraction": 0.0711,
+    "height": 1080,
+    "background_mean_luma": 1,
+    "cube_visible": true,
+    "upright": true,
+    "upper_right_cube_pixels": 127088,
+    "png": null
+  },
+  "grab_black": {
+    "full_mean_luma": 0.0271,
+    "cube_pixels": 132313,
+    "app_name": "three-host",
+    "cube_centroid_y": 0.3957,
+    "server": "THREE_TEST",
+    "width": 1920,
+    "cube_mean_diff": 0.3982,
+    "lower_right_cube_pixels": 21033,
+    "cube_centroid_x": 0.7006,
+    "center_luma": 0,
+    "cube_fraction": 0.0638,
+    "height": 1080,
+    "background_mean_luma": 0,
+    "cube_visible": true,
+    "upright": true,
+    "upper_right_cube_pixels": 111280,
+    "png": null
+  },
+  "latency_probe": {
+    "p50_ms": 35.599,
+    "p95_ms": 52.556,
+    "p99_ms": 57.505,
+    "max_ms": 58.002,
+    "missed": 0,
+    "count": 50,
+    "frames_seen": 1578,
+    "mean_ms": 36.771
+  },
+  "monitor_probe": {
+    "refresh_interval_ms": 16.667,
+    "fps": 59.71,
+    "frame_interval_ms": {
+      "max": 55.98,
+      "mean": 16.742,
+      "count": 3584,
+      "p50": 17.05,
+      "p95": 21.566,
+      "p99": 28.011
+    },
+    "app_name": "three-host",
+    "server": "THREE_TEST",
+    "width": 1920,
+    "duration_s": 60.036,
+    "expected_frames": 3602,
+    "frames_dropped": 17,
+    "height": 1080,
+    "display_hz": 120,
+    "refresh_hz": 60,
+    "frames_received": 3585
+  },
+  "inproc_window": {
+    "frames_published": 3611,
+    "publish_cost_ms": {
+      "count": 3611,
+      "p50": 0.227,
+      "p95": 0.8974,
+      "p99": 1.1888,
+      "max": 3.0553,
+      "mean": 0.3437
+    },
+    "gpu_cost_ms": {
+      "count": 3611,
+      "p50": 0.1055,
+      "p95": 0.3633,
+      "p99": 0.8025,
+      "max": 2.0462,
+      "mean": 0.1461
+    },
+    "in_process_interval_ms": {
+      "count": 3610,
+      "p50": 17.3572,
+      "p95": 21.0417,
+      "p99": 27.4562,
+      "max": 48.097,
+      "mean": 16.7313
+    }
+  },
+  "host_stats": {
+    "capture_mode": "sck",
+    "syphon_name": "THREE_TEST",
+    "osc_port": 19201,
+    "width": 1920,
+    "height": 1080,
+    "frames_published": 5321,
+    "frames_dropped_ipc": 0,
+    "raf_frames_rendered": 5338,
+    "sck_non_complete": 3681,
+    "osc_packets": 2683,
+    "osc_messages": 2683,
+    "osc_messages_dropped": 0,
+    "osc_eval_batches": 2645,
+    "frame_interval_ms": {
+      "count": 5320,
+      "p50": 17.349,
+      "p95": 21.2679,
+      "p99": 27.8072,
+      "max": 65.7772,
+      "mean": 16.7471
+    },
+    "publish_cost_ms": {
+      "count": 5321,
+      "p50": 0.2224,
+      "p95": 0.8837,
+      "p99": 1.1739,
+      "max": 3.0553,
+      "mean": 0.336
+    },
+    "gpu_cost_ms": {
+      "count": 5321,
+      "p50": 0.1057,
+      "p95": 0.3584,
+      "p99": 0.8019,
+      "max": 2.5594,
+      "mean": 0.1456
+    },
+    "ipc_read_ms": null,
+    "ipc_metal_ms": null
+  },
+  "host_log": "three-host: display=\"Built-in Retina Display\" id=1 res=3456x2234@120.0Hz scale=2.00 window_pt=960x540 backing_px=1920x1080 capture_px=1920x1080 win_id=9133\nthree-host: OSC listening on udp://127.0.0.1:19201\nthree-host: ready mode=sck syphon=THREE_TEST size=1920x1080 scene=<embedded-proof>\nsyphon_bridge: first SCK IOSurface 1920x1080 (requested 1920x1080, contentScale=1.000, scaleFactor=2.000)\nsyphon_bridge: SCK capture started for window 9133 (capture=1920x1080, scalesToFit=NO)"
+}

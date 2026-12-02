@@ -1,0 +1,162 @@
+{
+  "totalPremiumRequestCost": 2,
+  "totalUserRequests": 2,
+  "totalNanoAiu": 1769364495000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 3643618
+    },
+    "cache_read": {
+      "tokenCount": 19235773
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 258495
+    }
+  },
+  "totalApiDurationMs": 2749742,
+  "sessionStartTime": "2026-12-01T23:29:11.254Z",
+  "codeChanges": {
+    "linesAdded": 5421,
+    "linesRemoved": 553,
+    "filesModifiedCount": 22,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/package.json",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/proof/build.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/proof/main.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/proof/index.html",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/build.rs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/native/syphon_bridge.h",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/tauri.conf.json",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/native/syphon_bridge.m",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/Cargo.toml",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/capabilities/default.json",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/src/syphon.rs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/src/metrics.rs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/src/main.rs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/src/cli.rs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/src/osc.rs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/syphon_probe.m",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/benchmark_paths.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/make_magic_project.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/gate0b_measure.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/AGENTS.md",
+      "/Users/abossard/Desktop/projects/bossi3dj/.gitignore",
+      "/Users/abossard/Desktop/projects/bossi3dj/docs/port/gate0b-notes.md",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/host/src/scene.rs"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 92,
+        "cost": 2
+      },
+      "usage": {
+        "inputTokens": 22879391,
+        "outputTokens": 258495,
+        "cacheReadTokens": 19235773,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 98077
+      },
+      "totalNanoAiu": 1769364495000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 3643618
+        },
+        "cache_read": {
+          "tokenCount": 19235773
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 258495
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 2749742,
+      "totalNanoAiu": 1769364495000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 92,
+            "cost": 2
+          },
+          "usage": {
+            "inputTokens": 22879391,
+            "outputTokens": 258495,
+            "cacheReadTokens": 19235773,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 98077
+          },
+          "totalNanoAiu": 1769364495000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 3643618
+            },
+            "cache_read": {
+              "tokenCount": 19235773
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 258495
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 92,
+          "cost": 2
+        },
+        "usage": {
+          "inputTokens": 22879391,
+          "outputTokens": 258495,
+          "cacheReadTokens": 19235773,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 98077
+        },
+        "totalNanoAiu": 1769364495000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 3643618
+          },
+          "cache_read": {
+            "tokenCount": 19235773
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 258495
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 424256,
+  "lastCallOutputTokens": 1492
+}

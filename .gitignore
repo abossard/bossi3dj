@@ -30,3 +30,10 @@ robot/build/robot.blend
 robot/package/v1/backdrop/
 robot/assets/*
 !robot/assets/README.md
+
+# three.js Tauri host build output
+three/host/target/
+three/node_modules/
+three/scenes/*/dist/
+three/tests/dist/
+three/host/gen/schemas/
