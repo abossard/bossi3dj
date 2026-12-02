@@ -1,0 +1,9 @@
+{"round":"gravity-lattice-production-r1","rubric":"three/scenes/gravity_lattice/review/production-rubric.md","passed_stills":["idle_cam0","idle_cam1","idle_cam2","build_cam0","build_cam1","build_cam2","drop_cam1","drop_cam2","drop4_cam1","breakdown_cam0","breakdown_cam1","breakdown_cam2"],
+"failures":{
+"C5":"sheet_beauty and sheet_value: idle, build and breakdown differ mainly by beam height and slab brightness; drop4 matches breakdown; only drop gains debris",
+"P4":"cam0 and cam3 are near-duplicate symmetric shots; cam3 shrinks the towers to small dim clusters",
+"C4":"every cam3 frame: towers are two small dim clusters floating upper-middle with ~40 % empty black below, no sense of hundreds of metres, weak focal point",
+"C7":"sheet_planet_mix: over aurora the towers ghost with low contrast against teal mountains; over swarm they dissolve into the bright planet and rings; only horizon stays readable",
+"P5":"sheet_strip: strip04 to strip11 nearly identical, a static debris cloud on the left tower, no visible heavy mass falling, beam barely changes; reads as grain accumulating",
+"P2":"drop_cam0 and drop_cam3: debris is a stream of small flat saturated periwinkle chips lit differently from the grey slabs (confetti); drop4_cam0, drop4_cam2, drop4_cam3: debris reduced to faint specks or tiny chips, no fallen or falling heavy slabs, structure looks like idle"},
+"notes":["Strongest: drop_cam2, build_cam2, idle_cam1","Biggest lift: break the repetition of identical grey bevelled boxes with a few very large tower-scale forms and many small far slabs; gives scale and material identity in every camera and lets cam3 read as a deep abyss","P3 passes on stills, but the beam is a plain line in idle and breakdown"]}
