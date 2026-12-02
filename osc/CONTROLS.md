@@ -71,6 +71,8 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/datum` | 0..1, default 0.5 | not used | not used | gravity_lattice |
 | `/vj/glow` | 0..1, default 0.4 | not used | not used | gravity_lattice |
 | `/vj/key` | 0..1, default 0.35 | not used | not used | gravity_lattice |
+| `/vj/orbit` | 0..1, default 0.35 | not used | not used | swarm |
+| `/vj/sun_angle` | 0..1, default 0.4 | not used | not used | swarm |
 | `/vj/clip` | integer 0..255, default 0 | robot scene only: the Clip on air, the index into the Manifest's `clips` list; its Clip Data places the Live Layers; the planet and the island do not read it | not used | not used |
 | `/vj/clip_frame` | integer 0..4095, default 0 | robot scene only: the frame of the Clip on air, counted by Magic from the Clip's start; the Live Layers and the Camera Track follow it; the planet and the island do not read it | not used | not used |
 | `/vj/angle` | integer 0..7, default 0 | robot scene only: the Angle on air, the index into the Manifest's `angles` list; the scene replays that Angle's Camera Track; the planet and the island do not read it | not used | not used |

@@ -183,6 +183,21 @@ MUSIC_TABLE = {
         "pulse": None,
         "plain": "Swings slowly across the towers, one full swing every 32 bars.",
     },
+    "/vj/orbit": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl} + {follow}*OrbitDrift))",
+        "pulse": None,
+        "extra_globals": [
+            ("OrbitDrift", 0, "calc", [("Expression", "y + (0.25*DropEnv - 0.15*Breakdown - y)*min(1, Dt/4)")]),
+        ],
+        "plain": "Wider at drops, closer in breakdowns, eased over about 4 s.",
+    },
+    "/vj/sun_angle": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl} + {follow}*0.2*cos(Bars*0.09817)))",
+        "pulse": None,
+        "plain": "Drifts slowly, one cycle every 64 bars; no music hits.",
+    },
 }
 
 # System / Magic-side manual Globals (not contract rows).

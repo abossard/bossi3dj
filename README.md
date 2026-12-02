@@ -131,7 +131,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
-<summary><b>Sky, sun and moon</b> (8)</summary>
+<summary><b>Sky, sun and moon</b> (9)</summary>
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
@@ -143,6 +143,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | `/vj/nebula` | Fades in the coloured cloud in the night sky. | 0..1, default 1 | Blender | <img src="docs/images/readme/osc/nebula-blender.jpg" width="360" alt="/vj/nebula, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/eclipse` | Lines the moon up with the sun and the planet for an eclipse. | 0..1, default 0 | Blender planet | <img src="docs/images/readme/osc/eclipse-blender.jpg" width="360" alt="/vj/eclipse, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/star_speed` | Makes the stars drift across the sky. | 0..1, default 0 | Blender planet | <img src="docs/images/readme/osc/star_speed-blender.jpg" width="360" alt="/vj/star_speed, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/sun_angle` | Turns the sun behind the planet, from a thin bright crescent (0) to a wide lit side (1). | 0..1, default 0.4 | three.js swarm |  |
 
 </details>
 
@@ -177,7 +178,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
-<summary><b>Camera</b> (8)</summary>
+<summary><b>Camera</b> (9)</summary>
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
@@ -189,6 +190,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | `/vj/blend` | How long a change of path or target flies; 0 cuts at once. | 0..1, default 0.5 | Blender planet | <img src="docs/images/readme/osc/blend-blender.jpg" width="360" alt="/vj/blend, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/takeover` | How long a control you touched stays yours before the music steers it again. | 0..1, default 0.33 | Blender |  |
 | `/vj/energy` | Makes the camera move harder, from a slow wide glide to faster, tighter moves. | 0..1, default 0.3 | Blender planet | <img src="docs/images/readme/osc/energy-blender.jpg" width="360" alt="/vj/energy, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/orbit` | Moves the camera from a close skim over the rings (0) to the whole planet and its rings in frame (1). | 0..1, default 0.35 | three.js swarm |  |
 
 **Cameras for `/vj/cam`**: the number picks the shot.
 
