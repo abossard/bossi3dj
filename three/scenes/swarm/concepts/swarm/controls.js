@@ -1,7 +1,8 @@
-// Deterministic OSC control shaper for the Swarm planet concept.
-// Pure fixed-step state machine: sanitizes wire values, smooths /vj/hue along the
-// shortest unit-circle arc, applies asymmetric attack/release envelopes tuned to the
-// observed show__drowning.jsonl.gz wire bands, and tracks up to 4 overlapping /vj/shock waves.
+// Deterministic OSC control shaper for the Swarm planet concept (Round 2 — kit core rows only).
+// Pure fixed-step state machine: sanitizes wire values, smooths /vj/hue along the shortest
+// unit-circle arc, derives physical swarm agitation & rupture envelopes exclusively from shared
+// core OSC rows (/vj/level, /vj/bass, /vj/beat, /vj/intensity, /vj/shock, /vj/strobe, /vj/energy,
+// /vj/hit, plus optional kit song rows), and tracks up to 4 overlapping /vj/shock wavefronts.
 // Zero per-frame heap allocations inside step().
 
 const TWO_PI = Math.PI * 2;
@@ -33,18 +34,18 @@ function arFollow(cur, target, dt, atkSec, relSec) {
   return cur + (target - cur) * alpha;
 }
 
-// Curated shock epicenters kept cleanly in central-to-upper sunlit continents so overlapping shocks sweep
-// gracefully across sculpted terrain (zero detached polar caps, zero torn U-hooks inside the 7:30-8:30 ring lane!).
+// Curated shock epicenters spanning the Planet silhouette (upper-left backlit limb,
+// upper crest, mid-equatorial front, and outer limb) so shocks genuinely rupture the
+// crust silhouette and sweep outward across the rings.
 const EPICENTERS = [
-  [-0.52, 0.18, 0.835],
-  [-0.08, 0.14, 0.987],
-  [-0.36, 0.06, 0.931],
-  [-0.16, 0.20, 0.967],
-  [-0.44, -0.06, 0.896],
-  [-0.26, 0.12, 0.958],
+  [-0.78, 0.36, 0.51],
+  [0.34, 0.44, 0.83],
+  [-0.64, -0.22, 0.74],
+  [0.58, 0.24, 0.78],
+  [-0.30, 0.58, 0.76],
+  [0.18, -0.34, 0.92],
 ];
 
-// Normalize pre-baked epicenters once at module load.
 for (let i = 0; i < EPICENTERS.length; i++) {
   const e = EPICENTERS[i];
   const inv = 1 / Math.hypot(e[0], e[1], e[2]);
@@ -53,6 +54,7 @@ for (let i = 0; i < EPICENTERS.length; i++) {
   e[2] *= inv;
 }
 
+// Core v0/v0.1 rows only. Legacy /vj/height and /vj/fog are intentionally unused.
 const LIMITS = {
   "/vj/level": [0, 1],
   "/vj/bass": [0, 1],
@@ -61,10 +63,12 @@ const LIMITS = {
   "/vj/intensity": [0, 1],
   "/vj/strobe": [0, 1],
   "/vj/shock": [0, 1.5],
-  "/vj/height": [0, 1],
-  "/vj/fog": [0, 1],
   "/vj/energy": [0, 1],
   "/vj/hit": [0, 1],
+  "/vj/build": [0, 1],
+  "/vj/breakdown": [0, 1],
+  "/vj/drop": [0, 1],
+  "/vj/drop_env": [0, 1],
 };
 
 function sanitize(addr, v) {
@@ -80,6 +84,7 @@ function sanitize(addr, v) {
 
 export function createControlShaper(seed = 1337) {
   let rng = mulberry32(seed);
+  let hueOverride = null;
 
   const raw = {
     level: 0.5,
@@ -89,10 +94,11 @@ export function createControlShaper(seed = 1337) {
     intensity: 0.5,
     strobe: 0.0,
     shock: 0.0,
-    height: 0.3,
-    fog: 0.35,
     energy: 0.3,
     hit: 0.0,
+    buildRow: 0.0,
+    breakdownRow: 0.0,
+    dropEnvRow: 0.0,
   };
 
   // Pre-allocated overlapping shock slots.
@@ -108,7 +114,7 @@ export function createControlShaper(seed = 1337) {
       frontAngle: 0,
       width: 0.28,
       fade: 0,
-      ringRadius: 0,
+      ringRadius: 1.0,
     });
   }
 
@@ -127,13 +133,13 @@ export function createControlShaper(seed = 1337) {
     intensity: 0.5,
     intensityNorm: 0.4,
     strobe: 0.0,
-    height: 0.3,
-    heightNorm: 0.5,
-    fog: 0.35,
-    fogNorm: 0.35,
     energy: 0.3,
     hitEnv: 0.0,
+    agitation: 0.0,
+    buildFactor: 0.0,
+    rupture: 0.0,
     shockActivity: 0.0,
+    shockSwell: 0.0,
     idleBlend: 0.0,
     silenceSec: 0.0,
     shocks,
@@ -142,26 +148,43 @@ export function createControlShaper(seed = 1337) {
   let prevShockWire = 0;
   let prevBeatWire = 0;
   let prevHitWire = 0;
+  let prevDropWire = 0;
   let lastShockSpawnT = -10;
   let shockCursor = 0;
   let epicenterCursor = 0;
   let beatPulseAge = 5.0;
   let beatPulseAmp = 0.0;
 
+  function remapIntensity(v) {
+    // Observed show__drowning auto-mode band: 0.38..0.58; expands cleanly across 0..1 manual range.
+    const core = smoothstep(0.38, 0.565, v) * 0.84;
+    const manual = clamp((v - 0.565) / 0.435, 0, 1) * 0.16;
+    return clamp(core + manual, 0, 1);
+  }
+
+  function setHueOverride(val) {
+    if (typeof val === "number" && Number.isFinite(val)) {
+      const f = val % 1;
+      hueOverride = f < 0 ? f + 1 : f;
+    } else {
+      hueOverride = null;
+    }
+  }
+
   function reset(initMap) {
-    // Re-seed PRNG on reset so warmup passes never perturb deterministic trace playback.
     rng = mulberry32(seed);
     raw.level = sanitize("/vj/level", initMap?.["/vj/level"] ?? 0.5) ?? 0.5;
     raw.bass = sanitize("/vj/bass", initMap?.["/vj/bass"] ?? 0.0) ?? 0.0;
     raw.beat = sanitize("/vj/beat", initMap?.["/vj/beat"] ?? 0.0) ?? 0.0;
-    raw.hue = sanitize("/vj/hue", initMap?.["/vj/hue"] ?? 0.0) ?? 0.0;
+    raw.hue = hueOverride !== null ? hueOverride : (sanitize("/vj/hue", initMap?.["/vj/hue"] ?? 0.0) ?? 0.0);
     raw.intensity = sanitize("/vj/intensity", initMap?.["/vj/intensity"] ?? 0.5) ?? 0.5;
     raw.strobe = sanitize("/vj/strobe", initMap?.["/vj/strobe"] ?? 0.0) ?? 0.0;
     raw.shock = 0.0;
-    raw.height = sanitize("/vj/height", initMap?.["/vj/height"] ?? 0.3) ?? 0.3;
-    raw.fog = sanitize("/vj/fog", initMap?.["/vj/fog"] ?? 0.35) ?? 0.35;
     raw.energy = sanitize("/vj/energy", initMap?.["/vj/energy"] ?? 0.3) ?? 0.3;
     raw.hit = 0.0;
+    raw.buildRow = sanitize("/vj/build", initMap?.["/vj/build"] ?? 0.0) ?? 0.0;
+    raw.breakdownRow = sanitize("/vj/breakdown", initMap?.["/vj/breakdown"] ?? 0.0) ?? 0.0;
+    raw.dropEnvRow = sanitize("/vj/drop_env", initMap?.["/vj/drop_env"] ?? 0.0) ?? 0.0;
 
     out.t = 0;
     out.level = raw.level;
@@ -176,19 +199,20 @@ export function createControlShaper(seed = 1337) {
     out.intensity = raw.intensity;
     out.intensityNorm = remapIntensity(raw.intensity);
     out.strobe = raw.strobe;
-    out.height = raw.height;
-    out.heightNorm = remapHeight(raw.height);
-    out.fog = raw.fog;
-    out.fogNorm = remapFog(raw.fog);
     out.energy = raw.energy;
     out.hitEnv = 0;
+    out.agitation = clamp(0.45 * out.level + 0.45 * out.bassBreath + 0.10 * out.intensityNorm, 0, 1);
+    out.buildFactor = smoothstep(0.16, 0.44, out.agitation);
+    out.rupture = 0;
     out.shockActivity = 0;
+    out.shockSwell = 0;
     out.idleBlend = 0;
     out.silenceSec = 0;
 
     prevShockWire = 0;
     prevBeatWire = raw.beat;
     prevHitWire = 0;
+    prevDropWire = 0;
     lastShockSpawnT = -10;
     shockCursor = 0;
     epicenterCursor = 0;
@@ -206,33 +230,11 @@ export function createControlShaper(seed = 1337) {
       s.frontAngle = 0;
       s.width = 0.28;
       s.fade = 0;
-      s.ringRadius = 0;
+      s.ringRadius = 1.0;
     }
   }
 
-  // Observed show__drowning auto-mode band: 0.32..0.58; expands cleanly to 0..1 manual range.
-  function remapIntensity(v) {
-    const core = smoothstep(0.35, 0.565, v) * 0.84;
-    const manual = clamp((v - 0.565) / 0.435, 0, 1) * 0.16;
-    return clamp(core + manual, 0, 1);
-  }
-
-  // Observed show__drowning auto-mode band: 0.237..0.336.
-  // 0 = close oblique limb skim, 1 = full-planet orbital read.
-  function remapHeight(v) {
-    const autoBand = smoothstep(0.236, 0.338, v) * 0.86;
-    const lowManual = -clamp((0.236 - v) / 0.236, 0, 1) * 0.12;
-    const highManual = clamp((v - 0.338) / 0.662, 0, 1) * 0.14;
-    return clamp(0.08 + autoBand + lowManual + highManual, 0, 1);
-  }
-
-  // Observed show__drowning auto-mode band: 0.29..0.46.
-  function remapFog(v) {
-    return clamp(smoothstep(0.28, 0.47, v) * 0.78 + clamp((v - 0.47) / 0.53, 0, 1) * 0.22, 0, 1);
-  }
-
   function spawnShock(strength) {
-    // Pick an inactive slot if available, otherwise overwrite the oldest active slot.
     let slotIdx = -1;
     let maxAge = -1;
     for (let i = 0; i < MAX_SHOCKS; i++) {
@@ -253,10 +255,9 @@ export function createControlShaper(seed = 1337) {
     const base = EPICENTERS[epicenterCursor % EPICENTERS.length];
     epicenterCursor += 1;
 
-    // Small deterministic jitter around curated hemisphere anchor.
-    const jx = (rng() - 0.5) * 0.14;
-    const jy = (rng() - 0.5) * 0.14;
-    const jz = (rng() - 0.5) * 0.08;
+    const jx = (rng() - 0.5) * 0.16;
+    const jy = (rng() - 0.5) * 0.16;
+    const jz = (rng() - 0.5) * 0.12;
     let dx = base[0] + jx;
     let dy = base[1] + jy;
     let dz = base[2] + jz;
@@ -268,14 +269,14 @@ export function createControlShaper(seed = 1337) {
     const s = shocks[slotIdx];
     s.active = 1;
     s.age = 0;
-    s.strength = clamp(strength, 0.25, 1.5);
+    s.strength = clamp(strength, 0.35, 1.5);
     s.dirX = dx;
     s.dirY = dy;
     s.dirZ = dz;
-    s.frontAngle = 0.04;
-    s.width = 0.24 + 0.06 * (s.strength / 1.5);
+    s.frontAngle = 0.05;
+    s.width = 0.26 + 0.08 * (s.strength / 1.5);
     s.fade = 1.0;
-    s.ringRadius = 1.15;
+    s.ringRadius = 1.06;
     lastShockSpawnT = out.t;
   }
 
@@ -294,7 +295,9 @@ export function createControlShaper(seed = 1337) {
         prevBeatWire = v;
         raw.beat = v;
         break;
-      case "/vj/hue": raw.hue = v; break;
+      case "/vj/hue":
+        if (hueOverride === null) raw.hue = v;
+        break;
       case "/vj/intensity": raw.intensity = v; break;
       case "/vj/strobe": raw.strobe = v; break;
       case "/vj/shock":
@@ -304,8 +307,6 @@ export function createControlShaper(seed = 1337) {
         prevShockWire = v;
         raw.shock = v;
         break;
-      case "/vj/height": raw.height = v; break;
-      case "/vj/fog": raw.fog = v; break;
       case "/vj/energy": raw.energy = v; break;
       case "/vj/hit":
         if (v > 0.5 && prevHitWire <= 0.5) {
@@ -314,6 +315,15 @@ export function createControlShaper(seed = 1337) {
         prevHitWire = v;
         raw.hit = v;
         break;
+      case "/vj/build": raw.buildRow = v; break;
+      case "/vj/breakdown": raw.breakdownRow = v; break;
+      case "/vj/drop":
+        if (v >= 0.5 && prevDropWire < 0.5) {
+          spawnShock(1.35);
+        }
+        prevDropWire = v;
+        break;
+      case "/vj/drop_env": raw.dropEnvRow = v; break;
     }
   }
 
@@ -321,41 +331,33 @@ export function createControlShaper(seed = 1337) {
     out.t += dt;
     out.silenceSec += dt;
 
-    // Deliberate autonomous motion engages smoothly during prolonged OSC silence.
+    // Gentle autonomous breathing during prolonged OSC silence.
     const idleTarget = smoothstep(2.5, 6.5, out.silenceSec);
     out.idleBlend = arFollow(out.idleBlend, idleTarget, dt, 1.2, 0.35);
-    const idleWaveA = 0.5 + 0.5 * Math.sin(out.t * 0.34);
+    const idleWaveA = 0.5 + 0.5 * Math.sin(out.t * 0.32);
     const idleWaveB = 0.5 + 0.5 * Math.sin(out.t * 0.19 + 1.4);
 
-    // Effective targets blend live wire with subtle autonomous breathing when idle.
-    const effLevel = raw.level * (1 - out.idleBlend) + (0.28 + 0.16 * idleWaveA) * out.idleBlend;
-    const effBass = raw.bass * (1 - out.idleBlend) + (0.08 + 0.14 * idleWaveB) * out.idleBlend;
+    const effLevel = raw.level * (1 - out.idleBlend) + (0.24 + 0.14 * idleWaveA) * out.idleBlend;
+    const effBass = raw.bass * (1 - out.idleBlend) + (0.06 + 0.10 * idleWaveB) * out.idleBlend;
     const effBeat = suppressTriggers ? 0 : raw.beat;
     const effStrobe = suppressTriggers ? 0 : raw.strobe;
-    const effHeight = raw.height * (1 - out.idleBlend) + (0.312 + 0.018 * Math.sin(out.t * 0.13)) * out.idleBlend;
 
-    // Asymmetric attack/release envelopes tuned to 100 Hz wire steps.
-    out.level = arFollow(out.level, effLevel, dt, 0.042, 0.280);
-    out.bass = arFollow(out.bass, effBass, dt, 0.032, 0.290);
-    out.bassBreath = arFollow(out.bassBreath, effBass, dt, 0.075, 0.380);
-    out.beat = arFollow(out.beat, effBeat, dt, 0.012, 0.190);
+    out.level = arFollow(out.level, effLevel, dt, 0.045, 0.280);
+    out.bass = arFollow(out.bass, effBass, dt, 0.035, 0.290);
+    out.bassBreath = arFollow(out.bassBreath, effBass, dt, 0.090, 0.420);
+    out.beat = arFollow(out.beat, effBeat, dt, 0.015, 0.190);
     out.intensity = arFollow(out.intensity, raw.intensity, dt, 0.220, 0.480);
     out.intensityNorm = remapIntensity(out.intensity);
-    out.strobe = arFollow(out.strobe, effStrobe, dt, 0.012, 0.075);
-    out.height = arFollow(out.height, effHeight, dt, 0.420, 0.560);
-    out.heightNorm = remapHeight(out.height);
-    out.fog = arFollow(out.fog, raw.fog, dt, 0.450, 0.650);
-    out.fogNorm = remapFog(out.fog);
+    out.strobe = arFollow(out.strobe, effStrobe, dt, 0.014, 0.085);
     out.energy = arFollow(out.energy, raw.energy, dt, 0.280, 0.480);
-    out.hitEnv = Math.max(0, out.hitEnv * Math.exp(-dt / 0.35));
+    out.hitEnv = Math.max(0, out.hitEnv * Math.exp(-dt / 0.38));
 
     // Shortest-arc unit-circle smoothing for /vj/hue (zero jump across 0.997 -> 0.000).
-    const hueTarget = (raw.hue + out.idleBlend * 0.006 * out.t) % 1;
+    const hueTarget = hueOverride !== null ? hueOverride : (raw.hue + out.idleBlend * 0.005 * out.t) % 1;
     const targetAngle = hueTarget * TWO_PI;
     const tc = Math.cos(targetAngle);
     const ts = Math.sin(targetAngle);
-    const hAlpha = 1 - Math.exp(-dt / 0.22);
-    // Guard exact antipodal vector so interpolation stays deterministic on shortest arc.
+    const hAlpha = hueOverride !== null ? 1.0 : 1 - Math.exp(-dt / 0.22);
     const dotH = out.hueCos * tc + out.hueSin * ts;
     let nc = out.hueCos + (tc - out.hueCos) * hAlpha;
     let ns = out.hueSin + (ts - out.hueSin) * hAlpha;
@@ -372,41 +374,67 @@ export function createControlShaper(seed = 1337) {
     if (ang < 0) ang += 1;
     out.hue = ang;
 
-    // Orbital ring resonance wave driven by /vj/beat (with slow autonomous shimmer in idle).
+    // Orbital ring resonance wave driven by /vj/beat.
     beatPulseAge += dt;
-    if (out.idleBlend > 0.2 && beatPulseAge > 3.6) {
+    if (out.idleBlend > 0.2 && beatPulseAge > 3.8) {
       beatPulseAge = 0;
-      beatPulseAmp = 0.28 * out.idleBlend;
+      beatPulseAmp = 0.26 * out.idleBlend;
     }
-    const waveSpeed = 1.45;
-    out.beatWave = beatPulseAge * waveSpeed; // 0..1 sweeps inner->outer ring radius
-    out.beatEnergy = beatPulseAmp * Math.exp(-beatPulseAge * 2.1);
+    out.beatWave = beatPulseAge * 1.35;
+    out.beatEnergy = beatPulseAmp * Math.exp(-beatPulseAge * 2.0);
 
-    // Advance overlapping shockwave pool.
+    // Advance overlapping shockwave pool (outer ring transit takes ~1.1s, reformation ~2.8s).
     let shockSum = 0;
+    let swellSum = 0;
     for (let i = 0; i < MAX_SHOCKS; i++) {
       const s = shocks[i];
       if (s.active === 0) continue;
       s.age += dt;
-      if (s.age >= 2.8) {
+      if (s.age >= 3.2) {
         s.active = 0;
         s.fade = 0;
         continue;
       }
-      // Nonlinear decelerating wavefront across planetary hemisphere (0.04 -> ~2.35 rad).
-      s.frontAngle = 0.04 + 1.42 * Math.pow(s.age, 0.84);
-      s.width = 0.20 + 0.16 * Math.min(1.2, s.age);
-      // Fast rise, smooth exponential tail so overlapping waves build without clipping.
-      const envIn = smoothstep(0.0, 0.045, s.age);
-      const envOut = Math.exp(-s.age * 1.15);
+      s.frontAngle = 0.05 + 1.55 * Math.pow(s.age, 0.82);
+      s.width = 0.22 + 0.18 * Math.min(1.4, s.age);
+      const envIn = smoothstep(0.0, 0.04, s.age);
+      const envOut = Math.exp(-s.age * 1.10);
       s.fade = envIn * envOut;
-      s.ringRadius = 1.12 + s.age * 1.48;
+      s.ringRadius = 1.06 + s.age * 1.58;
       shockSum += s.fade * (s.strength / 1.5);
+      swellSum += envIn * Math.exp(-s.age * 0.68) * (s.strength / 1.5);
     }
     out.shockActivity = clamp(shockSum, 0, 1.5);
+    out.shockSwell = clamp(swellSum, 0, 1.5);
+
+    // Continuous physical macro-drivers computed strictly from shared core rows:
+    // - agitation / buildFactor: quiet in calm (~0.02), strong in build (~0.88), full in drop/stress (1.0)
+    // - rupture: 0 in calm and build, dramatic in drop (~0.95) and stress (~1.30)
+    const rawAgit = clamp(
+      0.46 * out.level +
+        0.46 * out.bassBreath +
+        0.14 * out.intensityNorm +
+        0.16 * out.beatEnergy +
+        0.35 * raw.buildRow -
+        0.25 * raw.breakdownRow,
+      0,
+      1
+    );
+    out.agitation = arFollow(out.agitation, rawAgit, dt, 0.22, 0.72);
+    out.buildFactor = smoothstep(0.18, 0.45, out.agitation);
+
+    const rawRupture = clamp(
+      0.78 * out.shockSwell +
+        0.58 * smoothstep(0.45, 0.86, out.intensityNorm) +
+        0.25 * out.hitEnv +
+        0.50 * raw.dropEnvRow,
+      0,
+      1.35
+    );
+    out.rupture = arFollow(out.rupture, rawRupture, dt, 0.06, 0.55);
 
     return out;
   }
 
-  return { reset, applyPacket, step, state: out };
+  return { reset, applyPacket, step, setHueOverride, state: out };
 }

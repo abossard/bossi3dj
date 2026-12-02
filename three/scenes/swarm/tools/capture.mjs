@@ -9,10 +9,18 @@
 // waits for window.__vjReady === true (the page renders its frame on a seeded
 // virtual clock, then sets it), saves <out>/<state>.png and <out>/<state>.json
 // (window.__vjInfo, console errors, backend).
-import { execFileSync } from "node:child_process";
+// Takes the machine's GPU lock (tools/gpu_lock.py) itself, so never wrap it in gpu_lock.py.
+import { execFileSync, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, extname, resolve, normalize } from "node:path";
+
+if (!process.env.SWARM_CAPTURE_GPU_LOCKED) {
+  const lock = resolve(new URL("../../../../tools/gpu_lock.py", import.meta.url).pathname);
+  const r = spawnSync("python3", [lock, "run", "--owner", "scene-planet", "--", process.execPath, ...process.argv.slice(1)],
+    { stdio: "inherit", env: { ...process.env, SWARM_CAPTURE_GPU_LOCKED: "1" } });
+  process.exit(r.status ?? 1);
+}
 
 const [page, outDir, statesArg, sizeArg = "1920x1080"] = process.argv.slice(2);
 if (!page || !outDir || !statesArg) {
