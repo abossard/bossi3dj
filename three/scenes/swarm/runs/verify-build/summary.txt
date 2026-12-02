@@ -1,0 +1,5 @@
+built swarm: 17 rows into /Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/dist
+controls exit 0
+capture exit 0
+check exit 0
+done
