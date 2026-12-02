@@ -24,6 +24,11 @@ const outDir = resolve(sceneDir, "out");
 const beautyDir = join(outDir, "beauty");
 const valueDir = join(outDir, "value");
 const stripDir = join(outDir, "strip");
+const cam3TemporalDir = join(outDir, "cam3_temporal");
+
+// 6 time offsets spanning one full scan/pulse cycle (~3.0 s) on idle Cam 3 for smooth orb pulse & zero slab-edge shimmer check.
+const CAM3_TEMPORAL_FROM = 10.80;
+const CAM3_TEMPORAL_OFFSETS = [5.00, 5.60, 6.20, 6.80, 7.40, 8.00];
 
 const W = 1920;
 const H = 1080;
@@ -139,6 +144,7 @@ async function main() {
   mkdirSync(beautyDir, { recursive: true });
   mkdirSync(valueDir, { recursive: true });
   mkdirSync(stripDir, { recursive: true });
+  mkdirSync(cam3TemporalDir, { recursive: true });
 
   const server = await startStaticServer();
   const httpPort = server.address().port;
@@ -412,6 +418,24 @@ async function main() {
       );
     }
 
+    // 2b. Capture 6 temporal offsets across one scan/pulse cycle on Cam 3 (orb pulse motion + slab-edge shimmer check).
+    const cam3TemporalRecords = [];
+    for (let i = 0; i < CAM3_TEMPORAL_OFFSETS.length; i++) {
+      const tVal = CAM3_TEMPORAL_OFFSETS[i];
+      const label = `cam3_pulse_${String(i).padStart(2, "0")}`;
+      const url = `${origin}${SCENE_URL_BASE}?replay=${encodeURIComponent(REPLAY_PATH)}&from=${CAM3_TEMPORAL_FROM}&still=1&t=${tVal}&c=cam:3&seed=1`;
+      const res = await captureStill(url, join(cam3TemporalDir, `${label}.png`), label);
+      cam3TemporalRecords.push({
+        index: i,
+        t: tVal,
+        songT: Number((CAM3_TEMPORAL_FROM + tVal).toFixed(3)),
+        datumY: res.diag?.state?.datumY ?? 0,
+        sceneMs: res.diag?.gpu?.passes?.scene ?? 0,
+        errors: res.errors,
+      });
+      console.log(`cam3_temporal ${label} t=${tVal.toFixed(2)}s datumY=${(res.diag?.state?.datumY ?? 0).toFixed(1)} sceneMs=${(res.diag?.gpu?.passes?.scene ?? 0).toFixed(2)}`);
+    }
+
     // 3. Live GPU pass timing capture across steady state, first drop edge (30.1667 s), and first camera cut (0 -> 2 -> 3 -> 1).
     await quiesceCurrentPage();
     const benchUrl = `${origin}${SCENE_URL_BASE}?replay=${encodeURIComponent(REPLAY_PATH)}&from=29.2&fixed=1&scale=${benchScale}&seed=1`;
@@ -498,6 +522,7 @@ async function main() {
       gpu: gpuSummary,
       stillRecords,
       stripRecords,
+      cam3TemporalRecords,
     };
     writeFileSync(join(outDir, "capture_meta.json"), JSON.stringify(meta, null, 2) + "\n");
 

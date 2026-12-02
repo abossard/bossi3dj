@@ -2,3 +2,4 @@ concepts/out/**/*.png
 runs/*/log/
 out/
 out-r2/
+runs/polish-cam3/baseline/

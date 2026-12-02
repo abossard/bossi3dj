@@ -50,7 +50,23 @@ import {
 } from "three/tsl";
 import { WAVE_MAX_DROP } from "./control.js";
 
-// Deterministic 3D value noise (macro quarry variation).
+// Deterministic 2D/3D value noise (macro quarry variation & continuous top-face strata).
+const hash2 = Fn(([p]) => {
+  const h = dot(p, vec2(127.1, 311.7));
+  return fract(sin(h).mul(43758.5453));
+});
+
+const valueNoise2 = Fn(([p]) => {
+  const i = floor(p);
+  const f = fract(p);
+  const u = f.mul(f).mul(float(3.0).sub(f.mul(2.0)));
+  const n00 = hash2(i);
+  const n10 = hash2(i.add(vec2(1.0, 0.0)));
+  const n01 = hash2(i.add(vec2(0.0, 1.0)));
+  const n11 = hash2(i.add(vec2(1.0, 1.0)));
+  return mix(mix(n00, n10, u.x), mix(n01, n11, u.x), u.y);
+});
+
 const hash3 = Fn(([p]) => {
   const h = dot(p, vec3(127.1, 311.7, 74.7));
   return fract(sin(h).mul(43758.5453));
@@ -417,106 +433,175 @@ function makeSurfaceShading(u, seamYFn, textures) {
     const effBevel = isBevel.mul(mix(float(0.50), float(1.0), underDamp)).mul(subpxEdgeDamp);
     const effWear = edgeWear.mul(mix(float(0.50), float(1.0), underDamp)).mul(subpxEdgeDamp);
 
-    // --- 2b. Upward Top-Face Multi-Scale Breakup (scoped to +Y top caps so Cam 0/1/2 walls & undersides stay untouched) ---
-    // Matched to 1080p Cam 3 slab pixel spans (~180..300 px = ~14..20 px/m) with fwidth-clamped frequencies:
-    // per-slab tonal & roughness identity, band-limited quarried strata + recessed architectural deck joints,
-    // weathered chiseled perimeter wear, and raking-key-aligned subtle normal relief.
-    const topFaceMask = smoothstep(float(0.65), float(0.92), nGeo.y);
+    // --- 2b. Upward Top-Face Continuous World-Space Basalt Geology + Bespoke Asymmetric Plates ---
+    // Strictly gated on top normals (N.y > 0.72) so vertical faces & bevels seen in Cams 0..2 stay locked.
+    // Multi-scale ridged/cellular world-space basalt geology spans continuously across adjacent slabs
+    // (masked strictly to basalt — never smearing veins onto brushed steel!). Bespoke per-slab asymmetric
+    // plate layouts (4 topologies, pier-decorrelated) mix cleaved basalt and rotated brushed steel.
+    const topFaceMask = smoothstep(float(0.72), float(0.94), nGeo.y);
     const fwXZ = max(length(fwidth(p.xz)), float(0.02));
-    const aaMacro = smoothstep(float(0.45), float(0.10), fwXZ.mul(0.22));
-    const aaMeso = smoothstep(float(0.45), float(0.12), fwXZ.mul(0.52));
-    const aaFine = smoothstep(float(0.42), float(0.14), fwXZ.mul(1.15));
+    const aaGeoMacro = smoothstep(float(0.65), float(0.14), fwXZ.mul(0.14));
+    const aaGeoMeso = smoothstep(float(0.55), float(0.12), fwXZ.mul(0.38));
+    const aaGeoFine = smoothstep(float(0.45), float(0.14), fwXZ.mul(0.90));
 
-    const slabHashA = fract(slabSeed.mul(17.31));
-    const slabHashB = fract(slabSeed.mul(31.73));
-    const slabHashC = fract(slabSeed.mul(53.19));
-    const slabTopTone = mix(float(0.54), float(1.52), slabHashA);
-    const slabTopRoughDelta = slabHashB.sub(0.5).mul(0.28);
+    // Continuous world-space multi-octave quarry relief (angular cellular rock cleavage, ZERO linear stripes!).
+    const nMacro = valueNoise2(vec2(p.x.mul(0.026).add(p.y.mul(0.008)), p.z.mul(0.026).sub(p.y.mul(0.006))));
+    const qWarpX = p.x.mul(0.072).add(nMacro.mul(2.5)).add(p.y.mul(0.014));
+    const qWarpZ = p.z.mul(0.072).sub(nMacro.mul(2.2)).sub(p.y.mul(0.011));
+    const nMeso = valueNoise2(vec2(qWarpX, qWarpZ));
+    const nFine = valueNoise2(vec2(p.x.mul(0.19).add(nMeso.mul(1.8)), p.z.mul(0.19).sub(nMacro.mul(1.6)).add(p.y.mul(0.03))));
 
-    // Multi-scale world-space volcanic strata + quarry fractures (analytic finite-diff slope -> zero 2x2 quad blockiness!)
-    const seedOff = vec3(slabHashA.mul(19.7), float(0.0), slabHashC.mul(23.1));
-    const warpVal = valueNoise3(p.mul(0.11).add(seedOff));
-    const sAngle = slabHashB.sub(0.5).mul(0.55);
-    const ca = cos(sAngle);
-    const sa = sin(sAngle);
-    const pRotX = p.x.mul(ca).sub(p.z.mul(sa));
-    const pRotZ = p.x.mul(sa).add(p.z.mul(ca));
-    const strataCoord = pRotX.mul(0.26).add(warpVal.mul(2.1));
-    const strataWave = sin(strataCoord.mul(3.14159265)).mul(0.5).add(0.5);
-    const strataStep = smoothstep(float(0.24), float(0.76), strataWave);
-    const strataMeso = valueNoise3(vec3(pRotX.mul(0.44), p.y.mul(0.08), pRotZ.mul(0.20)).add(seedOff));
-    const strataFine = valueNoise3(p.mul(1.05).add(seedOff));
+    // Organic cellular volcanic fracture network along ridged noise troughs (basalt only — never straight lines!).
+    const ridgeMeso = float(1.0).sub(abs(nMeso.mul(2.0).sub(1.0)));
+    const basaltFracture = smoothstep(float(0.84), float(0.98), ridgeMeso).mul(aaGeoMeso);
+    const basaltFractureLip = smoothstep(float(0.72), float(0.86), ridgeMeso).mul(float(1.0).sub(basaltFracture)).mul(aaGeoMeso);
+    const basaltHeight = clamp(
+      nMacro.mul(0.36).mul(aaGeoMacro)
+        .add(nMeso.mul(0.40).mul(aaGeoMeso))
+        .add(nFine.mul(0.24).mul(aaGeoFine)),
+      float(0.0),
+      float(1.0)
+    );
 
-    // Analytic heightfield finite differences in X and Z (band-limited by aaMacro/aaMeso)
-    const epsH = float(0.32);
-    const hCenter = strataStep.mul(0.46).mul(aaMacro).add(strataMeso.mul(0.38).mul(aaMeso)).add(strataFine.mul(0.16).mul(aaFine));
-    const strataCoordX = pRotX.add(epsH.mul(ca)).mul(0.26).add(warpVal.mul(2.1));
-    const hStepX = smoothstep(float(0.24), float(0.76), sin(strataCoordX.mul(3.14159265)).mul(0.5).add(0.5))
-      .mul(0.46).mul(aaMacro)
-      .add(valueNoise3(vec3(pRotX.add(epsH.mul(ca)).mul(0.44), p.y.mul(0.08), pRotZ.add(epsH.mul(sa)).mul(0.20)).add(seedOff)).mul(0.38).mul(aaMeso));
-    const strataCoordZ = pRotX.sub(epsH.mul(sa)).mul(0.26).add(warpVal.mul(2.1));
-    const hStepZ = smoothstep(float(0.24), float(0.76), sin(strataCoordZ.mul(3.14159265)).mul(0.5).add(0.5))
-      .mul(0.46).mul(aaMacro)
-      .add(valueNoise3(vec3(pRotX.sub(epsH.mul(sa)).mul(0.44), p.y.mul(0.08), pRotZ.add(epsH.mul(ca)).mul(0.20)).add(seedOff)).mul(0.38).mul(aaMeso));
-    const dHdX = hCenter.sub(hStepX).div(epsH);
-    const dHdZ = hCenter.sub(hStepZ).div(epsH);
+    // Instance-seeded bespoke plate topologies (pier-decorrelated via slabSeed; never a centered cross or symmetric lid!).
+    const hA = fract(slabSeed.mul(17.31));
+    const hB = fract(slabSeed.mul(31.73));
+    const hC = fract(slabSeed.mul(53.19));
+    const hD = fract(slabSeed.mul(79.37));
+    const hE = fract(slabSeed.mul(113.53));
+    const slabTopTone = mix(float(0.78), float(1.30), hA);
+    const slabTopRoughDelta = hB.sub(0.5).mul(0.24);
 
-    // Object-space architectural deck coffer seams & weathered perimeter rim (band-limited via fwidth(localXZ))
     const fwLoc = max(length(fwidth(localXZ)), float(0.002));
-    const seamW = max(float(0.016), fwLoc.mul(1.9));
-    const aaLoc = smoothstep(float(0.12), float(0.025), fwLoc);
+    const seamW = max(float(0.009), fwLoc.mul(1.60));
+    const aaLoc = smoothstep(float(0.13), float(0.028), fwLoc);
     const axL = abs(localXZ.x);
     const azL = abs(localXZ.y);
-    const edgeDist = max(float(0.0), float(0.5).sub(max(axL, azL)));
+    const edgeDist = max(float(0.0), float(0.49).sub(max(axL, azL)));
+    const insideSlab = smoothstep(float(0.012), float(0.045), edgeDist);
 
-    // Inset structural coffer groove + transverse deck plate expansion seam (dark recessed joint, never flat square!)
-    const inRect = smoothstep(float(0.41), float(0.37), max(axL, azL));
-    const grooveFrame = smoothstep(seamW.mul(1.6), seamW.mul(0.35), abs(max(axL, azL).sub(0.33))).mul(inRect);
-    const grooveCross = smoothstep(seamW.mul(1.4), seamW.mul(0.35), abs(localXZ.y.sub(slabHashC.sub(0.5).mul(0.20))))
-      .mul(smoothstep(float(0.35), float(0.28), axL));
-    const grooveMask = clamp(max(grooveFrame, grooveCross).mul(aaLoc), float(0.0), float(1.0));
+    const orientFlip = hD.greaterThan(0.5);
+    const sideFlip = hC.greaterThan(0.5);
+    const pAx = select(orientFlip, localXZ.y, localXZ.x);
+    const sAx = select(orientFlip, localXZ.x, localXZ.y);
 
-    // Organic chipped/weathered edge rim band along perimeter & recessed coffer lip
-    const topPerimeterWear = smoothstep(float(0.095), float(0.012), edgeDist)
-      .mul(smoothstep(float(0.22), float(0.78), strataMeso))
-      .mul(aaMeso);
-    const topCofferLip = smoothstep(seamW.mul(3.2), seamW.mul(1.2), abs(max(axL, azL).sub(0.305)))
-      .mul(smoothstep(float(0.30), float(0.80), strataStep))
-      .mul(aaLoc)
-      .mul(0.55);
-    const topEdgeWear = clamp(topPerimeterWear.add(topCofferLip), float(0.0), float(1.0)).mul(topFaceMask);
+    // 4 bespoke layouts keyed by hE:
+    //   0 (hE < 0.28): Monolithic raw quarried stone (zero geometric plate seams — pure continuous basalt geology!)
+    //   1 (0.28..0.52): Single asymmetric off-center joint (2 unequal plates, varied axis & ratio)
+    //   2 (0.52..0.78): Asymmetric stepped L/T 3-plate mosaic (never centered)
+    //   3 (hE >= 0.78): Unequal staggered parallel armor strips (no cross)
+    const hasPrimarySeam = hE.greaterThanEqual(0.28);
+    const hasTSeam = hE.greaterThanEqual(0.52).and(hE.lessThan(0.78));
+    const hasParallelStrip = hE.greaterThanEqual(0.78);
 
-    // Subtle groove normal bevel so recessed deck joints catch the raking lateral key light cleanly
-    const grooveSlopeX = select(localXZ.x.greaterThanEqual(0.0), float(1.0), float(-1.0))
-      .mul(smoothstep(seamW.mul(2.2), seamW.mul(0.4), abs(axL.sub(0.33)))).mul(inRect).mul(aaLoc).mul(0.32);
-    const grooveSlopeZ = select(localXZ.y.greaterThanEqual(0.0), float(1.0), float(-1.0))
-      .mul(smoothstep(seamW.mul(2.2), seamW.mul(0.4), abs(azL.sub(0.33)))).mul(inRect).mul(aaLoc).mul(0.32);
+    const s1Mag = mix(float(0.08), float(0.36), hA);
+    const s1 = select(sideFlip, s1Mag, s1Mag.negate());
+    const onLargerHalf = select(sideFlip, pAx.lessThan(s1), pAx.greaterThan(s1));
+    const s2Mag = mix(float(0.07), float(0.35), hB);
+    const s2 = select(hA.greaterThan(0.5), s2Mag, s2Mag.negate());
+    const onSubHalf = select(hA.greaterThan(0.5), sAx.lessThan(s2), sAx.greaterThan(s2));
+    const s3 = select(sideFlip, s1.sub(mix(float(0.24), float(0.44), hD)), s1.add(mix(float(0.24), float(0.44), hD)));
+
+    const dS1 = abs(pAx.sub(s1));
+    const dS2 = abs(sAx.sub(s2));
+    const dS3 = abs(pAx.sub(s3));
+    const seam1 = smoothstep(seamW.mul(1.5), seamW.mul(0.35), dS1).mul(select(hasPrimarySeam, float(1.0), float(0.0))).mul(insideSlab);
+    const seam2 = smoothstep(seamW.mul(1.5), seamW.mul(0.35), dS2).mul(select(hasTSeam.and(onLargerHalf), float(1.0), float(0.0))).mul(insideSlab);
+    const seam3 = smoothstep(seamW.mul(1.4), seamW.mul(0.35), dS3).mul(select(hasParallelStrip, float(1.0), float(0.0))).mul(insideSlab);
+    const plateSeam = clamp(max(seam1, max(seam2, seam3)).mul(aaLoc), float(0.0), float(1.0));
+
+    // Per-subplate identity mixing cleaved basalt and blackened steel across asymmetric plates.
+    const inPlate0 = select(hasPrimarySeam, select(onLargerHalf, float(0.0), float(1.0)), float(0.0));
+    const inPlate1 = select(hasTSeam.and(onLargerHalf).and(onSubHalf), float(1.0), float(0.0));
+    const inPlate2 = select(hasParallelStrip.and(pAx.greaterThan(s3)), float(1.0), float(0.0));
+    const plateSeed = fract(slabSeed.mul(11.3).add(inPlate0.mul(0.37)).add(inPlate1.mul(0.61)).add(inPlate2.mul(0.23)));
+    const plateTone = mix(float(0.78), float(1.32), plateSeed);
+    const plateRoughOff = plateSeed.sub(0.5).mul(0.22);
+    const geoMacroTone = mix(float(0.84), float(1.20), nMacro);
+
+    // Monolithic raw layout stays pure basalt; plated layouts mix cleaved basalt and oil-quenched blackened steel.
+    const steelInlayOnBasalt = smoothstep(float(0.56), float(0.62), plateSeed).mul(select(hasPrimarySeam, float(0.90), float(0.0)));
+    const basaltInlayOnSteel = smoothstep(float(0.36), float(0.42), plateSeed);
+    const topMatMix = select(matType.greaterThan(0.5), basaltInlayOnSteel, steelInlayOnBasalt);
+    const effMatType = mix(matType, topMatMix, topFaceMask);
+    const basaltTop = float(1.0).sub(effMatType);
+
+    // Mask basalt fracture crevices strictly onto basalt plates — brushed steel keeps ONLY crisp machined plate seams!
+    const grooveMask = clamp(max(plateSeam, basaltFracture.mul(0.75).mul(basaltTop)), float(0.0), float(1.0));
+
+    // Analytic forward-difference rock relief strictly on basalt top faces (zero geological distortion on steel!).
+    const epsG = float(0.55);
+    const nMesoX = valueNoise2(vec2(qWarpX.add(epsG.mul(0.072)), qWarpZ));
+    const nMesoZ = valueNoise2(vec2(qWarpX, qWarpZ.add(epsG.mul(0.072))));
+    const dGeoX = nMeso.sub(nMesoX).mul(4.8).mul(aaGeoMeso).mul(basaltTop);
+    const dGeoZ = nMeso.sub(nMesoZ).mul(4.8).mul(aaGeoMeso).mul(basaltTop);
+
+    // Rotate brushed steel grain 90 deg per sub-plate on +Y top faces so adjacent steel plates catch distinct specular angles.
+    const rotSteelUv = select(
+      plateSeed.greaterThan(0.5),
+      vec2(texUv.y.add(hB), texUv.x.add(hC)),
+      texUv.add(vec2(hC.mul(0.5), hA.mul(0.5)))
+    );
+    const sTapTop = steelTexNode.sample(rotSteelUv);
+    const effSTap = mix(sTap, sTapTop, topFaceMask);
+
+    // Concentrated wear strictly on slab perimeters, asymmetric plate seams, and basalt fracture lips.
+    const topPerimeterWear = smoothstep(float(0.075), float(0.010), edgeDist)
+      .mul(smoothstep(float(0.24), float(0.78), nMeso.mul(0.60).add(nFine.mul(0.40))))
+      .mul(aaGeoMeso);
+    const seamLip1 = smoothstep(seamW.mul(3.4), seamW.mul(1.1), dS1).mul(float(1.0).sub(seam1)).mul(select(hasPrimarySeam, float(1.0), float(0.0))).mul(insideSlab);
+    const seamLip2 = smoothstep(seamW.mul(3.4), seamW.mul(1.1), dS2).mul(float(1.0).sub(seam2)).mul(select(hasTSeam.and(onLargerHalf), float(1.0), float(0.0))).mul(insideSlab);
+    const seamLip3 = smoothstep(seamW.mul(3.2), seamW.mul(1.1), dS3).mul(float(1.0).sub(seam3)).mul(select(hasParallelStrip, float(1.0), float(0.0))).mul(insideSlab);
+    const plateSeamLip = clamp(max(seamLip1, max(seamLip2, seamLip3)).mul(aaLoc).add(basaltFractureLip.mul(0.55).mul(basaltTop)), float(0.0), float(1.0));
+    const topEdgeWear = clamp(topPerimeterWear.add(plateSeamLip.mul(0.78)), float(0.0), float(1.0)).mul(topFaceMask);
+
+    // Subtle bevel slope along active asymmetric plate seams so recessed joints catch the raking lateral key light.
+    const s1Slope = select(pAx.greaterThanEqual(s1), float(1.0), float(-1.0))
+      .mul(smoothstep(seamW.mul(2.2), seamW.mul(0.4), dS1)).mul(select(hasPrimarySeam, float(1.0), float(0.0))).mul(insideSlab).mul(aaLoc).mul(0.32);
+    const s2Slope = select(sAx.greaterThanEqual(s2), float(1.0), float(-1.0))
+      .mul(smoothstep(seamW.mul(2.2), seamW.mul(0.4), dS2)).mul(select(hasTSeam.and(onLargerHalf), float(1.0), float(0.0))).mul(insideSlab).mul(aaLoc).mul(0.32);
+    const grooveSlopeX = select(orientFlip, s2Slope, s1Slope);
+    const grooveSlopeZ = select(orientFlip, s1Slope, s2Slope);
 
     const upRef = select(abs(nGeo.y).greaterThan(0.9), vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0));
     const T = normalize(cross(upRef, nGeo));
     const B = normalize(cross(nGeo, T));
 
     const bNxy = bTap.ba.mul(2.0).sub(1.0).mul(0.34);
-    const sNxy = sTap.ba.mul(2.0).sub(1.0).mul(0.22);
-    const baseNxy = mix(bNxy, sNxy, matType).mul(float(1.0).sub(effBevel.mul(0.75)));
-    // On +Y top faces, T is along +X and B is along -Z; apply band-limited strata & groove slope along world X/Z.
-    const topSlopeScale = mix(float(0.76), float(0.46), matType).mul(topFaceMask);
+    const sNxy = effSTap.ba.mul(2.0).sub(1.0).mul(0.22);
+    const baseNxy = mix(bNxy, sNxy, effMatType).mul(float(1.0).sub(effBevel.mul(0.75)));
+    // On +Y top faces, apply band-limited basalt rock cleavage & asymmetric plate joint slopes.
     const topWorldPerturb = vec3(
-      dHdX.mul(topSlopeScale).add(grooveSlopeX.mul(topFaceMask)),
+      dGeoX.mul(0.78).add(grooveSlopeX).mul(topFaceMask),
       float(0.0),
-      dHdZ.mul(topSlopeScale).add(grooveSlopeZ.mul(topFaceMask))
+      dGeoZ.mul(0.78).add(grooveSlopeZ).mul(topFaceMask)
     );
     const n = normalize(nGeo.add(T.mul(baseNxy.x)).add(B.mul(baseNxy.y)).add(topWorldPerturb));
+    // Normal-variance specular AA (dFdx/dFdy in uniform control flow) suppresses Cam 3 distant roughness shimmer.
+    const nDx = dFdx(n);
+    const nDy = dFdy(n);
+    const nScreenVar = min(dot(nDx, nDx).add(dot(nDy, nDy)).mul(0.36), float(0.42)).mul(topFaceMask);
     const normMapVar = dot(baseNxy, baseNxy).mul(0.38).add(dot(topWorldPerturb, topWorldPerturb).mul(0.26));
 
     // --- 3. Value-First Calibrated PBR: Fractured Dark Volcanic Basalt vs Forged Machined Blackened Steel ---
-    // Top-face multi-scale tonal modulation: dark quarried strata, deep coffer joints, weathered mineral rims, per-slab variance.
-    const topAlbedoBreakup = mix(
+    // Basalt top breakup uses multi-scale rock cleavage; steel top breakup uses clean per-plate tone & mill mottle (zero diagonal smears!).
+    const topBasaltBreakup = mix(
       float(1.0),
       slabTopTone
-        .mul(mix(float(0.38), float(1.62), hCenter))
-        .mul(mix(float(1.0), float(0.24), grooveMask))
+        .mul(geoMacroTone)
+        .mul(plateTone)
+        .mul(mix(float(0.56), float(1.58), basaltHeight))
+        .mul(mix(float(1.0), float(0.28), grooveMask))
         .mul(mix(float(1.0), float(1.48), topEdgeWear)),
+      topFaceMask
+    );
+    const topSteelBreakup = mix(
+      float(1.0),
+      slabTopTone
+        .mul(mix(float(0.88), float(1.14), nMacro))
+        .mul(plateTone)
+        .mul(mix(float(1.0), float(0.24), plateSeam))
+        .mul(mix(float(1.0), float(1.45), topEdgeWear)),
       topFaceMask
     );
     // Keep horizontal roofs dark volcanic obsidian overall while preserving tonal separation across ridges and slabs.
@@ -529,7 +614,7 @@ function makeSurfaceShading(u, seamYFn, textures) {
       .mul(mix(float(0.76), float(1.24), macroVar))
       .mul(creviceAO)
       .mul(topCapTone)
-      .mul(topAlbedoBreakup)
+      .mul(topBasaltBreakup)
       .mul(mix(float(1.0), float(1.24), effBevel));
     const basaltDiffuse = vec3(basaltAlbedoScalar.mul(0.95), basaltAlbedoScalar.mul(0.965), basaltAlbedoScalar.mul(0.99));
     const basaltF0 = mix(
@@ -538,8 +623,8 @@ function makeSurfaceShading(u, seamYFn, textures) {
       topEdgeWear.mul(0.65)
     );
     const basaltTopRough = clamp(
-      bTap.g.add(slabTopRoughDelta).sub(strataStep.mul(0.24).mul(aaMacro)).sub(topEdgeWear.mul(0.28)).add(grooveMask.mul(0.16)),
-      float(0.42),
+      bTap.g.add(slabTopRoughDelta).add(plateRoughOff).sub(nMeso.mul(0.22).mul(aaGeoMeso)).sub(topEdgeWear.mul(0.26)).add(grooveMask.mul(0.18)),
+      float(0.44),
       float(0.98)
     );
     const basaltRough = mix(mix(bTap.g, basaltTopRough, topFaceMask), float(0.54), effBevel.mul(0.42));
@@ -547,29 +632,29 @@ function makeSurfaceShading(u, seamYFn, textures) {
     // Forged machined blackened steel: deep oil-quenched gunmetal with brushed anisotropic specular breakup
     // and crisp machined chamfer highlights contrasting matte volcanic basalt!
     const steelDiffuse = vec3(0.0022, 0.0027, 0.0036)
-      .mul(mix(float(0.38), float(1.30), sTap.r))
+      .mul(mix(float(0.38), float(1.30), effSTap.r))
       .mul(creviceAO)
       .mul(topCapTone)
-      .mul(topAlbedoBreakup);
+      .mul(topSteelBreakup);
     const wornF0 = mix(
       vec3(0.10, 0.12, 0.15)
-        .mul(mix(float(0.42), float(1.35), sTap.r))
-        .mul(mix(float(1.0), slabTopTone.mul(mix(float(0.55), float(1.45), hCenter)).mul(mix(float(1.0), float(0.30), grooveMask)), topFaceMask))
+        .mul(mix(float(0.42), float(1.35), effSTap.r))
+        .mul(mix(float(1.0), plateTone.mul(mix(float(0.86), float(1.16), nMacro)).mul(mix(float(1.0), float(0.26), plateSeam)), topFaceMask))
         .mul(topCapTone.mul(0.45).add(0.55)),
       vec3(0.38, 0.42, 0.48).mul(topCapTone.mul(0.35).add(0.65)),
       clamp(effWear.add(topEdgeWear.mul(0.75)), float(0.0), float(1.0))
     );
     const steelTopRough = clamp(
-      sTap.g.add(slabTopRoughDelta.mul(0.65)).add(grooveMask.mul(0.24)).sub(topEdgeWear.mul(0.10)),
+      effSTap.g.add(slabTopRoughDelta.mul(0.60)).add(plateRoughOff.mul(0.75)).add(plateSeam.mul(0.26)).sub(topEdgeWear.mul(0.10)),
       float(0.16),
-      float(0.52)
+      float(0.54)
     );
     const steelRough = mix(mix(sTap.g, steelTopRough, topFaceMask), float(0.18), effWear.mul(0.62));
 
-    const diffuseCol = mix(basaltDiffuse, steelDiffuse, matType);
-    const f0 = mix(basaltF0, wornF0, matType);
-    const baseRough = mix(basaltRough, steelRough, matType);
-    const roughness = sqrt(clamp(baseRough.mul(baseRough).add(aaRoughSq).add(normMapVar), float(0.055), float(0.98)));
+    const diffuseCol = mix(basaltDiffuse, steelDiffuse, effMatType);
+    const f0 = mix(basaltF0, wornF0, effMatType);
+    const baseRough = mix(basaltRough, steelRough, effMatType);
+    const roughness = sqrt(clamp(baseRough.mul(baseRough).add(aaRoughSq).add(normMapVar).add(nScreenVar), float(0.055), float(0.98)));
 
     // --- 4. Occlusion & Zero Ambient Floor Lift (True 300 m Aerial Abyss Depth Falloff!) ---
     const highCamMask = smoothstep(float(120.0), float(195.0), u.uCamPos.y);
@@ -602,22 +687,26 @@ function makeSurfaceShading(u, seamYFn, textures) {
     const counterCol = u.uCounterCol.mul(u.uCounterInt).mul(floorOcc).mul(canyonVis);
     const directCounter = diffuseCol.mul(nDotLCounter).add(specCounter.mul(0.75)).mul(counterCol).mul(ao);
 
-    // Directional canyon-sky sheen strictly on machined blackened steel faces & chamfered bevels.
-    // On +Y top faces, modulate by slabTopTone, band-limited plate strata, recessed deck grooves, and edge wear
-    // so steel cantilever decks never read as flat grey squares.
+    // Directional canyon-sky sheen strictly on key-side machined blackened steel faces & chamfered bevels.
+    // Shadow-side grazing faces drop cleanly to true dark shadow rather than lifting drop_cam1's black floor.
     const rDir = reflect(vDir.negate(), n);
     const steelTopSheenMod = mix(
       float(1.0),
-      slabTopTone
-        .mul(mix(float(0.36), float(1.60), hCenter))
-        .mul(mix(float(1.0), float(0.20), grooveMask))
-        .mul(mix(float(1.0), float(1.50), topEdgeWear)),
+      plateTone
+        .mul(mix(float(0.86), float(1.16), nMacro))
+        .mul(mix(float(1.0), float(0.24), plateSeam))
+        .mul(mix(float(1.0), float(1.42), topEdgeWear)),
       topFaceMask
     );
-    const steelSkySheen = matType
+    const shadowGate = max(
+      mix(float(0.18), float(1.0), smoothstep(float(0.02), float(0.42), nDotLKey)),
+      topFaceMask
+    );
+    const steelSkySheen = effMatType
       .mul(smoothstep(float(-0.15), float(0.85), rDir.y.mul(0.55).add(abs(rDir.x).mul(0.45))))
-      .mul(sTap.r.mul(0.62).add(0.14))
+      .mul(effSTap.r.mul(0.62).add(0.14))
       .mul(steelTopSheenMod)
+      .mul(shadowGate)
       .mul(float(0.036))
       .mul(u.uKeyInt.mul(0.42))
       .mul(ao)
@@ -642,25 +731,29 @@ function makeSurfaceShading(u, seamYFn, textures) {
       .mul(smoothstep(float(-20.0), float(45.0), p.y))
       .mul(1.35);
 
-    // Crisp grazing catchlight on chamfered bevels & machined steel edges (helps additive survival over aurora).
-    const fresnel = pow(clamp(float(1.0).sub(max(dot(n, vDir), float(0.0))), 0.0, 1.0), float(3.8));
+    // Crisp grazing catchlight on key-lit chamfered bevels & machined steel edges (shadow-gated against black-floor lift).
+    const fresnel = pow(clamp(float(1.0).sub(max(dot(n, vDir), float(0.0))), 0.0, 1.0), float(3.9));
     const bevelRim = fresnel
-      .mul(mix(effBevel.mul(0.24), effWear.mul(0.62).add(sTap.r.mul(0.22)), matType))
-      .mul(float(0.18).add(u.uBeatPulse.mul(0.24)).add(u.uDropPulse.mul(0.18)))
+      .mul(mix(effBevel.mul(0.24), effWear.mul(0.62).add(effSTap.r.mul(0.20)), effMatType))
+      .mul(mix(float(0.22), float(1.0), smoothstep(float(0.02), float(0.42), nDotLKey)))
+      .mul(float(0.18).add(u.uBeatPulse.mul(0.22)).add(u.uDropPulse.mul(0.16)))
       .mul(ao)
       .mul(outerSpecMask)
       .mul(floorOcc);
     const rimCol = u.uKeyCol.mul(bevelRim);
 
-    // Beat flash strictly on lit slab edges, chamfers, and sharp grazing silhouettes (never full-frame white, keeps stone neutral!).
-    const litGate = smoothstep(float(0.10), float(0.45), nDotLKey.add(nDotLCounter.mul(0.45)));
-    const edgeFresnel = pow(clamp(float(1.0).sub(max(dot(n, vDir), float(0.0))), 0.0, 1.0), float(3.4));
-    const slabRim = smoothstep(float(0.43), float(0.495), max(axL, azL));
+    // Beat flash on lit edges & chamfers: keeps idle/build/drop4 look intact while cutting drop_cam1's
+    // high-drop shadow-side and flat-wall spillover that lifted the black floor.
+    const dropWallSuppress = smoothstep(float(0.45), float(0.82), u.uDropEnv);
+    const litGate = smoothstep(float(0.10), float(0.45), nDotLKey.add(nDotLCounter.mul(mix(float(0.36), float(0.04), dropWallSuppress))));
+    const edgeFresnel = pow(clamp(float(1.0).sub(max(dot(n, vDir), float(0.0))), 0.0, 1.0), mix(float(3.6), float(5.4), dropWallSuppress));
+    const slabRim = smoothstep(float(0.43), float(0.495), max(axL, azL))
+      .mul(mix(float(0.40), float(0.05), dropWallSuppress));
     const beatEdgeMask = clamp(
-      effBevel.mul(0.95)
-        .add(effWear.mul(0.65))
-        .add(edgeFresnel.mul(0.60))
-        .add(slabRim.mul(0.45)),
+      effBevel.mul(1.00)
+        .add(effWear.mul(0.68))
+        .add(edgeFresnel.mul(mix(float(0.54), float(0.26), dropWallSuppress)))
+        .add(slabRim),
       float(0.0),
       float(1.20)
     );
@@ -676,7 +769,7 @@ function makeSurfaceShading(u, seamYFn, textures) {
     const beatEdgeCol = beatEdgeTint.mul(beatEdgeCap);
 
     // --- 6. Shared Analytical Datum-Intersection Lighting ---
-    const matTexR = mix(bTap.r, sTap.r, matType);
+    const matTexR = mix(bTap.r, effSTap.r, effMatType);
     const datumOut = datumLightFn(
       p, n, nGeo, vDir, diffuseCol, f0, roughness, ao, canyonVis, outerSpecMask, effBevel, matTexR, bandIdx, highCamMask, floorOcc
     );
@@ -874,13 +967,15 @@ export function createSlabMaterial(u, attrs, textures) {
   })();
 
   mat.fragmentNode = Fn(() => {
+    // Mix pierSign into slabSeed so opposite towers never share mirrored plate-seam layouts on +Y slab tops.
+    const topDecorrelatedSeed = fract(vMeta.z.add(select(vMeta.w.greaterThan(0.0), float(0.3719), float(0.0))));
     return shadeFn(
       vWorldPos,
       vWorldNrm,
       vTexUv,
       vMeta.x,
       vMeta.y,
-      vMeta.z,
+      topDecorrelatedSeed,
       vLocalXZ,
       vMatBand.x,
       vMatBand.y,
@@ -1239,36 +1334,37 @@ export function createDatumMaterial(u) {
     const xNorm = clamp(xAbs.div(xClear), float(0.0), float(1.0));
     const xSm = float(1.0).sub(xNorm.mul(xNorm).mul(float(3.0).sub(xNorm.mul(2.0))));
 
-    // Core filaments taper strictly INSIDE the wider soft Gaussian aura so razor-thin core tips
-    // never protrude past the halo envelope into black chasm.
-    const xCoreNorm = clamp(xAbs.div(xClear.mul(0.48)), float(0.0), float(1.0));
+    // Core filaments span cleanly across the chasm aperture inside the wider soft Gaussian aura so
+    // idle_cam3 and breakdown_cam3 read from above as a chasm-spanning living seam (not a dim pinched dot)
+    // while keeping C2 compact support well inside mesh & cliff borders.
+    const xCoreNorm = clamp(xAbs.div(xClear.mul(0.90)), float(0.0), float(1.0));
     const xCoreSm = float(1.0).sub(xCoreNorm.mul(xCoreNorm).mul(float(3.0).sub(xCoreNorm.mul(2.0))));
-    const xCoreSq = xCoreSm.mul(xCoreSm);
-    const xCoreCompact = xCoreSq.mul(xCoreSq);
+    const xCoreCompact = xCoreSm.mul(xCoreSm);
 
     // Keep elliptical aura well-proportioned (landscape aspect) across every state strictly inside vLocalZ in [-40, +28].
     const zClear = clamp(
-      max(xClear.mul(1.08), float(19.0).mul(u.uDatumSplitFrac)),
+      max(xClear.mul(1.08), float(16.5).mul(u.uDatumSplitFrac)),
       float(12.2),
       float(21.5)
     );
     const zNorm = clamp(abs(vLocalZ).div(zClear), float(0.0), float(1.0));
     const zSm = float(1.0).sub(zNorm.mul(zNorm).mul(float(3.0).sub(zNorm.mul(2.0))));
-    const zCompact = zSm.mul(zSm).mul(zSm);
 
     const rEllip = clamp(length(vec2(xNorm, zNorm)), float(0.0), float(1.0));
     const rSm = float(1.0).sub(rEllip.mul(rEllip).mul(float(3.0).sub(rEllip.mul(2.0))));
-    // C1 compact support (rSm^2 -> 9*(1-r)^4 near 0, f=f'=0 strictly inside mesh borders) combined with
-    // a smooth horizontal Gaussian taper so narrow build/drop chasms fade gently across the full aperture.
-    const rCompact = rSm.mul(rSm).mul(exp(xNorm.mul(xNorm).mul(-1.8)));
-    const auraNarrowScale = clamp(xClear.div(18.5), float(0.32), float(1.0));
+    // C1 compact support (rSm^2 -> f=f'=0 strictly inside mesh borders) with gentle horizontal Gaussian falloff.
+    const rCompact = rSm.mul(rSm).mul(exp(xNorm.mul(xNorm).mul(-1.05)));
+    const auraNarrowScale = clamp(xClear.div(18.5), float(0.36), float(1.0));
 
-    // Taper twin-split offset gently toward outer ends so breakdown's split filaments stay crisp and well-separated
-    // with a dark trough between the two strands and zero rectangular card edges.
-    const zSplit = splitHalf.mul(3.15).mul(float(0.62).add(xCoreSm.mul(0.38)));
-    const zSpread = xCoreSm.mul(float(1.5).add(u.uDropEnv.mul(2.0)).add(u.uDatumRippleAmp.mul(1.0)));
-    const zStrA = sin(p.x.mul(0.24).add(u.uDatumScanPhase.mul(1.75))).mul(zSpread);
-    const zStrB = cos(p.x.mul(0.33).sub(u.uDatumScanPhase.mul(1.35))).mul(zSpread.mul(0.82));
+    // Singularity-free, Nyquist-safe living strands:
+    // - Smooth radial damping near x=0 merges strands into one monotonic focal spine (eliminates the internal eye/glyph!).
+    // - Harmonic side-strands weave gracefully along the flanking chasm span below Cam 3 Nyquist frequency.
+    // - Breakdown twin-split keeps clear dark interference trough (~40 px span across ~140 px seam) with subtle shimmer bridge.
+    const zSplit = splitHalf.mul(2.40).mul(float(0.68).add(xCoreSm.mul(0.32)));
+    const xCenterDamp = smoothstep(float(0.0), float(5.5), xAbs);
+    const zSpread = xCenterDamp.mul(xCoreSm).mul(float(1.25).add(u.uDropEnv.mul(1.55)).add(u.uDatumRippleAmp.mul(0.65)));
+    const zStrA = sin(p.x.mul(0.15).add(u.uDatumScanPhase.mul(1.55))).mul(zSpread);
+    const zStrB = cos(p.x.mul(0.21).sub(u.uDatumScanPhase.mul(1.20))).mul(zSpread.mul(0.78));
 
     const dZUnified = abs(vLocalZ);
     const dZStrA = abs(vLocalZ.sub(zStrA));
@@ -1276,48 +1372,50 @@ export function createDatumMaterial(u) {
     const dZTwinA = abs(vLocalZ.sub(zSplit));
     const dZTwinB = abs(vLocalZ.add(zSplit));
 
+    // Band-limit horizontal filament width well below Cam 3 Nyquist (>= 3 px sigma) to eliminate aliased internal strokes.
     const pxZ = max(fwidth(vLocalZ), float(0.015));
-    const effZW = max(float(0.24), pxZ.mul(1.15));
-    const zCons = pow(clamp(float(0.24).div(effZW), float(0.35), float(1.0)), float(0.58));
+    const effZW = max(float(0.56), pxZ.mul(2.35));
+    const zCons = pow(clamp(float(0.56).div(effZW), float(0.45), float(1.0)), float(0.45));
 
-    const wCore = effZW.mul(1.25).mul(mix(float(1.0), u.uDatumStrandThick, float(0.40)));
-    const wStr = wCore.mul(1.45);
+    const wCore = effZW.mul(1.12).mul(mix(float(1.0), u.uDatumStrandThick, float(0.32)));
+    const wStr = wCore.mul(1.55);
     const tU0 = dZUnified.div(wCore);
     const tUA = dZStrA.div(wStr);
     const tUB = dZStrB.div(wStr);
     const zCoreUnified = exp(tU0.mul(tU0).negate())
-      .add(exp(tUA.mul(tUA).negate()).mul(0.62))
-      .add(exp(tUB.mul(tUB).negate()).mul(0.48));
+      .add(exp(tUA.mul(tUA).negate()).mul(0.44))
+      .add(exp(tUB.mul(tUB).negate()).mul(0.34));
 
-    const aU0 = dZUnified.div(3.1);
-    const aUA = dZStrA.div(3.5);
-    const aUB = dZStrB.div(3.5);
-    const aWide = dZUnified.div(7.8);
-    const zAuraUnified = exp(aU0.mul(aU0).negate()).mul(0.11)
+    const aU0 = dZUnified.div(3.4);
+    const aUA = dZStrA.div(4.2);
+    const aUB = dZStrB.div(4.2);
+    const aWide = dZUnified.div(8.2);
+    const zAuraUnified = exp(aU0.mul(aU0).negate()).mul(0.125)
       .add(exp(aUA.mul(aUA).negate()).mul(0.06))
-      .add(exp(aUB.mul(aUB).negate()).mul(0.05))
-      .add(exp(aWide.mul(aWide).negate()).mul(0.036));
+      .add(exp(aUB.mul(aUB).negate()).mul(0.048))
+      .add(exp(aWide.mul(aWide).negate()).mul(0.040));
 
-    const wTwin = wCore.mul(1.15);
+    const wTwin = wCore.mul(1.08);
     const tTA = dZTwinA.div(wTwin);
     const tTB = dZTwinB.div(wTwin);
-    const zCoreTwin = exp(tTA.mul(tTA).negate()).add(exp(tTB.mul(tTB).negate())).mul(0.92);
+    const zCoreTwin = exp(tTA.mul(tTA).negate()).add(exp(tTB.mul(tTB).negate())).mul(0.98);
 
-    const aTA1 = dZTwinA.div(2.2);
-    const aTB1 = dZTwinB.div(2.2);
-    const aTA2 = dZTwinA.div(5.6);
-    const aTB2 = dZTwinB.div(5.6);
-    const aTMid = dZUnified.div(7.5);
-    const zAuraTwin = exp(aTA1.mul(aTA1).negate()).add(exp(aTB1.mul(aTB1).negate())).mul(0.075)
-      .add(exp(aTA2.mul(aTA2).negate()).add(exp(aTB2.mul(aTB2).negate())).mul(0.020))
-      .add(exp(aTMid.mul(aTMid).negate()).mul(0.008));
+    const aTA1 = dZTwinA.div(1.65);
+    const aTB1 = dZTwinB.div(1.65);
+    const aTA2 = dZTwinA.div(4.0);
+    const aTB2 = dZTwinB.div(4.0);
+    const zAuraTwin = exp(aTA1.mul(aTA1).negate()).add(exp(aTB1.mul(aTB1).negate())).mul(0.088)
+      .add(exp(aTA2.mul(aTA2).negate()).add(exp(aTB2.mul(aTB2).negate())).mul(0.020));
 
-    const horizBreath = float(0.56)
-      .add(sin(p.x.mul(0.24).add(u.uDatumScanPhase.mul(1.75))).mul(0.24))
-      .add(pulseWaveA.mul(1.25))
-      .add(pulseWaveB.mul(0.60))
-      .add(beatWaveCrest.mul(0.42))
-      .add(u.uBeatPulse.mul(0.20));
+    // C^inf smooth periodic traveling scan waves (replaces C0 abs(fract()-0.5) cusps on overhead seam).
+    const hScanA = pow(float(0.5).add(cos(p.x.mul(0.20).sub(u.uDatumScanPhase.mul(1.75))).mul(0.5)), float(3.0));
+    const hScanB = pow(float(0.5).add(cos(p.x.mul(0.29).add(u.uDatumScanPhase.mul(1.25))).mul(0.5)), float(3.0));
+    const horizBreath = float(0.62)
+      .add(sin(p.x.mul(0.16).add(u.uDatumScanPhase.mul(1.40))).mul(0.16))
+      .add(hScanA.mul(0.95))
+      .add(hScanB.mul(0.45))
+      .add(beatWaveCrest.mul(0.35))
+      .add(u.uBeatPulse.mul(0.18));
     const zCore = mix(zCoreUnified, zCoreTwin, u.uDatumSplitFrac).mul(xCoreCompact).mul(rCompact);
     const zAura = mix(zAuraUnified, zAuraTwin, u.uDatumSplitFrac).mul(rCompact).mul(auraNarrowScale);
     const horizEnergy = zCore.add(zAura)
@@ -1328,8 +1426,15 @@ export function createDatumMaterial(u) {
 
     const distCam = length(p.sub(u.uCamPos));
     const camDistFade = exp(max(float(0.0), distCam.sub(320.0)).negate().mul(0.0035));
-    // Soft headroom compression on Cam 3 abyss sheet preserves C6 glow-edge smoothness under stacked high drive.
-    const horizCoreGain = u.uDatumCoreGain.div(float(1.0).add(max(float(0.0), u.uDatumCoreGain.sub(2.8)).mul(0.22)));
+    // Decouple overhead core visibility from low-cam dimness (respecting faint glow=0) while soft-capping stacked drive.
+    const glowActiveGate = smoothstep(float(0.16), float(0.75), u.uDatumCoreGain);
+    const overheadBoost = mix(
+      float(1.85),
+      float(1.20).mul(float(0.68).add(u.uDatumFlicker.mul(0.32))),
+      u.uDatumSplitFrac
+    ).mul(glowActiveGate);
+    const boostedCoreGain = u.uDatumCoreGain.add(overheadBoost);
+    const horizCoreGain = boostedCoreGain.div(float(1.0).add(max(float(0.0), boostedCoreGain.sub(3.0)).mul(0.30)));
     const totalEnergy = select(isHorizSlice, horizEnergy.mul(horizCoreGain), vertEnergy.mul(u.uDatumCoreGain)).mul(camDistFade);
 
     // Scalar chromaticity-preserving shoulder keeps beam highlights strictly inside OKLCH 245..285 at both glow=0 and glow=1!

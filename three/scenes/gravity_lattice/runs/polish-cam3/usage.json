@@ -1,0 +1,187 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 2237107620000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 4905392
+    },
+    "cache_read": {
+      "tokenCount": 17332068
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 337006
+    }
+  },
+  "totalApiDurationMs": 3401361,
+  "sessionStartTime": "2026-12-02T21:15:24.072Z",
+  "codeChanges": {
+    "linesAdded": 3020,
+    "linesRemoved": 679,
+    "filesModifiedCount": 12,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/forensics_cam3.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/project_slabs_cam3.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/forensics_deep.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/shaders.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/diag_phase1.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/analyze_diag_p1.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/compare_polish.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/capture.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/check_temporal_and_crops.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/verify_gates_preview.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/check.py"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 81,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 22237460,
+        "outputTokens": 337006,
+        "cacheReadTokens": 17332068,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 176529
+      },
+      "totalNanoAiu": 2237107620000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 4905392
+        },
+        "cache_read": {
+          "tokenCount": 17332068
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 337006
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 2307359,
+      "totalNanoAiu": 2004846990000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 63,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 21993709,
+            "outputTokens": 226496,
+            "cacheReadTokens": 17308806,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 80334
+          },
+          "totalNanoAiu": 2004846990000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 4684903
+            },
+            "cache_read": {
+              "tokenCount": 17308806
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 226496
+            }
+          }
+        }
+      }
+    },
+    "shot-reviewer": {
+      "agentName": "shot-reviewer",
+      "invocationCount": 4,
+      "totalApiDurationMs": 1094002,
+      "totalNanoAiu": 232260630000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 18,
+            "cost": 0
+          },
+          "usage": {
+            "inputTokens": 243751,
+            "outputTokens": 110510,
+            "cacheReadTokens": 23262,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 96195
+          },
+          "totalNanoAiu": 232260630000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 220489
+            },
+            "cache_read": {
+              "tokenCount": 23262
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 110510
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 81,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 22237460,
+          "outputTokens": 337006,
+          "cacheReadTokens": 17332068,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 176529
+        },
+        "totalNanoAiu": 2237107620000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 4905392
+          },
+          "cache_read": {
+            "tokenCount": 17332068
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 337006
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 544065,
+  "lastCallOutputTokens": 3417
+}

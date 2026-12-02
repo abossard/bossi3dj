@@ -18,6 +18,7 @@ import glob
 import json
 import math
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,6 +37,8 @@ OUT_DIR = SCENE_DIR / "out"
 BEAUTY_DIR = OUT_DIR / "beauty"
 VALUE_DIR = OUT_DIR / "value"
 STRIP_DIR = OUT_DIR / "strip"
+CAM3_TEMPORAL_DIR = OUT_DIR / "cam3_temporal"
+POLISH_BASELINE_DIR = SCENE_DIR / "runs/polish-cam3/baseline/beauty"
 
 STATES = ["idle", "build", "drop", "drop4", "breakdown"]
 CAMS = [0, 1, 2, 3]
@@ -637,6 +640,385 @@ def audit_planet_mix_survival(beauty_cache, plates):
     return {"pass": all_ok, "pairs": results}
 
 
+def warp_quad_bilinear(img2d, corners, out_size=64):
+    """Sample a 2D image over a perspective quad [tl, tr, br, bl] onto an aligned grid."""
+    tl, tr, br, bl = [np.array(c, dtype=np.float32) for c in corners]
+    u = np.linspace(0.0, 1.0, out_size, dtype=np.float32)[None, :]
+    v = np.linspace(0.0, 1.0, out_size, dtype=np.float32)[:, None]
+    pts = (
+        (1.0 - u)[..., None] * (1.0 - v)[..., None] * tl
+        + u[..., None] * (1.0 - v)[..., None] * tr
+        + u[..., None] * v[..., None] * br
+        + (1.0 - u)[..., None] * v[..., None] * bl
+    )
+    xs = np.clip(pts[..., 0], 0, img2d.shape[1] - 2)
+    ys = np.clip(pts[..., 1], 0, img2d.shape[0] - 2)
+    x0 = np.floor(xs).astype(np.int32)
+    y0 = np.floor(ys).astype(np.int32)
+    fx = xs - x0
+    fy = ys - y0
+    return (
+        (img2d[y0, x0] * (1.0 - fx) + img2d[y0, x0 + 1] * fx) * (1.0 - fy)
+        + (img2d[y0 + 1, x0] * (1.0 - fx) + img2d[y0 + 1, x0 + 1] * fx) * fy
+    ), pts
+
+
+def _detrend_plane(vals, coords):
+    A = np.column_stack([coords[:, 0], coords[:, 1], np.ones(len(vals), dtype=np.float64)])
+    coef, _, _, _ = np.linalg.lstsq(A, vals.astype(np.float64), rcond=None)
+    return (vals - (A @ coef)).astype(np.float32)
+
+
+def audit_cam3_slab_ncc(beauty_cache, baseline_dir):
+    """Gate P1/C6: masked neighbor-slab NCC drops below R4 baseline while local contrast stays above floor."""
+    proj_script = SCENE_DIR / "tools/project_slabs_cam3.mjs"
+    if not baseline_dir.exists() or not proj_script.exists():
+        return {"pass": False, "error": "baseline or project_slabs_cam3.mjs missing"}
+    proj = json.loads(
+        subprocess.check_output(["node", str(proj_script)], cwd=str(REPO_ROOT), text=True)
+    )
+    uu, vv = np.meshgrid(np.linspace(-1.0, 1.0, 64), np.linspace(-1.0, 1.0, 64))
+    grid_uv = np.stack([uu, vv], axis=-1)
+
+    frames_out = {}
+    all_ok = True
+    base_raw_means, new_raw_means = [], []
+    base_raw_p90s, new_raw_p90s = [], []
+    base_det_p90s, new_det_p90s = [], []
+
+    for st in ("drop", "drop4", "build"):
+        key = f"{st}_cam3"
+        b_path = baseline_dir / f"{key}.png"
+        if key not in beauty_cache or not b_path.exists():
+            all_ok = False
+            continue
+        _, b_rgb = load_rgb(b_path)
+        yb = luma(b_rgb)
+        yn = luma(beauty_cache[key])
+        slabs = [s for s in proj[st]["slabs"] if s["pxW"] >= 36 and s["pxH"] >= 36 and s["rayPx"] >= 16]
+
+        common = []
+        for s in slabs:
+            x0, y0, x1, y1 = s["bbox"]
+            dx, dy = int((x1 - x0) * 0.10), int((y1 - y0) * 0.10)
+            x0, x1 = max(0, x0 + dx), min(1920, x1 - dx)
+            y0, y1 = max(0, y0 + dy), min(1080, y1 - dy)
+            if x1 - x0 < 28 or y1 - y0 < 28:
+                continue
+            pb, pts = warp_quad_bilinear(yb, s["corners"], 64)
+            pn, _ = warp_quad_bilinear(yn, s["corners"], 64)
+            vmask = (
+                (pts[..., 0] >= x0) & (pts[..., 0] <= x1)
+                & (pts[..., 1] >= y0) & (pts[..., 1] <= y1)
+                & (pb > 0.015) & (pn > 0.015)
+            )
+            if int(vmask.sum()) < 350:
+                continue
+            if float(pb[vmask].mean()) < 0.035 or float(pn[vmask].mean()) < 0.035:
+                continue
+            common.append((s, pb, pn, vmask))
+
+        def _measure(patches, masks, infos):
+            raw_nccs, det_nccs = [], []
+            stds, rel_stds, p90_10s = [], [], []
+            for p, m in zip(patches, masks):
+                vals = p[m]
+                stds.append(float(vals.std()))
+                rel_stds.append(float(vals.std() / max(vals.mean(), 1e-4)))
+                p90_10s.append(float(np.percentile(vals, 90) - np.percentile(vals, 10)))
+            for i in range(len(patches)):
+                for j in range(i + 1, len(patches)):
+                    if math.dist(infos[i]["world"], infos[j]["world"]) > 115.0 and infos[i]["bucket"] != infos[j]["bucket"]:
+                        continue
+                    pi, mi = patches[i], masks[i]
+                    pj, mj = patches[j], masks[j]
+                    best_raw, best_det = -1.0, -1.0
+                    for pj_m, mj_m in ((pj, mj), (pj[:, ::-1], mj[:, ::-1])):
+                        m = mi & mj_m
+                        if int(m.sum()) < 256:
+                            continue
+                        va = pi[m] - pi[m].mean()
+                        vb = pj_m[m] - pj_m[m].mean()
+                        den = float(np.linalg.norm(va) * np.linalg.norm(vb))
+                        if den > 1e-8:
+                            best_raw = max(best_raw, float((va * vb).sum() / den))
+                        da = _detrend_plane(pi[m], grid_uv[m])
+                        db = _detrend_plane(pj_m[m], grid_uv[m])
+                        den2 = float(np.linalg.norm(da) * np.linalg.norm(db))
+                        if den2 > 1e-8:
+                            best_det = max(best_det, float((da * db).sum() / den2))
+                    if best_raw > -0.99:
+                        raw_nccs.append(best_raw)
+                        det_nccs.append(best_det)
+            return {
+                "slabs": len(patches),
+                "pairs": len(raw_nccs),
+                "rawMean": round(float(np.mean(raw_nccs)), 4) if raw_nccs else 0.0,
+                "rawP90": round(float(np.percentile(raw_nccs, 90)), 4) if raw_nccs else 0.0,
+                "detMean": round(float(np.mean(det_nccs)), 4) if det_nccs else 0.0,
+                "detP90": round(float(np.percentile(det_nccs, 90)), 4) if det_nccs else 0.0,
+                "meanStd": round(float(np.mean(stds)), 4) if stds else 0.0,
+                "meanRelStd": round(float(np.mean(rel_stds)), 4) if rel_stds else 0.0,
+                "meanP90_10": round(float(np.mean(p90_10s)), 4) if p90_10s else 0.0,
+            }
+
+        sb = _measure([c[1] for c in common], [c[3] for c in common], [c[0] for c in common])
+        sn = _measure([c[2] for c in common], [c[3] for c in common], [c[0] for c in common])
+        base_raw_means.append(sb["rawMean"])
+        new_raw_means.append(sn["rawMean"])
+        base_raw_p90s.append(sb["rawP90"])
+        new_raw_p90s.append(sn["rawP90"])
+        base_det_p90s.append(sb["detP90"])
+        new_det_p90s.append(sn["detP90"])
+
+        fails = []
+        if sn["pairs"] < 10:
+            fails.append(f"fewPairs({sn['pairs']})")
+        if sn["rawP90"] >= sb["rawP90"] or sn["rawMean"] >= sb["rawMean"]:
+            fails.append(f"nccNotLower(rawMean={sn['rawMean']}>={sb['rawMean']},p90={sn['rawP90']}>={sb['rawP90']})")
+        if sn["detP90"] >= sb["detP90"]:
+            fails.append(f"detP90NotLower({sn['detP90']}>={sb['detP90']})")
+        if sn["meanStd"] < 0.045 or sn["meanRelStd"] < 0.35 or sn["meanP90_10"] < 0.11:
+            fails.append(f"flatContrast(std={sn['meanStd']},rel={sn['meanRelStd']},p90_10={sn['meanP90_10']})")
+        ok = len(fails) == 0
+        if not ok:
+            all_ok = False
+        frames_out[key] = {"baseline": sb, "new": sn, "pass": ok, "fails": fails}
+
+    agg_base_p90 = float(np.mean(base_raw_p90s)) if base_raw_p90s else 0.0
+    agg_new_p90 = float(np.mean(new_raw_p90s)) if new_raw_p90s else 0.0
+    agg_base_det = float(np.mean(base_det_p90s)) if base_det_p90s else 0.0
+    agg_new_det = float(np.mean(new_det_p90s)) if new_det_p90s else 0.0
+    if agg_new_p90 > agg_base_p90 - 0.05:
+        all_ok = False
+    return {
+        "pass": all_ok,
+        "aggRawP90Base": round(agg_base_p90, 4),
+        "aggRawP90New": round(agg_new_p90, 4),
+        "aggDetP90Base": round(agg_base_det, 4),
+        "aggDetP90New": round(agg_new_det, 4),
+        "frames": frames_out,
+    }
+
+
+def _orb_core_metrics(rgb):
+    y = luma(rgb)
+    x0, x1, y0, y1 = 800, 1120, 380, 700
+    sub_y = y[y0:y1, x0:x1]
+    sub_b = rgb[y0:y1, x0:x1, 2]
+    sub_ce = np.maximum(0.0, sub_b - np.maximum(rgb[y0:y1, x0:x1, 0], rgb[y0:y1, x0:x1, 1]))
+    m = sub_ce >= max(0.02, float(sub_ce.max()) * 0.35)
+    ys, xs = np.where(m)
+    w = sub_ce[m]
+    cy = float((ys * w).sum() / w.sum()) if len(ys) else 160.0
+    cx = float((xs * w).sum() / w.sum()) if len(xs) else 160.0
+    yy, xx = np.mgrid[0 : sub_y.shape[0], 0 : sub_y.shape[1]]
+    rr = np.hypot(xx - cx, yy - cy)
+    core_mean34 = float(sub_y[rr <= 34].mean())
+    lap = (
+        -4.0 * sub_y[1:-1, 1:-1]
+        + sub_y[:-2, 1:-1] + sub_y[2:, 1:-1]
+        + sub_y[1:-1, :-2] + sub_y[1:-1, 2:]
+    )
+    rr_in = rr[1:-1, 1:-1]
+    lap_rms34 = float(np.sqrt(np.mean(lap[rr_in <= 34] ** 2)))
+    lap_max34 = float(np.max(np.abs(lap[rr_in <= 34])))
+    thetas = np.linspace(0.0, 2.0 * np.pi, 180, endpoint=False)
+    ct, st_ = np.cos(thetas), np.sin(thetas)
+    hf_vals = []
+    for r in (6, 10, 14, 18):
+        pxs = np.clip(cx + r * ct, 0, sub_y.shape[1] - 2)
+        pys = np.clip(cy + r * st_, 0, sub_y.shape[0] - 2)
+        x0i, y0i = np.floor(pxs).astype(np.int32), np.floor(pys).astype(np.int32)
+        fx, fy = pxs - x0i, pys - y0i
+        vals = (
+            (sub_y[y0i, x0i] * (1.0 - fx) + sub_y[y0i, x0i + 1] * fx) * (1.0 - fy)
+            + (sub_y[y0i + 1, x0i] * (1.0 - fx) + sub_y[y0i + 1, x0i + 1] * fx) * fy
+        )
+        fft = np.abs(np.fft.rfft(vals)) / len(vals)
+        hf_vals.append(float(np.sqrt(np.sum((fft[3:24] * 2.0) ** 2)) / max(float(fft[0]), 1e-4)))
+    icx, icy = int(round(cx)), int(round(cy))
+    v_inner = sub_y[icy - 10 : icy + 11, icx]
+    center_dip = float(max(v_inner[:8].max(), v_inner[13:].max()) - v_inner[8:13].min())
+    return {
+        "meanY34": round(core_mean34, 4),
+        "maxY": round(float(sub_y.max()), 4),
+        "lapRMS34": round(lap_rms34, 4),
+        "lapMax34": round(lap_max34, 4),
+        "normLapRMS": round(lap_rms34 / max(core_mean34, 1e-4), 4),
+        "normLapMax": round(lap_max34 / max(core_mean34, 1e-4), 4),
+        "angHF": round(float(np.mean(hf_vals)), 4),
+        "centerDip": round(max(0.0, center_dip), 4),
+    }
+
+
+def audit_cam3_orb_polish(beauty_cache, baseline_dir):
+    """Gate P3/C6: idle_cam3 & breakdown_cam3 lift core visibility, cut internal glyph energy, pass glow-edge."""
+    if not baseline_dir.exists():
+        return {"pass": False, "error": "baseline missing"}
+    frames_out = {}
+    all_ok = True
+    for st in ("idle", "breakdown"):
+        key = f"{st}_cam3"
+        b_path = baseline_dir / f"{key}.png"
+        if key not in beauty_cache or not b_path.exists():
+            all_ok = False
+            continue
+        _, b_rgb = load_rgb(b_path)
+        n_rgb = beauty_cache[key]
+        mb = _orb_core_metrics(b_rgb)
+        mn = _orb_core_metrics(n_rgb)
+        ge = audit_cam3_glow_edges_frame(n_rgb)
+        fails = []
+        min_gain = 1.12 if st == "idle" else 1.35
+        if mn["meanY34"] < mb["meanY34"] * min_gain or mn["maxY"] <= mb["maxY"]:
+            fails.append(f"coreDim(meanY34={mn['meanY34']}<{mb['meanY34']*min_gain:.3f},maxY={mn['maxY']}<={mb['maxY']})")
+        if mn["normLapMax"] > mb["normLapMax"] * 0.55 or mn["normLapRMS"] > mb["normLapRMS"] * 0.65:
+            fails.append(f"glyphLap(rms={mn['normLapRMS']}/{mb['normLapRMS']},max={mn['normLapMax']}/{mb['normLapMax']})")
+        if st == "idle" and (mn["angHF"] > mb["angHF"] * 0.80 or mn["centerDip"] > 0.02):
+            fails.append(f"idleGlyph(angHF={mn['angHF']}/{mb['angHF']},dip={mn['centerDip']})")
+        if not ge["pass"]:
+            fails.append(f"glowEdge({','.join(ge['fails'])})")
+        ok = len(fails) == 0
+        if not ok:
+            all_ok = False
+        frames_out[key] = {"baseline": mb, "new": mn, "glowEdgePass": ge["pass"], "pass": ok, "fails": fails}
+    return {"pass": all_ok, "frames": frames_out}
+
+
+def audit_drop_cam1_floor(beauty_cache, baseline_dir):
+    """Gate C2/C3: drop_cam1 near-black > 35% (and improved vs R4) while preserving p99 & highlight contrast."""
+    b_path = baseline_dir / "drop_cam1.png"
+    if "drop_cam1" not in beauty_cache or not b_path.exists():
+        return {"pass": False, "error": "drop_cam1 or baseline missing"}
+    _, b_rgb = load_rgb(b_path)
+    yb = luma(b_rgb)
+    yn = luma(beauty_cache["drop_cam1"])
+    b_dark = float((yb < 0.05).mean())
+    n_dark = float((yn < 0.05).mean())
+    b_p50, b_p99 = float(np.percentile(yb, 50)), float(np.percentile(yb, 99))
+    n_p50, n_p99 = float(np.percentile(yn, 50)), float(np.percentile(yn, 99))
+    b_ratio = b_p99 / max(b_p50, 1e-4)
+    n_ratio = n_p99 / max(n_p50, 1e-4)
+    fails = []
+    if n_dark <= 0.35 or n_dark <= b_dark + 0.015:
+        fails.append(f"darkFloor({n_dark*100:.2f}% vs base {b_dark*100:.2f}%)")
+    if abs(n_p99 - b_p99) > 0.03:
+        fails.append(f"p99Drift({n_p99:.4f} vs base {b_p99:.4f})")
+    if n_ratio <= b_ratio:
+        fails.append(f"contrastDrop({n_ratio:.2f}<={b_ratio:.2f})")
+    return {
+        "baseDarkLt005": round(b_dark, 4),
+        "newDarkLt005": round(n_dark, 4),
+        "baseP99": round(b_p99, 4),
+        "newP99": round(n_p99, 4),
+        "baseP99OverP50": round(b_ratio, 2),
+        "newP99OverP50": round(n_ratio, 2),
+        "pass": len(fails) == 0,
+        "fails": fails,
+    }
+
+
+def audit_non_regression(beauty_cache, baseline_dir):
+    """Non-regression SSIM & luminance diff on the 15 other frames (cams 0..2 excluding drop_cam1)."""
+    if not baseline_dir.exists():
+        return {"pass": False, "error": "baseline missing"}
+    frames_out = {}
+    ssims = []
+    max_dp99 = 0.0
+    fails = []
+    for cam in (0, 1, 2):
+        for st in STATES:
+            key = f"{st}_cam{cam}"
+            if key == "drop_cam1":
+                continue
+            b_path = baseline_dir / f"{key}.png"
+            if key not in beauty_cache or not b_path.exists():
+                fails.append(f"missing({key})")
+                continue
+            _, b_rgb = load_rgb(b_path)
+            yb = luma(b_rgb)
+            yn = luma(beauty_cache[key])
+            s = ssim_score(downsample_y(yb, (480, 270)), downsample_y(yn, (480, 270)), data_range=1.0)
+            d_mean = float(yn.mean() - yb.mean())
+            d_p99 = float(np.percentile(yn, 99) - np.percentile(yb, 99))
+            d_dark = float((yn < 0.05).mean() - (yb < 0.05).mean())
+            ssims.append(s)
+            max_dp99 = max(max_dp99, abs(d_p99))
+            if s < 0.80:
+                fails.append(f"lowSSIM({key}={s:.3f})")
+            if abs(d_p99) > 0.03:
+                fails.append(f"p99Shift({key}={d_p99:+.4f})")
+            frames_out[key] = {
+                "ssim": round(s, 4),
+                "dMeanY": round(d_mean, 4),
+                "dP99": round(d_p99, 4),
+                "dDark05": round(d_dark, 4),
+            }
+    min_s = min(ssims) if ssims else 0.0
+    med_s = float(np.median(ssims)) if ssims else 0.0
+    max_s = max(ssims) if ssims else 0.0
+    if med_s < 0.94:
+        fails.append(f"medSSIM({med_s:.3f}<0.94)")
+    return {
+        "count": len(ssims),
+        "minSSIM": round(min_s, 4),
+        "medianSSIM": round(med_s, 4),
+        "maxSSIM": round(max_s, 4),
+        "maxAbsDP99": round(max_dp99, 4),
+        "pass": len(fails) == 0,
+        "fails": fails,
+        "frames": frames_out,
+    }
+
+
+def audit_cam3_temporal(temporal_dir):
+    """Gate P3/C6: 4..6 Cam 3 temporal frames confirm smooth orb pulse motion and zero slab-edge shimmer."""
+    files = sorted(temporal_dir.glob("cam3_pulse_*.png")) if temporal_dir.exists() else []
+    if len(files) < 4:
+        return {"frameCount": len(files), "pass": False, "fails": [f"fewFrames({len(files)}<4)"]}
+    ys = []
+    orb_ys = []
+    ge_fails = []
+    for idx, p in enumerate(files):
+        _, rgb = load_rgb(p)
+        y = luma(rgb)
+        ys.append(y)
+        orb_ys.append(y[420:680, 800:1120])
+        ge = audit_cam3_glow_edges_frame(rgb)
+        if not ge["pass"]:
+            ge_fails.append(f"f{idx:02d}({','.join(ge['fails'])})")
+    step_deltas = [round(float(np.mean(np.abs(orb_ys[i] - orb_ys[i - 1]))), 5) for i in range(1, len(orb_ys))]
+    span_delta = float(np.mean(np.abs(orb_ys[-1] - orb_ys[0])))
+    min_step = min(step_deltas) if step_deltas else 0.0
+    max_step = max(step_deltas) if step_deltas else 0.0
+    max_shim_frac = 0.0
+    max_shim_px = 0
+    for i in range(1, len(ys) - 1):
+        fl, cl = isolated_pixel_shimmer(ys[i - 1][:, :760], ys[i][:, :760], ys[i + 1][:, :760])
+        fr, cr = isolated_pixel_shimmer(ys[i - 1][:, 1160:], ys[i][:, 1160:], ys[i + 1][:, 1160:])
+        f_tot = 0.5 * (fl + fr)
+        if f_tot > max_shim_frac:
+            max_shim_frac = f_tot
+            max_shim_px = cl + cr
+    fails = list(ge_fails)
+    if min_step < 0.002 or span_delta < 0.015:
+        fails.append(f"staticOrbPulse(min={min_step:.4f},span={span_delta:.4f})")
+    if max_step > 0.045:
+        fails.append(f"orbPulsePop(max={max_step:.4f})")
+    if max_shim_frac > 0.0005:
+        fails.append(f"slabShimmer({max_shim_frac*100:.4f}%/{max_shim_px}px)")
+    return {
+        "frameCount": len(files),
+        "orbStepDeltas": step_deltas,
+        "orbSpanDelta": round(span_delta, 5),
+        "maxSlabShimmerFrac": round(max_shim_frac, 6),
+        "maxSlabShimmerPx": max_shim_px,
+        "pass": len(fails) == 0,
+        "fails": fails,
+    }
+
+
 def draw_label(draw, x, y, text):
     pad = 4
     w = len(text) * 6 + pad * 2
@@ -666,6 +1048,11 @@ def main():
         "debrisCoherence": {},
         "cam3Abyss": {},
         "cam3GlowEdges": {},
+        "cam3SlabNcc": {},
+        "cam3OrbPolish": {},
+        "dropCam1Floor": {},
+        "nonRegression15": {},
+        "cam3Temporal": {},
         "datumActivity": {},
         "planetMix": {},
         "freshness": {},
@@ -986,6 +1373,67 @@ def main():
             f"-> {'PASS' if v['pass'] else 'FAIL(' + ','.join(v['fails']) + ')'}"
         )
 
+    # --- 5c. Cam 3 polish acceptance gates against R4 baseline (slab NCC, orb polish, drop_cam1, non-regression, temporal) ---
+    print("\n=== CAM 3 POLISH: MASKED NEIGHBOR-SLAB NCC & CONTRAST (vs R4 BASELINE) ===")
+    slab_ncc_res = audit_cam3_slab_ncc(beauty_cache, POLISH_BASELINE_DIR)
+    report["cam3SlabNcc"] = slab_ncc_res
+    if not slab_ncc_res["pass"]:
+        all_pass = False
+    for k, v in slab_ncc_res.get("frames", {}).items():
+        b, n = v["baseline"], v["new"]
+        print(
+            f"  {k:<12} rawMean={b['rawMean']:.3f}->{n['rawMean']:.3f} rawP90={b['rawP90']:.3f}->{n['rawP90']:.3f} "
+            f"detP90={b['detP90']:.3f}->{n['detP90']:.3f} std={n['meanStd']:.4f} relStd={n['meanRelStd']:.3f} "
+            f"-> {'PASS' if v['pass'] else 'FAIL(' + ','.join(v['fails']) + ')'}"
+        )
+
+    print("\n=== CAM 3 POLISH: ORB CORE VISIBILITY & GLYPH REDUCTION (vs R4 BASELINE) ===")
+    orb_pol_res = audit_cam3_orb_polish(beauty_cache, POLISH_BASELINE_DIR)
+    report["cam3OrbPolish"] = orb_pol_res
+    if not orb_pol_res["pass"]:
+        all_pass = False
+    for k, v in orb_pol_res.get("frames", {}).items():
+        b, n = v["baseline"], v["new"]
+        print(
+            f"  {k:<16} meanY34={b['meanY34']:.3f}->{n['meanY34']:.3f} maxY={b['maxY']:.3f}->{n['maxY']:.3f} "
+            f"normLapMax={b['normLapMax']:.3f}->{n['normLapMax']:.3f} angHF={b['angHF']:.4f}->{n['angHF']:.4f} dip={n['centerDip']:.4f} "
+            f"-> {'PASS' if v['pass'] else 'FAIL(' + ','.join(v['fails']) + ')'}"
+        )
+
+    print("\n=== DROP_CAM1 BLACK FLOOR & CONTRAST PRESERVATION (vs R4 BASELINE) ===")
+    drop1_res = audit_drop_cam1_floor(beauty_cache, POLISH_BASELINE_DIR)
+    report["dropCam1Floor"] = drop1_res
+    if not drop1_res["pass"]:
+        all_pass = False
+    print(
+        f"  drop_cam1: dark(Y<.05)={drop1_res.get('baseDarkLt005',0)*100:.2f}%->{drop1_res.get('newDarkLt005',0)*100:.2f}% (>35%) "
+        f"p99={drop1_res.get('baseP99',0):.4f}->{drop1_res.get('newP99',0):.4f} "
+        f"p99/p50={drop1_res.get('baseP99OverP50',0):.2f}->{drop1_res.get('newP99OverP50',0):.2f} "
+        f"-> {'PASS' if drop1_res['pass'] else 'FAIL(' + ','.join(drop1_res.get('fails', [])) + ')'}"
+    )
+
+    print("\n=== NON-REGRESSION STATS: OTHER 15 FRAMES (cams 0..2 excl drop_cam1 vs R4) ===")
+    nonreg_res = audit_non_regression(beauty_cache, POLISH_BASELINE_DIR)
+    report["nonRegression15"] = nonreg_res
+    if not nonreg_res["pass"]:
+        all_pass = False
+    print(
+        f"  15 frames: SSIM min={nonreg_res.get('minSSIM',0):.4f} med={nonreg_res.get('medianSSIM',0):.4f} "
+        f"max={nonreg_res.get('maxSSIM',0):.4f} max|dP99|={nonreg_res.get('maxAbsDP99',0):.4f} "
+        f"-> {'PASS' if nonreg_res['pass'] else 'FAIL(' + ','.join(nonreg_res.get('fails', [])) + ')'}"
+    )
+
+    print("\n=== CAM 3 TEMPORAL PULSE & SLAB-EDGE SHIMMER CHECK ===")
+    temp_res = audit_cam3_temporal(CAM3_TEMPORAL_DIR)
+    report["cam3Temporal"] = temp_res
+    if not temp_res["pass"]:
+        all_pass = False
+    print(
+        f"  frames={temp_res.get('frameCount',0)} orbSteps={temp_res.get('orbStepDeltas',[])} "
+        f"span={temp_res.get('orbSpanDelta',0):.4f} maxSlabShimmer={temp_res.get('maxSlabShimmerFrac',0)*100:.5f}% ({temp_res.get('maxSlabShimmerPx',0)} px) "
+        f"-> {'PASS' if temp_res['pass'] else 'FAIL(' + ','.join(temp_res.get('fails', [])) + ')'}"
+    )
+
     # --- 6. Composite mix survival over aurora, swarm, horizon (C7) ---
     print("\n=== PLANET MIX SURVIVAL (ADDITIVE + 50/50 CROSSFADE, C7) ===")
     mix_res = audit_planet_mix_survival(beauty_cache, plates)
@@ -1084,6 +1532,7 @@ def main():
             or len(meta.get("errors", [])) > 0
             or meta.get("webgpuValidationErrorCount", 0) > 0
             or meta.get("deviceLostCount", 0) > 0
+            or p95 > 4.0
         ):
             all_pass = False
 
