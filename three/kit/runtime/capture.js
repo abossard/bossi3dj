@@ -594,6 +594,7 @@ function createWebGPUCapture(renderer, { invoke, width, height, generation, ...r
         })
         .catch((err) => {
           sm.abortSlot(slotId);
+          if (destroyed) return;
           sendErrors += 1;
           if (sendErrors <= 5) console.error("capture mapAsync failed:", err);
         });
@@ -769,7 +770,6 @@ export function createCapture(renderer, post, opts = {}) {
     disposed = true;
     try { cap.dispose?.(); } catch {}
     try { post?.dispose?.(); } catch {}
-    try { renderer?.backend?.device?.destroy?.(); } catch {}
   };
   globalThis.__kitCaptureDispose = cleanup;
   if (typeof globalThis.addEventListener === "function") {

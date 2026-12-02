@@ -8,7 +8,7 @@ Version: **v0** (2026-12-02). v0 freezes the shape below. The kit fills in the p
 
 ```bash
 node three/kit/build.mjs three/scenes/<name>
-three/host/target/release/three-host --scene three/scenes/<name>/dist --osc-port 19201 --syphon-name THREE_TEST_<NAME> --capture-mode sck
+python3 tools/three_host.py start --slot <slot>=three/scenes/<name>/dist,THREE_TEST_<NAME>,<page port>
 ```
 
 - `build.mjs` copies the kit runtime, three.js (`three/webgpu`, `three/tsl`, `three/addons/*`) and the scene folder's runtime files into `<name>/dist/` (it skips `out`, `runs`, `concepts`, `briefs`, `review`, `tests`, `tools`, `node_modules`, `dist` and dot entries), and writes the scene's control list from `osc/contract.json`. `dist/` is build output; never edit it.
@@ -19,7 +19,8 @@ three/host/target/release/three-host --scene three/scenes/<name>/dist --osc-port
   - `window.__kit` reports `backend` (`webgpu` or `webgl2`), `ready`, `frames`, `error`, `controls` and `post` (with `post.scale` and `post.gpu` timings).
   - `?replay=/docs/port/osc/show__drowning.jsonl.gz&from=60` feeds a recorded OSC stream (`.jsonl` or `.jsonl.gz`, the `tools/magic_osc_record.py` format) through the normal intake at its times, from song second `from` (default 0): what was recorded before `from` sets the controls first, without trigger edges. With `still=1&t=2` it steps 2 s at 1/60 s from there and holds the frame, so triggers give real `f.hits`. Serve the repo root to reach `docs/`: `python3 -m http.server -b 127.0.0.1 18080`, then `http://127.0.0.1:18080/three/scenes/<name>/dist/?...`.
 - Page checks and captures without a window: `python3 tools/chrome_shared.py start` starts or attaches to one shared headless Chrome with WebGPU (CDP on 127.0.0.1:19222; Playwright `connectOverCDP`, open and close your own tab). `node tools/chrome_page.mjs URL [--eval EXPR] [--png OUT.png]` does a one-shot check in it.
-- v0 has no Syphon out from a WebGPU page yet: the kit's readback path (goal 2) adds it without scene changes. `--capture-mode sck` publishes 0 frames on this Mac today, even for the proof scene.
+- One `three-host` for everyone: never launch it yourself. `python3 tools/three_host.py start --slot NAME=SCENE_DIST,SYPHON_NAME,PAGE_PORT` starts it or attaches to the running one; `scene NAME DIR`, `reload NAME`, `status`, `grab NAME --out PNG`, `stop`. Its window is a 2x2 pt invisible accessory window that never takes focus. Page API per slot on its page port: `GET /api/state`, `POST /api/scene`, `POST /api/reload` (docs/port/kit-host-daemon-notes.md).
+- Syphon out from the WebGPU page: pipelined readback of the canvas (`--capture-mode ipc`, the default). `sck` publishes only while the window is visible.
 - Kit smoke check: `python3 three/tests/kit_smoke.py`. The smallest scene on this API is `three/kit/smoke/scene.js`.
 
 ## The scene module
@@ -98,7 +99,7 @@ Magic sends every OSCSender of a project to one IP and port, so both slots take 
 | Planet slot, tests | 19201 | 19210 | `THREE_TEST_PLANET` |
 | Colossus slot, tests | 19201 | 19211 | `THREE_TEST_COLOSSUS` |
 
-Until the host runs two slots in one process (planned after the Syphon readback work), run one slot at a time per port. Tests never bind the show ports or publish the show names.
+Tests never bind the show ports or publish the show names.
 
 ## What the kit owns (do not build it in a scene)
 
@@ -108,6 +109,7 @@ Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), dither, s
 
 | Version | Date | Change |
 |---|---|---|
+| v0.5 | 2026-12-02 | One long-lived `three-host` with slots, start-or-attach helper, Syphon out by WebGPU readback; `__kit.post`; build skips work folders. |
 | v0.4 | 2026-12-02 | Post round 2 (4x MSAA scene pass, FXAA after AgX, Catmull-Rom upscale, scale floor 0.75); `?replay=` of recorded OSC; shared headless Chrome. |
 | v0.3 | 2026-12-02 | Post chain: HDR, Jimenez bloom, AgX, dither, FXAA, internal resolution scaling with `ctx.post.scale` and `ctx.post.gpu` (docs/port/kit-post-notes.md). |
 | v0.2 | 2026-12-02 | Both slots on the one scene port (Magic sends to one port per project); Colossus tests on 19201. |
