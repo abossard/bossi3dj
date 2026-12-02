@@ -407,68 +407,76 @@ async function runDriverSpyAndScaleCheck(baseUrl, chromePort) {
 }
 
 async function runComputeTimestampAudit(baseUrl, chromePort) {
-  console.log("[capture] Auditing WebGPUTimestampQueryPool.compute across 1800 still steps & 1150 live frames...");
+  console.log("[capture] Auditing kit v0.7 compute timestamps across Frame 1, ?still=1&t=30 (1800 steps), and 1120 live frames...");
   const result = {};
 
-  // A0. Frame-1 lazy timestampQueryPool.compute allocation reproducer WITHOUT workaround:
+  // 1. Frame 1 pool pre-allocation and zero post-init GPU allocations on kit v0.7:
   {
     const tab = await openTab(chromePort);
     try {
-      // Instrument createBuffer right after init(ctx) returns by watching first frame post-createPost.
-      await tab.navigateAndWait(`${baseUrl}?no_compute_pool_fix=1&fixed=1`, 1, 60000);
-      result.unfixedFrame1LazyPool = await tab.evaluate(`({
-        totalBuffersCreated: window.__gpuSpy.snapshot().createBuffer,
-        hasComputePool: Boolean(window.__swarmDebug?.renderer?.backend?.timestampQueryPool?.compute),
-        computeQueryIndexAtF1: window.__swarmDebug?.computeQueryIndex ?? -1,
-        gpuErrors: window.__gpuSpy.getErrors(),
-      })`);
       await tab.navigateAndWait(`${baseUrl}?fixed=1`, 1, 60000);
-      result.fixedFrame1Pool = await tab.evaluate(`({
-        totalBuffersCreated: window.__gpuSpy.snapshot().createBuffer,
-        hasComputePool: Boolean(window.__swarmDebug?.renderer?.backend?.timestampQueryPool?.compute),
-        computeQueryIndexAtF1: window.__swarmDebug?.computeQueryIndex ?? -1,
-        gpuErrors: window.__gpuSpy.getErrors(),
-      })`);
+      result.frame1Pool = await tab.evaluate(`(async () => {
+        const cPool = window.__swarmDebug?.renderer?.backend?.timestampQueryPool?.compute;
+        const atF1 = {
+          hasComputePool: Boolean(cPool),
+          computeQueryIndexAtF1: window.__swarmDebug?.computeQueryIndex ?? -1,
+          passesKeys: Object.keys(window.__kit.post.gpu?.passes || {}),
+        };
+        window.__gpuSpy.reset();
+        const startF = window.__kit.frames;
+        while (window.__kit.frames < startF + 10) {
+          await new Promise(r => requestAnimationFrame(r));
+        }
+        return {
+          ...atF1,
+          allocAfterF1: window.__gpuSpy.snapshot(),
+          gpuErrors: window.__gpuSpy.getErrors(),
+          deviceLost: window.__gpuSpy.getDeviceLostCount(),
+        };
+      })()`);
+      result.frame1Pool.consoleErrors = [...tab.consoleErrors];
     } finally {
       await tab.close();
     }
   }
 
-  // A. Reproducer WITHOUT our scene-side workaround (?no_compute_pool_fix=1):
-  //    (1) Frame 1 lazy pool allocation check
-  //    (2) ?still=1&t=30 (1800 synchronous dispatches > 1024 pool capacity)
-  //    (3) 1150 live frames without compute pool resolution
+  // 2. ?still=1&t=30 (1800 synchronous update steps: kit v0.7 pauses trackTimestamp while stepping):
   {
     const tab = await openTab(chromePort);
     try {
-      await tab.navigateAndWait(`${baseUrl}?no_compute_pool_fix=1&still=1&t=30`, 3, 90000);
-      result.unfixedStill30 = await tab.evaluate(`({
+      await tab.navigateAndWait(`${baseUrl}?still=1&t=30`, 3, 90000);
+      result.still30 = await tab.evaluate(`({
         backend: window.__kit.backend,
-        updateCalls: window.__swarmDebug?.updateCalls,
-        computeQueryIndex: window.__swarmDebug?.computeQueryIndex,
+        updateCalls: window.__swarmDebug?.updateCalls ?? 0,
+        computeQueryIndex: window.__swarmDebug?.computeQueryIndex ?? -1,
         hasComputePool: Boolean(window.__swarmDebug?.renderer?.backend?.timestampQueryPool?.compute),
         poolPending: Boolean(window.__swarmDebug?.renderer?.backend?.timestampQueryPool?.compute?.pendingResolve),
         poolMapState: window.__swarmDebug?.renderer?.backend?.timestampQueryPool?.compute?.resultBuffer?.mapState ?? null,
         gpuErrors: window.__gpuSpy.getErrors(),
         deviceLost: window.__gpuSpy.getDeviceLostCount(),
       })`);
-      result.unfixedStill30.consoleErrors = [...tab.consoleErrors];
+      result.still30.consoleErrors = [...tab.consoleErrors];
     } finally {
       await tab.close();
     }
   }
+
+  // 3. 1120 live frames on kit v0.7 (past 1024-dispatch pool cap: kit drains compute alongside render):
   {
     const tab = await openTab(chromePort);
     try {
-      await tab.navigateAndWait(`${baseUrl}?no_compute_pool_fix=1&fixed=1`, 4, 60000);
-      // Wait for 1150 frames in live mode to cross the 1024-dispatch threshold (~20 s).
-      result.unfixedLive1150 = await tab.evaluate(`(async () => {
+      await tab.navigateAndWait(`${baseUrl}?fixed=1`, 4, 60000);
+      result.live1120 = await tab.evaluate(`(async () => {
+        window.__gpuSpy.reset();
         const startF = window.__kit.frames;
         let maxQueryIdx = 0;
-        let wrapCount = 0;
-        let prevIdx = 0;
         let maxFrameGapMs = 0;
         let prevT = performance.now();
+        const computeSamples = [];
+        const sceneSamples = [];
+        const bloomSamples = [];
+        const totalSamples = [];
+        const stageSumSamples = [];
         while (window.__kit.frames < startF + 1120) {
           await new Promise(r => requestAnimationFrame(r));
           const now = performance.now();
@@ -477,68 +485,45 @@ async function runComputeTimestampAudit(baseUrl, chromePort) {
           prevT = now;
           const idx = window.__swarmDebug?.computeQueryIndex ?? 0;
           if (idx > maxQueryIdx) maxQueryIdx = idx;
-          if (idx < prevIdx) wrapCount += 1;
-          prevIdx = idx;
+          const g = window.__kit.post.gpu;
+          if (g && g.resolvedCount > 0) {
+            const p = g.passes;
+            if (p.compute > 0) computeSamples.push(p.compute);
+            if (p.scene > 0) sceneSamples.push(p.scene);
+            if (p.bloom > 0) bloomSamples.push(p.bloom);
+            if (g.totalGpuMs > 0) totalSamples.push(g.totalGpuMs);
+            const sum = (p.scene || 0) + (p.bloom || 0) + (p.composite || 0) + (p.aa || 0) + (p.output || 0) + (p.compute || 0);
+            if (sum > 0) stageSumSamples.push(sum);
+          }
         }
+        const pct = (arr, q) => {
+          if (!arr.length) return 0;
+          const s = arr.slice().sort((a, b) => a - b);
+          return Number(s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))].toFixed(4));
+        };
+        const cPool = window.__swarmDebug?.renderer?.backend?.timestampQueryPool?.compute;
         return {
           framesRun: window.__kit.frames - startF,
           maxQueryIdx,
-          wrapCount,
           finalQueryIdx: window.__swarmDebug?.computeQueryIndex ?? -1,
+          poolPending: Boolean(cPool?.pendingResolve),
+          poolMapState: cPool?.resultBuffer?.mapState ?? null,
           maxFrameGapMs: Number(maxFrameGapMs.toFixed(2)),
           passesKeys: Object.keys(window.__kit.post.gpu?.passes || {}),
-          gpuErrors: window.__gpuSpy.getErrors(),
-          deviceLost: window.__gpuSpy.getDeviceLostCount(),
-        };
-      })()`);
-      result.unfixedLive1150.consoleErrors = [...tab.consoleErrors];
-    } finally {
-      await tab.close();
-    }
-  }
-
-  // B. Production WITH our scene-side pre-warm + drain workaround:
-  {
-    const tab = await openTab(chromePort);
-    try {
-      await tab.navigateAndWait(`${baseUrl}?still=1&t=30`, 3, 90000);
-      result.fixedStill30 = await tab.evaluate(`({
-        backend: window.__kit.backend,
-        updateCalls: window.__swarmDebug?.updateCalls,
-        computeQueryIndex: window.__swarmDebug?.computeQueryIndex,
-        computeOverflowPrevented: window.__swarmDebug?.computeOverflowPrevented,
-        gpuErrors: window.__gpuSpy.getErrors(),
-        deviceLost: window.__gpuSpy.getDeviceLostCount(),
-      })`);
-      result.fixedStill30.consoleErrors = [...tab.consoleErrors];
-    } finally {
-      await tab.close();
-    }
-  }
-  {
-    const tab = await openTab(chromePort);
-    try {
-      await tab.navigateAndWait(`${baseUrl}?fixed=1`, 4, 60000);
-      result.fixedLive1150 = await tab.evaluate(`(async () => {
-        window.__gpuSpy.reset();
-        const startF = window.__kit.frames;
-        let maxQueryIdx = 0;
-        while (window.__kit.frames < startF + 1120) {
-          await new Promise(r => requestAnimationFrame(r));
-          const idx = window.__swarmDebug?.computeQueryIndex ?? 0;
-          if (idx > maxQueryIdx) maxQueryIdx = idx;
-        }
-        return {
-          framesRun: window.__kit.frames - startF,
-          maxQueryIdx,
-          computeGpuMs: Number((window.__swarmDebug?.computeGpuMs ?? 0).toFixed(4)),
-          computeResolvedCount: window.__swarmDebug?.computeResolvedCount ?? 0,
+          resolvedCount: window.__kit.post.gpu?.resolvedCount ?? 0,
+          passesComputeP50Ms: pct(computeSamples, 0.5),
+          passesComputeP95Ms: pct(computeSamples, 0.95),
+          passesSceneP50Ms: pct(sceneSamples, 0.5),
+          passesBloomP50Ms: pct(bloomSamples, 0.5),
+          totalGpuP50Ms: pct(totalSamples, 0.5),
+          totalGpuP95Ms: pct(totalSamples, 0.95),
+          stageSumP50Ms: pct(stageSumSamples, 0.5),
           allocAfterInit: window.__gpuSpy.snapshot(),
           gpuErrors: window.__gpuSpy.getErrors(),
           deviceLost: window.__gpuSpy.getDeviceLostCount(),
         };
       })()`);
-      result.fixedLive1150.consoleErrors = [...tab.consoleErrors];
+      result.live1120.consoleErrors = [...tab.consoleErrors];
     } finally {
       await tab.close();
     }
@@ -614,15 +599,21 @@ async function runBeautyAndSweepCaptures(baseUrl, chromePort, stressUrl, include
       const h = (i / 8).toFixed(4);
       shots.push([`hue${i}`, `replay=${drowning}&from=213&still=1&t=8.52&lockCam=1&c=hue:${h}`]);
     }
-    // 5-step /vj/sun_angle sweep on drop (OKLCH + clip + shading consistency)
+    // 5-step /vj/sun_angle sweep on drop (full composite + isolated ?layer=core for terminator verification)
     for (let i = 0; i < 5; i++) {
       const sa = (i / 4).toFixed(2);
       shots.push([`sun${i}`, `replay=${drowning}&from=213&still=1&t=8.52&lockCam=1&c=sun_angle:${sa}`]);
+      shots.push([`sun${i}_core`, `replay=${drowning}&from=213&still=1&t=8.52&lockCam=1&layer=core&c=sun_angle:${sa}`]);
     }
-    // 6 consecutive 1/60 s frames of smooth motion with no triggers (mid-step offset +0.25 avoids float truncation).
+    // 6 consecutive 1/60 s frames of smooth build motion with no triggers (mid-step offset +0.25 avoids float truncation).
     for (let k = 0; k < 6; k++) {
       const t = ((474 + k + 0.25) / 60).toFixed(6);
       shots.push([`motion${k}`, `replay=${drowning}&from=210&still=1&t=${t}`]);
+    }
+    // 6 consecutive 1/60 s frames of active drop motion (post-shock, trigger-free window) for drop shimmer verification.
+    for (let k = 0; k < 6; k++) {
+      const t = ((513 + k + 0.25) / 60).toFixed(6);
+      shots.push([`drop_motion${k}`, `replay=${drowning}&from=213&still=1&t=${t}`]);
     }
   }
 
@@ -859,8 +850,8 @@ async function runTimingAndScalerBenchmarks(baseUrl, chromePort, stressUrl) {
         const bloomPassMs = [];
         const compositePassMs = [];
         const outputPassMs = [];
-        const timingTotalMs = [];
-        const computeTsMs = [];
+        const computePassMs = [];
+        const totalGpuMs = [];
 
         let prevFrameMs = performance.now();
         for (let i = 0; i < 600; i++) {
@@ -884,10 +875,9 @@ async function runTimingAndScalerBenchmarks(baseUrl, chromePort, stressUrl) {
             bloomPassMs.push(g.passes.bloom);
             compositePassMs.push(g.passes.composite);
             outputPassMs.push(g.passes.output);
-            timingTotalMs.push(g.totalGpuMs);
+            if (g.passes.compute > 0) computePassMs.push(g.passes.compute);
+            totalGpuMs.push(g.totalGpuMs);
           }
-          const cMs = window.__swarmDebug.computeGpuMs;
-          if (cMs > 0) computeTsMs.push(cMs);
         }
 
         // Isolated compute wall clock (30 dispatches back-to-back with onSubmittedWorkDone)
@@ -917,17 +907,18 @@ async function runTimingAndScalerBenchmarks(baseUrl, chromePort, stressUrl) {
           passesBloomP50Ms: pct(bloomPassMs, 0.5),
           passesCompositeP50Ms: pct(compositePassMs, 0.5),
           passesOutputP50Ms: pct(outputPassMs, 0.5),
-          timingTotalGpuP50Ms: pct(timingTotalMs, 0.5),
-          timingTotalGpuP95Ms: pct(timingTotalMs, 0.95),
-          computeTimestampP50Ms: pct(computeTsMs, 0.5),
-          computeTimestampSamples: computeTsMs.length,
+          passesComputeP50Ms: pct(computePassMs, 0.5),
+          passesComputeP95Ms: pct(computePassMs, 0.95),
+          passesComputeSamples: computePassMs.length,
+          totalGpuP50Ms: pct(totalGpuMs, 0.5),
+          totalGpuP95Ms: pct(totalGpuMs, 0.95),
           computeIsolatedWallP50Ms: pct(computeWallMs, 0.5),
           gpuErrors: window.__gpuSpy.getErrors(),
           deviceLost: window.__gpuSpy.getDeviceLostCount(),
         };
       })()`);
       fixed1080[name] = res;
-      console.log(`  fixed1080 ${name}: scene=${res.passesSceneP50Ms}ms bloom=${res.passesBloomP50Ms}ms timingSum=${res.timingTotalGpuP50Ms}ms computeTs=${res.computeTimestampP50Ms}ms wallP50=${res.wallSubmittedDoneP50Ms}ms`);
+      console.log(`  fixed1080 ${name}: totalGpu=${res.totalGpuP50Ms}/${res.totalGpuP95Ms}ms scene=${res.passesSceneP50Ms}/${res.passesSceneP95Ms}ms bloom=${res.passesBloomP50Ms}ms compute=${res.passesComputeP50Ms}/${res.passesComputeP95Ms}ms wallP50=${res.wallSubmittedDoneP50Ms}ms`);
     } finally {
       await tabFixed.close();
     }
@@ -938,8 +929,13 @@ async function runTimingAndScalerBenchmarks(baseUrl, chromePort, stressUrl) {
       await tabLive.navigateAndWait(`${baseUrl}?${q}`, 6, 60000);
       const res = await tabLive.evaluate(`(async () => {
         const waitFrame = () => new Promise(r => requestAnimationFrame(r));
+        // 60-frame DVFS warm-up
+        for (let i = 0; i < 60; i++) await waitFrame();
+
         const scales = [];
         const sceneMs = [];
+        const bloomMs = [];
+        const computeMs = [];
         const totalMs = [];
         let scaleTransitions = 0;
         let prevScale = window.__kit.post.scale;
@@ -955,6 +951,8 @@ async function runTimingAndScalerBenchmarks(baseUrl, chromePort, stressUrl) {
           const g = window.__kit.post.gpu;
           if (g && g.resolvedCount > 0) {
             sceneMs.push(g.passes.scene);
+            bloomMs.push(g.passes.bloom);
+            if (g.passes.compute > 0) computeMs.push(g.passes.compute);
             totalMs.push(g.totalGpuMs);
           }
         }
@@ -972,13 +970,19 @@ async function runTimingAndScalerBenchmarks(baseUrl, chromePort, stressUrl) {
           scaleHistogram: counts,
           scaleTransitions,
           passesSceneP50Ms: pct(sceneMs, 0.5),
-          timingTotalGpuP50Ms: pct(totalMs, 0.5),
+          passesSceneP95Ms: pct(sceneMs, 0.95),
+          passesBloomP50Ms: pct(bloomMs, 0.5),
+          passesComputeP50Ms: pct(computeMs, 0.5),
+          passesComputeP95Ms: pct(computeMs, 0.95),
+          passesComputeSamples: computeMs.length,
+          totalGpuP50Ms: pct(totalMs, 0.5),
+          totalGpuP95Ms: pct(totalMs, 0.95),
           gpuErrors: window.__gpuSpy.getErrors(),
           deviceLost: window.__gpuSpy.getDeviceLostCount(),
         };
       })()`);
       unlockedLive[name] = res;
-      console.log(`  unlocked ${name}: minScale=${res.minScale} finalScale=${res.finalScale} hist=${JSON.stringify(res.scaleHistogram)} scene=${res.passesSceneP50Ms}ms timingSum=${res.timingTotalGpuP50Ms}ms`);
+      console.log(`  unlocked ${name}: minScale=${res.minScale} finalScale=${res.finalScale} hist=${JSON.stringify(res.scaleHistogram)} totalGpu=${res.totalGpuP50Ms}/${res.totalGpuP95Ms}ms scene=${res.passesSceneP50Ms}/${res.passesSceneP95Ms}ms compute=${res.passesComputeP50Ms}/${res.passesComputeP95Ms}ms`);
     } finally {
       await tabLive.close();
     }

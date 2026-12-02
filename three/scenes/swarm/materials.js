@@ -39,6 +39,7 @@ import {
   clamp,
   mix,
   dot,
+  cross,
   length,
   normalize,
   smoothstep,
@@ -190,8 +191,24 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
       uHueSin
     );
 
+  // Analytical smooth grazing-limb occlusion for ring geometry passing behind the planet sphere (R = 0.996).
+  // Prevents hard depth-buffer slicing of flat sprite quads and silhouette polygon faceting along the back ring
+  // while leaving foreground rings (dot(pos, rayDir) < 0) unattenuated (1.0).
+  const planetLimbOcclusion = Fn(([pos, halfWorld]) => {
+    const toPos = pos.sub(cameraPosition);
+    const dist = max(float(0.25), length(toPos));
+    const rayDir = toPos.div(dist);
+    const behind = smoothstep(float(0.05), float(0.30), dot(pos, rayDir));
+    const b = length(cross(cameraPosition, rayDir));
+    const halfAtSphere = halfWorld.mul(min(float(1.0), uCamDist.div(dist)));
+    const innerEdge = float(0.994).add(halfAtSphere.mul(0.35));
+    const outerEdge = innerEdge.add(0.045);
+    const limbVis = smoothstep(innerEdge, outerEdge, b);
+    return mix(float(1.0), limbVis, behind);
+  });
+
   // ---- 1. MATTE OBSIDIAN PLANET CORE + SUN-ANGLE-CONSISTENT CRESCENT ----
-  const coreGeo = new THREE.SphereGeometry(0.996, 96, 64);
+  const coreGeo = new THREE.SphereGeometry(0.996, 160, 112);
   const coreMat = new THREE.MeshBasicNodeMaterial();
   coreMat.name = "Swarm_PlanetCore";
   coreMat.depthWrite = true;
@@ -208,12 +225,15 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
     // sunForward rises gently when /vj/sun_angle turns from backlit eclipse (0) to wide lit side (1).
     const sunForward = smoothstep(-0.55, 0.35, uSunDir.z);
 
-    // Near dark face stays deep obsidian; wide lit side reveals subtle sculpted dark bronze terminator.
-    const dayWrap = smoothstep(-0.08, 0.68, ndots);
-    const terminator = smoothstep(-0.14, 0.18, ndots).mul(smoothstep(0.65, 0.10, ndots));
-    const obsidianBase = palLow()
-      .mul(dayWrap.mul(mix(float(0.032), float(0.24), sunForward)).add(0.002))
-      .add(palMid().mul(terminator).mul(sunForward).mul(0.055));
+    // Near dark face stays deep obsidian (calm at sun_angle=0.4 has sunForward ~ 0.002 and stays identical);
+    // wider lit angles use a strictly monotonic, gamma-aware spherical falloff with zero terminator shelf.
+    const calmWrap = smoothstep(-0.08, 0.68, ndots);
+    const calmBase = palLow().mul(calmWrap.mul(0.032).add(0.002));
+    const dayLin = pow(smoothstep(-0.22, 0.94, ndots), 2.5);
+    const duskCol = palLow().mul(0.85).add(palMid().mul(0.032));
+    const sunlitCol = palLow().mul(1.35).add(palMid().mul(0.048));
+    const litBase = mix(duskCol, sunlitCol, dayLin).mul(dayLin.mul(0.24)).add(palLow().mul(0.002));
+    const obsidianBase = mix(calmBase, litBase, sunForward);
 
     // Concentrated backlit solar-eclipse crescent along the sunlit limb.
     const fresnelTight = pow(float(1.0).sub(ndotv), 5.6);
@@ -349,8 +369,9 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
     const fwd = clamp(hgPhase(dot(viewRay, uSunDir), float(0.48)).mul(0.55), 0.30, 2.25);
 
     const calmWeight = mix(float(1.0), float(0.14), clamp(uBuildFactor.mul(0.75).add(uRupture.mul(0.60)), 0.0, 1.0));
-    const alpha = clamp(density.mul(0.08).mul(calmWeight), 0.0, 0.08);
-    const rgb = palMid().mul(shadowLit).mul(fwd).mul(float(0.14).add(uLevel.mul(0.05)));
+    const limbOcc = planetLimbOcclusion(wp, float(0.0));
+    const alpha = clamp(density.mul(0.08).mul(calmWeight), 0.0, 0.08).mul(limbOcc);
+    const rgb = palMid().mul(shadowLit).mul(fwd).mul(float(0.14).add(uLevel.mul(0.05))).mul(limbOcc);
     return vec4(rgb, alpha);
   });
 
@@ -427,10 +448,13 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
         stretchGain.assign(clamp(disp.mul(0.55).add(heat.mul(0.32)), 0.0, 0.88));
       });
 
-    // Pinpoint glints stay >= 5.3 px (zero sub-pixel shimmer at native 1080p); streaks elongate smoothly with speed.
+    // Pinpoint glints stay >= 5.35 px (zero sub-pixel shimmer at native 1080p); fast rupture debris
+    // widens smoothly with energy conservation while calm/build (uRupture ~ 0) stay 100% untouched.
     const archSizeScale = isGlint.select(float(1.06), isSoftFar.select(float(1.26), float(1.0)));
     const scaledDesired = desiredSize.mul(archSizeScale);
-    const effMinPx = isGlint.select(max(minPx, float(5.35)), minPx);
+    const speedAA = smoothstep(0.12, 0.45, vSpeed).mul(smoothstep(0.15, 0.55, uRupture));
+    const baseMinPx = isGlint.select(max(minPx, float(5.35)), minPx);
+    const effMinPx = baseMinPx.add(speedAA.mul(2.95));
 
     // Energy-conserving screen-space footprint clamp + maxPx <= 15 px overdraw guard for /vj/orbit = 0.
     const minWorld = worldPerPx.mul(effMinPx);
@@ -452,7 +476,7 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
       isGlint.select(clampedSize, isSoftFar.select(clampedSize, clampedSize.mul(shardAspect)))
     );
     const sy = isStreak.select(
-      max(clampedSize.mul(mix(float(0.92), float(0.76), kineticAmt)), worldPerPx.mul(3.4)),
+      max(clampedSize.mul(mix(float(0.95), float(0.86), kineticAmt)), worldPerPx.mul(4.8)),
       clampedSize
     );
     const areaNorm = sqrt(max(float(0.5), sx.mul(sy).div(max(float(1e-8), clampedSize.mul(clampedSize)))));
@@ -468,10 +492,15 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
 
   const debrisPxFn = Fn(() => {
     const pos = dPos.xyz;
+    const vel = dVel.xyz;
     const mvPos = modelViewMatrix.mul(vec4(pos, 1.0));
     const viewDepth = max(float(0.25), mvPos.z.negate());
     const worldPerPx = uWorldPerPxAt1.mul(viewDepth);
-    return debrisGeom.y.div(max(float(1e-6), worldPerPx));
+    const velView = modelViewMatrix.mul(vec4(vel, 0.0)).xy;
+    const vSpeed = length(velView);
+    const speedAA = smoothstep(0.12, 0.45, vSpeed).mul(smoothstep(0.15, 0.55, uRupture));
+    const motionSoft = mix(float(1.0), float(0.25), speedAA);
+    return vec2(debrisGeom.y.div(max(float(1e-6), worldPerPx)).mul(motionSoft), speedAA);
   });
 
   const debrisMetaFn = Fn(() => {
@@ -497,7 +526,7 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
     return vec4(seedVal, archetype, depthNorm, h2);
   });
 
-  const debrisVertFn = Fn(([energyScale]) => {
+  const debrisVertFn = Fn(([energyScale, halfWorld]) => {
     const pos = dPos.xyz;
     const heat = dPos.w;
     const disp = dVel.w;
@@ -526,6 +555,7 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
       const perp = length(pos.sub(uSunDir.mul(proj)));
       const outOfShadow = smoothstep(-0.12, 0.18, proj).max(smoothstep(0.84, 1.16, perp));
       const shadowLit = mix(float(0.015), float(1.0), outOfShadow);
+      const limbOcc = planetLimbOcclusion(pos, halfWorld);
 
       const isHero = kind.lessThan(0.5);
       const coreSpine = ringCoreSpineWeight(baseR, seedVal);
@@ -579,20 +609,22 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
 
       // Balanced luminance-only ceiling preserves 3-stop HDR contrast without single-pixel temporal pop.
       const radLum = luminance(finalRad);
-      rgb.assign(finalRad.div(radLum.mul(0.25).add(1.0)));
+      const rupLumCeil = mix(float(0.25), float(0.36), smoothstep(0.15, 0.55, uRupture));
+      rgb.assign(finalRad.div(radLum.mul(rupLumCeil).add(1.0)).mul(mix(float(0.22), float(1.0), limbOcc)));
 
       const visAlpha = isHero.select(float(0.90), float(0.72));
-      alpha.assign(visAlpha.mul(mix(float(0.30), float(1.0), outOfShadow)).mul(energyScale));
+      alpha.assign(visAlpha.mul(mix(float(0.30), float(1.0), outOfShadow)).mul(energyScale).mul(limbOcc));
     })
       // Tier 2: Fractured Planet Crust Shards & Ballistic Ejecta
       .Else(() => {
         const worldDir = normalize(pos);
         const ndots = dot(worldDir, uSunDir);
-        const dayLit = smoothstep(-0.18, 0.42, ndots);
+        const dayLit = smoothstep(-0.24, 0.48, ndots);
         const alt = max(float(0.0), length(pos).sub(1.003));
         const lifted = smoothstep(0.022, 0.11, alt);
 
-        const centerClear = smoothstep(0.26, 0.56, length(vec2(pos.x, pos.y.sub(0.14)))).max(
+        const centerScale = mix(float(1.0), float(0.30), smoothstep(0.20, 0.70, uRupture));
+        const centerClear = smoothstep(float(0.26).mul(centerScale), float(0.56).mul(centerScale), length(vec2(pos.x, pos.y.sub(0.14)))).max(
           smoothstep(0.10, -0.25, pos.z)
         );
         const activeMask = clamp(lifted.mul(1.05).add(hSoft.mul(0.75).mul(lifted.mul(0.65).add(0.35))), 0.0, 1.0).mul(centerClear);
@@ -616,7 +648,7 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
     return vec4(rgb, clamp(alpha, 0.0, 1.0));
   });
 
-  const vDebris = varying(debrisVertFn(debrisGeom.w), "vDebris");
+  const vDebris = varying(debrisVertFn(debrisGeom.w, max(debrisGeom.x, debrisGeom.y).mul(0.5)), "vDebris");
   const vDebrisInfo = varying(debrisMetaFn(), "vDebrisInfo");
   const vDebrisPx = varying(debrisPxFn(), "vDebrisPx");
 
@@ -671,7 +703,7 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
       const polyD = max(max(p0, p1), max(p2, max(p3, p4)));
       // Broad smooth bevel without core-pinching so moving boulders maintain >= 3.0 px FWHM
       // while large hero boulders keep unmistakable angular 5-plane chiseled rock silhouettes.
-      const sizeCrisp = smoothstep(float(5.5), float(9.2), vDebrisPx);
+      const sizeCrisp = smoothstep(float(5.5), float(9.2), vDebrisPx.x);
       const depthAA = mix(float(0.36), float(0.74), depthNorm);
       const edgeInner = clamp(mix(float(0.06), float(0.56), sizeCrisp).mul(float(1.0).sub(depthAA.mul(0.42))), 0.05, 0.56);
       shapeAlpha.assign(smoothstep(float(1.0), edgeInner, polyD));
@@ -712,10 +744,10 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
       })
       // ---- ARCHETYPE 2: Velocity-Stretched Kinetic Streak (tapered hot head, smooth anti-aliased tail) ----
       .ElseIf(arch.lessThan(2.5), () => {
-        const taper = mix(float(0.46), float(0.95), smoothstep(-0.92, 0.55, d.x));
+        const taper = mix(float(0.62), float(0.96), smoothstep(-0.92, 0.55, d.x));
         const dyScaled = d.y.div(taper);
         const sR2 = d.x.mul(d.x).add(dyScaled.mul(dyScaled));
-        shapeAlpha.assign(smoothstep(float(1.0), float(0.10), sR2).mul(exp(sR2.mul(-1.15))));
+        shapeAlpha.assign(smoothstep(float(1.0), float(0.10), sR2).mul(exp(sR2.mul(-0.95))));
         const headHeat = mix(float(0.50), float(1.24), smoothstep(-0.85, 0.65, d.x));
         litMult.assign(headHeat);
       })
@@ -729,8 +761,11 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
       });
 
     // Global depth-plane hierarchy attenuation: foreground razor-bright, far arc softly recessed.
+    // Gentle gamma-aware outer feather on fast rupture debris pairs with wide effMinPx to eliminate
+    // single-pixel corner shimmer without shrinking sprite FWHM (vDebrisPx.y == 0 in calm/build).
+    const motionFeather = pow(max(float(0.0), shapeAlpha), mix(float(1.0), float(1.35), vDebrisPx.y));
     const depthPlaneGain = mix(float(1.08), float(0.68), smoothstep(0.35, 1.0, depthNorm));
-    const outAlpha = shapeAlpha.mul(vDebris.a);
+    const outAlpha = motionFeather.mul(vDebris.a);
 
     const litRgb = vDebris.rgb.mul(litMult).mul(depthPlaneGain);
     return vec4(litRgb, outAlpha);
@@ -798,6 +833,8 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
         }
       });
 
+    const velView = modelViewMatrix.mul(vec4(vel, 0.0)).xy;
+    const vSpeed = length(velView);
     const minWorld = worldPerPx.mul(minPx);
     const maxWorld = worldPerPx.mul(14.0);
     const clampedSize = clamp(desiredSize, minWorld, maxWorld);
@@ -805,8 +842,6 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
     const energyScale = ratio.mul(ratio);
     const nearFade = smoothstep(0.55, 1.35, viewDepth);
 
-    const velView = modelViewMatrix.mul(vec4(vel, 0.0)).xy;
-    const vSpeed = length(velView);
     const stretch = clamp(float(1.0).add(vSpeed.mul(0.52).mul(stretchGain)), 1.0, 1.90);
     const rotAngle = vSpeed.greaterThan(0.02).select(atan(velView.y, velView.x), float(0.0));
 
@@ -815,7 +850,7 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
 
   const dustGeom = dustGeomFn();
 
-  const dustColorFn = Fn(([energyScale]) => {
+  const dustColorFn = Fn(([energyScale, halfWorld]) => {
     const pos = fPos.xyz;
     const heat = fPos.w;
     const disp = fVel.w;
@@ -837,13 +872,17 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
       const perp = length(pos.sub(uSunDir.mul(proj)));
       const outOfShadow = smoothstep(-0.12, 0.18, proj).max(smoothstep(0.84, 1.16, perp));
       const shadowLit = mix(float(0.012), float(1.0), outOfShadow);
+      const limbOcc = planetLimbOcclusion(pos, halfWorld);
 
       const viewRay = normalize(pos.sub(cameraPosition));
       const cosScat = dot(viewRay, uSunDir);
       const fwd = clamp(hgPhase(cosScat, float(0.56)).mul(0.48), 0.22, 3.10);
 
       const coreSpine = ringCoreSpineWeight(baseR, seedVal);
-      const spineDustBoost = float(1.0).add(coreSpine.mul(clamp(uRupture, 0.0, 1.0)).mul(0.55));
+      const rup01 = clamp(uRupture, 0.0, 1.0);
+      const spineDustBoost = float(1.0).add(coreSpine.mul(rup01).mul(0.55));
+      // Trim diffuse off-plane peel dust haze in drop/stress (leaves calm/build and core B-band spine untouched).
+      const offPlaneTrim = mix(float(1.0), float(0.32), smoothstep(0.15, 0.75, uRupture).mul(float(1.0).sub(coreSpine)));
 
       const dustWarm = mix(palMid(), palRim(), smoothstep(0.28, 0.90, seedVal).mul(0.55));
       const dustHot = mix(palShock(), vec3(1.0, 0.95, 0.84), smoothstep(0.42, 0.94, hSoft).mul(0.48));
@@ -857,18 +896,20 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
         .add(uBuildFactor.mul(0.036).mul(float(0.35).add(disp.mul(0.85))))
         .add(hSoft.mul(0.075))
         .mul(spineDustBoost)
+        .mul(offPlaneTrim)
         .mul(breakdownDim);
 
-      radiance.assign(col.mul(baseLum).mul(shadowLit).mul(fwd).mul(gain).mul(uDrawDust));
+      radiance.assign(col.mul(baseLum).mul(shadowLit).mul(fwd).mul(gain).mul(limbOcc.mul(mix(float(0.22), float(1.0), limbOcc))).mul(uDrawDust));
     })
       // Tier 4: Planet Crust Embers, Limb Streams & Curved Shock Plumes
       .ElseIf(kind.lessThan(4.5), () => {
         const worldDir = normalize(pos);
         const ndots = dot(worldDir, uSunDir);
-        const dayLit = smoothstep(-0.18, 0.42, ndots);
+        const dayLit = smoothstep(-0.24, 0.48, ndots);
         const alt = max(float(0.0), length(pos).sub(1.003));
         const lifted = smoothstep(0.018, 0.095, alt);
-        const centerClear = smoothstep(0.26, 0.56, length(vec2(pos.x, pos.y.sub(0.14)))).max(
+        const centerScale = mix(float(1.0), float(0.30), smoothstep(0.20, 0.70, uRupture));
+        const centerClear = smoothstep(float(0.26).mul(centerScale), float(0.56).mul(centerScale), length(vec2(pos.x, pos.y.sub(0.14)))).max(
           smoothstep(0.10, -0.25, pos.z)
         );
 
@@ -921,7 +962,7 @@ export function createSwarmMaterials(sim, width, height, options = {}) {
     return radiance.mul(energyScale);
   });
 
-  const vDustCol = varying(dustColorFn(dustGeom.w), "vDustCol");
+  const vDustCol = varying(dustColorFn(dustGeom.w, max(dustGeom.x, dustGeom.y).mul(0.5)), "vDustCol");
 
   const dustMat = new THREE.SpriteNodeMaterial();
   dustMat.name = "Swarm_DustSprites";

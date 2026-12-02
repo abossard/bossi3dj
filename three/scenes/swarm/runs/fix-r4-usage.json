@@ -1,0 +1,153 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 1372220895000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 2503380
+    },
+    "cache_read": {
+      "tokenCount": 17615193
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 237986
+    }
+  },
+  "totalApiDurationMs": 2432960,
+  "sessionStartTime": "2026-12-02T19:33:00.685Z",
+  "codeChanges": {
+    "linesAdded": 2100,
+    "linesRemoved": 619,
+    "filesModifiedCount": 14,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/diag_r3.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/diag_fixes.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/sim_terminator.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/controls.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/materials.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/simulation.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/capture.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/eval_r4.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/diag_shimmer.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/diag_ssim_shimmer.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/check.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/KIT_REQUESTS.md",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/README.md"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 60,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 20118573,
+        "outputTokens": 237986,
+        "cacheReadTokens": 17615193,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 99897
+      },
+      "totalNanoAiu": 1372220895000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 2503380
+        },
+        "cache_read": {
+          "tokenCount": 17615193
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 237986
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 2432960,
+      "totalNanoAiu": 1372220895000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 60,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 20118573,
+            "outputTokens": 237986,
+            "cacheReadTokens": 17615193,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 99897
+          },
+          "totalNanoAiu": 1372220895000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 2503380
+            },
+            "cache_read": {
+              "tokenCount": 17615193
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 237986
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 60,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 20118573,
+          "outputTokens": 237986,
+          "cacheReadTokens": 17615193,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 99897
+        },
+        "totalNanoAiu": 1372220895000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 2503380
+          },
+          "cache_read": {
+            "tokenCount": 17615193
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 237986
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 510871,
+  "lastCallOutputTokens": 1530
+}

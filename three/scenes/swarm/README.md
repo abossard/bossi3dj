@@ -1,15 +1,15 @@
 # Swarm (Planet Slot Production Scene)
 
-Production WebGPU and TSL live VJ scene for the Planet slot on `three/kit` v0.5.
+Production WebGPU and TSL live VJ scene for the Planet slot on `three/kit` v0.7.
 
 A dark obsidian planet with a backlit solar crescent sits inside a 131,072-particle GPU swarm. In calm, particles form crisp Saturnian bands with a clear Cassini division and planetary umbra shadow. In build, outer bands uncoil into two braided 3D logarithmic spiral arms while the ring plane precesses. In drop and stress, outer and shock-excited particles peel into curved 3D Keplerian arcs and tectonic limb streams around a legible core ring spine.
 
 ## Modules
 
 - `controls.js`: Pure CPU control and camera/sun shaper. Zero `three` imports, zero DOM access, zero hot-path heap allocations. Steps at fixed `1/120 s` for `30 / 60 / 120 Hz` and `dt = 0.1 s` hitch stability.
-- `simulation.js`: WebGPU TSL compute simulation (`131,072` particles, `512` workgroups of `256`). Uses symplectic integration with exact exponential velocity damping and uniform sub-stepping (`1..6`). Splits ring particles into a coherent core B-band spine, Cassini division gap, and curved 3D peel streams with no flat vertical compression wall.
-- `materials.js`: Scene graph, TSL materials, and one uniform-driven linear-HDR `grade` hook for `ctx.post`. Renders four procedural debris archetypes (chipped 5-plane rock shards, specular pinpoint glints, velocity-stretched streaks, and depth-softened far grains) with near/mid/far depth separation, deep far-plane dust, and warm twinkle-free stars. Updates `uWorldPerPxAt1` from live `ctx.post.scale` and `camera.fov` every frame.
-- `scene.js`: Thin `three/kit` v0.5 entry exporting `{ name: "swarm", init(ctx), update(f), dispose() }`. Pre-compiles compute and render pipelines plus `timestampQueryPool.compute` during `init(ctx)`, and drains compute timestamps non-blockingly on live frames.
+- `simulation.js`: WebGPU TSL compute simulation (`131,072` particles, `512` workgroups of `256`). Uses symplectic integration with exact exponential velocity damping and uniform sub-stepping (`1..6`). Splits ring particles into a coherent core B-band spine, Cassini division gap, and curved 3D peel streams with compact rupture headroom and no flat vertical compression wall.
+- `materials.js`: Scene graph, TSL materials, and one uniform-driven linear-HDR `grade` hook for `ctx.post`. Renders a high-resolution obsidian planet (`160x112` sphere) with a monotonic gamma-aware curved terminator across `/vj/sun_angle`, analytical grazing-limb occlusion for back-ring sprites and veil, four procedural debris archetypes with velocity-adaptive anti-shimmer, deep far-plane dust, and warm twinkle-free stars. Updates `uWorldPerPxAt1` from live `ctx.post.scale` and `camera.fov` every frame.
+- `scene.js`: Thin `three/kit` v0.7 entry exporting `{ name: "swarm", init(ctx), update(f), dispose() }`. Pre-compiles compute and render pipelines during `init(ctx)` and relies directly on `three/kit` v0.7 for GPU timestamp tracking, compute pool draining, and span timing (all v0.5 scene-side timing workarounds removed).
 
 ## Build, Run, and Test Commands
 
@@ -56,44 +56,53 @@ Host integration tests (`python3 three/tests/kit_smoke.py` and `python3 three/te
 | `/vj/orbit` | float | `0..1` | `0.35` | Glides camera from close ring skim (`0`) to whole planet and rings (`1`), composing cleanly with `/vj/cam`. | Piecewise around `0.35` (`0.68x..1.48x` distance) | `140 ms / 220 ms` | `dist >= 3.05`, near-camera fade `0.55..1.35`, sprite cap `<= 15 px` |
 | `/vj/sun_angle` | float | `0..1` | `0.4` | Rotates world sun from thin backlit eclipse (`0`, `-158 deg`) through default (`0.4`, `-128 deg`) to wide lit side (`1`, `-71 deg`). | Linear azimuth; synced to `uSunDirView` | `140 ms / 220 ms` | Forward clip guard keeps `clip = 0.0` |
 
-## Root-Cause Defect Fixes (Round 2 -> Production)
+## Root-Cause Defect Fixes (Round 2 -> Round 4)
 
-1. **Ring hero and stress clarity**: Removed `yRaw / (1 + 1.25 * abs(yRaw))` flat slab compression. Split ring particles into a core B-band spine (`peelWeight ~ 0.14`) and outer curved 3D peel arcs with heavy-tailed vertical feathering (`pow(seed, 2.05)`) and preserved Cassini gap. Replaced aggressive vertex Reinhard squashing with luminance-proportional HDR headroom and high-contrast copper-gold stress anchors.
-2. **Particle shape and depth hierarchy**: Replaced the uniform 3-lobe contour with four immutable per-particle procedural archetypes (5-plane beveled rock shards, smooth specular glints, velocity-stretched streaks, and soft far grains) plus continuous view-depth softening and Nyquist-bandlimited sizing (`max_isolated_shimmer = 0.000875`, `lap_ratio = 1.068`).
-3. **Calm right-limb streaks and far depth**: Depth-occluded layer isolation on calm crop `x = 1180..1320, y = 360..680` proved legacy Tier 5 cities produced `721` warm pixels (`max_luma = 0.7356`) on the dark right planet limb while all other layers contributed `0`. Replaced Tier 5 with a subtle behind-planet far-plane deep dust veil (`0` warm pixels on the dark right limb, `max_luma = 0.0036`) alongside warm twinkle-free cone-filtered stars.
+1. **Ring hero and stress clarity (Round 3):** Removed `yRaw / (1 + 1.25 * abs(yRaw))` flat slab compression. Split ring particles into a core B-band spine (`peelWeight ~ 0.14`) and outer curved 3D peel arcs with heavy-tailed vertical feathering and preserved Cassini gap.
+2. **Particle shape, depth hierarchy, and calm right-limb streaks (Round 3):** Replaced the uniform contour with four immutable procedural debris archetypes, depth softening, and behind-planet far-plane dust (`0` warm pixels on the dark right planet limb).
+3. **Calm back-ring hard vertical cut (Round 4):** Diagnosed hardware depth-buffer guillotining of flat back-ring sprite quads against the `96x64` `coreGeo` sphere at `x = 1279..1280`. Increased `coreGeo` to `160x112` and added analytical spherical grazing-limb occlusion (`planetLimbOcclusion`) for back-hemisphere ring geometry (`dot(pos, rayDir) > 0`), reducing peak column jump across `y = 430..490` from `0.0543` to `0.0164` while keeping `disc_limb_warm_px = 0` and foreground rings below `y = 570` untouched (`mad = 0.00002`).
+4. **Soft curved terminator across `/vj/sun_angle` (Round 4):** Removed the non-monotonic `palMid() * terminator * sunForward * 0.055` bright shelf in `coreMat.colorNode`, replaced dayside shading with a strictly monotonic gamma-aware wrap (`pow(smoothstep(-0.22, 0.94, ndots), 2.5)`), and elevated `evaluateSunDir` smoothly above `sun_angle = 0.4` (leaving `calm` at `0.4` unchanged). Eliminated the terminator shelf (`0.0000` rise on `?layer=core`) and restored 3D spherical curvature (`iso_sagitta = 85.2 px` at `0.5`, `44.2 px` at `0.75`, `26.2 px` at `1.0`).
+5. **Drop and stress headroom, ring-path legibility, and drop shimmer (Round 4):** Tightened `uRupture`- and shock-driven outer dispersion (`dRRupture`, `outerKnee`, `softCapR`, `crustSoftCap`, saturating `rupDisp`) and trimmed diffuse off-plane peel dust in `drop`/`stress`, contracting `r_90` / `r_95` by `28..43 px`, cutting `stress` bottom 5% border from `0.0480` to `0.0204` and `drop` right 5% border from `0.0167` to `0.0007`, and preserving strong core B-band spine-to-halo contrast (`3.065` in `drop`, `2.799` in `stress`). Added rupture-gated velocity-adaptive anti-shimmer so both `build` (`0.000820`) and `drop` (`0.000944`) stay below `0.001`.
+6. **Native `three/kit` v0.7 timing (Round 4):** Removed all scene-side compute timestamp pool workarounds (`?no_compute_pool_fix=1`, `stillMode` pool reset, manual `trackTimestamp` toggling, `_stepComputePool()`).
 
-## GPU Timing Reconciliation and TBDR Notes
+## GPU Timing on `three/kit` v0.7 (Span-Based TBDR Measurements)
 
-Measured in headless Chrome WebGPU (`three/scenes/swarm/tests/out/capture_report.json`) across 600 live frames per primary state after 60-frame DVFS warm-up. Machine status during run: `load_1m = 38.8 -> 23.8`, `fps_trustworthy = false` (provisional under background load; re-verify on an idle machine for authoritative show margins).
+Measured in headless Chrome WebGPU (`three/scenes/swarm/tests/out/capture_report.json`) across 600 live frames per primary state after 60-frame DVFS warm-up. Machine status during run: `load_1m = 36.0 -> 45.6`, `fps_trustworthy = false` (provisional under background load; re-verify on an idle machine for authoritative show margins).
 
 ### Fixed 1080p (`?fixed=1`, `scale = 1.0`, 600 live frames)
 
-| State | Frame interval p50 (ms) | `onSubmittedWorkDone` wall p50 / p95 (ms) | `passes.scene` p50 / p95 (ms) | `compute` timestamp p50 (ms) | True Scene + Compute (ms) | `passes.bloom` p50 (ms, TBDR sum) | `timing.js` `totalGpuMs` p50 (ms, TBDR sum) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `calm` | `16.6` | `6.8 / 8.6` | `3.335 / 3.864` | `0.125` | **`3.460`** | `23.633` | `32.538` |
-| `build` | `16.7` | `6.6 / 8.5` | `3.195 / 3.716` | `0.124` | **`3.319`** | `22.685` | `30.889` |
-| `drop` | `16.7` | `6.6 / 8.7` | `3.224 / 3.615` | `0.126` | **`3.350`** | `21.950` | `30.188` |
-| `stress` | `16.6` | `6.5 / 8.5` | `3.161 / 3.410` | `0.126` | **`3.287`** | `21.417` | `29.409` |
+| State | Frame interval p50 (ms) | `onSubmittedWorkDone` wall p50 / p95 (ms) | `totalGpuMs` span p50 / p95 (ms) | `passes.scene` p50 / p95 (ms) | `passes.compute` p50 / p95 (ms) | `passes.bloom` p50 (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| `calm` | `16.7` | `7.0 / 8.6` | `5.067 / 6.501` | `3.553 / 4.083` | `0.128 / 0.156` | `4.146` |
+| `build` | `16.7` | `6.9 / 8.9` | `5.150 / 6.862` | `3.473 / 4.044` | `0.128 / 0.171` | `4.073` |
+| `drop` | `16.7` | `7.1 / 9.9` | `5.097 / 7.327` | `3.492 / 3.978` | `0.142 / 0.217` | `4.081` |
+| `stress` | `16.6` | `6.9 / 9.3` | `5.067 / 6.993` | `3.475 / 3.831` | `0.128 / 0.182` | `3.979` |
 
-Isolated compute `onSubmittedWorkDone()` wall clock (30 dispatches): `0.5 to 0.8 ms` p50 (dominated by Chromium queue IPC wake; hardware GPU execution is `0.125 ms`).
+### Unlocked Live Scaler (No `?fixed=1`, 600 live frames)
 
-### Why `timing.js` Overcounts on Apple Silicon TBDR
+| State | `totalGpuMs` span p50 / p95 (ms) | `passes.scene` p50 / p95 (ms) | `passes.compute` p50 / p95 (ms) | `passes.bloom` p50 (ms) | `post.scale` histogram (600 frames) |
+|---|---:|---:|---:|---:|---|
+| `calm` | `4.997 / 6.570` | `3.540 / 4.128` | `0.146 / 0.187` | `4.121` | `1.0: 600` (`0` transitions) |
+| `build` | `5.166 / 6.846` | `3.462 / 3.996` | `0.146 / 0.201` | `4.063` | `1.0: 600` (`0` transitions) |
+| `drop` | `5.037 / 7.092` | `3.450 / 3.938` | `0.160 / 0.234` | `4.039` | `1.0: 600` (`0` transitions) |
+| `stress` | `5.117 / 6.778` | `3.497 / 3.968` | `0.142 / 0.205` | `4.061` | `1.0: 600` (`0` transitions) |
 
-As established by hardware `MTLCounterSampleBuffer` cross-checks in `docs/port/kit-gpu-notes.md`, Apple Silicon TBDR overlaps vertex stages across render passes within one command submission. Each pass's `endOfFragment - startOfVertex` span therefore includes earlier overlapping work. `three/kit/runtime/post/timing.js` sums all 12 render passes linearly (`1` scene + `9` bloom + `1` composite + `1` output), turning `~2.5 ms` per overlapping pass into `21.4..23.6 ms` for `passes.bloom` alone and `29.4..32.5 ms` for `totalGpuMs`. Meanwhile, `onSubmittedWorkDone()` proves the entire frame (JS + compute + 4x MSAA scene + 9-pass bloom + composite + FXAA + Chromium GPU IPC) finishes in `6.5..6.8 ms` p50, and true hardware `scene + compute` cost is `3.29..3.46 ms` (inside the `4..5 ms` live Syphon IPC target, holding `16.6..16.7 ms` 60 Hz cadence).
-
-### Unlocked Live Scaler Behavior (No `?fixed=1`, 600 frames)
-
-Because `timing.js` feeds its inflated `32..36 ms` sum into `scaler.js` against the default `8.0 ms` GPU budget, `window.__kit.post.scale` drops to its `0.75` floor within 5 frames and stays pinned at `0.75` for `595..600 / 600` frames across all four states (`calm: 36.55 ms`, `build: 36.48 ms`, `drop: 33.74 ms`, `stress: 32.14 ms`). Dropping below `1.0` adds a 13th pass (`aa` + `upscale`), making `timing.js`'s sum even higher (`+4 ms`) so recovery is impossible until `timing.js` stops summing overlapping TBDR passes. Exact details and reproducers are logged in `KIT_REQUESTS.md`.
+Isolated compute `onSubmittedWorkDone()` wall clock (30 dispatches): `0.5 to 0.7 ms` p50 (hardware `passes.compute` GPU execution is `0.128..0.160 ms`).
 
 ## Verification Results Summary
 
 - Pure CPU tests (`node --test three/scenes/swarm/tests/controls.test.mjs`): `22 / 22` passed.
-- Quantitative gates (`python3 three/scenes/swarm/tests/check.py`): `13 / 13` passed.
-  - WebGPU driver spy: `backend = webgpu`, `0` console/GPU errors, `0` `device.lost`, `0` post-init `createTexture`, `createBuffer`, `createComputePipeline`, `createRenderPipeline`, or `createShaderModule` calls across state and scale transitions.
-  - Luma and black floor: `calm = 0.0211 < build = 0.0283 < drop = 0.0528` (`stress = 0.0626`), `clip = 0.0` everywhere, `pure_black_eq0 = 67%..87%`, `black_lt002 = 75%..90%`, four 5% borders `<= 0.048`.
-  - Structural change (mean-matched `1 - SSIM`): normal `0.325` calm/build, `0.473` calm/drop; camera-locked `0.315` calm/build, `0.475` calm/drop; `synthetic_sim` `0.479` breakdown/build, `0.570` breakdown/drop.
-  - Discrete particles (`>= 2 px` blobs): `2,886` in build, `5,925` in drop, `7,376` in stress (`<= 16` speckle rejected).
+- Quantitative gates (`python3 three/scenes/swarm/tests/check.py`): `18 / 18` passed.
+  - WebGPU driver spy: `backend = webgpu`, `0` console/GPU errors, `0` `device.lost`, `0` post-init `createTexture`, `createBuffer`, `createComputePipeline`, `createRenderPipeline`, or `createShaderModule` calls across state transitions, dynamic scale switches, Frame 1, and 1120 live frames (with zero scene-side timing workarounds).
+  - Kit v0.7 compute timing & pool health: `?still=1&t=30` (`1800` updates) leaves `computeQueryIndex = 0`, `poolPending = false`, `poolMapState = "unmapped"`; `1120` live frames hold `maxQueryIdx = 0`, `resolvedCount = 1131`, `passes.compute = 0.1265 ms`, `totalGpuMs = 4.9818 ms < stageSum = 13.6204 ms`.
+  - Luma and black floor: `calm = 0.0212 < build = 0.0285 < drop = 0.0503` (`stress = 0.0588`), `clip = 0.0` everywhere, `pure_black_eq0 = 67.2%..86.6%`, `black_lt002 = 76.5%..90.5%`, four 5% borders `<= 0.0204`.
+  - Calm back-ring limb occlusion: `max_col_mean_dx = 0.0164` (down from `0.0543`), `disc_limb_warm_px = 0`, foreground ring `y = 570..700` unchanged (`mad = 0.00002`).
+  - Sun-angle terminator (`sun0..sun4` `?layer=core` + composites): `0.0000` shelf inversion, `max_drop <= 0.0036 / px`, curved iso-luma sagitta `85.2 px` (`sun2`), `44.2 px` (`sun3`), `26.2 px` (`sun4`).
+  - Drop/stress headroom & ring path: `drop fill = 0.1740` (`< 0.1789`), `r_90/r_95 = 689.3/746.5`, `spine/halo = 3.065`; `stress fill = 0.2046` (`< 0.2118`), `r_90/r_95 = 696.2/742.3`, `spine/halo = 2.799`; `drop` motion shimmer `0.000944 < 0.001` (`build` `0.000820 < 0.001`).
+  - Unchanged-look non-regression vs frozen Round-3 baseline: `build.png` `SSIM = 0.9968`, masked `calm.png` `SSIM = 0.9992`, `0.0 deg` hue delta.
+  - Structural change (mean-matched `1 - SSIM`): normal `0.3245` calm/build, `0.4504` calm/drop; camera-locked `0.3139` calm/build, `0.4553` calm/drop; `synthetic_sim` `0.4734` breakdown/build, `0.5488` breakdown/drop.
+  - Discrete particles (`>= 2 px` blobs): `2,734` in build, `4,136` in drop, `4,727` in stress (`<= 10` speckle rejected).
   - Warm OKLCH invariant (`230..290 deg`): `0.000%` across all states, 8-step `/vj/hue`, and 5-step `/vj/sun_angle`.
-  - Two-slot mix vs Gravity Lattice (`idle_cam1`, `drop_cam1`): `hue_overlap = 0.0`, `fade_clip = 0.0`, `add_clip = 0.0004..0.0010`.
+  - Two-slot mix vs Gravity Lattice (`idle_cam1`, `drop_cam1`): `hue_overlap = 0.0`, `fade_clip = 0.0`, `add_clip = 0.0004..0.0009`.
   - 16-row OSC conformance: `16 / 16` scene rows pass (plus `/vj/takeover` kit-only).
-  - Determinism: bit-exact `drop` SHA-256 match across fresh tabs (`cd25c97391b4...`).
+  - Determinism: bit-exact `drop` SHA-256 match across fresh tabs (`4b4731b21f84...`).

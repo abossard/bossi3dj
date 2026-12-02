@@ -502,11 +502,16 @@ export function createParticleSimulation(seed = 1337, options = {}) {
       const tailFactor = pow(seedVal, 2.05);
 
       // Preserve the Cassini gap visually by pushing inner spine barely and outer peel arcs cleanly outward.
+      // Smoothly saturate dispersion above drop (uRupture ~ 0.85..1.35) so stress stays compact with dark headroom.
+      const rup01 = clamp(uRupture, 0.0, 1.0);
+      const rupDisp = uRupture
+        .mul(mix(float(1.0), float(1.07), smoothstep(0.30, 0.85, uRupture)))
+        .div(max(float(1.0), uRupture.mul(1.08).add(0.05)));
       const dRRupture = rupWave
-        .mul(0.20)
-        .add(tailFactor.mul(0.52).mul(isOuterA.mul(0.75).add(0.25)))
-        .add(uBassBreath.mul(0.07).mul(rNorm))
-        .mul(uRupture)
+        .mul(0.18)
+        .add(tailFactor.mul(0.37).mul(isOuterA.mul(0.75).add(0.25)))
+        .add(uBassBreath.mul(0.055).mul(rNorm))
+        .mul(rupDisp)
         .mul(peelWeight);
 
       const rRaw = max(
@@ -514,21 +519,23 @@ export function createParticleSimulation(seed = 1337, options = {}) {
         baseR.add(breakdownGapShift).add(dRSpiral).add(dRRupture).add(beatRing.mul(0.055))
       );
 
-      // Per-particle individual radial feather (wide spread across seedVal so no shared outer edge!).
-      const outerKnee = mix(float(2.06), float(2.58), pow(seedVal, 1.35));
+      // Per-particle individual radial feather (unchanged in calm/build where rup01 ~ 0;
+      // contracts cleanly in drop/stress so outer peel arcs keep generous dark headroom).
+      const outerKneeLo = mix(float(2.06), float(2.00), rup01);
+      const outerKneeHi = mix(float(2.58), float(2.42), rup01);
+      const outerKnee = mix(outerKneeLo, outerKneeHi, pow(seedVal, 1.35));
       const outerExcess = max(float(0.0), rRaw.sub(outerKnee));
-      const rEff = min(rRaw, outerKnee).add(outerExcess.div(outerExcess.mul(1.8).add(1.0)).mul(0.42));
+      const excessScale = mix(float(0.42), float(0.29), rup01);
+      const rEff = min(rRaw, outerKnee).add(outerExcess.div(outerExcess.mul(1.8).add(1.0)).mul(excessScale));
 
       // Curved 3D vertical peel arcs: harmonic inclination + heavy-tailed per-particle feather,
-      // tapered smoothly by radial bell envelope (never clipped by a flat y-ceiling!).
+      // strongest across mid-ring (r = 1.35..2.0) and tapering smoothly toward the compact outer rim.
       const azArc = rupWave.mul(0.68).add(rupWave2.mul(0.32));
-      const radialBell = smoothstep(0.0, 0.25, rNorm).mul(mix(float(1.0), float(0.28), smoothstep(2.05, 2.65, rEff)));
-      // Heavy-tailed vertical spread: most peel particles ride coherent curved ribbons (0.10..0.30),
-      // while sparse upper-tail rocks soar into graceful high 3D arcs (up to ~0.65) with zero flat wall!
-      const vertFeather = mix(float(0.10), float(0.65), pow(seedVal, 2.05));
+      const radialBell = smoothstep(0.0, 0.14, rNorm).mul(mix(float(1.0), float(0.24), smoothstep(1.98, 2.38, rEff)));
+      const vertFeather = mix(float(0.26), float(0.80), pow(seedVal, 1.34));
       const dYRupture = azArc
         .mul(vertFeather)
-        .mul(uRupture)
+        .mul(rupDisp)
         .mul(radialBell)
         .mul(peelWeight);
 
@@ -548,10 +555,10 @@ export function createParticleSimulation(seed = 1337, options = {}) {
       const dynTiltZ = float(RING_TILT_Z)
         .sub(uBreakdown.mul(0.06))
         .add(uBuildFactor.mul(0.48))
-        .add(clamp(uRupture, 0.0, 1.0).mul(0.10));
+        .add(rup01.mul(0.10));
       const dynTiltX = float(RING_TILT_X)
         .add(uBuildFactor.mul(0.17))
-        .add(clamp(uRupture, 0.0, 1.0).mul(0.02));
+        .add(rup01.mul(0.02));
       const dCx = cos(dynTiltX);
       const dSx = sin(dynTiltX);
       const dCz = cos(dynTiltZ);
@@ -588,11 +595,11 @@ export function createParticleSimulation(seed = 1337, options = {}) {
           const sForce = sAmp.div(sAmp.mul(0.80).add(1.0));
           const blast = rBand.mul(sForce).mul(max(float(0.15), azAlign));
 
-          const fragScale = mix(float(0.35), float(1.35), pow(seedVal, 1.80)).mul(peelWeight);
+          const fragScale = mix(float(0.35), float(1.28), pow(seedVal, 1.82)).mul(peelWeight);
           const arcDir = sin(thetaEff.mul(2.0).add(baseR.mul(3.2))).add(0.20);
-          const radKick = rDirWorld.mul(blast.mul(10.5).mul(fragScale));
-          const vertKick = ringUpWorld.mul(blast.mul(11.5).mul(arcDir).mul(fragScale).mul(radialBell.mul(0.65).add(0.35)));
-          const tanKick = tanWorld.mul(blast.mul(9.2).mul(fragScale));
+          const radKick = rDirWorld.mul(blast.mul(9.4).mul(fragScale));
+          const vertKick = ringUpWorld.mul(blast.mul(13.6).mul(arcDir).mul(fragScale).mul(radialBell.mul(0.65).add(0.35)));
+          const tanKick = tanWorld.mul(blast.mul(8.8).mul(fragScale));
 
           shockAcc.addAssign(radKick.add(vertKick).add(tanKick));
           // Core spine still catches the luminous shock heat wave as it sweeps across the ring!
@@ -618,19 +625,23 @@ export function createParticleSimulation(seed = 1337, options = {}) {
           v.sub(targetVel).mul(dampFactor).add(targetVel).add(springAcc.add(shockAcc).add(flightCurl).mul(dt))
         );
         const vLen = length(v);
-        If(vLen.greaterThan(2.4), () => {
-          v.mulAssign(float(2.4).div(vLen));
+        const maxVel = mix(float(2.4), float(1.98), rup01);
+        If(vLen.greaterThan(maxVel), () => {
+          v.mulAssign(maxVel.div(vLen));
         });
         p.addAssign(v.mul(dt));
 
-        // Inner planet exclusion + smooth wide per-particle outer feather (keeps 5% borders dark in drop & stress).
+        // Inner planet exclusion + smooth wide per-particle outer feather (tightens in drop/stress, unchanged in calm/build).
         const pLen = length(p);
-        const softCapR = mix(float(2.06), float(2.48), pow(seedVal, 1.42));
+        const capLo = mix(float(2.06), float(2.00), rup01);
+        const capHi = mix(float(2.48), float(2.38), rup01);
+        const softCapR = mix(capLo, capHi, pow(seedVal, 1.42));
+        const capSlack = mix(float(0.18), float(0.13), rup01);
         If(pLen.lessThan(1.12), () => {
           p.assign(p.div(max(pLen, float(1e-4))).mul(1.12));
         }).ElseIf(pLen.greaterThan(softCapR), () => {
           const excess = pLen.sub(softCapR);
-          const softLen = softCapR.add(excess.div(excess.mul(3.0).add(1.0)).mul(0.18));
+          const softLen = softCapR.add(excess.div(excess.mul(3.0).add(1.0)).mul(capSlack));
           p.assign(p.div(pLen).mul(softLen));
         });
       });
@@ -665,12 +676,16 @@ export function createParticleSimulation(seed = 1337, options = {}) {
         const lon = atan(homeDir.z, homeDir.x);
         const faultWarp = curlField(homeDir.mul(1.75), uTime.mul(0.15)).x.mul(0.85);
         const faultBand = sin(lon.mul(3.0).add(homeDir.y.mul(4.5)).add(faultWarp));
+        const rup01 = clamp(uRupture, 0.0, 1.0);
+        const rupDisp = uRupture
+          .mul(mix(float(1.0), float(1.07), smoothstep(0.30, 0.85, uRupture)))
+          .div(max(float(1.0), uRupture.mul(1.08).add(0.05)));
         const faultMask = smoothstep(0.36, 0.90, faultBand);
-        const poleSoftCap = float(1.0).sub(smoothstep(0.50, 0.86, homeDir.y).mul(0.75));
+        const poleSoftCap = float(1.0).sub(smoothstep(0.50, 0.86, homeDir.y).mul(mix(float(0.75), float(0.42), rup01)));
         const nearCenter = smoothstep(0.34, 0.72, homeDir.z).mul(
           float(1.0).sub(smoothstep(0.28, 0.64, length(vec3(homeDir.x, homeDir.y.sub(0.22), float(0.0)))))
         );
-        const faceKeepClear = float(1.0).sub(nearCenter).mul(poleSoftCap);
+        const faceKeepClear = float(1.0).sub(nearCenter.mul(mix(float(1.0), float(0.22), rup01))).mul(poleSoftCap);
 
         const streamMask = faultMask.mul(smoothstep(0.44, 0.80, seedVal)).mul(faceKeepClear);
         const buildLift = streamMask
@@ -682,7 +697,7 @@ export function createParticleSimulation(seed = 1337, options = {}) {
           .add(curlField(homeDir.mul(1.35), uTime.mul(0.50)).mul(buildLift.mul(0.85)));
 
         const rupStream = faultMask.mul(pow(seedVal, 2.0)).mul(faceKeepClear);
-        const rupLift = rupStream.mul(uRupture).mul(0.26);
+        const rupLift = rupStream.mul(rupDisp).mul(0.48);
         const targetHome = rotHome.mul(float(1.0).add(buildLift).add(rupLift)).add(buildShear);
         const targetVel = zonalTan.mul(float(0.036).add(uEnergy.mul(0.028)));
 
@@ -706,8 +721,8 @@ export function createParticleSimulation(seed = 1337, options = {}) {
             const gust = band.mul(sForce).mul(ribbonSelect);
             const swirlAxis = normalize(cross(homeDir, sDir.xyz).add(vec3(0.0003, 0.0005, 0.0002)));
 
-            const radialKick = homeDir.mul(gust.mul(14.0));
-            const curveKick = zonalTan.mul(gust.mul(17.0)).add(swirlAxis.mul(gust.mul(6.8)));
+            const radialKick = homeDir.mul(gust.mul(13.8));
+            const curveKick = zonalTan.mul(gust.mul(16.5)).add(swirlAxis.mul(gust.mul(6.6)));
             shockAcc.addAssign(radialKick.add(curveKick));
 
             const crestCore = exp(diff.mul(diff).mul(-2.8));
@@ -739,18 +754,22 @@ export function createParticleSimulation(seed = 1337, options = {}) {
             v.sub(targetVel).mul(dampFactor).add(targetVel).add(springAcc.add(shockAcc).add(flightDeflect).mul(dt))
           );
           const vLen = length(v);
-          If(vLen.greaterThan(2.4), () => {
-            v.mulAssign(float(2.4).div(vLen));
+          const maxCrustVel = mix(float(2.4), float(1.98), rup01);
+          If(vLen.greaterThan(maxCrustVel), () => {
+            v.mulAssign(maxCrustVel.div(vLen));
           });
           p.addAssign(v.mul(dt));
 
           const pLen = length(p);
-          const crustSoftCap = mix(float(1.18), float(1.56), pow(seedVal, 1.55));
+          const crustCapLo = mix(float(1.18), float(1.16), rup01);
+          const crustCapHi = mix(float(1.56), float(1.46), rup01);
+          const crustSoftCap = mix(crustCapLo, crustCapHi, pow(seedVal, 1.55));
+          const crustSlack = mix(float(0.30), float(0.22), rup01);
           If(pLen.lessThan(1.001), () => {
             p.assign(p.div(max(pLen, float(1e-4))).mul(1.001));
           }).ElseIf(pLen.greaterThan(crustSoftCap), () => {
             const excess = pLen.sub(crustSoftCap);
-            const softLen = crustSoftCap.add(excess.div(excess.mul(2.4).add(1.0)).mul(0.30));
+            const softLen = crustSoftCap.add(excess.div(excess.mul(2.4).add(1.0)).mul(crustSlack));
             p.assign(p.div(pLen).mul(softLen));
           });
         });

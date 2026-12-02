@@ -167,11 +167,12 @@ export function evaluateSunDir(sunAngle, t, lockCam, outSun) {
   const s = clamp(finite(sunAngle, DEFAULTS.sun_angle), 0, 1);
   // Azimuth around the planet behind/beside upper-left limb:
   // s=0.0 -> angle = -2.76 rad (-158 deg, almost dead behind planet -> ultra-thin backlit crescent)
-  // s=0.4 -> angle = -2.23 rad (-128 deg, exact Round 2 (-0.76, 0.26, -0.59) direction)
-  // s=1.0 -> angle = -1.24 rad (-71 deg, wide lit side on left hemisphere, dark right hemisphere)
+  // s=0.4 -> angle = -2.152 rad (exact calm upper-left backlit crescent; unchanged for s <= 0.4)
+  // s=1.0 -> angle = -1.12 rad with elevated upper-left angle so the terminator curves cleanly over the 3D sphere.
   const drift = lockCam ? 0.0 : Math.sin(t * 0.03) * 0.025;
-  const az = -2.76 + s * 1.52 + drift;
-  const elevY = 0.23 + 0.06 * Math.sin(s * Math.PI);
+  const hi = smoothstep(0.4, 1.0, s);
+  const az = -2.76 + s * 1.52 + 0.12 * hi + drift;
+  const elevY = 0.23 + 0.06 * Math.sin(s * Math.PI) + 0.22 * hi;
   const horiz = Math.sqrt(Math.max(0.01, 1.0 - elevY * elevY));
   const x = Math.sin(az) * horiz;
   const z = Math.cos(az) * horiz;

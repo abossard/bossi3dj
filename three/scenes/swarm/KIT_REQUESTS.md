@@ -1,55 +1,40 @@
 # Kit Change Requests from `three/scenes/swarm`
 
-Mechanical reproducers and exact measurements gathered against `three/kit` v0.5 on Apple M1 Max (macOS 27.2.1, Chrome WebGPU Metal 4). All data is saved in `three/scenes/swarm/tests/out/capture_report.json`.
+All three requests from `three/kit` v0.5 are **done on `three/kit` v0.7** (verified on Apple M1 Max, macOS 27.2.1, Chrome WebGPU Metal 4, with all scene-side workarounds removed from `three/scenes/swarm/scene.js`). All measurements live in `three/scenes/swarm/tests/out/capture_report.json` and `three/scenes/swarm/tests/out/check_report.json`.
 
-## 1. `three/kit/runtime/post/timing.js`: TBDR Multi-Pass Sum Inflation Traps Dynamic Scaler at `0.75`
+## 1. `three/kit/runtime/post/timing.js`: TBDR Multi-Pass Sum Inflation Traps Dynamic Scaler at `0.75` — **Done (kit v0.7)**
 
-### Observed defect
+### Prior defect (kit v0.5)
 
-On Apple Silicon TBDR, render passes in one frame overlap in flight, so each pass timestamp (`endOfFragment - startOfVertex`) spans overlapping earlier work (`docs/port/kit-gpu-notes.md`). `timing.js` sums every pass duration linearly:
+On Apple Silicon TBDR, render passes in one frame overlap in flight. Kit v0.5 summed all 12 render passes (9 bloom passes alone summed to `21.4..23.6 ms`, giving `totalGpuMs = 29.4..36.5 ms`), trapping the dynamic scaler at its `0.75` floor for `595..600 / 600` frames.
 
-- Inside `readFrameFromPool` (lines 118-137):
-  - `bloomMs += d` sums all **9 separate bloom render passes** (`5` downsample + `4` upsample).
-  - `telemetry.totalGpuMs = sceneMs + bloomMs + compositeMs + aaMs + outputMs` sums all **12 passes** at `scale = 1.0` (`13` passes at `scale < 1.0`, where `output` splits into `aa` + `upscale`).
-
-Note that replacing only the final line with `Math.max(sceneMs, bloomMs, compositeMs, aaMs, outputMs)` (the draft diff in `docs/port/kit-gpu-notes.md`) is **not sufficient** when bloom is active, because `bloomMs` itself sums 9 overlapping passes (`21.4..23.6 ms`) and still exceeds the `8.0 ms` GPU budget by nearly 3x.
-
-### Mechanical reproducer and evidence
+### Verification on kit v0.7
 
 Command:
 ```bash
 python3 tools/gpu_lock.py run --owner scene-planet -- node three/scenes/swarm/tests/capture.mjs timing
 ```
 
-600-frame live measurements (`load_1m = 38.8 -> 23.8`, `fps_trustworthy = false`):
+600-frame live measurements (`load_1m = 36.0 -> 45.6`, `fps_trustworthy = false`):
 
-| Mode / State | `passes.scene` p50 (ms) | `compute` ts p50 (ms) | Full-frame `onSubmittedWorkDone` wall p50 (ms) | `passes.bloom` p50 (ms, 9-pass sum) | `timing.js` `totalGpuMs` p50 (ms) | Unlocked `post.scale` histogram (600 frames) |
-|---|---:|---:|---:|---:|---:|---|
-| `calm` (`scale=1.0` vs unlocked) | `3.335` / `3.271` | `0.125` | `6.8` | `23.633` | `32.538` / **`36.548`** | `0.875: 4, 0.75: 596` |
-| `build` (`scale=1.0` vs unlocked) | `3.195` / `3.307` | `0.124` | `6.6` | `22.685` | `30.889` / **`36.479`** | `0.875: 5, 0.75: 595` |
-| `drop` (`scale=1.0` vs unlocked) | `3.224` / `3.176` | `0.126` | `6.6` | `21.950` | `30.188` / **`33.744`** | `0.875: 4, 0.75: 596` |
-| `stress` (`scale=1.0` vs unlocked) | `3.161` / `3.173` | `0.126` | `6.5` | `21.417` | `29.409` / **`32.144`** | `0.75: 600` |
+| State | `fixed1080` `totalGpuMs` p50 / p95 (ms) | `fixed1080` `passes.scene` p50 / p95 (ms) | `fixed1080` `passes.compute` p50 / p95 (ms) | `unlockedLive` `totalGpuMs` p50 / p95 (ms) | `unlockedLive` `passes.scene` p50 / p95 (ms) | `unlockedLive` `passes.compute` p50 / p95 (ms) | Unlocked `post.scale` histogram (600 frames) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `calm` | `5.067 / 6.501` | `3.553 / 4.083` | `0.128 / 0.156` | `4.997 / 6.570` | `3.540 / 4.128` | `0.146 / 0.187` | `1.0: 600` |
+| `build` | `5.150 / 6.862` | `3.473 / 4.044` | `0.128 / 0.171` | `5.166 / 6.846` | `3.462 / 3.996` | `0.146 / 0.201` | `1.0: 600` |
+| `drop` | `5.097 / 7.327` | `3.492 / 3.978` | `0.142 / 0.217` | `5.037 / 7.092` | `3.450 / 3.938` | `0.160 / 0.234` | `1.0: 600` |
+| `stress` | `5.067 / 6.993` | `3.475 / 3.831` | `0.128 / 0.182` | `5.117 / 6.778` | `3.497 / 3.968` | `0.142 / 0.205` | `1.0: 600` |
 
-Because `scale < 1.0` adds a 13th render pass (`aa` + `upscale`), dropping to `0.75` actually **increases** `timing.js`'s `totalGpuMs` by `+3 to +4 ms` (`32.5 -> 36.5 ms`), permanently trapping the scaler at `0.75` even though true `scene + compute` GPU cost is `3.3..3.5 ms` and the entire frame completes in `6.5..6.8 ms` wall clock.
-
-### Requested kit change
-
-1. Do not sum overlapping render-pass durations on Apple Silicon TBDR (neither across stages nor across the 9 bloom passes).
-2. Prefer computing true frame GPU envelope `max(endTime) - min(startTime)` across all timestamp pairs of `targetFrame` (or at minimum taking `Math.max` over individual pass UID durations rather than summing `bloomMs` and `totalGpuMs`).
+Span-based `totalGpuMs` (`4.98..5.17 ms` p50) stays strictly below the sum of stage passes (`13.62 ms` p50 in `live1120`) and below the `8.0 ms` scaler budget, so unlocked live mode holds native `1.0` scale for `600 / 600` frames across all four states (`0` scale transitions).
 
 ---
 
-## 2. `three/kit/runtime/post/timing.js`: Unresolved `timestampQueryPool.compute` and Missing `passes.compute`
+## 2. `three/kit/runtime/post/timing.js`: Unresolved `timestampQueryPool.compute` and Missing `passes.compute` — **Done (kit v0.7)**
 
-### Observed defect
+### Prior defect (kit v0.5)
 
-`timing.js` enables `backend.trackTimestamp = true` globally on `WebGPUBackend`, which causes every `renderer.compute(...)` call to allocate 2 timestamp slots in `backend.timestampQueryPool.compute` (`maxQueries = 2048` = `1024` dispatches). However, `timing.js` only ever resolves `backend.timestampQueryPool.render`:
+Kit v0.5 never resolved `backend.timestampQueryPool.compute`, omitted `passes.compute`, and overflowed the 2048-query pool after 1024 compute dispatches (`?still=1&t=30` left `computeQueryIndex = 1552` and `poolMapState = "pending"`).
 
-- `backend.timestampQueryPool.compute` is never resolved by the kit.
-- `window.__kit.post.gpu.passes` exposes only `["scene", "bloom", "composite", "aa", "upscale", "output"]` and omits `compute`.
-- After 1024 compute dispatches (17.1 s at 60 Hz, or step 1025 of `?still=1&t=30`), `WebGPUTimestampQueryPool.allocateQueriesForContext` triggers an unawaited emergency `resolveQueriesAsync()` of all 1024 accumulated entries in one frame.
-
-### Mechanical reproducer and evidence
+### Verification on kit v0.7 (scene workarounds removed)
 
 Command:
 ```bash
@@ -58,33 +43,20 @@ python3 tools/gpu_lock.py run --owner scene-planet -- node three/scenes/swarm/te
 
 Observed results (`capture_report.json -> computeAudit`):
 
-- **Without scene workaround (`?no_compute_pool_fix=1&still=1&t=30`, 1800 synchronous dispatches):**
-  - Crossed the 1024-dispatch cap mid-loop, triggering an unawaited `resolveQueriesAsync()` while the synchronous `while` loop continued.
-  - At loop end: `updateCalls = 1800`, `computeQueryIndex = 1552`, `poolPending = true`, `poolMapState = "pending"` (result buffer left pending with 776 unresolved dispatches; zero WebGPU validation errors on Chrome Metal 4).
-- **Without scene workaround (`?no_compute_pool_fix=1&fixed=1`, 1120 live frames):**
-  - `maxQueryIdx = 2048`, `wrapCount = 1`, `finalQueryIdx = 214`, `maxFrameGapMs = 20.8 ms`, `passesKeys = ["scene","bloom","composite","aa","upscale","output"]` (no `compute`).
-- **With `swarm`'s scene-side workaround (non-blocking resolve every 8 live frames; index guard in `still` loops):**
-  - `still=1&t=30`: `computeOverflowPrevented = 1`, zero pending resolve stall, zero GPU errors.
-  - `1120` live frames: `maxQueryIdx = 14`, `computeResolvedCount = 141`, `computeGpuMs = 0.089..0.126 ms`, zero GPU errors, zero post-init allocations.
-
-### Requested kit change
-
-1. Resolve `backend.timestampQueryPool.compute` alongside `render` inside `timing.js`'s `endFrame()` and `resolveNow()`.
-2. Report `passes.compute` in `ctx.post.gpu.passes` and include compute work in total frame GPU accounting.
-3. Pause or avoid overflowing `trackTimestamp` during synchronous `?still=1&t=T` step loops in `kit.js` (where hundreds or thousands of `scene.update(f)` calls run before the first `post.render()`).
+- **`?still=1&t=30` (1800 synchronous update steps):** `updateCalls = 1800`, `computeQueryIndex = 0`, `poolPending = false`, `poolMapState = "unmapped"`, `0` GPU/console errors, `0` `device.lost`. Kit v0.7 disables `trackTimestamp` during the still step loop.
+- **1120 live frames (`?fixed=1`):** `maxQueryIdx = 0`, `resolvedCount = 1131`, `passesKeys = ["scene","bloom","composite","aa","upscale","output","compute"]`, `passesComputeP50Ms = 0.1265 ms`, `passesComputeP95Ms = 0.1319 ms`, `totalGpuP50Ms = 4.9818 ms` (vs `stageSumP50Ms = 13.6204 ms`), `maxFrameGapMs = 19.8 ms`, `0` post-init GPU allocations, `0` GPU/console errors.
 
 ---
 
-## 3. `three/kit/runtime/kit.js`: Init Order Causes Lazy Frame-1 `timestampQueryPool.compute` Allocation
+## 3. `three/kit/runtime/kit.js`: Init Order Causes Lazy Frame-1 `timestampQueryPool.compute` Allocation — **Done (kit v0.7)**
 
-### Observed defect
+### Prior defect (kit v0.5)
 
-`three/kit/runtime/kit.js` calls `await scene.init(ctx)` on line 78 **before** `await createPost(...)` on line 79 sets `backend.trackTimestamp = true`. Any scene that pre-compiles compute pipelines during `init(ctx)` runs them while `trackTimestamp === false`, so `WebGPUBackend` does not construct `timestampQueryPool.compute` until Frame 1's first `update(f)` call, creating 1 `GPUQuerySet` and 2 `GPUBuffer`s (`buffer_timestamp_resolve_compute`, `buffer_timestamp_result_compute`) after `init(ctx)`.
+Kit v0.5 enabled `backend.trackTimestamp = true` inside `createPost()` after `scene.init(ctx)`, causing Frame 1 to lazily allocate `timestampQueryPool.compute` (`GPUBuffer` + `GPUQuerySet`) outside `init`.
 
-### Current scene-side workaround
+### Verification on kit v0.7 (scene workarounds removed)
 
-`three/scenes/swarm/scene.js` temporarily enables `backend.trackTimestamp = true` during `init(ctx)` when `backend.hasFeature("timestamp-query")` is true, warms `initCompute` and `updateCompute`, resolves the pool, and restores `backend.trackTimestamp`. This reduces post-init `createBuffer` calls on Frame 1 and across 1,120 live frames to `0`.
+Kit v0.7 now enables `backend.trackTimestamp = true` before `scene.init(ctx)` and resolves both pools inside `createPost()`. With all manual `trackTimestamp` toggling and `cPool.resolveQueriesAsync()` removed from `scene.js`:
 
-### Requested kit change
+- **`frame1Pool`:** `hasComputePool = true`, `computeQueryIndexAtF1 = 0`, `passesKeys` includes `"compute"`, `0` post-init `createTexture`, `createBuffer`, `createComputePipeline`, `createRenderPipeline`, or `createShaderModule` calls across Frame 1..10, fixed state transitions, dynamic scale switches, and 1120 live frames.
 
-Set `backend.trackTimestamp = true` (when `timestamp-query` is supported) before calling `scene.init(ctx)`, or expose a `ctx.precompileCompute(node)` helper so compute scenes get zero-allocation hot paths without touching `renderer.backend.trackTimestamp`.

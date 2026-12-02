@@ -1,0 +1,66 @@
+[capture] serving repo on http://127.0.0.1:18421/three/scenes/swarm/dist/, chrome CDP on 127.0.0.1:19222, mode=all
+[capture] Running WebGPU driver spy & live scale-switch allocation check...
+[capture] Running calm layer isolation diagnostics (legacy cities vs production)...
+[capture] Capturing 1920x1080 beauty, value, synthetic_sim, corner, hue/sun, motion, and determinism stills...
+  captured calm (948f1991e3f1)
+  captured build (505b774d0a28)
+  captured drop (4b4731b21f84)
+  captured calm_lock (da7d8f63d590)
+  captured build_lock (6da67333d3fe)
+  captured drop_lock (242094c166bd)
+  captured calm_value (17f63866ddd6)
+  captured build_value (408b1721ef8a)
+  captured drop_value (04fd0178a778)
+  captured stress_value (04394ca5d06f)
+  captured syn_breakdown (b704dd8fa49b)
+  captured syn_build (9a4957572cf4)
+  captured syn_drop (39786a3386da)
+  captured stress (41f86c47b94d)
+  captured idle (7e76ee7d196f)
+  captured corner_orbit0_drop (9b78be11591e)
+  captured corner_orbit1_calm (8dac12c3fb2e)
+  captured corner_sun0_drop (a7d1bd28966d)
+  captured corner_sun1_drop (3293599b5a3d)
+  captured hue0 (788060e22519)
+  captured hue1 (9d5406c9b438)
+  captured hue2 (995a9aead949)
+  captured hue3 (f475f702635b)
+  captured hue4 (7763fa471148)
+  captured hue5 (7e10155ef42e)
+  captured hue6 (f0b157c4c95c)
+  captured hue7 (a2696adf260b)
+  captured sun0 (62aae6297324)
+  captured sun0_core (f539b5c5dec1)
+  captured sun1 (c431a6e179bf)
+  captured sun1_core (7b5582a7d962)
+  captured sun2 (e0b4bded5cf2)
+  captured sun2_core (077060ef3fe7)
+  captured sun3 (d38aab84ac6e)
+  captured sun3_core (aebe06abd54f)
+  captured sun4 (374a5848d91d)
+  captured sun4_core (4a657af07f53)
+  captured motion0 (a00fcea15184)
+  captured motion1 (67e44f331c96)
+  captured motion2 (f0d854c3a0ae)
+  captured motion3 (8c896a2ff713)
+  captured motion4 (aa1c990ac3c4)
+  captured motion5 (e8a4992a7652)
+  captured drop_motion0 (e8832da0dade)
+  captured drop_motion1 (0af6552d833d)
+  captured drop_motion2 (2a770e71020e)
+  captured drop_motion3 (f2892098f287)
+  captured drop_motion4 (b67fdd319e31)
+  captured drop_motion5 (5711f9b0f900)
+  determinism drop exactMatch=true (4b4731b21f84)
+[capture] Running 16-row OSC conformance sweep...
+[capture] Auditing kit v0.7 compute timestamps across Frame 1, ?still=1&t=30 (1800 steps), and 1120 live frames...
+[capture] Running 600-frame fixed-1080p & unlocked-scaler GPU benchmarks...
+  fixed1080 calm: totalGpu=5.246/6.948ms scene=3.482/4.002ms bloom=4.065ms compute=0.13/0.192ms wallP50=7.3ms
+  unlocked calm: minScale=1 finalScale=1 hist={"1":600} totalGpu=4.776/6.749ms scene=3.038/3.949ms compute=0.147/0.226ms
+  fixed1080 build: totalGpu=4.896/6.397ms scene=3.475/3.917ms bloom=4.058ms compute=0.132/0.18ms wallP50=6.6ms
+  unlocked build: minScale=1 finalScale=1 hist={"1":600} totalGpu=4.935/6.379ms scene=3.482/3.931ms compute=0.156/0.201ms
+  fixed1080 drop: totalGpu=4.982/6.524ms scene=3.497/3.943ms bloom=4.096ms compute=0.136/0.163ms wallP50=7.1ms
+  unlocked drop: minScale=1 finalScale=1 hist={"1":600} totalGpu=4.877/6.358ms scene=3.456/3.824ms compute=0.155/0.205ms
+  fixed1080 stress: totalGpu=4.577/6.489ms scene=3.151/3.815ms bloom=3.577ms compute=0.13/0.193ms wallP50=6.2ms
+  unlocked stress: minScale=1 finalScale=1 hist={"1":600} totalGpu=4.91/6.413ms scene=3.415/3.788ms compute=0.135/0.205ms
+[capture] wrote /Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/capture_report.json

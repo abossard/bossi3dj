@@ -1,0 +1,1120 @@
+{
+  "scene": "swarm",
+  "scene_path": "three/scenes/swarm",
+  "read_only_staged": true,
+  "pass": true,
+  "host_pid": 31665,
+  "status_before": {
+    "load_1m": 22.2,
+    "fps_trustworthy": false,
+    "blender_pids": [],
+    "godot_pids": []
+  },
+  "status_after": {
+    "load_1m": 24.0,
+    "fps_trustworthy": false,
+    "blender_pids": [],
+    "godot_pids": []
+  },
+  "syphon_sweep": {
+    "pass": true,
+    "idle_replicates": 4,
+    "syphon_idle_floor": {
+      "mad": 2.6108,
+      "max_tile_delta": 28.135,
+      "changed_frac": 0.084219,
+      "max_signed_bias": 0.0766
+    },
+    "host_check_idle_floor_steady": {
+      "changed_frac": 0.09341,
+      "mad": 3.8149,
+      "max_signed_bias": 0.143,
+      "max_tile_delta": 40.0203
+    },
+    "host_check_idle_floor_burst": {
+      "changed_frac": 0.092978,
+      "mad": 3.8648,
+      "max_signed_bias": 0.1351,
+      "max_tile_delta": 40.7647
+    },
+    "counts": {
+      "total": 17,
+      "kit_control": 1,
+      "scene_effect": 16,
+      "scene_no_effect": 0,
+      "syphon_direct_effect": 16,
+      "host_check_effect": 16
+    },
+    "kit_rows": [
+      {
+        "address": "/vj/takeover",
+        "name": "takeover",
+        "label": "Takeover Pause",
+        "kind": "float",
+        "category": "kit_control",
+        "verdict": "kit_control",
+        "verified": true,
+        "host_check_verdict": "kit_control",
+        "note": "kit-only meta-control verified behaviorally (not expected to move pixels)"
+      }
+    ],
+    "scene_rows": [
+      {
+        "address": "/vj/level",
+        "name": "level",
+        "label": "Light Level",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 51.8,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 10.2296,
+          "max_tile_delta": 97.5975,
+          "changed_frac": 0.21066,
+          "max_signed_bias": 3.9681
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 31.47,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 2591
+      },
+      {
+        "address": "/vj/bass",
+        "name": "bass",
+        "label": "Bass",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 63.67,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 12.7831,
+          "max_tile_delta": 113.225,
+          "changed_frac": 0.243542,
+          "max_signed_bias": 4.877
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 25.37,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 4047
+      },
+      {
+        "address": "/vj/beat",
+        "name": "beat",
+        "label": "Beat",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 39.5,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 7.0161,
+          "max_tile_delta": 58.155,
+          "changed_frac": 0.156389,
+          "max_signed_bias": 3.026
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 16.5,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1994
+      },
+      {
+        "address": "/vj/hue",
+        "name": "hue",
+        "label": "Palette Hue",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 6.26,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 0.25,
+        "syphon_peak": {
+          "mad": 2.7617,
+          "max_tile_delta": 27.4175,
+          "changed_frac": 0.087899,
+          "max_signed_bias": 0.4794
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 5.87,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1331
+      },
+      {
+        "address": "/vj/intensity",
+        "name": "intensity",
+        "label": "Brightness",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 43.39,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 7.9223,
+          "max_tile_delta": 70.2675,
+          "changed_frac": 0.206163,
+          "max_signed_bias": 3.3235
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 23.67,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1959
+      },
+      {
+        "address": "/vj/strobe",
+        "name": "strobe",
+        "label": "Strobe",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 17.82,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 0.5,
+        "syphon_peak": {
+          "mad": 3.3865,
+          "max_tile_delta": 29.385,
+          "changed_frac": 0.113524,
+          "max_signed_bias": 1.3651
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 14.3,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1290
+      },
+      {
+        "address": "/vj/build",
+        "name": "build",
+        "label": "Build",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 61.7,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 12.2653,
+          "max_tile_delta": 93.7825,
+          "changed_frac": 0.253837,
+          "max_signed_bias": 4.7263
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 35.69,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 2715
+      },
+      {
+        "address": "/vj/breakdown",
+        "name": "breakdown",
+        "label": "Breakdown",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 21.71,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 6.9428,
+          "max_tile_delta": 69.07,
+          "changed_frac": 0.142101,
+          "max_signed_bias": 1.6632
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 12.78,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1252
+      },
+      {
+        "address": "/vj/drop",
+        "name": "drop",
+        "label": "Drop",
+        "kind": "trigger",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 64.28,
+        "syphon_metric": "max_signed_bias",
+        "syphon_peak": {
+          "mad": 10.0221,
+          "max_tile_delta": 58.495,
+          "changed_frac": 0.251528,
+          "max_signed_bias": 4.924
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 24.52,
+        "host_check_metric": "max_signed_bias",
+        "hits_delta": 1,
+        "quiesce_ms": 3305
+      },
+      {
+        "address": "/vj/drop_env",
+        "name": "drop_env",
+        "label": "Drop Fade",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 26.43,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 7.5017,
+          "max_tile_delta": 50.53,
+          "changed_frac": 0.21066,
+          "max_signed_bias": 2.0247
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 10.72,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 2613
+      },
+      {
+        "address": "/vj/sun_angle",
+        "name": "sun_angle",
+        "label": "Sun Angle",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 51.3,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 9.546,
+          "max_tile_delta": 68.4575,
+          "changed_frac": 0.201563,
+          "max_signed_bias": 3.9294
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 26.29,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1275
+      },
+      {
+        "address": "/vj/cam",
+        "name": "cam",
+        "label": "Camera",
+        "kind": "int",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 44.62,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 3.0,
+        "syphon_peak": {
+          "mad": 14.0864,
+          "max_tile_delta": 106.1675,
+          "changed_frac": 0.241198,
+          "max_signed_bias": 3.4176
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 27.44,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1301
+      },
+      {
+        "address": "/vj/energy",
+        "name": "energy",
+        "label": "Camera Energy",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 8.86,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 6.4538,
+          "max_tile_delta": 45.575,
+          "changed_frac": 0.159965,
+          "max_signed_bias": 0.6788
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 3.48,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1287
+      },
+      {
+        "address": "/vj/orbit",
+        "name": "orbit",
+        "label": "Orbit",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 130.51,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 15.8562,
+          "max_tile_delta": 107.885,
+          "changed_frac": 0.265608,
+          "max_signed_bias": 9.997
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 72.89,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1265
+      },
+      {
+        "address": "/vj/shock",
+        "name": "shock",
+        "label": "Shock",
+        "kind": "trigger",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 52.25,
+        "syphon_metric": "max_signed_bias",
+        "syphon_peak": {
+          "mad": 7.8683,
+          "max_tile_delta": 49.875,
+          "changed_frac": 0.212361,
+          "max_signed_bias": 4.0024
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 20.44,
+        "host_check_metric": "max_signed_bias",
+        "hits_delta": 1,
+        "quiesce_ms": 1972
+      },
+      {
+        "address": "/vj/hit",
+        "name": "hit",
+        "label": "Hit",
+        "kind": "trigger",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 2.42,
+        "syphon_metric": "mad",
+        "syphon_peak": {
+          "mad": 6.3176,
+          "max_tile_delta": 57.03,
+          "changed_frac": 0.140069,
+          "max_signed_bias": 0.1383
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 4.39,
+        "host_check_metric": "max_signed_bias",
+        "hits_delta": 1,
+        "quiesce_ms": 1327
+      }
+    ],
+    "rows": [
+      {
+        "address": "/vj/level",
+        "name": "level",
+        "label": "Light Level",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 51.8,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 10.2296,
+          "max_tile_delta": 97.5975,
+          "changed_frac": 0.21066,
+          "max_signed_bias": 3.9681
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 31.47,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 2591
+      },
+      {
+        "address": "/vj/bass",
+        "name": "bass",
+        "label": "Bass",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 63.67,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 12.7831,
+          "max_tile_delta": 113.225,
+          "changed_frac": 0.243542,
+          "max_signed_bias": 4.877
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 25.37,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 4047
+      },
+      {
+        "address": "/vj/beat",
+        "name": "beat",
+        "label": "Beat",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 39.5,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 7.0161,
+          "max_tile_delta": 58.155,
+          "changed_frac": 0.156389,
+          "max_signed_bias": 3.026
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 16.5,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1994
+      },
+      {
+        "address": "/vj/hue",
+        "name": "hue",
+        "label": "Palette Hue",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 6.26,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 0.25,
+        "syphon_peak": {
+          "mad": 2.7617,
+          "max_tile_delta": 27.4175,
+          "changed_frac": 0.087899,
+          "max_signed_bias": 0.4794
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 5.87,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1331
+      },
+      {
+        "address": "/vj/intensity",
+        "name": "intensity",
+        "label": "Brightness",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 43.39,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 7.9223,
+          "max_tile_delta": 70.2675,
+          "changed_frac": 0.206163,
+          "max_signed_bias": 3.3235
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 23.67,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1959
+      },
+      {
+        "address": "/vj/strobe",
+        "name": "strobe",
+        "label": "Strobe",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 17.82,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 0.5,
+        "syphon_peak": {
+          "mad": 3.3865,
+          "max_tile_delta": 29.385,
+          "changed_frac": 0.113524,
+          "max_signed_bias": 1.3651
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 14.3,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1290
+      },
+      {
+        "address": "/vj/build",
+        "name": "build",
+        "label": "Build",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 61.7,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 12.2653,
+          "max_tile_delta": 93.7825,
+          "changed_frac": 0.253837,
+          "max_signed_bias": 4.7263
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 35.69,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 2715
+      },
+      {
+        "address": "/vj/breakdown",
+        "name": "breakdown",
+        "label": "Breakdown",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 21.71,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 6.9428,
+          "max_tile_delta": 69.07,
+          "changed_frac": 0.142101,
+          "max_signed_bias": 1.6632
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 12.78,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1252
+      },
+      {
+        "address": "/vj/drop",
+        "name": "drop",
+        "label": "Drop",
+        "kind": "trigger",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 64.28,
+        "syphon_metric": "max_signed_bias",
+        "syphon_peak": {
+          "mad": 10.0221,
+          "max_tile_delta": 58.495,
+          "changed_frac": 0.251528,
+          "max_signed_bias": 4.924
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 24.52,
+        "host_check_metric": "max_signed_bias",
+        "hits_delta": 1,
+        "quiesce_ms": 3305
+      },
+      {
+        "address": "/vj/drop_env",
+        "name": "drop_env",
+        "label": "Drop Fade",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 26.43,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 7.5017,
+          "max_tile_delta": 50.53,
+          "changed_frac": 0.21066,
+          "max_signed_bias": 2.0247
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 10.72,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 2613
+      },
+      {
+        "address": "/vj/sun_angle",
+        "name": "sun_angle",
+        "label": "Sun Angle",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 51.3,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 9.546,
+          "max_tile_delta": 68.4575,
+          "changed_frac": 0.201563,
+          "max_signed_bias": 3.9294
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 26.29,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1275
+      },
+      {
+        "address": "/vj/cam",
+        "name": "cam",
+        "label": "Camera",
+        "kind": "int",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 44.62,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 3.0,
+        "syphon_peak": {
+          "mad": 14.0864,
+          "max_tile_delta": 106.1675,
+          "changed_frac": 0.241198,
+          "max_signed_bias": 3.4176
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 27.44,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1301
+      },
+      {
+        "address": "/vj/takeover",
+        "name": "takeover",
+        "label": "Takeover Pause",
+        "kind": "float",
+        "category": "kit_control",
+        "verdict": "kit_control",
+        "verified": true,
+        "host_check_verdict": "kit_control",
+        "note": "kit-only meta-control verified behaviorally (not expected to move pixels)"
+      },
+      {
+        "address": "/vj/energy",
+        "name": "energy",
+        "label": "Camera Energy",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 8.86,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 6.4538,
+          "max_tile_delta": 45.575,
+          "changed_frac": 0.159965,
+          "max_signed_bias": 0.6788
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 3.48,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1287
+      },
+      {
+        "address": "/vj/orbit",
+        "name": "orbit",
+        "label": "Orbit",
+        "kind": "float",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 130.51,
+        "syphon_metric": "max_signed_bias",
+        "syphon_point": 1.0,
+        "syphon_peak": {
+          "mad": 15.8562,
+          "max_tile_delta": 107.885,
+          "changed_frac": 0.265608,
+          "max_signed_bias": 9.997
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 72.89,
+        "host_check_metric": "max_signed_bias",
+        "quiesce_ms": 1265
+      },
+      {
+        "address": "/vj/shock",
+        "name": "shock",
+        "label": "Shock",
+        "kind": "trigger",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 52.25,
+        "syphon_metric": "max_signed_bias",
+        "syphon_peak": {
+          "mad": 7.8683,
+          "max_tile_delta": 49.875,
+          "changed_frac": 0.212361,
+          "max_signed_bias": 4.0024
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 20.44,
+        "host_check_metric": "max_signed_bias",
+        "hits_delta": 1,
+        "quiesce_ms": 1972
+      },
+      {
+        "address": "/vj/hit",
+        "name": "hit",
+        "label": "Hit",
+        "kind": "trigger",
+        "category": "scene_control",
+        "verdict": "effect",
+        "syphon_verdict": "effect",
+        "syphon_ratio": 2.42,
+        "syphon_metric": "mad",
+        "syphon_peak": {
+          "mad": 6.3176,
+          "max_tile_delta": 57.03,
+          "changed_frac": 0.140069,
+          "max_signed_bias": 0.1383
+        },
+        "host_check_verdict": "effect",
+        "host_check_ratio": 4.39,
+        "host_check_metric": "max_signed_bias",
+        "hits_delta": 1,
+        "quiesce_ms": 1327
+      }
+    ]
+  },
+  "recording_replay": {
+    "pass": true,
+    "recording": "docs/port/osc/three_show__synthetic_sim.jsonl.gz",
+    "replay_url": "/docs/port/osc/three_show__synthetic_sim.jsonl.gz",
+    "replay_rate": 10.0,
+    "replay_status": {
+      "active": true,
+      "done": true,
+      "end_t": 137.983,
+      "from": 0.0,
+      "song_t": 138.0,
+      "url": "/docs/port/osc/three_show__synthetic_sim.jsonl.gz"
+    },
+    "oracle_matched_messages": 57175,
+    "row_coverage": {
+      "/vj/level": {
+        "kind": "float",
+        "messages": 8279,
+        "min": 0.17581039667129517,
+        "max": 1.0,
+        "expected_hits": null
+      },
+      "/vj/bass": {
+        "kind": "float",
+        "messages": 8267,
+        "min": 1.9537339539965615e-05,
+        "max": 1.0,
+        "expected_hits": null
+      },
+      "/vj/beat": {
+        "kind": "float",
+        "messages": 7911,
+        "min": 9.803338416224979e-32,
+        "max": 1.0,
+        "expected_hits": null
+      },
+      "/vj/hue": {
+        "kind": "float",
+        "messages": 201,
+        "min": 0.0,
+        "max": 0.53125,
+        "expected_hits": null
+      },
+      "/vj/intensity": {
+        "kind": "float",
+        "messages": 3712,
+        "min": 0.3187965154647827,
+        "max": 0.67499840259552,
+        "expected_hits": null
+      },
+      "/vj/strobe": {
+        "kind": "float",
+        "messages": 4155,
+        "min": 0.0,
+        "max": 0.5999910235404968,
+        "expected_hits": null
+      },
+      "/vj/build": {
+        "kind": "float",
+        "messages": 7427,
+        "min": 0.0,
+        "max": 0.9999973177909851,
+        "expected_hits": null
+      },
+      "/vj/breakdown": {
+        "kind": "float",
+        "messages": 7219,
+        "min": 0.0,
+        "max": 0.9997676014900208,
+        "expected_hits": null
+      },
+      "/vj/drop": {
+        "kind": "trigger",
+        "messages": 10,
+        "min": 0.0,
+        "max": 1.0,
+        "expected_hits": 5
+      },
+      "/vj/drop_env": {
+        "kind": "float",
+        "messages": 1931,
+        "min": 0.0,
+        "max": 1.0,
+        "expected_hits": null
+      },
+      "/vj/sun_angle": {
+        "kind": "float",
+        "messages": 196,
+        "min": 0.20000000298023224,
+        "max": 0.6000000238418579,
+        "expected_hits": null
+      },
+      "/vj/cam": {
+        "kind": "int",
+        "messages": 121,
+        "min": 0.0,
+        "max": 0.0,
+        "expected_hits": null
+      },
+      "/vj/takeover": {
+        "kind": "float",
+        "messages": 121,
+        "min": 0.33000001311302185,
+        "max": 0.3310000002384186,
+        "expected_hits": null
+      },
+      "/vj/energy": {
+        "kind": "float",
+        "messages": 121,
+        "min": 0.30000001192092896,
+        "max": 0.3009999990463257,
+        "expected_hits": null
+      },
+      "/vj/orbit": {
+        "kind": "float",
+        "messages": 7426,
+        "min": 0.24533797800540924,
+        "max": 0.4594214856624603,
+        "expected_hits": null
+      },
+      "/vj/shock": {
+        "kind": "trigger",
+        "messages": 78,
+        "min": 0.0,
+        "max": 1.5,
+        "expected_hits": 38
+      },
+      "/vj/hit": {
+        "kind": "trigger",
+        "messages": 0,
+        "min": null,
+        "max": null,
+        "expected_hits": 0
+      }
+    },
+    "trigger_comparison": {
+      "/vj/drop": {
+        "expected_hits": 5,
+        "observed_hits": 5,
+        "match": true
+      },
+      "/vj/shock": {
+        "expected_hits": 38,
+        "observed_hits": 38,
+        "match": true
+      },
+      "/vj/hit": {
+        "expected_hits": 0,
+        "observed_hits": 0,
+        "match": true
+      }
+    },
+    "syphon_activity": {
+      "active": true,
+      "sample_count": 8,
+      "max_inter_sample_delta": {
+        "mad": 19.5995,
+        "max_tile_delta": 103.47,
+        "changed_frac": 0.39224,
+        "max_signed_bias": 5.3085
+      },
+      "samples": [
+        {
+          "song_t": 0.0,
+          "full_mean_luma": 0.0367,
+          "delta_vs_prev": null
+        },
+        {
+          "song_t": 18.5,
+          "full_mean_luma": 0.0365,
+          "delta_vs_prev": {
+            "mad": 16.5186,
+            "max_tile_delta": 103.47,
+            "changed_frac": 0.36816,
+            "max_signed_bias": 2.0063
+          }
+        },
+        {
+          "song_t": 37.04,
+          "full_mean_luma": 0.0494,
+          "delta_vs_prev": {
+            "mad": 16.1815,
+            "max_tile_delta": 63.7275,
+            "changed_frac": 0.388646,
+            "max_signed_bias": 4.4444
+          }
+        },
+        {
+          "song_t": 56.67,
+          "full_mean_luma": 0.0472,
+          "delta_vs_prev": {
+            "mad": 17.4588,
+            "max_tile_delta": 78.35,
+            "changed_frac": 0.383229,
+            "max_signed_bias": 1.5692
+          }
+        },
+        {
+          "song_t": 75.5,
+          "full_mean_luma": 0.0503,
+          "delta_vs_prev": {
+            "mad": 19.5995,
+            "max_tile_delta": 83.78,
+            "changed_frac": 0.383559,
+            "max_signed_bias": 1.3532
+          }
+        },
+        {
+          "song_t": 94.67,
+          "full_mean_luma": 0.0485,
+          "delta_vs_prev": {
+            "mad": 19.2576,
+            "max_tile_delta": 86.095,
+            "changed_frac": 0.39224,
+            "max_signed_bias": 0.7592
+          }
+        },
+        {
+          "song_t": 113.17,
+          "full_mean_luma": 0.0384,
+          "delta_vs_prev": {
+            "mad": 15.723,
+            "max_tile_delta": 70.8175,
+            "changed_frac": 0.366146,
+            "max_signed_bias": 2.8407
+          }
+        },
+        {
+          "song_t": 131.34,
+          "full_mean_luma": 0.0584,
+          "delta_vs_prev": {
+            "mad": 16.7241,
+            "max_tile_delta": 78.53,
+            "changed_frac": 0.382708,
+            "max_signed_bias": 5.3085
+          }
+        }
+      ]
+    }
+  },
+  "pulse_conformance": {
+    "pass": true,
+    "ingress_per_trigger": {
+      "/vj/drop": {
+        "udp_single_3x": {
+          "expected": 3,
+          "observed": 3,
+          "ok": true
+        },
+        "udp_bundle_single": {
+          "expected": 1,
+          "observed": 1,
+          "ok": true
+        },
+        "udp_bundle_double": {
+          "expected": 2,
+          "observed": 2,
+          "ok": true
+        },
+        "page_fire_burst_5x": {
+          "expected": 5,
+          "observed": 5,
+          "ok": true
+        },
+        "pass": true
+      },
+      "/vj/shock": {
+        "udp_single_3x": {
+          "expected": 3,
+          "observed": 3,
+          "ok": true
+        },
+        "udp_bundle_single": {
+          "expected": 1,
+          "observed": 1,
+          "ok": true
+        },
+        "udp_bundle_double": {
+          "expected": 2,
+          "observed": 2,
+          "ok": true
+        },
+        "page_fire_burst_5x": {
+          "expected": 5,
+          "observed": 5,
+          "ok": true
+        },
+        "pass": true
+      },
+      "/vj/hit": {
+        "udp_single_3x": {
+          "expected": 3,
+          "observed": 3,
+          "ok": true
+        },
+        "udp_bundle_single": {
+          "expected": 1,
+          "observed": 1,
+          "ok": true
+        },
+        "udp_bundle_double": {
+          "expected": 2,
+          "observed": 2,
+          "ok": true
+        },
+        "page_fire_burst_5x": {
+          "expected": 5,
+          "observed": 5,
+          "ok": true
+        },
+        "pass": true
+      }
+    },
+    "replay_same_frame_slice": {
+      "pass": true,
+      "window_s": [
+        22.0,
+        31.0
+      ],
+      "rate": 10,
+      "triggers": {
+        "/vj/drop": {
+          "expected": 2,
+          "observed": 2,
+          "ok": true
+        },
+        "/vj/shock": {
+          "expected": 2,
+          "observed": 2,
+          "ok": true
+        },
+        "/vj/hit": {
+          "expected": 0,
+          "observed": 0,
+          "ok": true
+        }
+      }
+    }
+  }
+}
