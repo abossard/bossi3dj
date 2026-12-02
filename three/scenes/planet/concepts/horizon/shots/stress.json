@@ -1,0 +1,25 @@
+{
+ "state": "stress",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": 4.783,
+  "p50Ms": 4.5,
+  "p95Ms": 6.2,
+  "maxMs": 8.2,
+  "gpuRenderMs": 39.575,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 8.7,
+  "state": "stress",
+  "captureTime": 8,
+  "inclinationDeg": 13.347,
+  "camRadius": 16,
+  "activeShocks": 2
+ },
+ "errors": []
+}

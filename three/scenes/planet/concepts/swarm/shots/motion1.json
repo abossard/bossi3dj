@@ -1,0 +1,33 @@
+{
+ "state": "motion1",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "particleCount": 524288,
+  "state": "motion1",
+  "captureT": 8.7167,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": null,
+  "timestampSupported": true,
+  "drawCalls": 20,
+  "switchCompileMs": 49.5,
+  "shaped": {
+   "level": 0.455,
+   "bass": 0.412,
+   "beat": 0,
+   "hue": 0.831,
+   "intensity": 0.27,
+   "height": 0.458,
+   "shockActivity": 0,
+   "idleBlend": 0
+  }
+ },
+ "errors": []
+}

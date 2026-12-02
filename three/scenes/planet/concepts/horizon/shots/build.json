@@ -1,0 +1,25 @@
+{
+ "state": "build",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": 3.061,
+  "p50Ms": 3,
+  "p95Ms": 3.9,
+  "maxMs": 4.8,
+  "gpuRenderMs": 23.355,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 11.1,
+  "state": "build",
+  "captureTime": 9,
+  "inclinationDeg": 19.074,
+  "camRadius": 18.845,
+  "activeShocks": 0
+ },
+ "errors": []
+}

@@ -1,0 +1,20 @@
+{
+ "state": "drop",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.7,
+  "msPerFrame": 4.471,
+  "p50Ms": 4,
+  "p95Ms": 8.2,
+  "maxMs": 14.6,
+  "gpuRenderMs": 30.145,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 24,
+  "switchCompileMs": 21.5
+ },
+ "errors": []
+}

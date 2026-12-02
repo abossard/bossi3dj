@@ -1,0 +1,33 @@
+{
+ "state": "drop",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "particleCount": 524288,
+  "state": "drop",
+  "captureT": 8.52,
+  "msPerFrame": 18.574,
+  "p50Ms": 19,
+  "p95Ms": 31.9,
+  "maxMs": 58,
+  "gpuRenderMs": 106.669,
+  "gpuComputeMs": 0.166,
+  "timestampSupported": true,
+  "drawCalls": 20,
+  "switchCompileMs": 29.3,
+  "shaped": {
+   "level": 0.635,
+   "bass": 0.734,
+   "beat": 0.735,
+   "hue": 0.856,
+   "intensity": 0.84,
+   "height": 0.208,
+   "shockActivity": 0.882,
+   "idleBlend": 0
+  }
+ },
+ "errors": []
+}

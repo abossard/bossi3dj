@@ -1,0 +1,20 @@
+{
+ "state": "shock1",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.7,
+  "msPerFrame": 3.5,
+  "p50Ms": 3.5,
+  "p95Ms": 3.5,
+  "maxMs": 3.5,
+  "gpuRenderMs": 24.031,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 24,
+  "switchCompileMs": 5.2
+ },
+ "errors": []
+}

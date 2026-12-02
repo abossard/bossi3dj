@@ -1,0 +1,33 @@
+{
+ "state": "calm",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "particleCount": 524288,
+  "state": "calm",
+  "captureT": 8.5,
+  "msPerFrame": 7.959,
+  "p50Ms": 3.7,
+  "p95Ms": 24.9,
+  "maxMs": 42.6,
+  "gpuRenderMs": 23.893,
+  "gpuComputeMs": 0.134,
+  "timestampSupported": true,
+  "drawCalls": 20,
+  "switchCompileMs": 57.6,
+  "shaped": {
+   "level": 0.113,
+   "bass": 0.021,
+   "beat": 0.006,
+   "hue": 0.636,
+   "intensity": 0.116,
+   "height": 0.923,
+   "shockActivity": 0,
+   "idleBlend": 0
+  }
+ },
+ "errors": []
+}

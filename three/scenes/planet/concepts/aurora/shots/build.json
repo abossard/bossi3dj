@@ -1,0 +1,20 @@
+{
+ "state": "build",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.7,
+  "msPerFrame": 4.796,
+  "p50Ms": 4.7,
+  "p95Ms": 7.6,
+  "maxMs": 19.8,
+  "gpuRenderMs": 34.072,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 24,
+  "switchCompileMs": 6.5
+ },
+ "errors": []
+}

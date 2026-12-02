@@ -1,0 +1,25 @@
+{
+ "state": "motion3",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 8,
+  "state": "motion3",
+  "captureTime": 8.55,
+  "inclinationDeg": 25.941,
+  "camRadius": 19.698,
+  "activeShocks": 0
+ },
+ "errors": []
+}

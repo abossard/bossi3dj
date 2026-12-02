@@ -1,0 +1,25 @@
+{
+ "state": "shock2",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 8.1,
+  "state": "shock2",
+  "captureTime": 8.999,
+  "inclinationDeg": 14.989,
+  "camRadius": 16.593,
+  "activeShocks": 2
+ },
+ "errors": []
+}

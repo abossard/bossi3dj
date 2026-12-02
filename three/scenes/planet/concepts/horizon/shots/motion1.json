@@ -1,0 +1,25 @@
+{
+ "state": "motion1",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 4.6,
+  "state": "motion1",
+  "captureTime": 8.517,
+  "inclinationDeg": 25.91,
+  "camRadius": 19.695,
+  "activeShocks": 0
+ },
+ "errors": []
+}

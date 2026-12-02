@@ -1,0 +1,25 @@
+{
+ "state": "drop",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": 3.622,
+  "p50Ms": 3.5,
+  "p95Ms": 5.3,
+  "maxMs": 7.8,
+  "gpuRenderMs": 29.012,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 8.4,
+  "state": "drop",
+  "captureTime": 8.48,
+  "inclinationDeg": 16.43,
+  "camRadius": 16.987,
+  "activeShocks": 2
+ },
+ "errors": []
+}

@@ -1,0 +1,20 @@
+{
+ "state": "calm",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.7,
+  "msPerFrame": 3.805,
+  "p50Ms": 3.2,
+  "p95Ms": 7.7,
+  "maxMs": 16.1,
+  "gpuRenderMs": 18.721,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 24,
+  "switchCompileMs": 14
+ },
+ "errors": []
+}

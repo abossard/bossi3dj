@@ -1,0 +1,33 @@
+{
+ "state": "shock2",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "particleCount": 524288,
+  "state": "shock2",
+  "captureT": 8.999,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": null,
+  "timestampSupported": true,
+  "drawCalls": 20,
+  "switchCompileMs": 9.1,
+  "shaped": {
+   "level": 0.481,
+   "bass": 0.431,
+   "beat": 0.153,
+   "hue": 0.856,
+   "intensity": 0.837,
+   "height": 0.137,
+   "shockActivity": 0.506,
+   "idleBlend": 0
+  }
+ },
+ "errors": []
+}
