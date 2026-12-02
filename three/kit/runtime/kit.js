@@ -2,6 +2,8 @@
 // API: three/kit/API.md.
 import * as THREE from "three/webgpu";
 import { createControls } from "./controls.js";
+import { createPost } from "./post.js";
+import { createCapture } from "./capture.js";
 import { ROWS } from "./rows.js";
 import scene from "../scene/scene.js";
 
@@ -48,19 +50,18 @@ async function main() {
   await renderer.init();
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.AgXToneMapping;
 
   const controls = createControls(ROWS);
   pageValues(controls);
-  const post = { exposure: 1, bloom: { strength: 0, radius: 0.5, threshold: 1 }, grade: null };
+  const settings = { exposure: 1, bloom: { strength: 0, radius: 0.5, threshold: 1 }, grade: null };
   const ctx = {
-    renderer, width, height, post, seed, rows: ROWS,
+    renderer, width, height, post: settings, seed, rows: ROWS,
     random: mulberry32(seed),
     url: (path) => new URL("../scene/" + path, import.meta.url).href,
   };
   const { scene: root, camera } = await scene.init(ctx);
-  await renderer.compileAsync(root, camera);
+  const post = await createPost(renderer, root, camera, settings, { width, height });
+  const capture = createCapture(renderer, post, { invoke, mode: captureMode, width, height });
 
   const f = { t: 0, dt: 0, c: controls.c, hits: controls.hits, peak: controls.peak, osc: [] };
   const kit = (window.__kit = {
@@ -75,13 +76,12 @@ async function main() {
     f.osc = messages;
     controls.apply(messages, f.t);
     scene.update(f);
-    renderer.toneMappingExposure = post.exposure;
   }
 
   if (stillAt !== null) {
     while (f.t + FIXED_DT <= stillAt + 1e-9) step(FIXED_DT, []);
     const still = () => {
-      renderer.render(root, camera);
+      post.render();
       kit.frames += 1;
       kit.ready = true;
       requestAnimationFrame(still);
@@ -91,20 +91,16 @@ async function main() {
   }
 
   let prev = performance.now();
-  let lastReport = prev;
   async function frame(now) {
     try {
       const messages = invoke ? await invoke("osc_take") : [];
       const dt = fixed ? FIXED_DT : Math.min(0.1, Math.max(0, (now - prev) / 1000));
       prev = now;
       step(dt, Array.isArray(messages) ? messages : []);
-      renderer.render(root, camera);
+      post.render();
       kit.frames += 1;
       kit.ready = true;
-      if (captureMode === "sck" && now - lastReport >= 200) {
-        lastReport = now;
-        invoke("report_raf", { rendered: kit.frames }).catch(() => {});
-      }
+      capture.afterRender(now, kit.frames);
     } catch (err) {
       kit.error = String(err);
       console.error("frame failed:", err);
@@ -112,7 +108,6 @@ async function main() {
       requestAnimationFrame(frame);
     }
   }
-  if (captureMode === "ipc") console.warn("kit v0: no readback yet, run the host with --capture-mode sck for Syphon");
   requestAnimationFrame(frame);
 }
 
