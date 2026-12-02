@@ -1,7 +1,7 @@
 """Quantitative verification, Planet contrast, Magic mix simulation, and contact sheets.
 
 Usage:
-    .venv/bin/python three/scenes/tectonic_wake/concepts/check.py
+    .venv/bin/python three/scenes/gravity_lattice/concepts/check.py
 """
 import glob
 import json

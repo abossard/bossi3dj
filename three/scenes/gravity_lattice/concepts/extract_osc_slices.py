@@ -1,7 +1,7 @@
 """Deterministically extract 4 real 5-second OSC windows from show__drowning.jsonl.gz.
 
 Usage:
-    python3 three/scenes/tectonic_wake/concepts/extract_osc_slices.py
+    python3 three/scenes/gravity_lattice/concepts/extract_osc_slices.py
 """
 import gzip
 import json

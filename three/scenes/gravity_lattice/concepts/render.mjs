@@ -2,12 +2,12 @@
 // Serves three/ over loopback HTTP on a random free port; zero npm deps.
 //
 // Usage:
-//   node three/scenes/tectonic_wake/concepts/render.mjs [concept ...]
+//   node three/scenes/gravity_lattice/concepts/render.mjs [concept ...]
 //
 // Outputs:
-//   three/scenes/tectonic_wake/concepts/out/<concept>_<state>.png          (1920x1080 beauty)
-//   three/scenes/tectonic_wake/concepts/out/value/<concept>_<state>.png    (480x270 pre-bloom value)
-//   three/scenes/tectonic_wake/concepts/out/telemetry.json
+//   three/scenes/gravity_lattice/concepts/out/<concept>_<state>.png          (1920x1080 beauty)
+//   three/scenes/gravity_lattice/concepts/out/value/<concept>_<state>.png    (480x270 pre-bloom value)
+//   three/scenes/gravity_lattice/concepts/out/telemetry.json
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -177,7 +177,7 @@ try {
       deviceScaleFactor: 1,
       mobile: false,
     });
-    const url = `http://127.0.0.1:${httpPort}/scenes/tectonic_wake/concepts/${concept}/index.html?state=${state}&t=0&pass=${passMode}&w=${W}&h=${H}`;
+    const url = `http://127.0.0.1:${httpPort}/scenes/gravity_lattice/concepts/${concept}/index.html?state=${state}&t=0&pass=${passMode}&w=${W}&h=${H}`;
     await send("Page.navigate", { url });
 
     let ready = false;
