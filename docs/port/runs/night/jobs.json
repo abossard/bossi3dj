@@ -1,0 +1,19 @@
+[
+ {"name": "kit_soak", "timeout_s": 7200,
+  "cmd": ["python3", "three/tests/kit_capture_measure.py", "--out", "{out}"],
+  "summary": {"fps": "headline_4ms.monitor_probe.fps", "frame_ms_p50": "headline_4ms.monitor_probe.frame_interval_ms.p50",
+              "frame_ms_p99": "headline_4ms.monitor_probe.frame_interval_ms.p99", "missed_vsyncs": "headline_4ms.monitor_probe.frames_dropped",
+              "soak_frames_published": "soak_10m.frames_published", "soak_duration_s": "soak_10m.duration_s",
+              "soak_device_lost": "soak_10m.device_lost", "soak_pass": "soak_10m.pass"}},
+ {"name": "kit_page_monitor", "timeout_s": 1800,
+  "cmd": ["python3", "three/tests/kit_page_test.py", "--no-screenshots", "--out", "{out}"],
+  "summary": {"fps": "paired_monitor.page_live_preview.fps", "frame_ms_p50": "paired_monitor.page_live_preview.frame_interval_ms.p50",
+              "frame_ms_p99": "paired_monitor.page_live_preview.frame_interval_ms.p99", "missed_vsyncs": "paired_monitor.page_live_preview.missed_vsyncs",
+              "baseline_missed_vsyncs": "paired_monitor.baseline_before.missed_vsyncs", "pass": "paired_monitor.pass"}},
+ {"name": "replay_gravity_lattice", "timeout_s": 1200,
+  "cmd": ["python3", "three/tests/kit_replay_budget.py", "--scene", "three/scenes/gravity_lattice", "--recording", "docs/port/osc/show__drowning.jsonl.gz", "--out", "{out}"],
+  "summary": {"fps_p50": "fps_p50", "fps_p99": "fps_p99", "frame_ms_p50": "frame_ms_p50", "frame_ms_p99": "frame_ms_p99", "missed_vsyncs": "missed_vsyncs"}},
+ {"name": "replay_swarm", "timeout_s": 1200,
+  "cmd": ["python3", "three/tests/kit_replay_budget.py", "--scene", "three/scenes/swarm", "--recording", "docs/port/osc/show__drowning.jsonl.gz", "--out", "{out}"],
+  "summary": {"fps_p50": "fps_p50", "fps_p99": "fps_p99", "frame_ms_p50": "frame_ms_p50", "frame_ms_p99": "frame_ms_p99", "missed_vsyncs": "missed_vsyncs"}}
+]
