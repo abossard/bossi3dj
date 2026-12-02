@@ -2,6 +2,7 @@
 
     python3 tools/copilot_run.py deepen docs/port/briefs/X.md   # metaprompt + draft, tools denied -> X-deep.md
     python3 tools/copilot_run.py work docs/port/briefs/X-deep.md  # the brief's "Rewritten prompt" section (or all), scoped tools
+    python3 tools/copilot_run.py work docs/port/briefs/X-deep.md 'shell(vork:*)' ...  # plus tools this brief needs
 
 Writes the log and usage JSON to docs/port/runs/<name>-{copilot.log,usage.json} and prints the credits
 (totalNanoAiu / 1e9) and premium requests.
@@ -27,7 +28,8 @@ WORK_TOOLS = ["write", "shell(cargo:*)", "shell(node:*)", "shell(npm run:*)", "s
               "shell(sample:*)", "shell(xctrace:*)", "shell(curl:*)"]
 WORK_DENY = ["shell(git commit:*)", "shell(git push:*)", "shell(git reset:*)", "shell(git stash:*)",
              "shell(git checkout:*)", "shell(git switch:*)", "shell(rm -rf:*)", "shell(open -a:*)",
-             "shell(osascript:*)"]
+             "shell(osascript:*)", "shell(blender:*)", "shell(/Applications/Blender.app/Contents/MacOS/Blender:*)",
+             "shell(make blender-open)", "shell(make blender-rebuild)"]
 
 
 def rewritten(text):
@@ -35,7 +37,7 @@ def rewritten(text):
     return text[text.index(mark) + len(mark):].lstrip() if mark in text else text
 
 
-def run(mode, brief):
+def run(mode, brief, extra=()):
     name = os.path.splitext(os.path.basename(brief))[0]
     text = open(os.path.join(ROOT, brief)).read()
     tag = ("meta-" if mode == "deepen" else "") + name
@@ -48,7 +50,7 @@ def run(mode, brief):
         tools = ["--deny-tool", "shell", "--deny-tool", "write"]
     else:
         prompt = rewritten(text)
-        tools = [a for t in WORK_TOOLS for a in ("--allow-tool", t)] + [a for t in WORK_DENY for a in ("--deny-tool", t)]
+        tools = [a for t in (*WORK_TOOLS, *extra) for a in ("--allow-tool", t)] + [a for t in WORK_DENY for a in ("--deny-tool", t)]
     cmd = ["copilot", "-p", prompt, *MODEL, *tools, "--usage-output-file", usage]
     with open(log, "w") as out:
         rc = subprocess.run(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
@@ -66,6 +68,6 @@ def run(mode, brief):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("deepen", "work"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("deepen", "work") or (sys.argv[1] == "deepen" and len(sys.argv) > 3):
         sys.exit(__doc__)
-    sys.exit(run(sys.argv[1], sys.argv[2]))
+    sys.exit(run(sys.argv[1], sys.argv[2], sys.argv[3:]))
