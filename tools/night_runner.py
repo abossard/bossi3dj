@@ -84,6 +84,9 @@ def run_job(job, outdir, deadline, wait):
                 proc.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 os.killpg(proc.pid, signal.SIGKILL)
+    # Each job starts from a clean host: stop the shared three-host it may have left running (test ports only).
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gpu_lock.py"), "run", "--owner", "night", "--",
+                    sys.executable, os.path.join(ROOT, "tools", "three_host.py"), "stop"], cwd=ROOT, capture_output=True)
     after = machine()
     data = None
     if os.path.exists(raw):
@@ -91,6 +94,16 @@ def run_job(job, outdir, deadline, wait):
             data = json.load(open(raw))
         except ValueError:
             data = None
+    else:
+        # A job that prints its result as the last stdout line instead of writing {out}.
+        lines = [ln for ln in open(os.path.join(outdir, job["name"] + ".log")).read().splitlines() if ln.startswith("{")]
+        if lines:
+            try:
+                data = json.loads(lines[-1])
+                with open(raw, "w") as f:
+                    json.dump(data, f, indent=1)
+            except ValueError:
+                data = None
     log("%s: end rc %s" % (job["name"], rc))
     return {"job": job["name"], "cmd": cmd, "rc": rc, "started": started.isoformat(timespec="seconds"),
             "ended": datetime.datetime.now().isoformat(timespec="seconds"),
