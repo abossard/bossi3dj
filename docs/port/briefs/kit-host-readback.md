@@ -93,18 +93,6 @@ Read `AGENTS.md`, `three/kit/API.md`, `docs/port/gate0b-notes.md`, and `docs/por
 
 ## Rules
 
-- Write only: `three/host/**`, `three/kit/runtime/capture.js`, new files under `three/tests/` and `three/tests/webgpu_probe/`, `docs/port/kit-gpu-notes.md`, `docs/port/kit-capture.json`. Another worker writes `three/kit/runtime/post.js` at the same time; do not touch `post.js`, `kit.js`, `controls.js`, `build.mjs`, `API.md`, existing files in `three/tests/` (including `syphon_probe.m` and `kit_smoke.py`), scenes, or `osc/`.
-- Tests and probes use udp 19201 and Syphon names starting `THREE_TEST`; never bind 9201, 9202, 9203, or 6454, and never publish `PLANET_OUT`, `COLOSSUS_OUT`, `CAM_OUT - Blender`, or `ROBOT_LIVE`.
-- One live GPU app at a time: before each measurement check that `make status` shows no Blender or Godot; do not start Blender, Godot, or Magic, and do not stop the user's apps. Never drive Magic.
-- Do not commit, push, stash, reset, or switch branches; leave changes in the working tree for review.
-- Dependencies: none new beyond Rust crates that you check on crates.io first; nothing from npm.
-- Run long jobs (such as the 10-minute soak) in the background and wait with an `until [ -f FILE ]` loop, never sleep chains.
-- Another worker runs headless Chrome on 127.0.0.1:18081 for the post chain at the same time; you own `three-host`, udp 19201 and `THREE_TEST*` names for this run. Its GPU work shares the machine, so mark any number taken while it runs.
-- Proposed `kit.js` changes (for example `alpha: false`, `trackTimestamp: true`): write the exact diff in your notes; the kit session applies it.
-- When done, print: pass or fail per acceptance line, the headline numbers, and files changed.
-
-## Rules
-
 - The user's screen: no window may take focus or come to the front, ever; run every test with the least visible window state you have measured. Use `tools/chrome_shared.py` if you need a browser; never launch your own.
 - Write only: `three/host/**`, `three/kit/runtime/capture.js`, `tools/three_host.py`, `three/tests/kit_smoke.py`, `three/tests/benchmark_paths.py`, new or earlier-worker files under `three/tests/`, `docs/port/kit-host-daemon-notes.md`, `docs/port/kit-host-daemon.json`, `docs/port/kit-gpu-notes.md`, `docs/port/kit-capture.json`. Put a needed change to `kit.js`, `build.mjs` or `API.md` as an exact diff in your notes.
 - Stop only processes you started, by exact pid; never `pkill -f` a pattern (another session's worker was killed that way).
