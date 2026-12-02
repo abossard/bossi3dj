@@ -49,6 +49,8 @@ Per Clip, after (before): skate frames / contact, hips frames over 3 g (not in t
 
 ## Pitfalls
 
+- The user asks every session to avoid Blender, headless `blender -b` included (2026-12-02). Step 2 needs it once: export the Android and all Moves to glTF in one batched run, then do the rest from glTF, Clip Data and vork. Pass this to any worker.
+
 - Hit source frames are tuned so the audit's reach frame equals the Hit; the soft elbow reach shifts peaks by a frame, so re-check after any reach change.
 - Hips heading is useless for alignment in strikes (twist up to 150°); use `retarget.heading` (feet).
 - A low fast foot is a swing, not a plant (the flip's run skims at 3 cm).
