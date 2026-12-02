@@ -3,6 +3,7 @@
 
 GPU-heavy: vork renders, WebGPU captures in the shared Chrome, three-host benchmarks, Magic tests.
 The lock is an flock on ~/.bossi3dj/gpu.lock, so the OS drops it when the holder dies; no stale locks.
+A nested call (BOSSI3DJ_GPU_LOCK_HELD set by the outer one) runs at once, so a tool may take the lock itself.
 
     gpu_lock.py run --owner NAME [--no-wait] -- CMD...   wait for the lock, run CMD, release; exit code of CMD
     gpu_lock.py status                                   holder (owner, pid, command, since) as JSON
@@ -42,6 +43,9 @@ def held():
 
 
 def run(owner, wait, cmd):
+    if os.environ.get("BOSSI3DJ_GPU_LOCK_HELD"):  # nested inside a locked job: it already holds the lock
+        return subprocess.call(cmd)
+    os.environ["BOSSI3DJ_GPU_LOCK_HELD"] = owner
     os.makedirs(os.path.dirname(LOCK), exist_ok=True)
     fd = os.open(LOCK, os.O_RDWR | os.O_CREAT, 0o644)
     waited = None
