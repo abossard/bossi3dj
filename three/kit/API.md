@@ -11,12 +11,12 @@ node three/kit/build.mjs three/scenes/<name>
 three/host/target/release/three-host --scene three/scenes/<name>/dist --osc-port 19201 --syphon-name THREE_TEST_<NAME> --capture-mode sck
 ```
 
-- `build.mjs` copies the kit runtime, three.js (`three/webgpu`, `three/tsl`, `three/addons/*`) and the scene folder into `<name>/dist/`, and writes the scene's control list from `osc/contract.json`. `dist/` is build output; never edit it.
+- `build.mjs` copies the kit runtime, three.js (`three/webgpu`, `three/tsl`, `three/addons/*`) and the scene folder's runtime files into `<name>/dist/` (it skips `out`, `runs`, `concepts`, `briefs`, `review`, `tests`, `tools`, `node_modules`, `dist` and dot entries), and writes the scene's control list from `osc/contract.json`. `dist/` is build output; never edit it.
 - In a browser without the host (Chrome runs WebGPU), the page runs with defaults and no OSC: `python3 -m http.server -b 127.0.0.1 -d three/scenes/<name>/dist 18080`, then open `http://127.0.0.1:18080/`.
   - `?still=1&t=12.5` steps the scene at a fixed 1/60 s to t = 12.5 s and keeps showing that frame (for screenshots).
   - `?scale=0.75` locks the internal resolution (still and fixed modes lock it at 1.0); `?budget=6.5` sets the GPU ms budget the scaler keeps to.
   - `?seed=7` sets `ctx.seed`. `?c=level:0.8,drop:1` sets controls as a page hold. `?fixed=1` runs live at a fixed 1/60 s.
-  - `window.__kit` reports `backend` (`webgpu` or `webgl2`), `ready`, `frames` and `error`.
+  - `window.__kit` reports `backend` (`webgpu` or `webgl2`), `ready`, `frames`, `error`, `controls` and `post` (with `post.scale` and `post.gpu` timings).
   - `?replay=/docs/port/osc/show__drowning.jsonl.gz&from=60` feeds a recorded OSC stream (`.jsonl` or `.jsonl.gz`, the `tools/magic_osc_record.py` format) through the normal intake at its times, from song second `from` (default 0): what was recorded before `from` sets the controls first, without trigger edges. With `still=1&t=2` it steps 2 s at 1/60 s from there and holds the frame, so triggers give real `f.hits`. Serve the repo root to reach `docs/`: `python3 -m http.server -b 127.0.0.1 18080`, then `http://127.0.0.1:18080/three/scenes/<name>/dist/?...`.
 - Page checks and captures without a window: `python3 tools/chrome_shared.py start` starts or attaches to one shared headless Chrome with WebGPU (CDP on 127.0.0.1:19222; Playwright `connectOverCDP`, open and close your own tab). `node tools/chrome_page.mjs URL [--eval EXPR] [--png OUT.png]` does a one-shot check in it.
 - v0 has no Syphon out from a WebGPU page yet: the kit's readback path (goal 2) adds it without scene changes. `--capture-mode sck` publishes 0 frames on this Mac today, even for the proof scene.

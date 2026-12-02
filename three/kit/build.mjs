@@ -8,6 +8,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const three = resolve(here, "..");
 const repo = resolve(three, "..");
 
+// Scene folder entries that are work material, not runtime: never copied into dist/.
+export const NOT_RUNTIME = new Set(["dist", "node_modules", "out", "runs", "concepts", "briefs", "review", "tests", "tools"]);
+
 // The rows a three.js scene reads: three.scenes lists "core" or the scene's name; Magic sends them.
 export function sceneRows(controls, name) {
   return controls
@@ -41,7 +44,7 @@ function build(sceneDir) {
   }
   cpSync(resolve(three, "node_modules/three/examples/jsm"), resolve(dist, "vendor/addons"), { recursive: true });
   for (const entry of readdirSync(sceneDir)) {
-    if (entry === "dist" || entry === "node_modules") continue;
+    if (entry.startsWith(".") || NOT_RUNTIME.has(entry)) continue;
     cpSync(resolve(sceneDir, entry), resolve(dist, "scene", entry), { recursive: true });
   }
   console.log(`built ${name}: ${rows.length} rows into ${dist}`);

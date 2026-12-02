@@ -70,7 +70,7 @@ async function main() {
   const f = { t: 0, dt: 0, c: controls.c, hits: controls.hits, peak: controls.peak, osc: [] };
   const kit = (window.__kit = {
     backend: renderer.backend.isWebGPUBackend ? "webgpu" : "webgl2",
-    controls, frames: 0, ready: false, error: null,
+    controls, post: settings, frames: 0, ready: false, error: null,
   });
   console.log(`kit v0: scene ${scene.name}, ${kit.backend}, ${width}x${height}, seed ${seed}`);
 
