@@ -119,6 +119,18 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
+<summary><b>Song</b> (4)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/build` | Rises while the music builds toward a drop. | 0..1, default 0 | three.js |  |
+| `/vj/breakdown` | High in a quiet breakdown, low while the beat drives. | 0..1, default 0 | three.js |  |
+| `/vj/drop` | Fires once when the drop hits. | trigger 0..1, default 0 | three.js |  |
+| `/vj/drop_env` | Jumps to full when the drop hits and fades out over about six seconds. | 0..1, default 0 | three.js |  |
+
+</details>
+
+<details>
 <summary><b>Sky, sun and moon</b> (8)</summary>
 
 | Address | What you see | Wire | Scene | Picture |

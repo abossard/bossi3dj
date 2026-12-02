@@ -15,6 +15,9 @@ A row's `direction` says who sends it: "to_scene" (the default, Magic sends and 
 and Magic reads, on udp MAGIC_PORT). Only "to_scene" rows are inputs: the bridge's SCALES, the QLC+ fixture and the scene
 pages leave the others out.
 
+A row a three.js scene reads says in `three.scenes` which: "core" (every three.js scene) or a folder name under three/scenes/.
+three/kit/build.mjs builds a scene's control list from it.
+
 Every Blender row says in `blender.scenes` which Blender scenes read it: "planet" (synthwave_planet), "island"
 (synthwave_pyramids), "robot" (the live Robot scene, robot/). The manual's Scene column names the scenes unless they are the planet and the island.
 
@@ -38,7 +41,7 @@ BLENDER_SCENES = ("planet", "island", "robot")     # blender.scenes: the Blender
 DIRECTIONS = ("to_scene", "to_magic")             # direction: who sends the row; absent means "to_scene"
 MAGIC_PORT = 9202                                  # Magic's OSC input, where a "to_magic" row is sent
 SYNTHWAVE_SCENES = ("planet", "island")            # the synthwave show's scenes (synthwave_runtime.py); the manual calls a row of both "Blender"
-GROUPS = ["Light and colour", "Sky, sun and moon", "Ground, water and things on it", "Fog", "Camera", "Triggers", "Robot", "Godot only"]
+GROUPS = ["Light and colour", "Song", "Sky, sun and moon", "Ground, water and things on it", "Fog", "Camera", "Triggers", "Robot", "Godot only"]
 SCALES_BEGIN = "# --- contract:begin (generated from osc/contract.json by `python3 osc/contract.py sync`, do not edit) ---"
 SCALES_END = "# --- contract:end ---"
 
@@ -64,6 +67,9 @@ def problems(rows=None):
     for r in rows or load():
         if direction(r) not in DIRECTIONS:
             out.append("%s: direction %r, known %s" % (r["address"], r.get("direction"), list(DIRECTIONS)))
+        t = r.get("three")
+        if t is not None and (not isinstance(t.get("scenes"), list) or not t["scenes"]):
+            out.append("%s: three.scenes missing or empty" % r["address"])
         b = r.get("blender")
         if b is None:
             continue
@@ -149,7 +155,7 @@ def _scenes(row):
     b = row["blender"]
     blender = None if b is None else "Blender" if set(b["scenes"]) == set(SYNTHWAVE_SCENES) else "Blender " + " and ".join(b["scenes"])
     if blender is None:
-        return "Godot"
+        return "Godot" if row["godot"] else "three.js"
     if direction(row) == "to_magic":
         return "sent by %s to Magic" % blender
     if row["godot"] is None:

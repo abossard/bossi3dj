@@ -77,9 +77,11 @@ Rules for `update`: no heap allocations (no new objects, arrays, closures, `Vect
 - The contract is the truth. A row is a scene's control when its `three.scenes` lists `core` or the scene's name. `build.mjs` fails when the scene folder name has no rows.
 - The kit cleans every value before the scene sees it: non-numbers and NaN/Inf are dropped, values clamp to the row's range, ints round.
 - Arbitration, per row: the control page's touch claims a row (source `page`); Magic's values for it are kept, not applied, until `/vj/takeover` (0..1 = 0..60 s) passes with no touch; then Magic's latest value applies. A page hold keeps the row until released. Before any value arrives the row holds its contract default (source `default`). Triggers are events and always pass.
-- Shared core v0, every three.js scene gets these:
-  `/vj/level`, `/vj/bass`, `/vj/beat`, `/vj/hue`, `/vj/intensity`, `/vj/strobe`, `/vj/energy`, `/vj/hit`, `/vj/shock`, `/vj/cam`, `/vj/takeover`.
-- Proposed core additions from Magic's existing song structure (tell the kit session if you want them): `/vj/build` (Build, 0..1), `/vj/breakdown` (Breakdown, 0..1), `/vj/drop` (DropEnv, 1 at a drop then falls over 6 s).
+- Shared core, every three.js scene gets these:
+  `/vj/level`, `/vj/bass`, `/vj/beat`, `/vj/hue`, `/vj/intensity`, `/vj/strobe`, `/vj/energy`, `/vj/hit`, `/vj/shock`, `/vj/cam`, `/vj/takeover`,
+  and the song rows `/vj/build` (0..1), `/vj/breakdown` (0..1), `/vj/drop` (trigger at the drop: `f.hits.drop`), `/vj/drop_env` (1 at a drop, fades over about 6 s).
+  Magic does not send the song rows yet: until the three.js Magic generator does, they hold their default 0.
+- Planned on request: band envelopes `/vj/low`, `/vj/mid`, `/vj/high`, and a bar row.
 - A scene row: send the kit session the address, kind, wire range, default, group, one plain sentence (what the viewer sees), and a short label. Continuous rows are 0..1 on the wire; the scene scales.
 
 ## Ports and Syphon names
@@ -101,4 +103,5 @@ Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), sRGB outp
 
 | Version | Date | Change |
 |---|---|---|
+| v0.1 | 2026-12-02 | Song rows `/vj/build`, `/vj/breakdown`, `/vj/drop`, `/vj/drop_env` in the core. |
 | v0 | 2026-12-02 | First shape: scene module, `ctx`, `f`, controls, ports. Renders straight to the canvas with AgX and sRGB; `post.exposure` works, bloom and `grade` not yet; no Syphon out. |

@@ -56,7 +56,7 @@ class TableTests(unittest.TestCase):
     def test_every_row_is_used_by_a_scene(self):
         for r in ROWS:
             with self.subTest(address=r["address"]):
-                self.assertTrue(r["blender"] or r["godot"])
+                self.assertTrue(r["blender"] or r["godot"] or r.get("three"))
 
     def test_controls_md_table_is_the_rendering_of_the_json(self):
         with open(contract.CONTROLS_MD) as f:
@@ -164,8 +164,8 @@ class BlenderRuntimeTests(unittest.TestCase):
                 self.assertLessEqual(r["blender"]["max"], hi)
 
     def test_triggers_are_the_runtime_triggers(self):
-        self.assertEqual({prop(r) for r in ROWS if r["kind"] == "trigger"}, set(RT["TRIGGERS"]))
-        for r in ROWS:
+        self.assertEqual({prop(r) for r in self.blender_rows if r["kind"] == "trigger"}, set(RT["TRIGGERS"]))
+        for r in self.blender_rows:
             if r["kind"] == "trigger":
                 with self.subTest(address=r["address"]):
                     self.assertEqual(r["max"], RT["RANGES"].get(prop(r), (0, 1, 0))[1])
