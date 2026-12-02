@@ -154,27 +154,138 @@ def linear_to_agx_srgb(rgb_linear: np.ndarray, exposure: float = 0.0) -> np.ndar
     return np.clip(srgb, 0.0, 1.0).astype(np.float32)
 
 
+# Exact squared-space decision midpoints t_k = (k^2 + (k+1)^2) / (2 * 255^2) for optimal Mask.fs pre-compensation
+_SQ_CODES = np.arange(256, dtype=np.float64)
+_SQ_VALUES = (_SQ_CODES / 255.0) ** 2
+_SQ_MIDPOINTS = 0.5 * (_SQ_VALUES[:-1] + _SQ_VALUES[1:])  # length 255
+ALPHA_INTENDED_THRESH = 0.5 / 255.0
+
+
+def quantize_squared_u8(target01: np.ndarray) -> np.ndarray:
+    """Optimal 8-bit quantizer for y -> (k/255)^2 using exact squared-space midpoints t_k."""
+    y = np.clip(np.asarray(target01, dtype=np.float64), 0.0, 1.0)
+    return np.searchsorted(_SQ_MIDPOINTS, y, side="right").astype(np.uint8)
+
+
+def compensate_mask_rgba8(
+    rgb_srgb: np.ndarray,
+    alpha: np.ndarray,
+    frame_index: int = 0,
+    *,
+    dither_amp: float = 0.0,
+    alpha_threshold: float = ALPHA_INTENDED_THRESH,
+) -> np.ndarray:
+    """Encode intended straight (rgb_srgb, alpha) so unchanged robot.magic Mask.fs reproduces straight-alpha Over.
+
+    1. Target-space thresholding BEFORE sqrt: pixels with a_intended < 0.5/255 become exact (0, 0, 0, 0),
+       preventing sqrt(1/512) -> 11/255 alpha noise and guaranteeing zero background RGB leakage.
+    2. Optimal squared-space alpha quantization: A_u8 = argmin_k |(k/255)^2 - a_intended| via exact midpoints t_k.
+       Max error on solid/any channel is <= 509 / (2 * 65025) = 0.998/255 (< 1/255).
+    3. Joint (rgb, a) edge quantization: for covered pixels, target premultiplied foreground
+       m_star = clip(c_t * a_t + 0.5 * (a_eff - a_t), 0, a_eff) minimizes worst-case error over all
+       backgrounds B in [0, 1] (black, white, and plate). For semi-transparent edges (0 < A_u8 < 255),
+       C_u8 is chosen closest to the continuous optimum 255^2 * sqrt(m_star) / A_u8 subject to hitting
+       the optimal 8-bit UNORM FBO premultiplied integer P_star = min(quantize_squared_u8(m_star), A_u8).
+    """
+    rgb_t = np.clip(np.asarray(rgb_srgb, dtype=np.float64), 0.0, 1.0)
+    a_t = np.clip(np.asarray(alpha, dtype=np.float64), 0.0, 1.0)
+
+    # 1. Target-space threshold BEFORE sqrt
+    covered = a_t >= float(alpha_threshold)
+    a_u8 = np.where(covered, quantize_squared_u8(a_t), np.uint8(0)).astype(np.uint8)
+    covered = a_u8 > 0
+    a_eff = (a_u8.astype(np.float64) / 255.0) ** 2
+
+    # Optional bounded target-space dither on interior solid pixels (never lifts 0 or exceeds 1/255 error)
+    if dither_amp > 0.0:
+        h, w = a_t.shape
+        yy = np.arange(h, dtype=np.uint32)[:, None]
+        xx = np.arange(w, dtype=np.uint32)[None, :]
+        f_seed = np.uint32((int(frame_index) * 1442695041) & 0xFFFFFFFF)
+        with np.errstate(over="ignore"):
+            s1 = xx * np.uint32(374761393) + yy * np.uint32(668265263) + f_seed
+            s1 = (s1 ^ (s1 >> np.uint32(13))) * np.uint32(1274126177)
+            u1 = ((s1 ^ (s1 >> np.uint32(16))) & np.uint32(0xFFFF)).astype(np.float64) / 65535.0
+            s2 = s1 * np.uint32(2246822519) + np.uint32(3266489917)
+            s2 = (s2 ^ (s2 >> np.uint32(13))) * np.uint32(668265263)
+            u2 = ((s2 ^ (s2 >> np.uint32(16))) & np.uint32(0xFFFF)).astype(np.float64) / 65535.0
+        tpdf = (u1 - u2) * float(dither_amp) / 255.0
+        solid_interior = (a_u8 == 255)[..., None] & (rgb_t > (1.0 / 255.0)) & (rgb_t < (254.0 / 255.0))
+        rgb_t = np.where(solid_interior, np.clip(rgb_t + tpdf[..., None], 0.0, 1.0), rgb_t)
+
+    # 2. Solid pixels (a_u8 == 255 and a_t == 1.0): exact squared-space quantization
+    rgb_u8 = quantize_squared_u8(rgb_t)
+
+    # 3. Semi-transparent edge pixels (covered & a_t < 1.0): minimax joint (rgb, a) quantization
+    #    simultaneously minimizing worst-case composite error over black/white under both ideal float
+    #    Mask.fs and 8-bit UNORM FBO (Transparency(0)->Null->Mask->Transparency(0)).
+    edge = covered & (a_t < 1.0)
+    if np.any(edge):
+        a_e = a_t[edge][:, None]
+        a_eff_e = a_eff[edge][:, None]
+        a_fbo_e = np.round(a_eff_e * 255.0) / 255.0
+        A_e = a_u8[edge].astype(np.int64)[:, None]
+        c_e = rgb_t[edge]
+        ca_e = c_e * a_e
+
+        m_star = np.clip(ca_e + 0.5 * (a_eff_e - a_e), 0.0, a_eff_e)
+        P_star = np.minimum(quantize_squared_u8(m_star).astype(np.int64), A_e)
+        c_cont = (65025.0 / np.maximum(A_e, 1)) * np.sqrt(m_star)
+        base_c = np.clip(np.round(c_cont), 0, 255).astype(np.int64)
+
+        cands = [np.clip(base_c + d, 0, 255) for d in (-2, -1, 0, 1, 2)]
+        for dp in (-1, 0, 1):
+            pp = np.clip(P_star + dp, 0, A_e)
+            lo = np.clip(np.ceil((pp - 0.5) * 255.0 / np.maximum(A_e, 1)).astype(np.int64), 0, 255)
+            hi = np.clip(np.floor((pp + 0.5) * 255.0 / np.maximum(A_e, 1)).astype(np.int64), 0, 255)
+            cands.append(lo)
+            cands.append(hi)
+            cands.append(np.clip(base_c, lo, hi))
+
+        best_c = base_c
+        best_cost = np.full(c_e.shape, 1e9, dtype=np.float64)
+        for cand in cands:
+            mc_fl = ((cand * A_e) / 65025.0) ** 2
+            p_fbo = np.round((cand * A_e) / 255.0) / 255.0
+            mc_fb = np.round((p_fbo * p_fbo) * 255.0) / 255.0
+            ef_blk = np.abs(mc_fl - ca_e)
+            ef_wht = np.abs((mc_fl + (1.0 - a_eff_e)) - (ca_e + (1.0 - a_e)))
+            eb_blk = np.abs(mc_fb - ca_e)
+            eb_wht = np.abs((mc_fb + (1.0 - a_fbo_e)) - (ca_e + (1.0 - a_e)))
+            cost = np.maximum(np.maximum(ef_blk, ef_wht), np.maximum(eb_blk, eb_wht))
+            better = cost < best_cost
+            best_cost = np.where(better, cost, best_cost)
+            best_c = np.where(better, cand, best_c)
+
+        rgb_u8[edge] = best_c.astype(np.uint8)
+
+    rgb_u8 = np.where(covered[..., None], rgb_u8, np.uint8(0))
+    return np.concatenate([rgb_u8, a_u8[..., None]], axis=-1)
+
+
 def dither_quantize_rgba8(
     rgb_srgb: np.ndarray,
     alpha: np.ndarray,
     frame_index: int = 0,
     *,
-    dither_amp: float = 0.5,
+    dither_amp: float = 0.0,
+    mask_compensate: bool = True,
 ) -> np.ndarray:
-    """Black-floor-safe TPDF dither and quantization to straight 8-bit RGBA.
+    """Quantize straight (rgb_srgb, alpha) to 8-bit RGBA for beauty qtrle.
 
-    Guarantees:
-      - alpha == 0 pixels are ALWAYS exact (0, 0, 0, 0).
-      - Quantized alpha == 0 pixels also have RGB forced to exact (0, 0, 0).
-      - Exact zero RGB stays 0 (no black-floor lift); dither applies only on positive covered RGB.
+    With mask_compensate=True (default for Round 2 unchanged robot.magic), encodes via
+    compensate_mask_rgba8 so Mask.fs(Use Alpha=1, beauty, beauty) reproduces straight-alpha Over
+    within <= 1/255 on solid pixels and minimal worst-case edge error.
     """
+    if mask_compensate:
+        return compensate_mask_rgba8(rgb_srgb, alpha, frame_index=frame_index, dither_amp=dither_amp)
+
     h, w = alpha.shape
     a_u8 = np.round(np.clip(alpha, 0.0, 1.0) * 255.0).astype(np.uint8)
     covered = a_u8 > 0
 
     rgb_f = np.clip(rgb_srgb, 0.0, 1.0).astype(np.float32) * 255.0
     if dither_amp > 0.0:
-        # Deterministic fast hash-based TPDF noise in [-dither_amp, +dither_amp]
         yy = np.arange(h, dtype=np.uint32)[:, None]
         xx = np.arange(w, dtype=np.uint32)[None, :]
         f_seed = np.uint32((int(frame_index) * 1442695041) & 0xFFFFFFFF)
@@ -185,8 +296,7 @@ def dither_quantize_rgba8(
             s2 = s1 * np.uint32(2246822519) + np.uint32(3266489917)
             s2 = (s2 ^ (s2 >> np.uint32(13))) * np.uint32(668265263)
             u2 = ((s2 ^ (s2 >> np.uint32(16))) & np.uint32(0xFFFF)).astype(np.float32) / 65535.0
-        tpdf = (u1 - u2) * np.float32(dither_amp)  # [-0.5, +0.5]
-        # Only dither strictly interior values (> 0.5 and < 254.5) on covered pixels
+        tpdf = (u1 - u2) * np.float32(dither_amp)
         apply_mask = covered[..., None] & (rgb_f > 0.5) & (rgb_f < 254.5)
         rgb_f = np.where(apply_mask, rgb_f + tpdf[..., None], rgb_f)
 
@@ -275,12 +385,14 @@ def encode_clip_passes(
     first_data, first_meta = exr_io.read_exr(exr_paths[0])
     w, h = first_meta["width"], first_meta["height"]
 
-    # 1. Beauty: QuickTime Animation (qtrle), 8-bit RGBA (argb) with explicit BT.709/GBR colour tags
+    # 1. Beauty: QuickTime Animation (qtrle), 8-bit RGBA (argb) with explicit BT.709 primaries / sRGB TRC (colr nclc 1/13/0)
     beauty_cmd = [
         "ffmpeg", "-v", "error", "-y",
-        "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{w}x{h}", "-framerate", str(FPS), "-i", "-",
+        "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{w}x{h}", "-framerate", str(FPS),
+        "-colorspace", "rgb", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1",
+        "-i", "-",
         "-c:v", "qtrle", "-pix_fmt", "argb",
-        "-colorspace", "rgb", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+write_colr",
+        "-colorspace", "rgb", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", "-movflags", "+write_colr",
         "-r", str(FPS), beauty_mov,
     ]
     # 2. Shadow: ProRes 422 Standard (profile 2), 10-bit yuv422p10le, studio TV range BT.709 (1.0 -> Y=943 -> rgb255)

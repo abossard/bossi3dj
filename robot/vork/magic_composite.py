@@ -40,29 +40,65 @@ def _resize_bilinear(img: np.ndarray, out_h: int, out_w: int) -> np.ndarray:
     return _bilinear_sample(img, uu, vv)
 
 
-def blend_multiply(backdrop_rgba: np.ndarray, shadow_rgba: np.ndarray) -> np.ndarray:
+def _quantize_unorm8(x: np.ndarray) -> np.ndarray:
+    """Round float32 [0, 1] values to an 8-bit UNORM OpenGL FBO (GL_RGBA8)."""
+    return (np.round(np.clip(x, 0.0, 1.0) * np.float32(255.0)) / np.float32(255.0)).astype(np.float32)
+
+
+def blend_multiply(backdrop_rgba: np.ndarray, shadow_rgba: np.ndarray, *, fbo_8bit: bool = False) -> np.ndarray:
     """Magic Blend.fs Mode 3 (Multiply), with // magic_no_unpremult."""
-    rgb = backdrop_rgba[..., :3] * shadow_rgba[..., :3]
-    a1, a2 = backdrop_rgba[..., 3:4], shadow_rgba[..., 3:4]
+    bd = _quantize_unorm8(backdrop_rgba) if fbo_8bit else backdrop_rgba
+    sh = _quantize_unorm8(shadow_rgba) if fbo_8bit else shadow_rgba
+    rgb = bd[..., :3] * sh[..., :3]
+    a1, a2 = bd[..., 3:4], sh[..., 3:4]
     a = a1 + a2 - a1 * a2
-    return np.concatenate([rgb, a], axis=-1)
+    out = np.concatenate([rgb, a], axis=-1)
+    return _quantize_unorm8(out) if fbo_8bit else out
 
 
-def mask_self_use_alpha(beauty_straight_rgba: np.ndarray) -> np.ndarray:
+def mask_self_use_alpha(beauty_straight_rgba: np.ndarray, *, fbo_8bit: bool = False) -> np.ndarray:
     """Magic Mask.fs with Use Alpha=1 and both pins wired to beauty (robot.magic node 189).
 
-    Mask.fs has no // magic_no_unpremult, so Magic unpremultiplies both inputs to straight RGBA,
-    evaluates inputImage * maskCol = (r^2, g^2, b^2, a^2), and re-premultiplies into the FBO:
-    (r^2 * a^2, g^2 * a^2, b^2 * a^2, a^2).
+    In robot.magic, beauty flows through VideoFile -> InputSelector -> Transparency(0) -> Null -> Mask(Use Alpha=1).
+    Because Transparency.fs and Mask.fs have no // magic_no_unpremult:
+      1. Transparency(0) -> Null writes premultiplied RGBA (rgb * a, a) into an intermediate FBO.
+         When fbo_8bit=True, this FBO quantizes to GL_RGBA8 UNORM: P_rgb = Q8(rgb * a), P_a = Q8(a).
+      2. Mask.fs unpremultiplies both pins (rgb_s = P_rgb / P_a for P_a > 0), evaluates
+         inputImage * maskCol = (rgb_s^2, P_a^2), and re-premultiplies into Mask's output FBO:
+         (rgb_s^2 * P_a^2, P_a^2) = (P_rgb^2, P_a^2).
+         When fbo_8bit=True, Mask's output FBO also quantizes to GL_RGBA8 UNORM.
     """
-    sq = beauty_straight_rgba * beauty_straight_rgba
-    out = np.empty_like(sq)
-    out[..., :3] = sq[..., :3] * sq[..., 3:4]
-    out[..., 3:4] = sq[..., 3:4]
-    return out
+    b = beauty_straight_rgba.astype(np.float32)
+    if not fbo_8bit:
+        sq = b * b
+        out = np.empty_like(sq)
+        out[..., :3] = sq[..., :3] * sq[..., 3:4]
+        out[..., 3:4] = sq[..., 3:4]
+        return out
+
+    # Step 1: Transparency(0) -> Null writes premultiplied RGBA into 8-bit UNORM FBO
+    a_in = _quantize_unorm8(b[..., 3:4])
+    rgb_in = _quantize_unorm8(b[..., :3])
+    p_rgb = _quantize_unorm8(rgb_in * a_in)
+    p_a = a_in
+
+    # Step 2: Mask.fs unpremultiplies both inputs from the 8-bit FBO
+    nz = p_a > np.float32(0.0)
+    rgb_s = np.where(nz, np.clip(p_rgb / np.where(nz, p_a, np.float32(1.0)), 0.0, 1.0), np.float32(0.0))
+
+    # Step 3: Mask.fs (Use Alpha=1) multiplies input1 * input2 -> (rgb_s^2, p_a^2) and re-premultiplies
+    out_a = p_a * p_a
+    out_rgb_p = (rgb_s * rgb_s) * out_a
+    return _quantize_unorm8(np.concatenate([out_rgb_p, out_a], axis=-1))
 
 
-def transparency_over(top_premult_rgba: np.ndarray, bottom_premult_rgba: np.ndarray, amount: float = 0.0) -> np.ndarray:
+def transparency_over(
+    top_premult_rgba: np.ndarray,
+    bottom_premult_rgba: np.ndarray,
+    amount: float = 0.0,
+    *,
+    fbo_8bit: bool = False,
+) -> np.ndarray:
     """Magic Transparency.fs (Amount=amount) compositing top pin over bottom pin."""
     inv_a = 1.0 - top_premult_rgba[..., 3:4]
     rgb_p = top_premult_rgba[..., :3] + bottom_premult_rgba[..., :3] * inv_a
@@ -72,7 +108,7 @@ def transparency_over(top_premult_rgba: np.ndarray, bottom_premult_rgba: np.ndar
     out = np.empty_like(top_premult_rgba)
     out[..., :3] = rgb_p * scale
     out[..., 3:4] = a * scale
-    return out
+    return _quantize_unorm8(out) if fbo_8bit else out
 
 
 def composite_robot_magic(
@@ -81,6 +117,7 @@ def composite_robot_magic(
     beauty_straight_rgba: np.ndarray,
     *,
     mask_mode: str = "actual",
+    fbo_8bit: bool = False,
 ) -> np.ndarray:
     """Composite Backdrop, Shadow, and Beauty exactly as unchanged robot.magic does.
 
@@ -91,9 +128,14 @@ def composite_robot_magic(
 
     mask_mode:
       - "actual": exact unchanged robot.magic Mask.fs(Use Alpha=1, beauty, beauty) -> (rgb^2, a^2)
+      - "actual_fbo8": shorthand for mask_mode="actual" with fbo_8bit=True
       - "straight_over": standard Porter-Duff Over without Mask.fs self-squaring (for diagnostics)
+    fbo_8bit:
+      - False: ideal float32 pipeline
+      - True: models 8-bit UNORM GL_RGBA8 FBO quantization between Transparency(0)->Null->Mask->Transparency(0)
     Returns float32 RGBA (H, W, 4), opaque alpha = 1.0 (premultiplied = straight when a=1).
     """
+    use_fbo8 = bool(fbo_8bit or mask_mode == "actual_fbo8")
     h, w = backdrop_rgb.shape[:2]
     bd = np.concatenate([backdrop_rgb.astype(np.float32), np.ones((h, w, 1), dtype=np.float32)], axis=-1)
     sh = shadow_gray.astype(np.float32)
@@ -104,17 +146,19 @@ def composite_robot_magic(
     else:
         sh3 = sh[..., :3]
     sh_rgba = np.concatenate([sh3, np.ones((h, w, 1), dtype=np.float32)], axis=-1)
-    shaded = blend_multiply(bd, sh_rgba)
+    shaded = blend_multiply(bd, sh_rgba, fbo_8bit=use_fbo8)
 
     b = beauty_straight_rgba.astype(np.float32)
-    if mask_mode == "actual":
-        matte_premult = mask_self_use_alpha(b)
+    if mask_mode in ("actual", "actual_fbo8"):
+        matte_premult = mask_self_use_alpha(b, fbo_8bit=use_fbo8)
     elif mask_mode == "straight_over":
         matte_premult = np.concatenate([b[..., :3] * b[..., 3:4], b[..., 3:4]], axis=-1)
+        if use_fbo8:
+            matte_premult = _quantize_unorm8(matte_premult)
     else:
         raise ValueError(f"unknown mask_mode: {mask_mode}")
 
-    return np.clip(transparency_over(matte_premult, shaded, amount=0.0), 0.0, 1.0)
+    return np.clip(transparency_over(matte_premult, shaded, amount=0.0, fbo_8bit=use_fbo8), 0.0, 1.0)
 
 
 def fx_chroma_zoom(rgba: np.ndarray, red_zoom: float = 1.0, blue_zoom: float = 1.0,
