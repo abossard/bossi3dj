@@ -86,14 +86,16 @@ Rules for `update`: no heap allocations (no new objects, arrays, closures, `Vect
 
 ## Ports and Syphon names
 
-| Slot | OSC in (udp) | Page (http) | Syphon |
+Magic sends every OSCSender of a project to one IP and port, so both slots take OSC on the one scene port. One `three-host` can run both slots at once: it receives the port once and hands every message to each slot's page, and each page keeps its scene's rows.
+
+| Slot | OSC in (udp) | Page (http) | Syphon (Magic sees `<name> - three-host`) |
 |---|---|---|---|
 | Planet slot, show | 9201 | 9210 | `PLANET_OUT` |
-| Colossus slot, show | 9203 | 9211 | `COLOSSUS_OUT` |
+| Colossus slot, show | 9201 | 9211 | `COLOSSUS_OUT` |
 | Planet slot, tests | 19201 | 19210 | `THREE_TEST_PLANET` |
-| Colossus slot, tests | 19203 | 19211 | `THREE_TEST_COLOSSUS` |
+| Colossus slot, tests | 19201 | 19211 | `THREE_TEST_COLOSSUS` |
 
-Both slots can run at once (Magic mixes them), so each has its own port and name. Show values are proposals until the Magic generator uses them; tests never bind the show ports or publish the show names.
+Until the host runs two slots in one process (planned after the Syphon readback work), run one slot at a time per port. Tests never bind the show ports or publish the show names.
 
 ## What the kit owns (do not build it in a scene)
 
@@ -103,5 +105,6 @@ Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), sRGB outp
 
 | Version | Date | Change |
 |---|---|---|
+| v0.2 | 2026-12-02 | Both slots on the one scene port (Magic sends to one port per project); Colossus tests on 19201. |
 | v0.1 | 2026-12-02 | Song rows `/vj/build`, `/vj/breakdown`, `/vj/drop`, `/vj/drop_env` in the core. |
 | v0 | 2026-12-02 | First shape: scene module, `ctx`, `f`, controls, ports. Renders straight to the canvas with AgX and sRGB; `post.exposure` works, bloom and `grade` not yet; no Syphon out. |
