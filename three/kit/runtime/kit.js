@@ -60,7 +60,7 @@ async function main() {
     url: (path) => new URL("../scene/" + path, import.meta.url).href,
   };
   const { scene: root, camera } = await scene.init(ctx);
-  const post = await createPost(renderer, root, camera, settings, { width, height });
+  const post = await createPost(renderer, root, camera, settings);
   const capture = createCapture(renderer, post, { invoke, mode: captureMode, width, height });
 
   const f = { t: 0, dt: 0, c: controls.c, hits: controls.hits, peak: controls.peak, osc: [] };
