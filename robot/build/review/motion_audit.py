@@ -372,22 +372,11 @@ def composition():
         n = moves.move_frames(m)
         if library.is_mocap(m):
             clip = mocap.CLIPS[name]
-            w = [mocap.key_weight(clip, f) for f in range(n)]
-            cap = [max(0.0, 1.0 - a - b) for a, b in w]
-            warp = mocap.warp(clip)
-            rate = [b - a for a, b in zip(warp, warp[1:])]
-            seg = []
-            for (b0, s0), (b1, s1) in zip(clip.anchors, clip.anchors[1:]):
-                seg.append(r((s1 - s0) / ((b1 - b0) * fpb), 2))
-            jumps = [r(b / a, 2) for a, b in zip(seg, seg[1:]) if a]
-            out[name] = {"source": "mocap", "fbx": os.path.basename(clip.fbx),
-                         "capture_weight_mean": r(sum(cap) / n, 2),
-                         "frames_pure_capture": sum(1 for c in cap if c >= 0.999),
-                         "frames_blended_to_key_pose": sum(1 for c in cap if c < 0.999), "frames": n,
-                         "anchor_speed_x": seg, "speed_ratio_at_anchors": jumps,
-                         "playback_speed_x": {"min": r(min(rate), 2), "max": r(max(rate), 2),
-                                              "mean": r(sum(rate) / len(rate), 2)},
-                         "source_frames_used": [r(warp[0], 1), r(warp[-1], 1)]}
+            seg_frames = sum(1 for k, _i in mocap.timeline(clip) if 0 <= k < len(clip.segments))
+            out[name] = {"source": "mocap", "fbx": sorted({os.path.basename(s.fbx) for s in clip.segments}),
+                         "segments": [[s.start, s.start + s.frames - 1] for s in clip.segments],
+                         "frames_of_capture": seg_frames, "frames_of_idle_stream": n - seg_frames,
+                         "joins": mocap.joins(clip), "frames": n, "playback_speed_x": 1.0}
         else:
             kind = "track_on_key_pose" if m.track else "waves_on_key_pose" if m.waves else "key_table"
             keys = len(m.keys)

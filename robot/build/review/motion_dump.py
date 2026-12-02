@@ -3,7 +3,7 @@
 rig; heel and toe are the foot parts' rear and front sole vertices carried by the foot bone; in an Exchange the
 giant's Clip Data points come along. One JSON file, metres, Z up.
 
-    $B -b robot/build/robot.blend -P robot/build/review/motion_dump.py -- robot/build/probe/motion_audit/dump.json
+    $B -b robot/build/robot.blend -P robot/build/review/motion_dump.py -- robot/build/probe/motion_audit/dump.json [move ...]
 """
 import json
 import os
@@ -50,11 +50,20 @@ def r(v):
 
 
 def main():
-    out_path = sys.argv[sys.argv.index("--") + 1]
+    args = sys.argv[sys.argv.index("--") + 1:]
+    out_path = args[0]
+    names = args[1:] or list(library.LIBRARY) + list(X.EXCHANGES)
+    dump = dump_moves(names)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    with open(out_path, "w") as fh:
+        json.dump(dump, fh, separators=(",", ":"))
+    print("DONE", out_path)
+
+
+def dump_moves(names):
     scene = bpy.context.scene
     arm = bpy.data.objects.get("Android") or br._arm()
     soles = sole_points(arm)
-    names = list(library.LIBRARY) + list(X.EXCHANGES)
     dump = {"fps": scene.render.fps, "bone_length": {b.name: round(b.length, 4) for b in arm.data.bones}, "moves": {}}
     for name in names:
         br._use_move(scene, name)
@@ -76,10 +85,8 @@ def main():
         dump["moves"][name] = {"source": "exchange" if name in X.EXCHANGES else
                                ("mocap" if library.is_mocap(library.LIBRARY[name]) else "keys"), "frames": seq}
         print("dumped", name, len(seq), flush=True)
-    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
-    with open(out_path, "w") as fh:
-        json.dump(dump, fh, separators=(",", ":"))
-    print("DONE", out_path)
+    return dump
 
 
-main()
+if __name__ == "__main__":
+    main()
