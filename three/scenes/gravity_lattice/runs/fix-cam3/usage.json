@@ -1,0 +1,192 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 1360343580000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 2419741
+    },
+    "cache_read": {
+      "tokenCount": 20514752
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 217800
+    }
+  },
+  "totalApiDurationMs": 2294808,
+  "sessionStartTime": "2026-12-02T19:20:50.592Z",
+  "codeChanges": {
+    "linesAdded": 2433,
+    "linesRemoved": 220,
+    "filesModifiedCount": 17,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/inspect_r2.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/inspect_cam3_2d.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/project_cam3.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/inspect_slabs_cam3.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/shaders.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/ablate_cam3.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/analyze_ablations.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/analyze_ablations_detail.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/proto_gate.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/inspect_spots.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/tools/check.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/calc_clearance.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/test_fix_cam3.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/eval_fix_cam3.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/inspect_fix_spots.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/gravity_lattice/runs/fix-cam3/compare_final.py"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 68,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 22934493,
+        "outputTokens": 217800,
+        "cacheReadTokens": 20514752,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 112628
+      },
+      "totalNanoAiu": 1360343580000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 2419741
+        },
+        "cache_read": {
+          "tokenCount": 20514752
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 217800
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 2091468,
+      "totalNanoAiu": 1304526825000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 61,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 22830789,
+            "outputTokens": 199358,
+            "cacheReadTokens": 20504375,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 98872
+          },
+          "totalNanoAiu": 1304526825000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 2326414
+            },
+            "cache_read": {
+              "tokenCount": 20504375
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 199358
+            }
+          }
+        }
+      }
+    },
+    "shot-reviewer": {
+      "agentName": "shot-reviewer",
+      "invocationCount": 1,
+      "totalApiDurationMs": 203340,
+      "totalNanoAiu": 55816755000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 7,
+            "cost": 0
+          },
+          "usage": {
+            "inputTokens": 103704,
+            "outputTokens": 18442,
+            "cacheReadTokens": 10377,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 13756
+          },
+          "totalNanoAiu": 55816755000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 93327
+            },
+            "cache_read": {
+              "tokenCount": 10377
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 18442
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 68,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 22934493,
+          "outputTokens": 217800,
+          "cacheReadTokens": 20514752,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 112628
+        },
+        "totalNanoAiu": 1360343580000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 2419741
+          },
+          "cache_read": {
+            "tokenCount": 20514752
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 217800
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 580197,
+  "lastCallOutputTokens": 4119
+}

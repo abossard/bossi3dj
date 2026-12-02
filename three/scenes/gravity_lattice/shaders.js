@@ -247,7 +247,7 @@ function makeDatumSeamY(u) {
 // falling rigid clusters, fine cladding, cleaved shards, AND dust so the living plane optically carves
 // every surface it crosses while staying anchored tightly to post-AgX OKLCH hue 264!
 function makeDatumSurfaceLighting(u, seamYFn) {
-  return (p, n, nGeo, vDir, diffuseCol, f0, roughness, effectiveAo, canyonVis, outerSpecMask, effBevel, matTexR, bandIdx) => {
+  return (p, n, nGeo, vDir, diffuseCol, f0, roughness, effectiveAo, canyonVis, outerSpecMask, effBevel, matTexR, bandIdx, highCamMask, floorOcc) => {
     const sY = seamYFn(p.x, p.z);
     // Twin-sheet split separation in breakdown; tight ribbon in idle/build/drop.
     const splitHalf = u.uDatumSplitWidth.mul(0.38).mul(u.uDatumSplitFrac.mul(0.75).add(0.25));
@@ -304,15 +304,20 @@ function makeDatumSurfaceLighting(u, seamYFn) {
     const grazingMask = mix(float(0.32), float(1.0), float(1.0).sub(abs(nGeo.y).mul(0.68)));
     const diffShape = pow(nDotLRibbon, float(1.85)).mul(grazingMask);
 
+    const lowCamMask = float(1.0).sub(highCamMask);
+    const highCamBounceVis = mix(float(1.0), smoothstep(float(0.18), float(0.55), floorOcc), highCamMask);
+
     const bounceRaw = u.uCobaltRgb
       .mul(ribbonAtten)
       .mul(u.uDatumGlow)
       .mul(scanMod)
       .mul(texBreakup)
       .mul(diffuseCol.mul(diffShape).mul(1.55).add(specRibbon.mul(mix(float(0.30), float(1.15), effBevel))))
-      .mul(effectiveAo.mul(0.82).add(0.18));
+      .mul(effectiveAo.mul(0.82).add(0.18))
+      .mul(highCamBounceVis);
 
     // Crisp rectilinear laser intersection seam seared ONLY onto chasm-facing vertical cliff edges (never crooked underside lines!).
+    // Suppressed on steep high-cam abyss views where grazing vertical cliff walls project into 1-px detached blue slivers on black rock.
     const chasmFacing = smoothstep(float(0.18), float(0.60), max(dot(nGeo, lRibbon), float(0.0)))
       .mul(smoothstep(float(0.82), float(0.35), abs(nGeo.y)));
     const physSliceW = float(0.20);
@@ -328,7 +333,8 @@ function makeDatumSurfaceLighting(u, seamYFn) {
       .mul(mix(float(0.78), float(1.22), effBevel))
       .mul(scanMod)
       .mul(u.uDatumGlow)
-      .mul(0.84);
+      .mul(0.84)
+      .mul(lowCamMask);
     const cobaltSlice = u.uCobaltRgb.mul(sliceLine);
 
     // Lagging phosphorescent stratum wake along recently-swept tower courses.
@@ -344,7 +350,8 @@ function makeDatumSurfaceLighting(u, seamYFn) {
       .mul(lateralGate)
       .mul(zDatumFade)
       .mul(matTexR.mul(0.65).add(0.25))
-      .mul(u.uDatumGlow.mul(0.18));
+      .mul(u.uDatumGlow.mul(0.18))
+      .mul(lowCamMask);
     const cobaltWake = u.uCobaltRgb.mul(wakeGlow);
 
     // Expanding shock crest ring tracing along cliffs on drop/shock (makes drop peak unmistakably intense).
@@ -356,7 +363,8 @@ function makeDatumSurfaceLighting(u, seamYFn) {
       .mul(chasmFacing)
       .mul(lateralGate)
       .mul(zDatumFade)
-      .mul(0.58);
+      .mul(0.58)
+      .mul(lowCamMask);
     const cobaltWave = u.uCobaltRgb.mul(waveCrest);
 
     // Soft shoulder keeps cobalt radiance tightly anchored near post-AgX OKLCH hue 264 (never lavender/periwinkle!).
@@ -373,7 +381,7 @@ function makeSurfaceShading(u, seamYFn, textures) {
   const steelTexNode = texture(textures.steel);
   const datumLightFn = makeDatumSurfaceLighting(u, seamYFn);
 
-  return Fn(([p, nGeoRaw, texUv, cavity, canyonFace, matType, bandIdx, isBevel, creviceAO, edgeWear]) => {
+  return Fn(([p, nGeoRaw, texUv, cavity, canyonFace, slabSeed, localXZ, matType, bandIdx, isFalling, isBevel, creviceAO, edgeWear]) => {
     const nGeo = normalize(nGeoRaw);
     const vDir = normalize(u.uCamPos.sub(p));
 
@@ -393,44 +401,154 @@ function makeSurfaceShading(u, seamYFn, textures) {
     const effBevel = isBevel.mul(mix(float(0.50), float(1.0), underDamp)).mul(subpxEdgeDamp);
     const effWear = edgeWear.mul(mix(float(0.50), float(1.0), underDamp)).mul(subpxEdgeDamp);
 
+    // --- 2b. Upward Top-Face Multi-Scale Breakup (scoped to +Y top caps so Cam 0/1/2 walls & undersides stay untouched) ---
+    // Matched to 1080p Cam 3 slab pixel spans (~180..300 px = ~14..20 px/m) with fwidth-clamped frequencies:
+    // per-slab tonal & roughness identity, band-limited quarried strata + recessed architectural deck joints,
+    // weathered chiseled perimeter wear, and raking-key-aligned subtle normal relief.
+    const topFaceMask = smoothstep(float(0.65), float(0.92), nGeo.y);
+    const fwXZ = max(length(fwidth(p.xz)), float(0.02));
+    const aaMacro = smoothstep(float(0.45), float(0.10), fwXZ.mul(0.22));
+    const aaMeso = smoothstep(float(0.45), float(0.12), fwXZ.mul(0.52));
+    const aaFine = smoothstep(float(0.42), float(0.14), fwXZ.mul(1.15));
+
+    const slabHashA = fract(slabSeed.mul(17.31));
+    const slabHashB = fract(slabSeed.mul(31.73));
+    const slabHashC = fract(slabSeed.mul(53.19));
+    const slabTopTone = mix(float(0.54), float(1.52), slabHashA);
+    const slabTopRoughDelta = slabHashB.sub(0.5).mul(0.28);
+
+    // Multi-scale world-space volcanic strata + quarry fractures (analytic finite-diff slope -> zero 2x2 quad blockiness!)
+    const seedOff = vec3(slabHashA.mul(19.7), float(0.0), slabHashC.mul(23.1));
+    const warpVal = valueNoise3(p.mul(0.11).add(seedOff));
+    const sAngle = slabHashB.sub(0.5).mul(0.55);
+    const ca = cos(sAngle);
+    const sa = sin(sAngle);
+    const pRotX = p.x.mul(ca).sub(p.z.mul(sa));
+    const pRotZ = p.x.mul(sa).add(p.z.mul(ca));
+    const strataCoord = pRotX.mul(0.26).add(warpVal.mul(2.1));
+    const strataWave = sin(strataCoord.mul(3.14159265)).mul(0.5).add(0.5);
+    const strataStep = smoothstep(float(0.24), float(0.76), strataWave);
+    const strataMeso = valueNoise3(vec3(pRotX.mul(0.44), p.y.mul(0.08), pRotZ.mul(0.20)).add(seedOff));
+    const strataFine = valueNoise3(p.mul(1.05).add(seedOff));
+
+    // Analytic heightfield finite differences in X and Z (band-limited by aaMacro/aaMeso)
+    const epsH = float(0.32);
+    const hCenter = strataStep.mul(0.46).mul(aaMacro).add(strataMeso.mul(0.38).mul(aaMeso)).add(strataFine.mul(0.16).mul(aaFine));
+    const strataCoordX = pRotX.add(epsH.mul(ca)).mul(0.26).add(warpVal.mul(2.1));
+    const hStepX = smoothstep(float(0.24), float(0.76), sin(strataCoordX.mul(3.14159265)).mul(0.5).add(0.5))
+      .mul(0.46).mul(aaMacro)
+      .add(valueNoise3(vec3(pRotX.add(epsH.mul(ca)).mul(0.44), p.y.mul(0.08), pRotZ.add(epsH.mul(sa)).mul(0.20)).add(seedOff)).mul(0.38).mul(aaMeso));
+    const strataCoordZ = pRotX.sub(epsH.mul(sa)).mul(0.26).add(warpVal.mul(2.1));
+    const hStepZ = smoothstep(float(0.24), float(0.76), sin(strataCoordZ.mul(3.14159265)).mul(0.5).add(0.5))
+      .mul(0.46).mul(aaMacro)
+      .add(valueNoise3(vec3(pRotX.sub(epsH.mul(sa)).mul(0.44), p.y.mul(0.08), pRotZ.add(epsH.mul(ca)).mul(0.20)).add(seedOff)).mul(0.38).mul(aaMeso));
+    const dHdX = hCenter.sub(hStepX).div(epsH);
+    const dHdZ = hCenter.sub(hStepZ).div(epsH);
+
+    // Object-space architectural deck coffer seams & weathered perimeter rim (band-limited via fwidth(localXZ))
+    const fwLoc = max(length(fwidth(localXZ)), float(0.002));
+    const seamW = max(float(0.016), fwLoc.mul(1.9));
+    const aaLoc = smoothstep(float(0.12), float(0.025), fwLoc);
+    const axL = abs(localXZ.x);
+    const azL = abs(localXZ.y);
+    const edgeDist = max(float(0.0), float(0.5).sub(max(axL, azL)));
+
+    // Inset structural coffer groove + transverse deck plate expansion seam (dark recessed joint, never flat square!)
+    const inRect = smoothstep(float(0.41), float(0.37), max(axL, azL));
+    const grooveFrame = smoothstep(seamW.mul(1.6), seamW.mul(0.35), abs(max(axL, azL).sub(0.33))).mul(inRect);
+    const grooveCross = smoothstep(seamW.mul(1.4), seamW.mul(0.35), abs(localXZ.y.sub(slabHashC.sub(0.5).mul(0.20))))
+      .mul(smoothstep(float(0.35), float(0.28), axL));
+    const grooveMask = clamp(max(grooveFrame, grooveCross).mul(aaLoc), float(0.0), float(1.0));
+
+    // Organic chipped/weathered edge rim band along perimeter & recessed coffer lip
+    const topPerimeterWear = smoothstep(float(0.095), float(0.012), edgeDist)
+      .mul(smoothstep(float(0.22), float(0.78), strataMeso))
+      .mul(aaMeso);
+    const topCofferLip = smoothstep(seamW.mul(3.2), seamW.mul(1.2), abs(max(axL, azL).sub(0.305)))
+      .mul(smoothstep(float(0.30), float(0.80), strataStep))
+      .mul(aaLoc)
+      .mul(0.55);
+    const topEdgeWear = clamp(topPerimeterWear.add(topCofferLip), float(0.0), float(1.0)).mul(topFaceMask);
+
+    // Subtle groove normal bevel so recessed deck joints catch the raking lateral key light cleanly
+    const grooveSlopeX = select(localXZ.x.greaterThanEqual(0.0), float(1.0), float(-1.0))
+      .mul(smoothstep(seamW.mul(2.2), seamW.mul(0.4), abs(axL.sub(0.33)))).mul(inRect).mul(aaLoc).mul(0.32);
+    const grooveSlopeZ = select(localXZ.y.greaterThanEqual(0.0), float(1.0), float(-1.0))
+      .mul(smoothstep(seamW.mul(2.2), seamW.mul(0.4), abs(azL.sub(0.33)))).mul(inRect).mul(aaLoc).mul(0.32);
+
     const upRef = select(abs(nGeo.y).greaterThan(0.9), vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0));
     const T = normalize(cross(upRef, nGeo));
     const B = normalize(cross(nGeo, T));
 
     const bNxy = bTap.ba.mul(2.0).sub(1.0).mul(0.34);
     const sNxy = sTap.ba.mul(2.0).sub(1.0).mul(0.22);
-    const nxy = mix(bNxy, sNxy, matType).mul(float(1.0).sub(effBevel.mul(0.75)));
-    const n = normalize(nGeo.add(T.mul(nxy.x)).add(B.mul(nxy.y)));
-    const normMapVar = dot(nxy, nxy).mul(0.38);
+    const baseNxy = mix(bNxy, sNxy, matType).mul(float(1.0).sub(effBevel.mul(0.75)));
+    // On +Y top faces, T is along +X and B is along -Z; apply band-limited strata & groove slope along world X/Z.
+    const topSlopeScale = mix(float(0.76), float(0.46), matType).mul(topFaceMask);
+    const topWorldPerturb = vec3(
+      dHdX.mul(topSlopeScale).add(grooveSlopeX.mul(topFaceMask)),
+      float(0.0),
+      dHdZ.mul(topSlopeScale).add(grooveSlopeZ.mul(topFaceMask))
+    );
+    const n = normalize(nGeo.add(T.mul(baseNxy.x)).add(B.mul(baseNxy.y)).add(topWorldPerturb));
+    const normMapVar = dot(baseNxy, baseNxy).mul(0.38).add(dot(topWorldPerturb, topWorldPerturb).mul(0.26));
 
     // --- 3. Value-First Calibrated PBR: Fractured Dark Volcanic Basalt vs Forged Machined Blackened Steel ---
-    // Strong top-roof darkening keeps horizontal roofs dark volcanic obsidian in Cam 3 while vertical stepped cliffs & steel shine!
+    // Top-face multi-scale tonal modulation: dark quarried strata, deep coffer joints, weathered mineral rims, per-slab variance.
+    const topAlbedoBreakup = mix(
+      float(1.0),
+      slabTopTone
+        .mul(mix(float(0.38), float(1.62), hCenter))
+        .mul(mix(float(1.0), float(0.24), grooveMask))
+        .mul(mix(float(1.0), float(1.48), topEdgeWear)),
+      topFaceMask
+    );
+    // Keep horizontal roofs dark volcanic obsidian overall while preserving tonal separation across ridges and slabs.
     const topCapTone = mix(float(1.0), float(0.22), smoothstep(float(0.42), float(0.84), nGeo.y));
 
     // Fractured volcanic charcoal-slate basalt (cool dark igneous stone, NEVER warm tan wood!),
-    // high matte roughness (0.72..0.98) with subtle chiseled bevel catchlights!
+    // high matte roughness (0.72..0.98) with subtle chiseled bevel catchlights & top-face cleavage breakup!
     const basaltAlbedoScalar = mix(float(0.008), float(0.044), pow(clamp(cavity, float(0.02), float(1.0)), float(1.05)))
       .mul(mix(float(0.22), float(1.44), bTap.r))
       .mul(mix(float(0.76), float(1.24), macroVar))
       .mul(creviceAO)
       .mul(topCapTone)
+      .mul(topAlbedoBreakup)
       .mul(mix(float(1.0), float(1.24), effBevel));
     const basaltDiffuse = vec3(basaltAlbedoScalar.mul(0.95), basaltAlbedoScalar.mul(0.965), basaltAlbedoScalar.mul(0.99));
-    const basaltF0 = vec3(0.042, 0.042, 0.044);
-    const basaltRough = mix(bTap.g, float(0.54), effBevel.mul(0.42));
+    const basaltF0 = mix(
+      vec3(0.042, 0.042, 0.044),
+      vec3(0.068, 0.070, 0.076),
+      topEdgeWear.mul(0.65)
+    );
+    const basaltTopRough = clamp(
+      bTap.g.add(slabTopRoughDelta).sub(strataStep.mul(0.24).mul(aaMacro)).sub(topEdgeWear.mul(0.28)).add(grooveMask.mul(0.16)),
+      float(0.42),
+      float(0.98)
+    );
+    const basaltRough = mix(mix(bTap.g, basaltTopRough, topFaceMask), float(0.54), effBevel.mul(0.42));
 
     // Forged machined blackened steel: deep oil-quenched gunmetal with brushed anisotropic specular breakup
     // and crisp machined chamfer highlights contrasting matte volcanic basalt!
     const steelDiffuse = vec3(0.0022, 0.0027, 0.0036)
       .mul(mix(float(0.38), float(1.30), sTap.r))
       .mul(creviceAO)
-      .mul(topCapTone);
+      .mul(topCapTone)
+      .mul(topAlbedoBreakup);
     const wornF0 = mix(
-      vec3(0.10, 0.12, 0.15).mul(mix(float(0.42), float(1.35), sTap.r)).mul(topCapTone.mul(0.45).add(0.55)),
+      vec3(0.10, 0.12, 0.15)
+        .mul(mix(float(0.42), float(1.35), sTap.r))
+        .mul(mix(float(1.0), slabTopTone.mul(mix(float(0.55), float(1.45), hCenter)).mul(mix(float(1.0), float(0.30), grooveMask)), topFaceMask))
+        .mul(topCapTone.mul(0.45).add(0.55)),
       vec3(0.38, 0.42, 0.48).mul(topCapTone.mul(0.35).add(0.65)),
-      effWear
+      clamp(effWear.add(topEdgeWear.mul(0.75)), float(0.0), float(1.0))
     );
-    const steelRough = mix(sTap.g, float(0.18), effWear.mul(0.62));
+    const steelTopRough = clamp(
+      sTap.g.add(slabTopRoughDelta.mul(0.65)).add(grooveMask.mul(0.24)).sub(topEdgeWear.mul(0.10)),
+      float(0.16),
+      float(0.52)
+    );
+    const steelRough = mix(mix(sTap.g, steelTopRough, topFaceMask), float(0.18), effWear.mul(0.62));
 
     const diffuseCol = mix(basaltDiffuse, steelDiffuse, matType);
     const f0 = mix(basaltF0, wornF0, matType);
@@ -469,10 +587,21 @@ function makeSurfaceShading(u, seamYFn, textures) {
     const directCounter = diffuseCol.mul(nDotLCounter).add(specCounter.mul(0.75)).mul(counterCol).mul(ao);
 
     // Directional canyon-sky sheen strictly on machined blackened steel faces & chamfered bevels.
+    // On +Y top faces, modulate by slabTopTone, band-limited plate strata, recessed deck grooves, and edge wear
+    // so steel cantilever decks never read as flat grey squares.
     const rDir = reflect(vDir.negate(), n);
+    const steelTopSheenMod = mix(
+      float(1.0),
+      slabTopTone
+        .mul(mix(float(0.36), float(1.60), hCenter))
+        .mul(mix(float(1.0), float(0.20), grooveMask))
+        .mul(mix(float(1.0), float(1.50), topEdgeWear)),
+      topFaceMask
+    );
     const steelSkySheen = matType
       .mul(smoothstep(float(-0.15), float(0.85), rDir.y.mul(0.55).add(abs(rDir.x).mul(0.45))))
       .mul(sTap.r.mul(0.62).add(0.14))
+      .mul(steelTopSheenMod)
       .mul(float(0.036))
       .mul(u.uKeyInt.mul(0.42))
       .mul(ao)
@@ -481,9 +610,21 @@ function makeSurfaceShading(u, seamYFn, textures) {
     const steelSheenCol = vec3(0.86, 0.90, 0.96).mul(steelSkySheen);
 
     // Subtle upward canyon fill on deep overhangs only (strictly directional, zero floor lift).
+    // On tumbling falling boulders in Cam 3 (isFalling * highCamMask), provide subtle chasm-sky bounce
+    // so shadowed boulder facets read as solid 3D stone/steel masses rather than black cutouts over the beam.
     const fillDir = normalize(vec3(0.06, -0.82, 0.56));
     const nDotLFill = max(dot(n, fillDir), float(0.0));
     const directFill = diffuseCol.mul(nDotLFill).mul(vec3(0.88, 0.91, 0.96)).mul(u.uFillInt).mul(floorOcc).mul(canyonVis).mul(ao);
+    const sYFill = seamYFn(p.x, p.z);
+    const nearDatumFill = exp(max(float(0.0), abs(p.y.sub(sYFill)).sub(12.0)).negate().mul(0.055))
+      .mul(smoothstep(float(-82.0), float(-64.0), p.z))
+      .mul(smoothstep(float(-14.0), float(-28.0), p.z));
+    const fallingChasmFill = diffuseCol
+      .mul(vec3(0.86, 0.90, 0.98))
+      .mul(float(0.85).add(max(dot(n, normalize(vec3(0.0, 0.35, 0.94))), float(0.0)).mul(0.95)))
+      .mul(isFalling.mul(highCamMask).mul(nearDatumFill))
+      .mul(smoothstep(float(-20.0), float(45.0), p.y))
+      .mul(1.35);
 
     // Crisp grazing catchlight on chamfered bevels & machined steel edges (helps additive survival over aurora).
     const fresnel = pow(clamp(float(1.0).sub(max(dot(n, vDir), float(0.0))), 0.0, 1.0), float(3.8));
@@ -498,7 +639,7 @@ function makeSurfaceShading(u, seamYFn, textures) {
     // --- 6. Shared Analytical Datum-Intersection Lighting ---
     const matTexR = mix(bTap.r, sTap.r, matType);
     const datumOut = datumLightFn(
-      p, n, nGeo, vDir, diffuseCol, f0, roughness, ao, canyonVis, outerSpecMask, effBevel, matTexR, bandIdx
+      p, n, nGeo, vDir, diffuseCol, f0, roughness, ao, canyonVis, outerSpecMask, effBevel, matTexR, bandIdx, highCamMask, floorOcc
     );
 
     // Specular-only strobe glint strictly on worn machined chamfers (seizure-clamped in control.js).
@@ -511,6 +652,7 @@ function makeSurfaceShading(u, seamYFn, textures) {
       .add(directCounter)
       .add(steelSheenCol)
       .add(directFill)
+      .add(fallingChasmFill)
       .add(rimCol)
       .add(datumOut.totalCobalt)
       .add(glint);
@@ -552,8 +694,9 @@ export function createSlabMaterial(u, attrs, textures) {
   const vWorldNrm = varying(vec3(), "vWorldNrm");
   const vTexUv = varying(vec2(), "vTexUv");
   const vMeta = varying(vec4(), "vMeta");
-  const vMatBand = varying(vec2(), "vMatBand");
+  const vMatBand = varying(vec3(), "vMatBand");
   const vEdge = varying(vec3(), "vEdge");
+  const vLocalXZ = varying(vec2(), "vLocalXZ");
 
   const mat = new THREE.MeshBasicNodeMaterial();
   mat.name = "GravityLattice_SlabMat";
@@ -670,12 +813,14 @@ export function createSlabMaterial(u, attrs, textures) {
     const uvOff = vec2(fract(seed.mul(13.71)), fract(seed.mul(29.37)));
     const scaledUv = rawTriUv.mul(0.145).add(uvOff);
 
+    const isFalling = smoothstep(float(0.8), float(8.0), wFall);
     vWorldPos.assign(worldP);
     vWorldNrm.assign(nrmRot);
     vTexUv.assign(scaledUv);
     vMeta.assign(vec4(cavity, canyonFace, seed, pierSign));
-    vMatBand.assign(vec2(matType, bandIdx));
+    vMatBand.assign(vec3(matType, bandIdx, isFalling));
     vEdge.assign(aSurfaceMask);
+    vLocalXZ.assign(vec2(positionGeometry.x, positionGeometry.z));
     return worldP;
   })();
 
@@ -686,8 +831,11 @@ export function createSlabMaterial(u, attrs, textures) {
       vTexUv,
       vMeta.x,
       vMeta.y,
+      vMeta.z,
+      vLocalXZ,
       vMatBand.x,
       vMatBand.y,
+      vMatBand.z,
       vEdge.x,
       vEdge.y,
       vEdge.z
@@ -794,8 +942,11 @@ export function createShardMaterial(u, attrs, textures) {
       vTexUv,
       float(0.85),
       vShardInfo.x,
+      vShardInfo.w,
+      vec2(0.0, 0.0),
       vShardInfo.y,
       vShardInfo.z,
+      vShardInfo.w,
       vEdge.x,
       vEdge.y,
       vEdge.z
@@ -894,8 +1045,9 @@ export function createDustMaterial(u, attrs) {
     const distCam = length(p.sub(u.uCamPos));
     const nearFade = smoothstep(float(22.0), float(42.0), distCam);
     const farFade = exp(max(float(0.0), distCam.sub(135.0)).negate().mul(0.014));
+    const highCamDustFade = float(1.0).sub(smoothstep(float(120.0), float(195.0), u.uCamPos.y));
 
-    const energy = puff.mul(beamLight).mul(zTight).mul(vDustVis).mul(nearFade).mul(farFade).mul(u.uDatumGlow).mul(0.24);
+    const energy = puff.mul(beamLight).mul(zTight).mul(vDustVis).mul(nearFade).mul(farFade).mul(highCamDustFade).mul(u.uDatumGlow).mul(0.24);
     const rawRgb = u.uCobaltRgb.mul(energy);
     const rgb = rawRgb.div(vec3(1.0).add(rawRgb.mul(0.45)));
     const valRgb = vec3(luminance(rgb));
@@ -1000,44 +1152,107 @@ export function createDatumMaterial(u) {
       .add(pulseWaveA.mul(1.25))
       .add(pulseWaveB.mul(0.60));
 
-    // Smooth feathering inside open chasm for low cams + wall-to-wall cliff anchoring for Cam 3 abyss!
+    // Smooth feathering inside open chasm for low cams; fully off on steep Cam 3 overlook so Role 0 never leaks below Role 1.
+    const highCamMask = smoothstep(float(120.0), float(195.0), u.uCamPos.y);
     const spanMask = smoothstep(float(22.2), float(16.2), xAbs);
     const wallBite = exp(abs(xAbs.sub(20.2)).negate().mul(0.38)).mul(1.15).add(1.0);
 
     const echoGain = select(isEchoSlice, float(0.0), float(1.0));
-    const vertAngleMask = smoothstep(float(0.96), float(0.72), vDir.y);
+    const vertAngleMask = smoothstep(float(0.76), float(0.42), vDir.y).mul(float(1.0).sub(highCamMask));
     const vertEnergy = coreSignal.add(tightHalo).mul(spanMask).mul(wallBite).mul(breathMod).mul(echoGain).mul(vertAngleMask);
 
-    // Organic feathered multi-strand cobalt abyss seam for Cam 3 (ZERO hard rectangular card edges!).
-    const steepDownAngle = smoothstep(float(0.66), float(0.86), vDir.y);
-    const zSplit = splitHalf.mul(3.4);
-    const zEdgeFeather = smoothstep(float(26.0), float(6.0), abs(vLocalZ));
-    const zSpread = bowEnv.mul(float(1.6).add(u.uDropEnv.mul(2.4)).add(u.uDatumRippleAmp.mul(1.2)));
-    const zStrA = sin(p.x.mul(0.22).add(u.uDatumScanPhase.mul(1.75))).mul(zSpread);
-    const zStrB = cos(p.x.mul(0.31).sub(u.uDatumScanPhase.mul(1.35))).mul(zSpread.mul(0.82));
+    // Organic C1/C2 compact-support multi-strand cobalt abyss seam for Cam 3:
+    // - Analytically adapts chasm clearance width xClear to overhanging cantilevers & suspended slabs so dark overhangs
+    //   never razor-clip the glow into a hard block or jagged lower edge.
+    // - Uses cubic smoothstep (C2 compact support: f=f'=f''=0) well inside both mesh borders (|x|<=27, vLocalZ in [-40,+28])
+    //   so post-bloom sRGB falls strictly below 1/255 before any polygon edge.
+    // - Replaces C0 min() distance kinks with C^inf sums of smooth Gaussians inside an elliptical halo envelope.
+    const steepDownAngle = smoothstep(float(0.66), float(0.86), vDir.y).mul(highCamMask);
+    const xClear = clamp(
+      float(19.6).sub(u.uCantileverMeters.mul(0.52)).sub(u.uSuspendAmount.mul(2.8)),
+      float(10.0),
+      float(19.6)
+    );
+    const xNorm = clamp(xAbs.div(xClear), float(0.0), float(1.0));
+    const xSm = float(1.0).sub(xNorm.mul(xNorm).mul(float(3.0).sub(xNorm.mul(2.0))));
+
+    // Core filaments taper strictly INSIDE the wider soft Gaussian aura so razor-thin core tips
+    // never protrude past the halo envelope into black chasm.
+    const xCoreNorm = clamp(xAbs.div(xClear.mul(0.48)), float(0.0), float(1.0));
+    const xCoreSm = float(1.0).sub(xCoreNorm.mul(xCoreNorm).mul(float(3.0).sub(xCoreNorm.mul(2.0))));
+    const xCoreSq = xCoreSm.mul(xCoreSm);
+    const xCoreCompact = xCoreSq.mul(xCoreSq);
+
+    // Keep elliptical aura well-proportioned (landscape aspect) across every state strictly inside vLocalZ in [-40, +28].
+    const zClear = clamp(
+      max(xClear.mul(1.08), float(19.0).mul(u.uDatumSplitFrac)),
+      float(12.2),
+      float(21.5)
+    );
+    const zNorm = clamp(abs(vLocalZ).div(zClear), float(0.0), float(1.0));
+    const zSm = float(1.0).sub(zNorm.mul(zNorm).mul(float(3.0).sub(zNorm.mul(2.0))));
+    const zCompact = zSm.mul(zSm).mul(zSm);
+
+    const rEllip = clamp(length(vec2(xNorm, zNorm)), float(0.0), float(1.0));
+    const rSm = float(1.0).sub(rEllip.mul(rEllip).mul(float(3.0).sub(rEllip.mul(2.0))));
+    // C1 compact support (rSm^2 -> 9*(1-r)^4 near 0, f=f'=0 strictly inside mesh borders) combined with
+    // a smooth horizontal Gaussian taper so narrow build/drop chasms fade gently across the full aperture.
+    const rCompact = rSm.mul(rSm).mul(exp(xNorm.mul(xNorm).mul(-1.8)));
+    const auraNarrowScale = clamp(xClear.div(18.5), float(0.32), float(1.0));
+
+    // Taper twin-split offset gently toward outer ends so breakdown's split filaments stay crisp and well-separated
+    // with a dark trough between the two strands and zero rectangular card edges.
+    const zSplit = splitHalf.mul(3.15).mul(float(0.62).add(xCoreSm.mul(0.38)));
+    const zSpread = xCoreSm.mul(float(1.5).add(u.uDropEnv.mul(2.0)).add(u.uDatumRippleAmp.mul(1.0)));
+    const zStrA = sin(p.x.mul(0.24).add(u.uDatumScanPhase.mul(1.75))).mul(zSpread);
+    const zStrB = cos(p.x.mul(0.33).sub(u.uDatumScanPhase.mul(1.35))).mul(zSpread.mul(0.82));
 
     const dZUnified = abs(vLocalZ);
     const dZStrA = abs(vLocalZ.sub(zStrA));
     const dZStrB = abs(vLocalZ.sub(zStrB));
-    const dZTwin = min(abs(vLocalZ.sub(zSplit)), abs(vLocalZ.add(zSplit)));
+    const dZTwinA = abs(vLocalZ.sub(zSplit));
+    const dZTwinB = abs(vLocalZ.add(zSplit));
 
     const pxZ = max(fwidth(vLocalZ), float(0.015));
     const effZW = max(float(0.24), pxZ.mul(1.15));
     const zCons = pow(clamp(float(0.24).div(effZW), float(0.35), float(1.0)), float(0.58));
 
-    const zUnifiedSig = exp(dZUnified.negate().div(effZW))
-      .add(exp(dZStrA.negate().div(effZW.mul(1.4))).mul(0.68))
-      .add(exp(dZStrB.negate().div(effZW.mul(1.4))).mul(0.52))
-      .add(exp(min(dZUnified, min(dZStrA, dZStrB)).negate().div(effZW.mul(6.0))).mul(0.26));
-    const zTwinSig = exp(dZTwin.negate().div(effZW)).add(exp(dZTwin.negate().div(effZW.mul(5.2))).mul(0.24));
-    const zMainBeam = mix(zUnifiedSig, zTwinSig, u.uDatumSplitFrac).mul(zCons).mul(zEdgeFeather);
+    const wCore = effZW.mul(1.25);
+    const wStr = wCore.mul(1.45);
+    const tU0 = dZUnified.div(wCore);
+    const tUA = dZStrA.div(wStr);
+    const tUB = dZStrB.div(wStr);
+    const zCoreUnified = exp(tU0.mul(tU0).negate())
+      .add(exp(tUA.mul(tUA).negate()).mul(0.62))
+      .add(exp(tUB.mul(tUB).negate()).mul(0.48));
 
-    // Smoothly feathered well inside the x=+-27 mesh bounds so zero hard vertical card edge can EVER appear!
-    const abyssSpanMask = smoothstep(float(22.2), float(15.2), xAbs);
-    const abyssWallBite = exp(abs(xAbs.sub(19.2)).negate().mul(0.38)).mul(1.15).add(1.0);
-    const horizEnergy = zMainBeam
-      .mul(abyssSpanMask)
-      .mul(abyssWallBite)
+    const aU0 = dZUnified.div(3.1);
+    const aUA = dZStrA.div(3.5);
+    const aUB = dZStrB.div(3.5);
+    const aWide = dZUnified.div(7.8);
+    const zAuraUnified = exp(aU0.mul(aU0).negate()).mul(0.11)
+      .add(exp(aUA.mul(aUA).negate()).mul(0.06))
+      .add(exp(aUB.mul(aUB).negate()).mul(0.05))
+      .add(exp(aWide.mul(aWide).negate()).mul(0.036));
+
+    const wTwin = wCore.mul(1.15);
+    const tTA = dZTwinA.div(wTwin);
+    const tTB = dZTwinB.div(wTwin);
+    const zCoreTwin = exp(tTA.mul(tTA).negate()).add(exp(tTB.mul(tTB).negate())).mul(0.92);
+
+    const aTA1 = dZTwinA.div(2.2);
+    const aTB1 = dZTwinB.div(2.2);
+    const aTA2 = dZTwinA.div(5.6);
+    const aTB2 = dZTwinB.div(5.6);
+    const aTMid = dZUnified.div(7.5);
+    const zAuraTwin = exp(aTA1.mul(aTA1).negate()).add(exp(aTB1.mul(aTB1).negate())).mul(0.075)
+      .add(exp(aTA2.mul(aTA2).negate()).add(exp(aTB2.mul(aTB2).negate())).mul(0.020))
+      .add(exp(aTMid.mul(aTMid).negate()).mul(0.008));
+
+    const zCore = mix(zCoreUnified, zCoreTwin, u.uDatumSplitFrac).mul(xCoreCompact).mul(rCompact);
+    const zAura = mix(zAuraUnified, zAuraTwin, u.uDatumSplitFrac).mul(rCompact).mul(auraNarrowScale);
+    const horizEnergy = zCore.add(zAura)
+      .mul(zCons)
       .mul(breathMod)
       .mul(steepDownAngle)
       .mul(1.75);

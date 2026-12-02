@@ -375,6 +375,170 @@ def audit_cam3_abyss(beauty_cache, value_cache):
     return {"pass": all_ok, "frames": res}
 
 
+def audit_cam3_glow_edges_frame(rgb):
+    """Gate C6 (single frame): detect hard or jagged cobalt beam-glow boundaries in Cam 3.
+
+    Uses cobalt excess CE = max(0, B - max(R, G)) alongside Rec. 709 luma Y (because blue carries
+    only 7.22% of Rec. 709 luma), excludes genuine lit opaque slab silhouettes, and measures:
+      1. 1-px and 3-px vertical/horizontal glow-tail boundary steps in CE and Y.
+         Justified from sRGB 8-bit quantization (1/255 LSB, +-0.5/255 IGN dither, 12.92x dark slope):
+         - Tail boundary: min side CE <= 8/255 (~0.0024 linear, just above sRGB dark-toe knee),
+           max side CE >= 10/255 (>= 10x LSB, clearly visible cobalt).
+         - Smooth optical falloff over >= 12 px yields |d1 CE| <= 4/255 and |d3 CE| <= 12/255;
+           thresholds maxD1CE <= 12/255, maxD3CE <= 26/255, maxD1Y <= 14/255, hardPx <= 4
+           allow tight optical waists while rejecting clipped quads and dark-slab cutouts (45..76/255).
+      2. Upper and lower CE >= 8/255 iso-contour continuity & curvature kinks across unoccluded
+         columns: max adjacent jump <= 6 px, curvature kinks (|d2y| >= 5 or 5-px chord |d2y| >= 10) <= 2.
+    """
+    H, W = rgb.shape[:2]
+    x0, x1 = int(W * 0.38), int(W * 0.62)
+    y0, y1 = int(H * 0.32), int(H * 0.72)
+    sub = rgb[y0:y1, x0:x1]
+    y_255 = (sub @ LUMA_W) * 255.0
+    ce_255 = np.maximum(0.0, sub[..., 2] - np.maximum(sub[..., 0], sub[..., 1])) * 255.0
+
+    # Genuine visible opaque slab/debris mask: lit neutral rock/steel (min(R,G) >= 7/255 = 0.028, CE < 12/255),
+    # dilated by 4 px. Pitch-black slabs (RGB <= 4) are intentionally NOT excluded because invisible
+    # black geometry hard-cutting the glow against black chasm is the C6 defect.
+    lit_rock = (np.minimum(sub[..., 0], sub[..., 1]) >= 0.028) & (ce_255 < 12.0)
+    occ = lit_rock.copy()
+    for _ in range(4):
+        o = occ.copy()
+        o[1:, :] |= occ[:-1, :]
+        o[:-1, :] |= occ[1:, :]
+        o[:, 1:] |= occ[:, :-1]
+        o[:, :-1] |= occ[:, 1:]
+        occ = o
+
+    def step_stats(dist):
+        vv = (~occ[:-dist, :]) & (~occ[dist:, :])
+        ca, cb = ce_255[:-dist, :], ce_255[dist:, :]
+        ya, yb = y_255[:-dist, :], y_255[dist:, :]
+        tv = vv & (np.minimum(ca, cb) <= 8.0) & (np.maximum(ca, cb) >= 10.0)
+        dv_ce = np.abs(ca - cb) * tv
+        dv_y = np.abs(ya - yb) * tv
+
+        vh = (~occ[:, :-dist]) & (~occ[:, dist:])
+        cl, cr = ce_255[:, :-dist], ce_255[:, dist:]
+        yl, yr = y_255[:, :-dist], y_255[:, dist:]
+        th = vh & (np.minimum(cl, cr) <= 8.0) & (np.maximum(cl, cr) >= 10.0)
+        dh_ce = np.abs(cl - cr) * th
+        dh_y = np.abs(yl - yr) * th
+
+        vy, vx = np.unravel_index(np.argmax(dv_ce), dv_ce.shape)
+        hy, hx = np.unravel_index(np.argmax(dh_ce), dh_ce.shape)
+        return {
+            "maxDvCE": float(dv_ce[vy, vx]),
+            "maxDvY": float(dv_y.max()),
+            "dvLoc": [int(vx + x0), int(vy + y0)],
+            "maxDhCE": float(dh_ce[hy, hx]),
+            "maxDhY": float(dh_y.max()),
+            "dhLoc": [int(hx + x0), int(hy + y0)],
+            "hardV": int(((dv_ce >= 12.0) | (dv_y >= 14.0)).sum()) if dist == 1 else int((dv_ce >= 26.0).sum()),
+            "hardH": int(((dh_ce >= 12.0) | (dh_y >= 14.0)).sum()) if dist == 1 else int((dh_ce >= 26.0).sum()),
+        }
+
+    s1 = step_stats(1)
+    s3 = step_stats(3)
+
+    # Upper and lower CE >= 8/255 iso-contour continuity & curvature kinks on unoccluded columns.
+    glow_mask = (ce_255 >= 8.0) & (~occ)
+
+    def contour_metrics(pick_bottom):
+        xs_c = []
+        ys_c = []
+        for c in range(sub.shape[1]):
+            idx = np.where(glow_mask[:, c])[0]
+            if len(idx) < 3:
+                continue
+            yp = int(idx[-1] if pick_bottom else idx[0])
+            chk = yp + 2 if pick_bottom else yp - 2
+            if 0 <= chk < sub.shape[0] and occ[chk, c]:
+                continue
+            xs_c.append(c)
+            ys_c.append(yp)
+        if len(xs_c) < 14:
+            return 0, 0, 0
+        # Exclude 4 extreme left/right tangent columns where even an ideal smooth ellipse has dy/dx -> inf.
+        xa = np.array(xs_c[4:-4])
+        ya = np.array(ys_c[4:-4])
+        adj1 = np.diff(xa) == 1
+        max_jump = int(np.abs(np.diff(ya))[adj1].max()) if adj1.any() else 0
+        adj2 = (xa[2:] - xa[:-2]) == 2
+        curv1 = np.abs(ya[2:] - 2 * ya[1:-1] + ya[:-2])[adj2] if adj2.any() else np.array([0])
+        kinks = int((curv1 >= 5).sum())
+        max_curv = int(curv1.max()) if len(curv1) else 0
+        if len(xa) >= 11:
+            adj5 = (xa[10:] - xa[:-10]) == 10
+            if adj5.any():
+                curv5 = np.abs(ya[10:] - 2 * ya[5:-5] + ya[:-10])[adj5]
+                max_curv = max(max_curv, int(curv5.max()))
+                kinks += int((curv5 >= 10).sum())
+        return max_jump, max_curv, kinks
+
+    bot_jump, bot_curv, bot_kinks = contour_metrics(True)
+    top_jump, top_curv, top_kinks = contour_metrics(False)
+
+    max_d1_ce = max(s1["maxDvCE"], s1["maxDhCE"])
+    max_d3_ce = max(s3["maxDvCE"], s3["maxDhCE"])
+    max_d1_y = max(s1["maxDvY"], s1["maxDhY"])
+    hard_px = s1["hardV"] + s1["hardH"]
+    max_jump = max(bot_jump, top_jump)
+    total_kinks = bot_kinks + top_kinks
+
+    fails = []
+    if max_d1_ce > 12.0:
+        loc = s1["dvLoc"] if s1["maxDvCE"] >= s1["maxDhCE"] else s1["dhLoc"]
+        fails.append(f"d1CE={max_d1_ce:.1f}@{loc[0]},{loc[1]}>12")
+    if max_d3_ce > 26.0:
+        loc = s3["dvLoc"] if s3["maxDvCE"] >= s3["maxDhCE"] else s3["dhLoc"]
+        fails.append(f"d3CE={max_d3_ce:.1f}@{loc[0]},{loc[1]}>26")
+    if max_d1_y > 14.0:
+        fails.append(f"d1Y={max_d1_y:.1f}>14")
+    if hard_px > 4:
+        fails.append(f"hardPx={hard_px}>4")
+    if max_jump > 6:
+        fails.append(f"contourJump={max_jump}>6")
+    if total_kinks > 2:
+        fails.append(f"curvKinks={total_kinks}>2")
+
+    return {
+        "maxD1CE": round(max_d1_ce, 2),
+        "maxD1VCE": round(s1["maxDvCE"], 2),
+        "maxD1HCE": round(s1["maxDhCE"], 2),
+        "d1VLoc": s1["dvLoc"],
+        "d1HLoc": s1["dhLoc"],
+        "maxD3CE": round(max_d3_ce, 2),
+        "maxD3VCE": round(s3["maxDvCE"], 2),
+        "maxD3HCE": round(s3["maxDhCE"], 2),
+        "maxD1Y": round(max_d1_y, 2),
+        "hardStepPx": hard_px,
+        "botContourJump": bot_jump,
+        "topContourJump": top_jump,
+        "botMaxCurv": bot_curv,
+        "topMaxCurv": top_curv,
+        "curvKinks": total_kinks,
+        "pass": len(fails) == 0,
+        "fails": fails,
+    }
+
+
+def audit_cam3_glow_edges(beauty_cache):
+    """Gate C6: smooth beam glow boundary across all 5 Cam 3 states (no clipped block or jagged edge)."""
+    res = {}
+    all_ok = True
+    for st in STATES:
+        k3 = f"{st}_cam3"
+        if k3 not in beauty_cache:
+            all_ok = False
+            continue
+        r = audit_cam3_glow_edges_frame(beauty_cache[k3])
+        if not r["pass"]:
+            all_ok = False
+        res[k3] = r
+    return {"pass": all_ok, "frames": res}
+
+
 def audit_planet_mix_survival(beauty_cache, plates):
     """Gate C7: additive & 50/50 crossfade composites over aurora, swarm, and horizon."""
     plate_map = {tag: (rel, arr, clip) for tag, rel, arr, clip in plates}
@@ -502,6 +666,7 @@ def main():
         "strip": {},
         "debrisCoherence": {},
         "cam3Abyss": {},
+        "cam3GlowEdges": {},
         "datumActivity": {},
         "planetMix": {},
         "freshness": {},
@@ -805,6 +970,21 @@ def main():
             f"  {k:<16} L/R_occ={v['leftOcc']*100:4.1f}/{v['rightOcc']*100:4.1f}% "
             f"chasmP50={v['chasmP50']:.4f} blk={v['chasmBlackFrac']*100:4.1f}% "
             f"depthRatio={v['depthRatio']:.2f} vsCam0(1-SSIM)={v['dissimVsCam0']:.3f} "
+            f"-> {'PASS' if v['pass'] else 'FAIL(' + ','.join(v['fails']) + ')'}"
+        )
+
+    # --- 5b. Cam 3 beam glow edge smoothness & curvature gate (C6) ---
+    print("\n=== CAM 3 BEAM GLOW EDGE SMOOTHNESS (C6) ===")
+    glow_edge_res = audit_cam3_glow_edges(beauty_cache)
+    report["cam3GlowEdges"] = glow_edge_res
+    if not glow_edge_res["pass"]:
+        all_pass = False
+    for k, v in glow_edge_res["frames"].items():
+        print(
+            f"  {k:<16} d1CE={v['maxD1CE']:4.1f} (V={v['maxD1VCE']:4.1f}@{v['d1VLoc'][0]},{v['d1VLoc'][1]} "
+            f"H={v['maxD1HCE']:4.1f}@{v['d1HLoc'][0]},{v['d1HLoc'][1]}) "
+            f"d3CE={v['maxD3CE']:4.1f} d1Y={v['maxD1Y']:5.1f} hardPx={v['hardStepPx']:4d} "
+            f"jump(B/T)={v['botContourJump']:3d}/{v['topContourJump']:3d} kinks={v['curvKinks']:3d} "
             f"-> {'PASS' if v['pass'] else 'FAIL(' + ','.join(v['fails']) + ')'}"
         )
 
