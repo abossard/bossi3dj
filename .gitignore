@@ -37,3 +37,4 @@ three/node_modules/
 three/scenes/*/dist/
 three/tests/dist/
 three/host/gen/schemas/
+three/kit/smoke/dist/
