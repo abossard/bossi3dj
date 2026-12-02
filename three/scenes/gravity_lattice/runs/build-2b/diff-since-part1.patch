@@ -1,0 +1,2183 @@
+diff --git a/three/scenes/gravity_lattice/control.js b/three/scenes/gravity_lattice/control.js
+index 3cfc5630..5517f9f3 100644
+--- a/three/scenes/gravity_lattice/control.js
++++ b/three/scenes/gravity_lattice/control.js
+@@ -1,15 +1,24 @@
+-// Pure control and physics core for Gravity Lattice.
+-// Zero three.js / DOM dependencies; zero per-frame heap allocations.
++// Pure control and kinematic core for Gravity Lattice.
++// Zero three.js / DOM dependencies; zero per-frame heap allocations; zero state-name branching.
+ // Maps kit frame `f` ({ t, dt, c, hits, peak }) through fixed 1/120 s substeps
+-// into bounded, mass-weighted architectural state.
++// into bounded, mass-weighted architectural kinematics:
++//   - Orthogonal control axes (shear -> cantilevers & voids, collapse -> yield/suspension/calving,
++//     datum -> living interference seam, glow -> optical energy, key -> directional chiaroscuro)
++//   - Stateful hysteresis, fracture yield thresholds, 12 staggered ballistic calving waves,
++//     slow weighty tumble (0.35..1.13 rad/s), impact shatter timers, dust excitation, and slow re-assembly.
+ 
+ export const FIXED_DT = 1 / 120;
+ export const BAND_COUNT = 8;
++export const WAVE_COUNT = 12;
+ export const BAND_Y_MIN = -40.0;
+ export const BAND_Y_MAX = 200.0;
+ export const DATUM_Y_MIN = -22.0;
+ export const DATUM_Y_MAX = 96.0;
+ 
++// Fracture hysteresis thresholds (separates sub-yield suspension from super-yield ballistic calving).
++export const FRACTURE_YIELD_THRESH = 0.58;
++export const FRACTURE_RELOCK_THRESH = 0.14;
++
+ const MAX_FRAME_DT = 0.1;
+ const MAX_SUBSTEPS = 16; // covers up to 0.1 s at 120 Hz + remainder
+ const FLASH_RING_SIZE = 8;
+@@ -27,6 +36,35 @@ const PERIOD_C = 29.973;
+ const PERIOD_D = 48.719;
+ const PERIOD_E = 79.111;
+ 
++// Staggered calving schedules across 12 architectural cluster waves (0.00 s .. 1.96 s).
++// Waves 0..4 shear loose immediately at the fracture shock (visible dramatic break at +0.2 s),
++// while waves 5..11 cascade continuously across 0.34..1.96 s. Every wave falls 105..148 m over
++// 2.0..2.4 s at architectural tumble rates (0.35..1.13 rad/s), impacts into a visible rubble
++// field, dwells 1.0..1.6 s, and slowly climbs back over 4.0..5.5 s.
++export const WAVE_CALVE_DELAY = new Float32Array([
++  0.00, 0.00, 0.04, 0.09, 0.15, 0.34, 0.56, 0.80, 1.06, 1.34, 1.64, 1.96,
++]);
++const WAVE_INIT_VEL = new Float32Array([
++  38.0, 35.0, 34.0, 32.0, 30.0, 22.0, 24.0, 26.0, 20.0, 22.0, 24.0, 26.0,
++]);
++const WAVE_GRAVITY = new Float32Array([
++  24.0, 26.5, 28.0, 30.0, 25.0, 24.0, 27.0, 30.0, 23.0, 26.0, 29.0, 32.0,
++]);
++export const WAVE_MAX_DROP = new Float32Array([
++  122.0, 134.0, 140.0, 148.0, 128.0, 108.0, 118.0, 130.0, 104.0, 116.0, 128.0, 138.0,
++]);
++const WAVE_RUBBLE_DWELL = new Float32Array([
++  0.90, 1.00, 1.08, 1.18, 1.26, 1.32, 1.40, 1.48, 1.45, 1.50, 1.55, 1.60,
++]);
++const WAVE_CLIMB_SPEED = new Float32Array([
++  24.0, 25.0, 26.0, 26.5, 24.5, 22.0, 23.0, 24.0, 21.5, 22.5, 23.5, 24.5,
++]);
++export const WAVE_ANG_SPEED = new Float32Array(WAVE_COUNT);
++for (let w = 0; w < WAVE_COUNT; w++) {
++  // Architectural slow tumble strictly in [0.35, 1.13] rad/s.
++  WAVE_ANG_SPEED[w] = 0.35 + (((w * 0.6180339887) % 1.0) * 0.78);
++}
++
+ const DEFAULTS = Object.freeze({
+   level: 0.5,
+   bass: 0.0,
+@@ -64,6 +102,11 @@ function clamp01(x) {
+   return clamp(x, 0, 1);
+ }
+ 
++function smoothstep(edge0, edge1, x) {
++  const t = clamp01((x - edge0) / Math.max(1e-6, edge1 - edge0));
++  return t * t * (3.0 - 2.0 * t);
++}
++
+ function expFollow(cur, target, dt, tauAttack, tauRelease) {
+   const tau = target > cur ? tauAttack : tauRelease;
+   const k = 1 - Math.exp(-dt / Math.max(1e-4, tau));
+@@ -76,13 +119,14 @@ for (let b = 0; b < BAND_COUNT; b++) {
+   BAND_CENTERS[b] = BAND_Y_MIN + ((b + 0.5) / BAND_COUNT) * (BAND_Y_MAX - BAND_Y_MIN);
+ }
+ 
+-// Narrow post-AgX cobalt-indigo linear chromaticity centered on OKLCH h ~ 264 deg.
+-// Calibrated through Three.js AgX + sRGB OETF to stay clear of cyan (200..230), green, and magenta.
++// Narrow post-AgX cobalt-indigo linear chromaticity anchored tightly on OKLCH h ~ 264 deg.
++// Calibrated through Three.js AgX + sRGB OETF to resist lavender/periwinkle drift at high radiance
++// and stay clear of cyan (200..230), green, and magenta.
+ export function writeCobaltRgb(huePhase, outRgb) {
+-  const shift = Math.sin(huePhase * TWO_PI); // bounded +-4 deg tint trim around 264 deg
+-  const r = clamp(0.112 + 0.014 * shift, 0.092, 0.134);
+-  const g = clamp(0.196 - 0.012 * shift, 0.178, 0.216);
+-  const b = clamp(1.42 - 0.015 * Math.abs(shift), 1.38, 1.45);
++  const shift = Math.sin(huePhase * TWO_PI); // bounded +-3.5 deg tint trim around 264 deg
++  const r = clamp(0.088 + 0.011 * shift, 0.072, 0.104);
++  const g = clamp(0.194 - 0.010 * shift, 0.178, 0.210);
++  const b = clamp(1.44 - 0.012 * Math.abs(shift), 1.41, 1.46);
+   outRgb[0] = r;
+   outRgb[1] = g;
+   outRgb[2] = b;
+@@ -99,6 +143,8 @@ export function createController(options = {}) {
+   let simTime = 0.0;
+   let driftPhase = 0.0;
+   let idleClock = 0.0;
++  let datumScanPhase = 0.0;
++  let suspendDriftPhase = 0.0;
+ 
+   // Smoothed core & scene signals.
+   let levelFast = DEFAULTS.level;
+@@ -124,7 +170,7 @@ export function createController(options = {}) {
+ 
+   let datumPos = DEFAULTS.datum;
+   let datumVel = 0.0;
+-  let datumRecoilPos = 0.0; // physical damped tectonic recoil on drop/shock (returns to 0)
++  let datumRecoilPos = 0.0;
+   let datumRecoilVel = 0.0;
+   let datumWakeY = DATUM_Y_MIN + DEFAULTS.datum * (DATUM_Y_MAX - DATUM_Y_MIN);
+   let datumWakeStrength = 0.0;
+@@ -134,27 +180,43 @@ export function createController(options = {}) {
+   let keyPos = DEFAULTS.key;
+   let keyVel = 0.0;
+ 
+-  // Collapse continuous follower + 2 overlapping travelling wave slots.
++  // Orthogonal kinematic regimes: sub-yield suspension vs super-yield hysteretic ballistic calving.
+   let collapseSmooth = DEFAULTS.collapse;
++  let suspendEnv = 0.0;
++  let fractureArmed = false;
++  let calveClock = 99.0;
++  let dustExcitation = 0.0;
++  let shockCollapseDrive = 0.0;
++
++  // 12 independent staggered ballistic calving waves (pre-allocated TypedArrays, zero heap allocs).
++  // waveMode: 0 = INTACT, 1 = FALLING, 2 = RUBBLE_DWELL, 3 = REASCENDING.
++  const waveMode = new Uint8Array(WAVE_COUNT);
++  const waveFallY = new Float32Array(WAVE_COUNT);      // vertical drop distance in meters (0..maxDrop)
++  const waveVelY = new Float32Array(WAVE_COUNT);       // downward velocity (m/s)
++  const waveAngle = new Float32Array(WAVE_COUNT);      // accumulated tumble angle (rad)
++  const waveAngVel = new Float32Array(WAVE_COUNT);     // active angular velocity (rad/s)
++  const waveShatter = new Float32Array(WAVE_COUNT);    // 0..1 impact shatter / rubble field intensity
++  const waveVoid = new Float32Array(WAVE_COUNT);       // 0..1 open tower socket cavity
++  const waveLateral = new Float32Array(WAVE_COUNT);    // 0..1 outward chasm displacement
++  const waveDwell = new Float32Array(WAVE_COUNT);      // seconds spent in rubble dwell
++
++  // 2 overlapping optical wave-crest rings for datum seam shock visualization.
+   let w0Active = false;
+   let w0Age = 99.0;
+   let w0Amp = 0.0;
+   let w0OriginY = DATUM_Y_MIN + 0.5 * (DATUM_Y_MAX - DATUM_Y_MIN);
+-  let w0Speed = 128.0;
++  let w0Speed = 148.0;
+ 
+   let w1Active = false;
+   let w1Age = 99.0;
+   let w1Amp = 0.0;
+   let w1OriginY = w0OriginY;
+-  let w1Speed = 128.0;
++  let w1Speed = 148.0;
+ 
+-  // Per-band collapse fall phase, velocity, void openness, and datum lagging wake glow.
++  // Per-band summary & datum wake arrays (kept for compatibility and band-level wake glow).
+   const bandFallPhase = new Float32Array(BAND_COUNT);
+-  const bandFallVel = new Float32Array(BAND_COUNT);
+   const bandVoidOpen = new Float32Array(BAND_COUNT);
+   const bandGlowWake = new Float32Array(BAND_COUNT);
+-  const bandWaveHit0 = new Uint8Array(BAND_COUNT);
+-  const bandWaveHit1 = new Uint8Array(BAND_COUNT);
+ 
+   // Impulses and camera spring-mass recoil.
+   let shockEnv = 0.0;
+@@ -206,15 +268,41 @@ export function createController(options = {}) {
+     simTime: 0.0,
+     substeps: 0,
+ 
+-    // Architectural shear (meters & normalized).
++    // Architectural shear & cantilevered floor bands (orthogonal axis from /vj/shear).
+     shear: DEFAULTS.shear,
+-    shearMeters: DEFAULTS.shear * 9.5,
+-    shearLiftMeters: DEFAULTS.shear * 2.6,
++    cantileverExtend: 0.0,
++    cantileverMeters: 0.0,
++    bandVoidGapMeters: 0.0,
++    shearMeters: 0.0,
++    shearLiftMeters: 0.0,
+     bassTremor: 0.0,
+ 
+-    // Collapse wave front & per-band kinematics.
++    // Sub-yield poised suspension (orthogonal axis for sub-yield collapse / breakdown).
++    suspendAmount: 0.0,
++    suspendDriftPhase: 0.0,
++
++    // Super-yield staggered ballistic calving, impact shatter, dust, and slow re-assembly.
+     collapse: 0.0,
+     collapseDepth: 0.0,
++    fractureArmed: false,
++    calveClock: 99.0,
++    activeFallingCount: 0,
++    rubbleActiveCount: 0,
++    reascendingCount: 0,
++    meanWaveFallY: 0.0,
++    meanWaveVoid: 0.0,
++    totalShatter: 0.0,
++    dustExcitation: 0.0,
++    waveMode,
++    waveFallY,
++    waveVelY,
++    waveAngle,
++    waveAngVel,
++    waveShatter,
++    waveVoid,
++    waveLateral,
++
++    // Optical shock crest slots + per-band summaries.
+     wave0Age: 99.0,
+     wave0Amp: 0.0,
+     wave0OriginY: w0OriginY,
+@@ -227,7 +315,7 @@ export function createController(options = {}) {
+     bandVoidOpen,
+     bandGlowWake,
+ 
+-    // Focal character: active tectonic datum plane.
++    // Focal character: living modulated tectonic datum interference/scan sheet.
+     datumNorm: DEFAULTS.datum,
+     datumY: w0OriginY,
+     datumVelocity: 0.0,
+@@ -235,6 +323,9 @@ export function createController(options = {}) {
+     datumRippleAmp: 0.0,
+     datumRippleFreq: 1.0,
+     datumSplitWidth: 0.0,
++    datumSplitFrac: 0.0,
++    datumScanPhase: 0.0,
++    datumFlicker: 1.0,
+     datumGlow: 1.0,
+     datumCoreGain: 2.0,
+     datumWakeY: w0OriginY,
+@@ -244,14 +335,14 @@ export function createController(options = {}) {
+     keyNorm: DEFAULTS.key,
+     keyAzimuth: 0.0,
+     keyDir: new Float32Array([-0.86, 0.34, 0.38]),
+-    keyIntensity: 2.2,
+-    counterIntensity: 0.55,
+-    fillIntensity: 0.05,
++    keyIntensity: 3.4,
++    counterIntensity: 0.45,
++    fillIntensity: 0.03,
+     exposure: 1.0,
+-    bloomStrength: 0.22,
+-    bloomThreshold: 1.25,
+-    bloomRadius: 0.24,
+-    cobaltRgb: new Float32Array([0.115, 0.245, 1.38]),
++    bloomStrength: 0.20,
++    bloomThreshold: 1.24,
++    bloomRadius: 0.22,
++    cobaltRgb: new Float32Array([0.088, 0.194, 1.44]),
+     huePhase: 0.0,
+ 
+     // Impulses & seizure-safe flash.
+@@ -273,9 +364,9 @@ export function createController(options = {}) {
+     // Camera shot & motion.
+     shot: 0,
+     shotChanged: false,
+-    camPos: new Float32Array([0, -64, 48]),
+-    camTarget: new Float32Array([0, 62, -52]),
+-    camFov: 54.0,
++    camPos: new Float32Array([0, -56, 52]),
++    camTarget: new Float32Array([0, 68, -56]),
++    camFov: 52.0,
+     camRoll: 0.0,
+ 
+     // Autonomous drift phase & harmonics.
+@@ -286,17 +377,12 @@ export function createController(options = {}) {
+     driftD: 0.0,
+   };
+ 
+-  function launchWave(originY, amp, speed) {
+-    // Shift wave 0 into wave 1 so overlapping triggers never snap an active wave.
++  function launchOpticalWave(originY, amp, speed) {
+     w1Active = w0Active;
+     w1Age = w0Age;
+     w1Amp = w0Amp;
+     w1OriginY = w0OriginY;
+     w1Speed = w0Speed;
+-    for (let b = 0; b < BAND_COUNT; b++) {
+-      bandWaveHit1[b] = bandWaveHit0[b];
+-      bandWaveHit0[b] = 0;
+-    }
+     w0Active = true;
+     w0Age = 0.0;
+     w0Amp = clamp(amp, 0.0, 1.5);
+@@ -304,6 +390,13 @@ export function createController(options = {}) {
+     w0Speed = speed;
+   }
+ 
++  function armFractureCascade(forceRestart) {
++    if (!fractureArmed || forceRestart) {
++      fractureArmed = true;
++      calveClock = 0.0;
++    }
++  }
++
+   function countFlashesInWindow(nowT) {
+     let count = 0;
+     for (let i = 0; i < FLASH_RING_SIZE; i++) {
+@@ -335,49 +428,47 @@ export function createController(options = {}) {
+   function applyTriggers(dropHits, dropPeak, shockHits, shockPeak, hitHits, hitPeak) {
+     const datumYNow = DATUM_Y_MIN + datumPos * (DATUM_Y_MAX - DATUM_Y_MIN);
+ 
+-    // Accumulate multiple drop edges inside one frame without losing impulse.
+     if (dropHits > 0) {
+       const n = Math.min(8, Math.max(1, Math.round(dropHits)));
+       const p = clamp(dropPeak > 0 ? dropPeak : 1.0, 0.5, 1.5);
+       const gain = p * (1.0 + 0.35 * (n - 1));
+       dropPulseEnv = clamp(dropPulseEnv + 0.95 * gain, 0.0, 1.5);
+       dropAge = 0.0;
+-      datumSplitEnv = clamp(datumSplitEnv + 0.75 * gain, 0.0, 1.35);
++      datumSplitEnv = clamp(datumSplitEnv + 0.72 * gain, 0.0, 1.35);
+       datumRippleEnv = clamp(datumRippleEnv + 0.95 * gain, 0.0, 1.5);
+-      datumRecoilVel += 64.0 * gain; // bold upward tectonic surge (~18 m) on drop -> visibly sweeps across strip with trailing wake!
+-      shockRecoilVel += 8.2 * gain;
++      datumRecoilVel += 52.0 * gain;
++      shockRecoilVel += 7.5 * gain;
++      dustExcitation = clamp(dustExcitation + 0.42 * gain, 0.0, 1.5);
+       cumulativeImpulse += gain;
+-      launchWave(datumYNow, Math.min(1.5, 1.15 * gain), 155.0);
++      launchOpticalWave(datumYNow, Math.min(1.5, 1.15 * gain), 155.0);
++      armFractureCascade(true);
+     }
+ 
+-    // Accumulate multiple shock edges inside one frame.
+     if (shockHits > 0) {
+       const n = Math.min(8, Math.max(1, Math.round(shockHits)));
+       const p = clamp(shockPeak > 0 ? shockPeak : 0.75, 0.25, 1.5);
+       const totalShock = Math.min(2.6, p * (1.0 + 0.42 * (n - 1)));
+       shockEnv = clamp(shockEnv + totalShock * 0.72, 0.0, 1.5);
+-      shockRecoilVel += totalShock * 6.4;
++      shockRecoilVel += totalShock * 6.0;
+       datumRippleEnv = clamp(datumRippleEnv + totalShock * 0.55, 0.0, 1.5);
+-      datumSplitEnv = clamp(datumSplitEnv + totalShock * 0.28, 0.0, 1.35);
++      datumSplitEnv = clamp(datumSplitEnv + totalShock * 0.26, 0.0, 1.35);
+       cumulativeImpulse += totalShock;
+-      // Heavy shocks (>= 0.90) launch a full collapse wave (supports core-only recordings like drowning);
+-      // routine groove shocks (< 0.90) create a tight ripple/recoil without collapsing idle towers.
++      // Heavy shocks (>= 0.88) arm calving on core-only recordings (e.g. drowning) cleanly.
+       if (dropHits === 0 && p >= 0.88) {
+-        const waveAmp = clamp((p - 0.55) * 1.15, 0.35, 1.35);
+-        launchWave(datumYNow, waveAmp, 220.0);
++        shockCollapseDrive = clamp(Math.max(shockCollapseDrive, 0.75 + (p - 0.88) * 0.6), 0.0, 1.2);
++        launchOpticalWave(datumYNow, clamp((p - 0.55) * 1.15, 0.35, 1.35), 210.0);
++        armFractureCascade(dropAge > 2.4);
+       } else if (dropHits === 0 && collapseSmooth > 0.25) {
+-        const waveAmp = clamp(totalShock * 0.28, 0.12, 0.55);
+-        launchWave(datumYNow, waveAmp, 200.0);
++        launchOpticalWave(datumYNow, clamp(totalShock * 0.28, 0.12, 0.55), 195.0);
+       }
+     }
+ 
+-    // Accumulate multiple hit edges inside one frame (wide-angle camera kick + datum spark).
+     if (hitHits > 0) {
+       const n = Math.min(8, Math.max(1, Math.round(hitHits)));
+       const p = clamp(hitPeak > 0 ? hitPeak : 1.0, 0.3, 1.2);
+       const gain = p * (1.0 + 0.35 * (n - 1));
+       hitEnv = clamp(hitEnv + 0.75 * gain, 0.0, 1.4);
+-      hitFovKick = clamp(hitFovKick + 3.2 * gain, 0.0, 6.0);
++      hitFovKick = clamp(hitFovKick + 3.0 * gain, 0.0, 5.5);
+       datumRippleEnv = clamp(datumRippleEnv + 0.35 * gain, 0.0, 1.5);
+       cumulativeImpulse += gain * 0.6;
+     }
+@@ -387,7 +478,7 @@ export function createController(options = {}) {
+     simTime += dt;
+     idleClock += dt;
+ 
+-    // 1. Asymmetric followers for fast/slow music controls.
++    // 1. Asymmetric followers for fast/slow controls.
+     levelFast = expFollow(levelFast, inLevel, dt, 0.030, 0.20);
+     levelSlow = expFollow(levelSlow, inLevel, dt, 0.45, 1.25);
+     bassFast = expFollow(bassFast, inBass, dt, 0.022, 0.16);
+@@ -396,7 +487,7 @@ export function createController(options = {}) {
+     intensityEnv = expFollow(intensityEnv, inIntensity, dt, 0.18, 0.35);
+     energyEnv = expFollow(energyEnv, inEnergy, dt, 0.35, 0.65);
+     buildEnv = expFollow(buildEnv, inBuild, dt, 0.25, 0.45);
+-    breakdownEnv = expFollow(breakdownEnv, inBreakdown, dt, 0.40, 0.55);
++    breakdownEnv = expFollow(breakdownEnv, inBreakdown, dt, 0.38, 0.50);
+     dropEnvSmooth = expFollow(dropEnvSmooth, inDropEnv, dt, 0.030, 0.30);
+     camSpeedEnv = expFollow(camSpeedEnv, inCamSpeed, dt, 0.35, 0.55);
+     glowEnv = expFollow(glowEnv, inGlow, dt, 0.040, 0.22);
+@@ -408,66 +499,205 @@ export function createController(options = {}) {
+     hueUnwrapped += dh * Math.min(1.0, dt * 3.0);
+     prevRawHue = inHue;
+ 
+-    // 2. Autonomous slow drift phase (never halts, never snaps).
++    // 2. Autonomous slow drift & living datum scan phase.
+     const driftRate = 0.55 + 0.90 * camSpeedEnv;
+     driftPhase += dt * driftRate;
++    const scanRate = 0.85 + 1.85 * buildEnv + 2.20 * dropPulseEnv - 0.50 * breakdownEnv;
++    datumScanPhase += dt * Math.max(0.20, scanRate);
++    suspendDriftPhase += dt * (0.45 + 0.35 * breakdownEnv);
+ 
+-    // 3. Heavy basalt shear spring (asymmetric: slower heave apart, heavier damped settle).
+-    const shearOmega = inShear > shearPos ? 4.2 : 2.8;
++    // 3. Heavy basalt shear spring (drives cantilevered floor bands & deep horizontal voids).
++    const shearOmega = inShear > shearPos ? 4.0 : 2.6;
+     const shearZeta = inShear > shearPos ? 0.92 : 1.05;
+     const shearAcc = shearOmega * shearOmega * (inShear - shearPos) - 2.0 * shearZeta * shearOmega * shearVel;
+     shearVel += shearAcc * dt;
+     shearPos = clamp01(shearPos + shearVel * dt);
+ 
+-    // 4. Datum plane heavy gantry spring (smooths sparse 1.4 Hz Magic updates cleanly).
++    // 4. Datum plane heavy gantry spring + autonomous breathing.
+     const dA = Math.sin((driftPhase / PERIOD_A) * TWO_PI + seedPhaseA);
+     const dB = Math.cos((driftPhase / PERIOD_B) * TWO_PI + seedPhaseB);
+     const dC = Math.sin((driftPhase / PERIOD_C) * TWO_PI + seedPhaseC);
+     const dD = Math.cos((idleClock / PERIOD_D) * TWO_PI + seedPhaseA * 0.5);
+     const dE = Math.sin((idleClock / PERIOD_E) * TWO_PI + seedPhaseB * 0.7);
+ 
+-    // Small autonomous breathing on datum & key using balanced incommensurate harmonics.
+-    const datumTarget = clamp01(inDatum + (0.034 * dA + 0.032 * dC + 0.026 * dD) * (1.0 - 0.35 * breakdownEnv));
++    const datumTarget = clamp01(inDatum + (0.032 * dA + 0.028 * dC + 0.024 * dD) * (1.0 - 0.35 * breakdownEnv));
+     const datumOmega = 3.8;
+     const datumZeta = 0.94;
+     const datumAcc = datumOmega * datumOmega * (datumTarget - datumPos) - 2.0 * datumZeta * datumOmega * datumVel;
+     datumVel += datumAcc * dt;
+     datumPos = clamp01(datumPos + datumVel * dt);
+ 
+-    // Physical damped datum recoil spring (surges visibly upward on drop ignition, settles back cleanly to /vj/datum).
+-    const drAcc = -1.30 * 1.30 * datumRecoilPos - 2.0 * 0.78 * 1.30 * datumRecoilVel;
++    const drAcc = -1.35 * 1.35 * datumRecoilPos - 2.0 * 0.78 * 1.35 * datumRecoilVel;
+     datumRecoilVel += drAcc * dt;
+-    datumRecoilPos = clamp(datumRecoilPos + datumRecoilVel * dt, -14.0, 28.0);
++    datumRecoilPos = clamp(datumRecoilPos + datumRecoilVel * dt, -14.0, 26.0);
+ 
+-    const datumYNow = clamp(DATUM_Y_MIN + datumPos * (DATUM_Y_MAX - DATUM_Y_MIN) + datumRecoilPos, DATUM_Y_MIN - 6.0, DATUM_Y_MAX + 12.0);
++    const datumYNow = clamp(
++      DATUM_Y_MIN + datumPos * (DATUM_Y_MAX - DATUM_Y_MIN) + datumRecoilPos,
++      DATUM_Y_MIN - 6.0,
++      DATUM_Y_MAX + 12.0
++    );
+     const datumVelMps = datumVel * (DATUM_Y_MAX - DATUM_Y_MIN) + datumRecoilVel;
+ 
+-    // Lagging wake follows datum plane altitude with a rich 1.6 s phosphorescent trail on passed strata.
+-    datumWakeY = expFollow(datumWakeY, datumYNow, dt, 1.65, 1.65);
+-    const sweepSpeedNorm = clamp01(Math.abs(datumVelMps) / 7.5);
++    datumWakeY = expFollow(datumWakeY, datumYNow, dt, 1.55, 1.55);
++    const sweepSpeedNorm = clamp01(Math.abs(datumVelMps) / 8.0);
+     const wakeGapNorm = clamp01(Math.abs(datumYNow - datumWakeY) / 10.0);
+-    const wakeTarget = clamp01(0.26 + Math.max(sweepSpeedNorm, wakeGapNorm) * 0.74 + dropPulseEnv * 0.50 + shockEnv * 0.30);
+-    datumWakeStrength = expFollow(datumWakeStrength, wakeTarget, dt, 0.06, 1.65);
++    const wakeTarget = clamp01(0.18 + Math.max(sweepSpeedNorm, wakeGapNorm) * 0.65 + dropPulseEnv * 0.45 + shockEnv * 0.25);
++    datumWakeStrength = expFollow(datumWakeStrength, wakeTarget, dt, 0.06, 1.55);
+ 
+-    // Datum seam split (opens under shear, build tension, and drop/shock impulses).
+-    const splitTarget = clamp01(shearPos * 0.75 + buildEnv * 0.30 + collapseSmooth * 0.45);
+-    datumSplitEnv = expFollow(datumSplitEnv, splitTarget, dt, 0.08, 0.48);
++    const splitTarget = clamp01(shearPos * 0.40 + breakdownEnv * 0.95 + collapseSmooth * 0.35);
++    datumSplitEnv = expFollow(datumSplitEnv, splitTarget, dt, 0.09, 0.48);
+ 
+-    // Datum ripple excitation (driven by bass, beat, build tension, and impulses).
+-    const rippleTarget = clamp01(bassFast * 0.55 + beatEnv * 0.35 + buildEnv * 0.45 + shockEnv * 0.55);
++    const rippleTarget = clamp01(0.12 + bassFast * 0.45 + beatEnv * 0.30 + buildEnv * 0.50 + shockEnv * 0.55);
+     datumRippleEnv = expFollow(datumRippleEnv, rippleTarget, dt, 0.025, 0.28);
+ 
+-    // 5. Raking key light azimuth spring (smooths sparse 1.4 Hz Magic updates).
+-    const keyTarget = clamp01(inKey + 0.034 * dB + 0.030 * dE + 0.020 * dA);
++    // 5. Raking key light azimuth spring (smooths sparse Magic updates).
++    const keyTarget = clamp01(inKey + 0.032 * dB + 0.028 * dE + 0.018 * dA);
+     const keyOmega = 2.2;
+     const keyZeta = 0.98;
+     const keyAcc = keyOmega * keyOmega * (keyTarget - keyPos) - 2.0 * keyZeta * keyOmega * keyVel;
+     keyVel += keyAcc * dt;
+     keyPos = clamp01(keyPos + keyVel * dt);
+ 
+-    // 6. Collapse envelope & travelling wave propagation across 8 architectural elevation bands.
+-    collapseSmooth = expFollow(collapseSmooth, inCollapse, dt, 0.045, 0.32);
++    // 6. Collapse hysteresis, sub-yield suspension, and 12-wave staggered ballistic calving.
++    collapseSmooth = expFollow(collapseSmooth, inCollapse, dt, 0.045, 0.30);
++    shockCollapseDrive *= Math.exp(-dt / 1.4);
++
++    const fractureStress = Math.max(collapseSmooth, shockCollapseDrive, dropPulseEnv * 0.85);
++
++    // Hysteresis latch: arm fracture cascade when stress crosses FRACTURE_YIELD_THRESH,
++    // disarm only after stress falls below FRACTURE_RELOCK_THRESH AND drop cascade completes.
++    if (!fractureArmed && fractureStress >= FRACTURE_YIELD_THRESH) {
++      armFractureCascade(false);
++    } else if (fractureArmed && fractureStress < FRACTURE_RELOCK_THRESH && dropAge > 2.35 && calveClock > 2.25) {
++      fractureArmed = false;
++    }
++
++    if (fractureArmed) {
++      calveClock = Math.min(99.0, calveClock + dt);
++    }
++
++    // Sub-yield suspension regime (collapse below yield threshold + low-gravity breakdown poise).
++    let anyActiveCalved = 0;
++    for (let w = 0; w < WAVE_COUNT; w++) {
++      if (waveMode[w] !== 0) anyActiveCalved++;
++    }
++    const calvedSuppress = clamp01(1.0 - (anyActiveCalved / 4.0));
++    const subYieldBand = collapseSmooth * (1.0 - smoothstep(0.45, 0.62, collapseSmooth));
++    const suspendTarget = clamp01((subYieldBand * 2.1 + breakdownEnv * 0.82) * calvedSuppress * (fractureArmed ? 0.0 : 1.0));
++    suspendEnv = expFollow(suspendEnv, suspendTarget, dt, 0.40, 0.50);
++
++    // Step each of the 12 staggered architectural calving waves.
++    let activeFalling = 0;
++    let activeRubble = 0;
++    let activeReascend = 0;
++
++    for (let w = 0; w < WAVE_COUNT; w++) {
++      const mode = waveMode[w];
++      const maxDrop = WAVE_MAX_DROP[w];
++
++      if (mode === 0) {
++        // INTACT: check staggered calving trigger while fracture cascade is armed.
++        const withinCascade = fractureArmed && (fractureStress >= FRACTURE_RELOCK_THRESH || dropAge <= 2.30);
++        if (withinCascade && calveClock >= WAVE_CALVE_DELAY[w]) {
++          waveMode[w] = 1;
++          waveVelY[w] = WAVE_INIT_VEL[w];
++          waveAngVel[w] = WAVE_ANG_SPEED[w];
++          waveVoid[w] = 1.0;
++          waveLateral[w] = Math.max(waveLateral[w], 0.16);
++          // Immediate small shear spall & dust puff at the fracture line.
++          waveShatter[w] = 0.22;
++          dustExcitation = clamp(dustExcitation + 0.10, 0.0, 1.5);
++          activeFalling++;
++        } else {
++          waveFallY[w] = 0.0;
++          waveVelY[w] = 0.0;
++          waveAngle[w] = 0.0;
++          waveAngVel[w] = 0.0;
++          waveShatter[w] *= Math.exp(-dt / 0.35);
++          waveVoid[w] = expFollow(waveVoid[w], 0.0, dt, 0.15, 0.25);
++          waveLateral[w] = expFollow(waveLateral[w], 0.0, dt, 0.15, 0.25);
++        }
++      } else if (mode === 1) {
++        // FALLING: true ballistic gravity + slow weighty architectural tumble (0.35..1.13 rad/s).
++        waveVelY[w] += WAVE_GRAVITY[w] * dt;
++        waveFallY[w] += waveVelY[w] * dt;
++        waveAngle[w] += waveAngVel[w] * dt;
++        waveLateral[w] = Math.min(1.0, waveLateral[w] + dt * 2.1);
++        waveVoid[w] = 1.0;
++        // Modest shear-spall trailing shards while mid-air.
++        waveShatter[w] = expFollow(waveShatter[w], 0.26, dt, 0.20, 0.45);
++
++        if (waveFallY[w] >= maxDrop) {
++          // IMPACT on lower chasm / rubble shelf! Trigger shatter timer and dust plume.
++          waveFallY[w] = maxDrop;
++          waveVelY[w] = 0.0;
++          waveMode[w] = 2;
++          waveDwell[w] = 0.0;
++          waveShatter[w] = 1.0;
++          dustExcitation = clamp(dustExcitation + 0.34, 0.0, 1.5);
++          shockRecoilVel += 0.9;
++          activeRubble++;
++        } else {
++          activeFalling++;
++        }
++      } else if (mode === 2) {
++        // RUBBLE_DWELL: settled angular rubble field, damped rock-settling, strong shard/dust visibility.
++        waveDwell[w] += dt;
++        waveAngVel[w] *= Math.exp(-dt * 4.5);
++        waveAngle[w] += waveAngVel[w] * dt;
++        waveVoid[w] = 1.0;
++        waveLateral[w] = expFollow(waveLateral[w], 1.0, dt, 0.15, 0.25);
++        // Keep rubble shatter prominently visible across dwell.
++        waveShatter[w] = Math.max(0.76, waveShatter[w] * Math.exp(-dt / 4.2));
++
++        const canReassemble =
++          (waveDwell[w] >= WAVE_RUBBLE_DWELL[w] && fractureStress < 0.52) ||
++          waveDwell[w] >= WAVE_RUBBLE_DWELL[w] + 1.65;
++        if (canReassemble) {
++          waveMode[w] = 3;
++          activeReascend++;
++        } else {
++          activeRubble++;
++        }
++      } else {
++        // REASCENDING: slow heavy anti-gravity climb back into half-empty tower slots.
++        const climb = WAVE_CLIMB_SPEED[w] * dt;
++        const prevFall = waveFallY[w];
++        const nextFall = Math.max(0.0, prevFall - climb);
++        waveFallY[w] = nextFall;
++        const fracRem = nextFall / Math.max(1.0, maxDrop);
++        // Smoothly un-rotate and pull lateral offset back only in the final 35% of re-seating.
++        waveAngle[w] *= prevFall > 1e-4 ? (nextFall / prevFall) : 0.0;
++        waveAngVel[w] = 0.0;
++        waveLateral[w] = smoothstep(0.0, 0.35, fracRem);
++        // Socket stays open as a half-empty void until slab nearly returns home.
++        waveVoid[w] = smoothstep(0.0, 0.25, fracRem);
++        // Rubble field decays smoothly as fragments coalesce back into the ascending slab.
++        waveShatter[w] = Math.max(0.0, fracRem * 0.72);
++
++        if (nextFall <= 0.05) {
++          waveMode[w] = 0;
++          waveFallY[w] = 0.0;
++          waveVelY[w] = 0.0;
++          waveAngle[w] = 0.0;
++          waveAngVel[w] = 0.0;
++          waveShatter[w] = 0.0;
++          waveVoid[w] = 0.0;
++          waveLateral[w] = 0.0;
++          waveDwell[w] = 0.0;
++        } else {
++          activeReascend++;
++        }
++      }
++    }
++
++    // Dust excitation decays smoothly over ~2.4 s so datum-lit plumes linger cleanly after impact.
++    dustExcitation = Math.max(
++      dustExcitation * Math.exp(-dt / 2.2),
++      clamp01((activeFalling * 0.06 + activeRubble * 0.09) * (0.45 + 0.55 * dropEnvSmooth))
++    );
+ 
++    // Optical shock crest slots.
+     if (w0Active) {
+       w0Age += dt;
+       if (w0Age > 8.0) {
+@@ -483,69 +713,25 @@ export function createController(options = {}) {
+       }
+     }
+ 
+-    const r0 = w0Active ? w0Age * w0Speed : -1.0;
+-    const r1 = w1Active ? w1Age * w1Speed : -1.0;
+-
++    // Update per-band summary & datum wake glow.
+     for (let b = 0; b < BAND_COUNT; b++) {
+       const by = BAND_CENTERS[b];
+-
+-      // Charge per-band phosphorescent wake whenever the datum plane passes near this stratum.
+       const distDatum = Math.abs(by - datumYNow);
+-      const nearDatum = Math.max(0.0, 1.0 - distDatum / 26.0);
+-      const wakeDrive = nearDatum * nearDatum * (0.55 + 0.45 * glowEnv + 0.4 * dropPulseEnv);
++      const nearDatum = Math.max(0.0, 1.0 - distDatum / 24.0);
++      const wakeDrive = nearDatum * nearDatum * (0.45 + 0.45 * glowEnv + 0.35 * dropPulseEnv);
+       if (wakeDrive > bandGlowWake[b]) {
+-        bandGlowWake[b] = expFollow(bandGlowWake[b], wakeDrive, dt, 0.04, 1.35);
++        bandGlowWake[b] = expFollow(bandGlowWake[b], wakeDrive, dt, 0.04, 1.25);
+       } else {
+-        bandGlowWake[b] *= Math.exp(-dt / 1.45);
+-      }
+-
+-      // Check travelling wave arrival at this band's altitude -> impart smooth progressive release impulse.
+-      if (w0Active && bandWaveHit0[b] === 0 && Math.abs(by - w0OriginY) <= r0) {
+-        bandWaveHit0[b] = 1;
+-        const atten = Math.exp(-Math.abs(by - w0OriginY) / 160.0);
+-        const kick = w0Amp * atten * (1.25 + 1.15 * Math.max(collapseSmooth, dropPulseEnv));
+-        bandFallVel[b] += kick;
+-        bandGlowWake[b] = Math.min(1.4, bandGlowWake[b] + 0.85 * w0Amp * atten);
+-      }
+-      if (w1Active && bandWaveHit1[b] === 0 && Math.abs(by - w1OriginY) <= r1) {
+-        bandWaveHit1[b] = 1;
+-        const atten = Math.exp(-Math.abs(by - w1OriginY) / 160.0);
+-        bandFallVel[b] += w1Amp * atten * (0.8 + 0.8 * collapseSmooth);
+-      }
+-
+-      // Track collapseSmooth with natural ballistic fall-and-re-stack envelope across the 2.5 s strip window.
+-      let bandTarget = collapseSmooth * 0.90;
+-      if (w0Active) {
+-        const d0 = Math.abs(by - w0OriginY);
+-        const tau0 = Math.max(0.0, w0Age - d0 / w0Speed);
+-        if (tau0 > 0.0) {
+-          const waveTail = w0Amp * Math.exp(-tau0 / 0.34) * Math.exp(-d0 / 160.0);
+-          bandTarget = Math.min(0.95, Math.max(bandTarget * Math.exp(-tau0 * 0.22), waveTail * 0.65 + collapseSmooth * 0.78));
+-        }
++        bandGlowWake[b] *= Math.exp(-dt / 1.35);
+       }
+ 
+-      // Asymmetric gravity fall (progressive heavy basalt detachment) vs crisp damped re-stacking.
+-      const phase = bandFallPhase[b];
+-      const vel = bandFallVel[b];
+-      const falling = bandTarget > phase || vel > 0.05;
+-      const kSpring = falling ? 18.0 : 16.0;
+-      const kDamp = falling ? 6.6 : 8.2;
+-      const acc = kSpring * (bandTarget - phase) - kDamp * vel;
+-      let nextVel = vel + acc * dt;
+-      let nextPhase = phase + nextVel * dt;
+-      if (nextPhase < 0.0) {
+-        nextPhase = 0.0;
+-        if (nextVel < 0.0) nextVel *= -0.06;
+-      } else if (nextPhase > 1.0) {
+-        nextPhase = 1.0;
+-        if (nextVel > 0.0) nextVel = 0.0;
+-      }
+-      bandFallPhase[b] = nextPhase;
+-      bandFallVel[b] = nextVel;
+-
+-      // Excavated void opens sharply on release and closes smoothly as slabs re-seat.
+-      const voidTarget = clamp01(nextPhase * 1.15);
+-      bandVoidOpen[b] = expFollow(bandVoidOpen[b], voidTarget, dt, 0.03, 0.24);
++      // Map band b to representative waves so legacy bandFallPhase / bandVoidOpen stay truthful.
++      const wA = b % WAVE_COUNT;
++      const wB = (b + 4) % WAVE_COUNT;
++      const fA = waveFallY[wA] / WAVE_MAX_DROP[wA];
++      const fB = waveFallY[wB] / WAVE_MAX_DROP[wB];
++      bandFallPhase[b] = clamp01(0.5 * (fA + fB));
++      bandVoidOpen[b] = clamp01(0.5 * (waveVoid[wA] + waveVoid[wB]));
+     }
+ 
+     // 7. Impulse envelopes & camera spring-mass recoil.
+@@ -564,7 +750,6 @@ export function createController(options = {}) {
+     if (rawStrobeHigh && !prevRawStrobeHigh) {
+       tryAcceptFlash(inStrobe, simTime);
+     } else if (rawStrobeHigh && flashPeakTimer <= 0.0 && simTime - lastFlashTime >= FLASH_MIN_SPACING_S) {
+-      // Sustained high strobe re-checks window safely (never exceeds 3/s).
+       tryAcceptFlash(inStrobe, simTime);
+     }
+     prevRawStrobeHigh = rawStrobeHigh;
+@@ -575,6 +760,11 @@ export function createController(options = {}) {
+       flashPeakAmp = 0.0;
+     }
+     strobeTailEnv *= Math.exp(-dt / 0.14);
++
++    // Store counts for output sync.
++    state.activeFallingCount = activeFalling;
++    state.rubbleActiveCount = activeRubble;
++    state.reascendingCount = activeReascend;
+   }
+ 
+   function writeOutputs() {
+@@ -591,17 +781,41 @@ export function createController(options = {}) {
+     state.driftC = dC;
+     state.driftD = dD;
+ 
+-    // Architectural shear (heavy basalt cantilevers).
++    // Orthogonal Axis 1 (/vj/shear): nonlinear cantilever slide + vertical band void dilation.
++    // Idle (0.15) stays flush; build (0.65+) slides whole floor bands 14..20 m into chasm & opens deep voids.
+     state.shear = shearPos;
+-    state.shearMeters = shearPos * 9.8;
+-    state.shearLiftMeters = shearPos * 2.8;
+-    state.bassTremor = bassFast * 0.55 + shockEnv * 0.45;
+-
+-    // Collapse summary.
+-    let fallSum = 0.0;
+-    for (let b = 0; b < BAND_COUNT; b++) fallSum += bandFallPhase[b];
++    const cantileverExtend = smoothstep(0.18, 0.72, shearPos);
++    state.cantileverExtend = cantileverExtend;
++    state.cantileverMeters = cantileverExtend * 18.5;
++    state.bandVoidGapMeters = cantileverExtend * 5.2;
++    state.shearMeters = cantileverExtend * 14.5 + shearPos * 2.5;
++    state.shearLiftMeters = cantileverExtend * 4.4;
++    state.bassTremor = bassFast * 0.50 + shockEnv * 0.45;
++
++    // Orthogonal Axis 2 (sub-yield suspension): slabs hang suspended mid-air in poised slow drift.
++    state.suspendAmount = clamp01(suspendEnv);
++    state.suspendDriftPhase = suspendDriftPhase;
++
++    // Orthogonal Axis 3 (super-yield ballistic calving & rubble summary).
++    let fallNormSum = 0.0;
++    let fallMetersSum = 0.0;
++    let voidSum = 0.0;
++    let shatterSum = 0.0;
++    for (let w = 0; w < WAVE_COUNT; w++) {
++      fallNormSum += waveFallY[w] / WAVE_MAX_DROP[w];
++      fallMetersSum += waveFallY[w];
++      voidSum += waveVoid[w];
++      shatterSum += waveShatter[w];
++    }
+     state.collapse = collapseSmooth;
+-    state.collapseDepth = clamp(fallSum / BAND_COUNT, 0.0, 1.25);
++    state.collapseDepth = clamp(Math.max(fallNormSum / WAVE_COUNT, voidSum / (WAVE_COUNT * 1.4)), 0.0, 1.25);
++    state.fractureArmed = fractureArmed;
++    state.calveClock = calveClock;
++    state.meanWaveFallY = fallMetersSum / WAVE_COUNT;
++    state.meanWaveVoid = voidSum / WAVE_COUNT;
++    state.totalShatter = shatterSum;
++    state.dustExcitation = clamp(dustExcitation, 0.0, 1.5);
++
+     state.wave0Age = w0Age;
+     state.wave0Amp = w0Amp;
+     state.wave0OriginY = w0OriginY;
+@@ -611,23 +825,36 @@ export function createController(options = {}) {
+     state.wave1OriginY = w1OriginY;
+     state.wave1Radius = w1Active ? w1Age * w1Speed : 0.0;
+ 
+-    // Focal character: active tectonic datum plane.
+-    const datumYNow = clamp(DATUM_Y_MIN + datumPos * (DATUM_Y_MAX - DATUM_Y_MIN) + datumRecoilPos, DATUM_Y_MIN - 6.0, DATUM_Y_MAX + 12.0);
++    // Focal character: living modulated tectonic datum interference/scan sheet.
++    const datumYNow = clamp(
++      DATUM_Y_MIN + datumPos * (DATUM_Y_MAX - DATUM_Y_MIN) + datumRecoilPos,
++      DATUM_Y_MIN - 6.0,
++      DATUM_Y_MAX + 12.0
++    );
+     state.datumNorm = datumPos;
+     state.datumY = datumYNow;
+     state.datumVelocity = datumVel * (DATUM_Y_MAX - DATUM_Y_MIN) + datumRecoilVel;
+     state.datumTilt = clamp(
+-      (datumVel * 0.42) + 0.032 * dB + 0.025 * shearPos * dA,
++      (datumVel * 0.40) + 0.032 * dB + 0.028 * cantileverExtend * dA,
+       -0.16,
+       0.16
+     );
+-    state.datumRippleAmp = clamp(0.10 + datumRippleEnv * 0.90, 0.0, 1.5);
+-    state.datumRippleFreq = 1.0 + buildEnv * 1.45 + dropPulseEnv * 1.1 + bassFast * 0.5;
++    state.datumRippleAmp = clamp(0.14 + datumRippleEnv * 0.90, 0.0, 1.5);
++    state.datumRippleFreq = 1.15 + buildEnv * 1.55 + dropPulseEnv * 1.10 + bassFast * 0.50;
++
++    // Split widens dramatically in breakdown (dual suspended seam) and modestly under shear/drop.
++    const splitFrac = clamp01(breakdownEnv * 0.95 + suspendEnv * 0.55);
++    state.datumSplitFrac = splitFrac;
+     state.datumSplitWidth = clamp(
+-      0.12 + datumSplitEnv * 1.85 + dropPulseEnv * 0.95,
+-      0.10,
+-      3.4
++      0.24 + datumSplitEnv * 2.15 + splitFrac * 2.85 + dropPulseEnv * 0.90,
++      0.18,
++      5.4
+     );
++    state.datumScanPhase = datumScanPhase;
++
++    // Slow organic interference flicker/dimming during breakdown (strictly slow < 2 Hz, seizure-safe).
++    const slowMod = 0.5 + 0.5 * Math.sin(simTime * 1.75 + seedPhaseA) * Math.cos(simTime * 2.45 + seedPhaseB);
++    state.datumFlicker = clamp(1.0 - breakdownEnv * (0.28 + 0.30 * slowMod), 0.38, 1.0);
+ 
+     const flashActive = flashPeakTimer > 0.0;
+     const strobeFlash = flashActive ? flashPeakAmp : Math.min(0.32, strobeTailEnv);
+@@ -636,57 +863,57 @@ export function createController(options = {}) {
+     state.flashesAccepted = totalFlashesAccepted;
+     state.flashesSuppressed = totalFlashesSuppressed;
+ 
+-    // Datum HDR radiance & core energy (disciplined to avoid whiteout and stay in cobalt OKLCH 264).
+-    const intScale = 0.64 + 0.72 * intensityEnv;
+-    const bdDim = 1.0 - 0.24 * breakdownEnv;
++    // Datum HDR radiance & core energy (anchored to OKLCH 264, dims cleanly in breakdown).
++    const intScale = 0.72 + 0.62 * intensityEnv;
++    const bdDim = state.datumFlicker;
+     state.datumGlow = clamp(
+-      (1.25 + glowEnv * 1.95 + beatEnv * 0.45 + dropPulseEnv * 1.35 + strobeFlash * 0.75) * intScale * bdDim,
+-      0.65,
+-      4.5
++      (1.35 + glowEnv * 1.85 + beatEnv * 0.40 + dropPulseEnv * 1.25 + strobeFlash * 0.65) * intScale * bdDim,
++      0.45,
++      4.4
+     );
+     state.datumCoreGain = clamp(
+-      (1.75 + glowEnv * 1.85 + buildEnv * 0.45 + dropPulseEnv * 1.20 + strobeFlash * 0.65) * intScale,
+-      0.90,
+-      4.4
++      (1.85 + glowEnv * 1.75 + buildEnv * 0.45 + dropPulseEnv * 1.15 + strobeFlash * 0.55) * intScale * bdDim,
++      0.55,
++      4.2
+     );
+     state.datumWakeY = datumWakeY;
+     state.datumWakeStrength = clamp01(datumWakeStrength);
+ 
+-    // Raking key light: key=0 grazing left (-68 deg), key=1 grazing right (+68 deg).
++    // Raking key light: key=0 grazing left (-70 deg), key=1 grazing right (+70 deg).
+     state.keyNorm = keyPos;
+-    const azimuth = (keyPos - 0.5) * 2.35; // -1.175 .. +1.175 rad (~ +-67 deg)
++    const azimuth = (keyPos - 0.5) * 2.44; // +-70 deg strong lateral chiaroscuro
+     state.keyAzimuth = azimuth;
+-    // Grazing directional vector: strong lateral X so vertical fluted piers get sharp chiaroscuro.
+-    const kx = Math.sin(azimuth) * 0.94;
+-    const ky = 0.34 + 0.06 * levelSlow - 0.05 * buildEnv;
+-    const kz = 0.18 + 0.16 * Math.cos(azimuth);
++    const kx = Math.sin(azimuth) * 0.93;
++    const ky = 0.30 + 0.06 * levelSlow - 0.04 * buildEnv;
++    const kz = 0.22 + 0.16 * Math.cos(azimuth);
+     const kLen = Math.hypot(kx, ky, kz) || 1.0;
+     state.keyDir[0] = kx / kLen;
+     state.keyDir[1] = ky / kLen;
+     state.keyDir[2] = kz / kLen;
+ 
+-    // Disciplined HDR lighting ratios (zero ambient floor lift; rich carved basalt + sharp steel glints).
++    // Strong value-first directional key-to-shadow contrast (>= 4:1 on megaslabs, zero ambient lift).
++    // Stays bright and crisp enough on lit stone & machined steel to survive additive over aurora & 50/50 over swarm.
++    const keyBdScale = 1.0 - 0.22 * breakdownEnv;
+     state.keyIntensity = clamp(
+-      (2.15 + levelSlow * 1.35 + levelFast * 0.50 + dropEnvSmooth * 0.55 + dropPulseEnv * 0.45) * intScale * bdDim,
+-      1.15,
+-      4.3
++      (3.35 + levelSlow * 1.45 + levelFast * 0.50 + dropEnvSmooth * 0.55 + dropPulseEnv * 0.45) * intScale * keyBdScale,
++      2.10,
++      5.6
+     );
+     state.counterIntensity = clamp(
+-      (0.42 + levelSlow * 0.28 + bassSlow * 0.16) * intScale * bdDim,
+-      0.22,
+-      1.05
++      (0.36 + levelSlow * 0.22 + bassSlow * 0.12) * intScale * keyBdScale,
++      0.18,
++      0.85
+     );
+-    // Zero flat ambient lift; tiny canyon bounce only.
+-    state.fillIntensity = clamp(0.025 + levelSlow * 0.035 + dropEnvSmooth * 0.025, 0.015, 0.10);
++    state.fillIntensity = clamp(0.018 + levelSlow * 0.025 + dropEnvSmooth * 0.020, 0.010, 0.07);
+ 
+     // Post-processing settings handed to ctx.post (bounded against whiteout).
+-    state.exposure = clamp(0.92 + intensityEnv * 0.20 + strobeFlash * 0.08, 0.80, 1.18);
++    state.exposure = clamp(0.95 + intensityEnv * 0.18 + strobeFlash * 0.07, 0.82, 1.18);
+     state.bloomStrength = clamp(
+-      0.16 + glowEnv * 0.11 + dropPulseEnv * 0.09 + strobeFlash * 0.07,
+-      0.10,
+-      0.38
++      0.15 + glowEnv * 0.10 + dropPulseEnv * 0.08 + strobeFlash * 0.06,
++      0.09,
++      0.34
+     );
+-    state.bloomThreshold = 1.24;
++    state.bloomThreshold = 1.26;
+     state.bloomRadius = 0.22;
+ 
+     const huePhase = ((hueUnwrapped % 1.0) + 1.0) % 1.0;
+@@ -713,51 +940,52 @@ export function createController(options = {}) {
+     state.shot = shot;
+ 
+     const motionAmp = (0.45 + 0.85 * energyEnv) * (1.0 - 0.35 * breakdownEnv);
+-    const recoilY = -shockRecoilPos * 1.35;
++    const recoilY = -shockRecoilPos * 1.25;
+     const hitZoom = hitFovKick;
+ 
+     if (shot === 0) {
+-      // Shot 0: Worm's-eye straight up the chasm (signature hero view).
+-      state.camPos[0] = (dB * 1.65 + dC * 1.15 + dE * 0.65) * motionAmp;
+-      state.camPos[1] = -64.0 + (dD * 2.4 + dA * 1.3) * motionAmp + recoilY;
+-      state.camPos[2] = 48.0 - levelSlow * 3.8 - (dC * 1.9 + dB * 1.2) * motionAmp;
+-      state.camTarget[0] = (dB * 1.1 + dE * 0.6) * motionAmp;
+-      state.camTarget[1] = 64.0 + shearPos * 5.0 + dropPulseEnv * 3.0;
+-      state.camTarget[2] = -54.0;
+-      state.camFov = clamp(54.0 + hitZoom + dropPulseEnv * 1.5, 48.0, 62.0);
+-      state.camRoll = clamp((dE * 0.018 + shockRecoilPos * 0.012) * motionAmp, -0.05, 0.05);
++      // Shot 0: Worm's-eye looking straight up the colossal chasm corridor.
++      state.camPos[0] = (dB * 1.55 + dC * 1.05 + dE * 0.55) * motionAmp;
++      state.camPos[1] = -58.0 + (dD * 2.2 + dA * 1.2) * motionAmp + recoilY;
++      state.camPos[2] = 52.0 - levelSlow * 3.6 - (dC * 1.8 + dB * 1.1) * motionAmp;
++      state.camTarget[0] = (dB * 1.0 + dE * 0.5) * motionAmp;
++      state.camTarget[1] = 66.0 + cantileverExtend * 6.0 + dropPulseEnv * 3.0;
++      state.camTarget[2] = -56.0;
++      state.camFov = clamp(52.0 + hitZoom + dropPulseEnv * 1.4, 46.0, 60.0);
++      state.camRoll = clamp((dE * 0.016 + shockRecoilPos * 0.010) * motionAmp, -0.05, 0.05);
+     } else if (shot === 1) {
+-      // Shot 1: Low three-quarter along the right tower with bold black negative-space chasm on the left.
+-      state.camPos[0] = -12.8 + (dA * 1.2 + dC * 0.5) * motionAmp;
+-      state.camPos[1] = -42.0 + dD * 3.8 * motionAmp + recoilY * 0.8;
+-      state.camPos[2] = 40.0 + dB * 2.4 * motionAmp;
+-      state.camTarget[0] = 16.0 + dE * 1.2 * motionAmp;
+-      state.camTarget[1] = 48.0 + datumPos * 12.0 + shearPos * 4.0;
++      // Shot 1: Low three-quarter along the right tower with dramatic black negative space on the left.
++      state.camPos[0] = -12.6 + (dA * 1.1 + dC * 0.45) * motionAmp;
++      state.camPos[1] = -42.0 + dD * 3.5 * motionAmp + recoilY * 0.8;
++      state.camPos[2] = 44.0 + dB * 2.2 * motionAmp;
++      state.camTarget[0] = 16.5 + dE * 1.1 * motionAmp;
++      state.camTarget[1] = 50.0 + datumPos * 12.0 + cantileverExtend * 4.0;
+       state.camTarget[2] = -68.0;
+-      state.camFov = clamp(50.0 + hitZoom * 0.85, 44.0, 58.0);
+-      state.camRoll = clamp((0.020 + dB * 0.014) * motionAmp, -0.06, 0.06);
++      state.camFov = clamp(49.0 + hitZoom * 0.80, 44.0, 57.0);
++      state.camRoll = clamp((0.020 + dB * 0.012) * motionAmp, -0.06, 0.06);
+     } else if (shot === 2) {
+-      // Shot 2: Intimate low-angle architectural study tracking the datum plane and opposing basalt/steel cliff edges.
+-      // 22-deg upward tilt + receding 3-pier chasm depth preserves monumental 100 m scale while focusing tightly on the datum seam!
+-      const focusY = clamp(datumYNow, -8.0, 88.0);
+-      state.camPos[0] = (dA * 1.1 + dB * 0.45) * motionAmp;
+-      state.camPos[1] = focusY - 21.0 + dD * 1.5 * motionAmp + recoilY * 0.40;
+-      state.camPos[2] = 34.0 + dC * 2.2 * motionAmp;
+-      state.camTarget[0] = dE * 0.9 * motionAmp;
+-      state.camTarget[1] = focusY + 13.5 + dB * 1.0 * motionAmp;
++      // Shot 2: Close architectural study tracking datumY and opposing basalt/steel cliff edges.
++      const focusY = clamp(datumYNow, -6.0, 86.0);
++      state.camPos[0] = (dA * 1.0 + dB * 0.40) * motionAmp;
++      state.camPos[1] = focusY - 19.5 + dD * 1.4 * motionAmp + recoilY * 0.35;
++      state.camPos[2] = 34.0 + dC * 2.0 * motionAmp;
++      state.camTarget[0] = dE * 0.8 * motionAmp;
++      state.camTarget[1] = focusY + 12.5 + dB * 0.9 * motionAmp;
+       state.camTarget[2] = -54.0;
+-      state.camFov = clamp(44.0 + hitZoom * 0.60, 38.0, 52.0);
++      state.camFov = clamp(44.0 + hitZoom * 0.55, 38.0, 52.0);
+       state.camRoll = clamp((dA * 0.008 - state.datumTilt * 0.14) * motionAmp, -0.04, 0.04);
+     } else {
+-      // Shot 3: High looking down into the pitch-black abyss across both towers and datum seam.
+-      state.camPos[0] = (dB * 2.2 + dA * 0.8) * motionAmp;
+-      state.camPos[1] = 148.0 + dD * 4.0 * motionAmp - recoilY * 0.6;
+-      state.camPos[2] = 26.0 + dC * 3.0 * motionAmp;
+-      state.camTarget[0] = dE * 1.5 * motionAmp;
+-      state.camTarget[1] = -34.0 + datumPos * 12.0;
+-      state.camTarget[2] = -64.0;
+-      state.camFov = clamp(52.0 + hitZoom * 0.9, 46.0, 60.0);
+-      state.camRoll = clamp(dC * 0.02 * motionAmp, -0.05, 0.05);
++      // Shot 3: High vertigo abyss shot directly above the chasm looking straight down.
++      // Wide 68 deg lens so colossal towers grip the left & right frame edges and plunge steeply
++      // toward a vanishing point in true black, anchored by the datum plane and falling mass at center.
++      state.camPos[0] = (dB * 1.8 + dA * 0.7) * motionAmp;
++      state.camPos[1] = 204.0 + dD * 3.5 * motionAmp - recoilY * 0.5;
++      state.camPos[2] = -46.0 + dC * 2.6 * motionAmp;
++      state.camTarget[0] = dE * 1.1 * motionAmp;
++      state.camTarget[1] = -48.0;
++      state.camTarget[2] = -58.0 + dB * 1.5 * motionAmp;
++      state.camFov = clamp(68.0 + hitZoom * 0.9, 62.0, 74.0);
++      state.camRoll = clamp(dC * 0.018 * motionAmp, -0.05, 0.05);
+     }
+   }
+ 
+diff --git a/three/scenes/gravity_lattice/geometry.js b/three/scenes/gravity_lattice/geometry.js
+index 59bceb1f..02e8dcd2 100644
+--- a/three/scenes/gravity_lattice/geometry.js
++++ b/three/scenes/gravity_lattice/geometry.js
+@@ -1,8 +1,13 @@
+-// Structural geometry kit and instanced architectural layout for Gravity Lattice.
+-// 3 bevelled structural slab profiles with explicit split chamfer normals, crevice AO, and edge wear,
+-// plus cleaved fractured basalt shards, beam-lit chasm dust quads, and the 3D tectonic datum ribbon.
++// Structural geometry kit and 70/20/10 monumental architectural layout for Gravity Lattice.
++// Fixed-capacity InstancedBufferGeometry pools (<= 8 vertex buffers each):
++//   0: Colossal tower-scale basalt megaslabs + distant silhouette pylons (70% primary massing)
++//   1: Continuous machined blackened-steel structural spines & belt girders (primary steel skeleton)
++//   2: Cantilevered mid-scale floor bands (20% secondary massing, shear-driven slide & void opening)
++//   3: Rigid multi-slab breakaway architectural clusters (20% secondary massing, staggered ballistic calving)
++//   4: Dense fine-grain instanced cladding slabs mounted on megaslabs & cantilevers (10% tertiary scale)
++//   + Angular multi-faceted stone & steel impact shards, datum-lit chasm dust, and 3D living datum sheet.
+ import * as THREE from "three/webgpu";
+-import { BAND_COUNT, BAND_Y_MIN, BAND_Y_MAX } from "./control.js";
++import { WAVE_COUNT } from "./control.js";
+ 
+ function mulberry32(seed) {
+   let a = seed >>> 0;
+@@ -15,11 +20,6 @@ function mulberry32(seed) {
+   };
+ }
+ 
+-function chunkHash(x, y, z) {
+-  const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
+-  return s - Math.floor(s);
+-}
+-
+ // Helper: builds a mesh from chamfered boxes/prisms with split normals, bevel mask, crevice AO, and edge wear.
+ function createProfileBuilder() {
+   const positions = [];
+@@ -28,7 +28,6 @@ function createProfileBuilder() {
+   const surfaceMask = []; // packed vec3(bevelMask, creviceAO, edgeWear) -> keeps total vertex buffers <= 8!
+   const indices = [];
+ 
+-  // Project box-mapped planar UVs from face normal so every slab & shard face gets crisp distortion-free PBR textures!
+   function projectUv(p, nx, ny, nz) {
+     const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+     if (ax >= ay && ax >= az) return [p[2] + 0.5, p[1] + 0.5];
+@@ -68,7 +67,6 @@ function createProfileBuilder() {
+     addTri(a, c, d, nx, ny, nz, bMask, ao, ao, ao, wear);
+   }
+ 
+-  // Add a chamfered sub-box centered at (cx, cy, cz) with full size (sx, sy, sz) and bevel (bx, by, bz).
+   function addChamferedBox(cx, cy, cz, sx, sy, sz, bx, by, bz, faceAO, bevelAO, wearScale, includeCorners = false) {
+     const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+     const ix = Math.max(0.005, hx - bx);
+@@ -83,13 +81,13 @@ function createProfileBuilder() {
+       addQuad(vx(s, -1, -1), vx(s, -1, 1), vx(s, 1, 1), vx(s, 1, -1), s, 0, 0, 0.0, faceAO, 0.0);
+     }
+     for (const s of [-1, 1]) {
+-      addQuad(vy(-1, s, -1), vy(1, s, -1), vy(1, s, 1), vy(-1, s, 1), 0, s, 0, 0.0, faceAO * (s < 0 ? 0.72 : 0.96), 0.0);
++      addQuad(vy(-1, s, -1), vy(1, s, -1), vy(1, s, 1), vy(-1, s, 1), 0, s, 0, 0.0, faceAO * (s < 0 ? 0.68 : 0.96), 0.0);
+     }
+     for (const s of [-1, 1]) {
+       addQuad(vz(-1, -1, s), vz(1, -1, s), vz(1, 1, s), vz(-1, 1, s), 0, 0, s, 0.0, faceAO, 0.0);
+     }
+ 
+-    // 12 explicit 45-degree chamfer strips.
++    // 12 explicit 45-degree chamfer strips catching directional specular highlights.
+     for (const sxS of [-1, 1]) {
+       for (const szS of [-1, 1]) {
+         addQuad(vx(sxS, -1, szS), vz(sxS, -1, szS), vz(sxS, 1, szS), vx(sxS, 1, szS), sxS, 0, szS, 1.0, bevelAO, wearScale);
+@@ -130,62 +128,91 @@ function createProfileBuilder() {
+   return { addTri, addQuad, addChamferedBox, finish };
+ }
+ 
+-// Profile 0: Stepped Basalt Monolith Slab (recessed shadow collar + crisp architectural bevels).
+-// Precision 4.8% bevels read as 15 cm masonry chamfers on 6 m monoliths, never chunky toy bricks (72 tris).
+-export function createSteppedBasaltSlab() {
++// Profile 0: Colossal Stepped Basalt Monolith Megaslab (70% primary massing).
++// Monumental vertical buttress with recessed base reveal and crisp chamfered masonry flanks.
++export function createMonolithMegaslab() {
++  const b = createProfileBuilder();
++  // Main colossal stepped monolithic body
++  b.addChamferedBox(0.0, 0.05, 0.0, 0.94, 0.84, 0.94, 0.036, 0.018, 0.036, 0.96, 1.0, 0.72, false);
++  // Recessed deep horizontal shadow plinth at base
++  b.addChamferedBox(0.0, -0.43, 0.0, 0.78, 0.14, 0.80, 0.022, 0.012, 0.022, 0.28, 0.42, 0.30, false);
++  // Subtle stepped upper parapet cap
++  b.addChamferedBox(0.0, 0.47, 0.0, 0.86, 0.08, 0.88, 0.024, 0.012, 0.024, 0.86, 1.0, 0.85, false);
++  return b.finish();
++}
++
++// Profile 1: Machined Blackened-Steel Structural Spine / H-Beam Column.
++// Deep recessed structural web flanked by gleaming chamfered twin steel flanges.
++export function createMachinedSteelSpine() {
+   const b = createProfileBuilder();
+-  b.addChamferedBox(0.0, 0.08, 0.0, 0.96, 0.80, 0.94, 0.046, 0.024, 0.046, 0.96, 1.0, 0.72, false);
+-  b.addChamferedBox(0.0, -0.40, 0.0, 0.82, 0.20, 0.80, 0.028, 0.016, 0.028, 0.32, 0.45, 0.30, false);
++  // Recessed dark web
++  b.addChamferedBox(0.0, 0.0, 0.0, 0.54, 0.98, 0.68, 0.020, 0.014, 0.020, 0.34, 0.55, 0.55, false);
++  // Front gleaming machined flange
++  b.addChamferedBox(0.0, 0.0, 0.36, 0.96, 0.98, 0.24, 0.044, 0.020, 0.032, 0.95, 1.0, 1.0, false);
++  // Rear gleaming machined flange
++  b.addChamferedBox(0.0, 0.0, -0.36, 0.96, 0.98, 0.24, 0.044, 0.020, 0.032, 0.92, 1.0, 1.0, false);
+   return b.finish();
+ }
+ 
+-// Profile 1: Flanged Blackened-Steel Rib / Channel Fascia (recessed dark structural web + crisp steel flange).
+-export function createFlangedSteelRib() {
++// Profile 2: Cantilevered Mid-Scale Architectural Floor Band (20% secondary massing).
++// Bold projecting gallery deck with overhanging cornice fascia and deep recessed shadow soffit.
++export function createCantileverFloorDeck() {
+   const b = createProfileBuilder();
+-  b.addChamferedBox(0.0, 0.0, -0.06, 0.70, 0.98, 0.78, 0.028, 0.018, 0.028, 0.30, 0.48, 0.42, false);
+-  b.addChamferedBox(0.0, 0.0, 0.30, 0.98, 0.96, 0.34, 0.042, 0.022, 0.032, 0.92, 1.0, 1.0, false);
++  // Upper overhanging cantilevered slab deck
++  b.addChamferedBox(0.04, 0.24, 0.0, 0.98, 0.44, 0.96, 0.042, 0.024, 0.042, 0.98, 1.0, 0.92, false);
++  // Recessed dark mid shadow slot
++  b.addChamferedBox(-0.08, -0.08, 0.0, 0.72, 0.22, 0.82, 0.024, 0.016, 0.024, 0.28, 0.45, 0.40, false);
++  // Lower stepped structural bracket beam
++  b.addChamferedBox(-0.04, -0.34, 0.0, 0.86, 0.30, 0.88, 0.036, 0.020, 0.036, 0.78, 0.95, 0.85, false);
+   return b.finish();
+ }
+ 
+-// Profile 2: Cantilever Stepped L-Block with Architectural Scale Reveal (overhanging lintel + recessed gallery slot).
+-export function createCantileverNotchBlock() {
++// Profile 3: Rigid Multi-Slab Breakaway Architectural Cluster (20% secondary massing).
++// Sculpted rigid assembly of 5 interlocked bevelled architectural slabs so every falling chunk
++// tumbles as ONE massive, unmistakable brutalist multi-slab mass rather than uniform box confetti!
++export function createRigidClusterAssembly() {
+   const b = createProfileBuilder();
+-  b.addChamferedBox(0.06, 0.24, 0.0, 0.96, 0.48, 0.96, 0.044, 0.024, 0.044, 0.98, 1.0, 0.88, false);
+-  b.addChamferedBox(-0.10, -0.24, 0.0, 0.72, 0.50, 0.84, 0.036, 0.020, 0.036, 0.44, 0.60, 0.55, false);
++  // Core massive cantilevered slab
++  b.addChamferedBox(0.0, 0.04, 0.0, 0.78, 0.62, 0.76, 0.038, 0.024, 0.038, 0.95, 1.0, 0.85, false);
++  // Upper offset overhanging basalt lintel
++  b.addChamferedBox(0.14, 0.36, -0.10, 0.68, 0.26, 0.62, 0.034, 0.018, 0.034, 0.98, 1.0, 0.95, false);
++  // Lower recessed fractured step block
++  b.addChamferedBox(-0.14, -0.34, 0.14, 0.60, 0.28, 0.56, 0.032, 0.018, 0.032, 0.74, 0.92, 0.78, false);
++  // Side cantilevered fin pier
++  b.addChamferedBox(0.28, -0.06, 0.26, 0.36, 0.74, 0.34, 0.028, 0.018, 0.028, 0.92, 1.0, 1.0, false);
++  // Rear interlocking tie-block
++  b.addChamferedBox(-0.26, 0.16, -0.26, 0.40, 0.52, 0.38, 0.026, 0.016, 0.026, 0.55, 0.78, 0.70, false);
+   return b.finish();
+ }
+ 
+-// Profile 3: Split-Pillar Twin-Fin Monolith (deep central vertical shadow cleft dividing twin chamfered piers).
+-export function createSplitPillarBlock() {
++// Profile 4: Fine-Grain Instanced Architectural Cladding & Scale Louver (10% tertiary scale detail).
++export function createFineCladdingModule() {
+   const b = createProfileBuilder();
+-  b.addChamferedBox(0.0, 0.0, -0.27, 0.94, 0.96, 0.36, 0.038, 0.020, 0.032, 0.95, 1.0, 0.85, false);
+-  b.addChamferedBox(0.0, 0.0, 0.27, 0.94, 0.96, 0.36, 0.038, 0.020, 0.032, 0.92, 1.0, 0.85, false);
++  b.addChamferedBox(0.0, 0.0, 0.0, 0.94, 0.86, 0.94, 0.052, 0.032, 0.052, 0.94, 1.0, 0.86, false);
+   return b.finish();
+ }
+ 
+-// Multi-faceted Cleaved Irregular Basalt Chunk (24 irregular angular rock facets, 14 vertices).
+-// Reads as fractured volcanic stone splinters even in close-up Shot 2, never a raw tetrahedron or plain box!
++// Angular Multi-Faceted Cleaved Basalt & Steel Impact Shard (24 irregular angular facets).
+ export function createFracturedShardGeometry() {
+   const b = createProfileBuilder();
+-  // Two staggered irregular polygonal rings + offset fractured top/bottom cleavage peaks (sculpted basalt chunk).
+   const ringLo = [
+-    [-0.44, -0.34, -0.18],
+-    [ 0.12, -0.42, -0.36],
+-    [ 0.48, -0.26, -0.06],
+-    [ 0.32, -0.38,  0.34],
+-    [-0.18, -0.46,  0.38],
+-    [-0.48, -0.24,  0.14],
++    [-0.46, -0.32, -0.20],
++    [ 0.14, -0.44, -0.38],
++    [ 0.50, -0.24, -0.06],
++    [ 0.34, -0.38,  0.36],
++    [-0.20, -0.46,  0.40],
++    [-0.50, -0.22,  0.16],
+   ];
+   const ringHi = [
+-    [-0.36,  0.22, -0.24],
+-    [ 0.18,  0.30, -0.28],
+-    [ 0.42,  0.18,  0.04],
+-    [ 0.20,  0.26,  0.36],
+-    [-0.24,  0.14,  0.32],
+-    [-0.38,  0.28,  0.06],
++    [-0.38,  0.24, -0.26],
++    [ 0.20,  0.32, -0.30],
++    [ 0.44,  0.20,  0.04],
++    [ 0.22,  0.28,  0.38],
++    [-0.26,  0.16,  0.34],
++    [-0.40,  0.30,  0.06],
+   ];
+-  const botApex = [-0.04, -0.58, 0.04];
+-  const topApex = [0.06, 0.54, -0.06];
++  const botApex = [-0.04, -0.60, 0.04];
++  const topApex = [0.08, 0.56, -0.06];
+ 
+   function addRockTri(pA, pB, pC, idx) {
+     const abx = pB[0] - pA[0], aby = pB[1] - pA[1], abz = pB[2] - pA[2];
+@@ -200,244 +227,325 @@ export function createFracturedShardGeometry() {
+       nx = -nx; ny = -ny; nz = -nz;
+     }
+     const bevel = idx % 4 === 0 ? 0.65 : 0.10;
+-    const ao = 0.55 + (idx % 5) * 0.10;
+-    b.addTri(pA, pB, pC, nx, ny, nz, bevel, ao, ao, ao, bevel * 0.45);
++    const ao = 0.62 + (idx % 4) * 0.11;
++    b.addTri(pA, pB, pC, nx, ny, nz, bevel, ao, ao, ao, bevel * 0.55);
+   }
+ 
+   for (let i = 0; i < 6; i++) {
+     const j = (i + 1) % 6;
+-    // Lower fracture cap
+     addRockTri(botApex, ringLo[j], ringLo[i], i * 4);
+-    // Side cleaved facets (alternating diagonal split for crisp natural rock fracture)
+     addRockTri(ringLo[i], ringLo[j], ringHi[j], i * 4 + 1);
+     addRockTri(ringLo[i], ringHi[j], ringHi[i], i * 4 + 2);
+-    // Upper sheared ridge cap
+     addRockTri(topApex, ringHi[i], ringHi[j], i * 4 + 3);
+   }
+   return b.finish();
+ }
+ 
+-// Compute elevation band index 0..7 for a world Y coordinate.
+-function yToBand(y) {
+-  const norm = (y - BAND_Y_MIN) / (BAND_Y_MAX - BAND_Y_MIN);
+-  return Math.max(0, Math.min(BAND_COUNT - 1, Math.floor(norm * BAND_COUNT)));
+-}
+-
+-// Build instanced data buckets for all 3 structural slab profiles, plus fractured shards and dust.
++// Build 70/20/10 monumental architectural pools + cleaved impact shards + datum-lit dust.
+ export function buildArchitectureLayout(seed = 201007) {
+   const rand = mulberry32(seed);
+ 
++  // 5 fixed-capacity architectural slab pools matching Profiles 0..4:
++  //   0: Colossal Megaslabs + Distant Silhouette Pylons
++  //   1: Machined Blackened-Steel Structural Spines & Belt Girders
++  //   2: Cantilevered Mid-Scale Floor Bands
++  //   3: Rigid Multi-Slab Breakaway Clusters
++  //   4: Fine-Grain Instanced Cladding Slabs
+   const buckets = [
+-    { pos: [], scale: [], meta: [], trait: [] }, // 0: Stepped Basalt Monolith
+-    { pos: [], scale: [], meta: [], trait: [] }, // 1: Flanged Blackened Steel Rib
+-    { pos: [], scale: [], meta: [], trait: [] }, // 2: Cantilever Stepped L-Block
+-    { pos: [], scale: [], meta: [], trait: [] }, // 3: Split-Pillar Twin-Fin Monolith
++    { pos: [], scale: [], meta: [], trait: [] },
++    { pos: [], scale: [], meta: [], trait: [] },
++    { pos: [], scale: [], meta: [], trait: [] },
++    { pos: [], scale: [], meta: [], trait: [] },
++    { pos: [], scale: [], meta: [], trait: [] },
+   ];
+ 
++  // Shards: aBasePos (rest/calve anchor), aShardMeta (canyonFace, seed, pierSign, waveIdx),
++  //         aShardKin (sizeScale, spinRate, ejectAngle, roleAndMat: frac<0.5 = stone/steel, floor = 0 spall / 1 impact rubble)
+   const shardData = { pos: [], meta: [], kin: [] };
+   const dustData = { pos: [], meta: [] };
+ 
+-  // 10 monumental stepped cathedral piers flanking an open ink-black central chasm (|x| >= 22 m).
+-  // All primary piers sit at z <= +2 m so cameras in Shots 0, 1, 2, 3 never clip geometry.
+-  const piers = [
+-    // Primary foreground twin cathedral monoliths framing central chasm x in [-22, +22]
+-    { cx: -36.5, cz: -18.0, wx: 24.0, wz: 28.0, yMin: -66, yMax: 246, tiers: 44, cols: 8, rows: 8, sign: -1, outerWing: false },
+-    { cx: 38.0, cz: -21.0, wx: 24.0, wz: 28.0, yMin: -66, yMax: 264, tiers: 46, cols: 8, rows: 8, sign: 1, outerWing: false },
+-    // Mid-corridor soaring canyon monoliths
+-    { cx: -43.5, cz: -64.0, wx: 26.0, wz: 28.0, yMin: -58, yMax: 274, tiers: 46, cols: 8, rows: 7, sign: -1, outerWing: false },
+-    { cx: 45.0, cz: -68.0, wx: 26.0, wz: 28.0, yMin: -58, yMax: 258, tiers: 44, cols: 8, rows: 7, sign: 1, outerWing: false },
+-    // Deep corridor sentinel piers (kept wider than primary inner cliffs so no bottom-center vanishing hotspot competes with datum!)
+-    { cx: -38.5, cz: -116.0, wx: 22.0, wz: 26.0, yMin: -48, yMax: 284, tiers: 42, cols: 7, rows: 6, sign: -1, outerWing: false },
+-    { cx: 40.0, cz: -122.0, wx: 22.0, wz: 26.0, yMin: -48, yMax: 296, tiers: 44, cols: 7, rows: 6, sign: 1, outerWing: false },
+-    // Recessed secondary cathedral buttresses tucked deeply behind primary piers (tall monolithic courses, not small waffle grids)
+-    { cx: -66.0, cz: -84.0, wx: 22.0, wz: 24.0, yMin: -24, yMax: 226, tiers: 22, cols: 4, rows: 4, sign: -1, outerWing: true },
+-    { cx: 68.0, cz: -88.0, wx: 22.0, wz: 24.0, yMin: -24, yMax: 234, tiers: 22, cols: 4, rows: 4, sign: 1, outerWing: true },
+-    // Deep high background monolith spires framing upper cathedral depth
+-    { cx: -58.0, cz: -146.0, wx: 24.0, wz: 24.0, yMin: 4, yMax: 268, tiers: 20, cols: 4, rows: 4, sign: -1, outerWing: true },
+-    { cx: 60.0, cz: -150.0, wx: 24.0, wz: 24.0, yMin: 4, yMax: 276, tiers: 20, cols: 4, rows: 4, sign: 1, outerWing: true },
+-  ];
+-
+-  function pushSlab(bucketIdx, x, y, z, sx, sy, sz, cavity, canyonFace, fractureSeed, pierSign, matType, massClass, bayLayer, bandIdx) {
++  function pushSlab(bucketIdx, x, y, z, sx, sy, sz, cavity, canyonFace, slabSeed, pierSign, matType, kinRole, bayLayer, waveIdx) {
+     const bk = buckets[bucketIdx];
+     bk.pos.push(x, y, z);
+     bk.scale.push(sx, sy, sz);
+-    bk.meta.push(cavity, canyonFace, fractureSeed, pierSign);
+-    bk.trait.push(matType, massClass, bayLayer, bandIdx);
++    bk.meta.push(cavity, canyonFace, slabSeed, pierSign);
++    bk.trait.push(matType, kinRole, bayLayer, waveIdx);
+   }
+ 
+-  for (let pIdx = 0; pIdx < piers.length; pIdx++) {
+-    const p = piers[pIdx];
+-    const tierH = (p.yMax - p.yMin) / p.tiers;
+-    const cellX = p.wx / p.cols;
+-    const cellZ = p.wz / p.rows;
+-
+-    // 1. Add a deeply recessed dark blackened-steel structural spine inside each primary pier.
+-    // Exposed inside excavated voids when outer cladding slabs detach during drops!
+-    if (!p.outerWing) {
+-      const spineTiers = Math.floor(p.tiers / 2);
+-      const spineH = (p.yMax - p.yMin) / spineTiers;
+-      for (let st = 0; st < spineTiers; st++) {
+-        const sy = p.yMin + (st + 0.5) * spineH;
+-        const hNorm = st / spineTiers;
+-        const setback = hNorm > 0.76 ? 0.62 : hNorm > 0.48 ? 0.82 : 1.0;
+-        const insetX = p.cx - p.sign * (p.wx * setback * 0.22);
+-        const bandIdx = yToBand(sy);
+-        for (let rz = -1; rz <= 1; rz += 2) {
++  // Primary monumental corridor flanks: left (-1) and right (+1) towers spanning z in [-148, -6], y in [-105, +245].
++  // Central true-black chasm sits cleanly at x in [-20, +20] m; outer wings reach |x| = 78 m so Cam 3 looking
++  // straight down from y = 204, z = -46 grips the left and right frame edges solidly from top to bottom!
++  const depthRanks = [
++    { z: -18.0, zSpan: 28.0, innerX: 22.0, yMin: -98,  yMax: 226, primary: true  },
++    { z: -52.0, zSpan: 32.0, innerX: 21.5, yMin: -108, yMax: 242, primary: true  },
++    { z: -90.0, zSpan: 34.0, innerX: 22.5, yMin: -102, yMax: 254, primary: true  },
++    { z: -132.0, zSpan: 36.0, innerX: 25.0, yMin: -88, yMax: 266, primary: false },
++  ];
++
++  let waveCursor = 0;
++
++  for (const sign of [-1, 1]) {
++    for (let rIdx = 0; rIdx < depthRanks.length; rIdx++) {
++      const rank = depthRanks[rIdx];
++
++      // =========================================================================
++      // 1. 70% PRIMARY MASSING: COLOSSAL TOWER-SCALE BASALT MEGASLABS
++      // =========================================================================
++      // Two depth-staggered columns per rank:
++      //   - Inner monumental buttress wall (recessed slightly behind breakaway clusters so calving excavates deep voids!)
++      //   - Massive outer flanking megaslabs (|x| = 46..76 m) giving colossal breadth in Cam 0, Cam 1, AND Cam 3 edges!
++      const megaCols = [
++        { xOff: 16.5, sx: 16.0, zJitter: 0.0,  canyonFace: 0.92, cavity: 0.88, tiers: 6 },
++        { xOff: 33.5, sx: 20.0, zJitter: 4.5,  canyonFace: 0.64, cavity: 0.72, tiers: 5 },
++        { xOff: 53.0, sx: 22.0, zJitter: -5.0, canyonFace: 0.42, cavity: 0.58, tiers: 4 },
++      ];
++
++      for (let cIdx = 0; cIdx < megaCols.length; cIdx++) {
++        const col = megaCols[cIdx];
++        const yStep = (rank.yMax - rank.yMin) / col.tiers;
++        for (let t = 0; t < col.tiers; t++) {
++          const sy = yStep * (0.90 + rand() * 0.14);
++          const y = rank.yMin + (t + 0.5) * yStep + (rand() - 0.5) * 3.0;
++          const sx = col.sx * (0.90 + rand() * 0.18);
++          const sz = rank.zSpan * (0.76 + rand() * 0.22);
++          const x = sign * (rank.innerX + col.xOff + (rand() - 0.5) * 3.0);
++          const z = rank.z + col.zJitter + (rand() - 0.5) * 4.0;
++          const bayLayer = Math.floor((y + 110) / 22);
++
+           pushSlab(
+-            1, // Flanged Steel Rib
+-            insetX, sy, p.cz + rz * p.wz * 0.24 * setback,
+-            cellX * 1.45, spineH * 1.02, cellZ * 1.35,
+-            0.16, 0.35, 0.0, p.sign, // fractureSeed=0 -> anchored structural spine!
+-            1.0, 0.0, Math.floor((sy + 80) / 28), bandIdx
++            0, x, y, z, sx, sy, sz,
++            col.cavity * (0.78 + rand() * 0.22),
++            col.canyonFace,
++            rand(),
++            sign,
++            0.0, // matte carved basalt
++            0.0, // anchored megaslab
++            bayLayer,
++            0
+           );
+-        }
+-      }
+-    }
+-
+-    // 2. Outer cladding courses: interlocking basalt monoliths, steel ribs, and stepped architectural markers.
+-    for (let ty = 0; ty < p.tiers; ty++) {
+-      const hNorm = ty / p.tiers;
+-      const y = p.yMin + ty * tierH;
+-      const bandIdx = yToBand(y);
+-      const setback = hNorm > 0.76 ? 0.64 : hNorm > 0.48 ? 0.82 : 1.0;
+-
+-      // Deep shadowed architectural gallery reveals every 10 tiers (strong 100+ m scale marker!)
+-      const galleryMod = ty % 10;
+-      const isGalleryRecess = galleryMod === 5;
+-      const isCorniceBelt = galleryMod === 4 || galleryMod === 6;
+-      const galleryIndent = isGalleryRecess ? 0.84 : 1.0;
+-
+-      const bayLayer = Math.floor((y + 80.0) / 26.0);
+-
+-      for (let ix = 0; ix < p.cols; ix++) {
+-        for (let iz = 0; iz < p.rows; iz++) {
+-          const isOuter = ix === 0 || ix === p.cols - 1 || iz === 0 || iz === p.rows - 1;
+-          const isSubLayer = ix === 1 || ix === p.cols - 2 || iz === 1 || iz === p.rows - 2;
+-          if (!isOuter && !isSubLayer) continue;
+-
+-          const facingCanyon = (p.sign < 0 && ix >= p.cols - 2) || (p.sign > 0 && ix <= 1);
+-          const isCanyonFront = (p.sign < 0 && ix === p.cols - 1) || (p.sign > 0 && ix === 0);
+-
+-          // Leave empty structural sockets behind detachable front canyon bays so detached slabs expose REAL VOIDS!
+-          const bayX = Math.floor((p.cx + ((ix + 0.5) / p.cols - 0.5) * p.wx) / 8.5);
+-          const bayY = Math.floor(y / 14.0);
+-          const bayZ = Math.floor((p.cz + ((iz + 0.5) / p.rows - 0.5) * p.wz) / 10.0);
+-          const clusterVal = chunkHash(bayX, bayY, bayZ);
+-          const slabRand = rand();
+-
+-          if (!isOuter && facingCanyon && clusterVal > 0.52) {
+-            // Keep cavity behind detachable front bays hollow down to the dark recessed steel spine!
+-            continue;
+-          }
+ 
+-          const nx = (ix + 0.5) / p.cols - 0.5;
+-          const nz = (iz + 0.5) / p.rows - 0.5;
+-
+-          const isFluteFin = (iz % 4 < 2);
+-          const isSteelMullionCol = (iz % 4 === 2);
+-          const ribProtrude = facingCanyon && isFluteFin ? 1.12 : 0.90;
+-
+-          let x = p.cx + nx * p.wx * setback * ribProtrude * galleryIndent;
+-          const z = p.cz + nz * p.wz * setback * galleryIndent;
+-          // Enforce hard chasm clearance so towers never crowd Shot 2 camera corridor (|x| >= 21.5 m).
+-          if (Math.abs(x) < 22.0) x = Math.sign(x || p.sign) * 22.0;
+-
+-          // Select from 4 distinct structural profiles and calibrated basalt vs blackened-steel material identity:
+-          let bucketIdx = 0;
+-          let matType = 0.0;
+-          if (isSteelMullionCol || (isGalleryRecess && facingCanyon) || (ty % 10 === 0 && isCanyonFront)) {
+-            bucketIdx = 1;
+-            matType = 1.0;
+-          } else if (isCorniceBelt || (isFluteFin && (ty + iz) % 5 === 0)) {
+-            bucketIdx = 2;
+-            matType = (ty % 2 === 0) ? 0.0 : 1.0;
+-          } else if (isFluteFin && (ty + ix + iz) % 3 === 0) {
+-            bucketIdx = 3;
+-            matType = (slabRand > 0.68) ? 1.0 : 0.0;
+-          } else {
+-            bucketIdx = 0;
+-            matType = (slabRand > 0.86) ? 1.0 : 0.0;
++          // Mount dense fine-grain scale cladding louvers directly on inner megaslab chasm faces (10% tertiary detail)
++          if (cIdx === 0 && rank.primary) {
++            const innerFaceX = x - sign * (sx * 0.5 + 0.8);
++            const fineCols = 3;
++            const fineRows = 5;
++            for (let fr = 0; fr < fineRows; fr++) {
++              for (let fc = 0; fc < fineCols; fc++) {
++                if (rand() < 0.24) continue;
++                const fy = y + ((fr + 0.5) / fineRows - 0.5) * sy * 0.86;
++                const fz = z + ((fc + 0.5) / fineCols - 0.5) * sz * 0.82;
++                const fsx = 1.8 + rand() * 1.4;
++                const fsy = 2.4 + rand() * 2.4;
++                const fsz = 2.4 + rand() * 2.2;
++                pushSlab(
++                  4,
++                  innerFaceX, fy, fz,
++                  fsx, fsy, fsz,
++                  0.86, 0.96, rand(), sign,
++                  rand() > 0.62 ? 1.0 : 0.0, // steel & basalt micro-cladding
++                  3.0, // fine cladding mounted on megaslab
++                  bayLayer,
++                  0
++                );
++              }
++            }
+           }
++        }
++      }
+ 
+-          const sx = cellX * setback * (isFluteFin ? 1.06 : 0.90) * (0.95 + rand() * 0.09);
+-          const sz = cellZ * setback * (isFluteFin ? 1.06 : 0.88) * (0.95 + rand() * 0.09);
+-          const sy = tierH * (isGalleryRecess ? 0.80 : (isCorniceBelt ? 1.08 : 1.04)) * (0.97 + rand() * 0.06);
+-
+-          // Analytic structural cavity AO (outer canyon ribs crisp, primary piers hold monumental girth)
+-          let cavity = isOuter ? (isFluteFin ? 0.96 : 0.58) : 0.22;
+-          if (!facingCanyon) cavity *= 0.36;
+-          if (isGalleryRecess) cavity *= 0.28;
+-          if (p.outerWing) cavity *= 0.44;
+-          cavity *= 0.52 + 0.48 * Math.min(1.0, (y + 54.0) / 130.0);
+-
+-          const canyonFace = facingCanyon
+-            ? Math.max(0.0, 1.0 - Math.max(0.0, Math.abs(x) - 21.0) / 26.0)
+-            : 0.0;
+-
+-          // Structured architectural bay fracture seed:
+-          // Selective bays on canyon-facing fronts detach cleanly on drop, excavating dark sockets!
+-          let fractureSeed = clusterVal * 0.66 + slabRand * 0.34;
+-          if (!facingCanyon) fractureSeed *= 0.22;
+-          else if (!isCanyonFront) fractureSeed *= 0.65;
+-          if (p.outerWing) fractureSeed *= 0.12;
+-
+-          // Off-center mass inertia class:
+-          // 0.15..0.55 = massive slow-tumbling basalt monoliths
+-          // 0.55..1.00 = slimmer agile cantilevered steel/basalt ribs
+-          const massClass = bucketIdx === 1
+-            ? (0.58 + slabRand * 0.40)
+-            : bucketIdx === 2
+-              ? (0.40 + slabRand * 0.45)
+-              : (0.18 + slabRand * 0.46);
+-
++      // =========================================================================
++      // 2. PRIMARY STEEL SKELETON: VERTICAL MACHINED-STEEL SPINES & BELT GIRDERS
++      // =========================================================================
++      // Tall gleaming machined-steel structural columns along inner chasm corners AND deep recessed core spines
++      // exposed inside excavated cavities when breakaway clusters shear away on drops!
++      const spineConfigs = [
++        { xOff: 6.2,  zOff:  rank.zSpan * 0.34, sx: 3.4, sz: 4.2, cavity: 0.96, cf: 1.00 },
++        { xOff: 6.2,  zOff: -rank.zSpan * 0.34, sx: 3.4, sz: 4.2, cavity: 0.96, cf: 1.00 },
++        { xOff: 12.5, zOff:  0.0,               sx: 4.8, sz: 6.4, cavity: 0.42, cf: 0.85 }, // recessed void spine!
++        { xOff: 26.5, zOff:  rank.zSpan * 0.22, sx: 4.2, sz: 5.2, cavity: 0.88, cf: 0.72 },
++        { xOff: 44.0, zOff: -rank.zSpan * 0.18, sx: 4.8, sz: 5.6, cavity: 0.78, cf: 0.55 },
++      ];
++      for (const sp of spineConfigs) {
++        const segCount = 6;
++        const segH = (rank.yMax - rank.yMin) / segCount;
++        for (let s = 0; s < segCount; s++) {
++          const sy = segH * 0.98;
++          const y = rank.yMin + (s + 0.5) * segH;
++          const x = sign * (rank.innerX + sp.xOff);
++          const z = rank.z + sp.zOff;
+           pushSlab(
+-            bucketIdx,
+-            x, y, z,
+-            sx, sy, sz,
+-            Math.max(0.06, Math.min(1.0, cavity)),
+-            Math.max(0.0, Math.min(1.0, canyonFace)),
+-            Math.max(0.0, Math.min(1.0, fractureSeed)),
+-            p.sign,
+-            matType,
+-            massClass,
+-            bayLayer,
+-            bandIdx
++            1, x, y, z, sp.sx, sy, sp.sz,
++            sp.cavity, sp.cf, rand(), sign,
++            1.0, // machined blackened steel
++            0.0, // anchored vertical spine
++            Math.floor((y + 110) / 22),
++            0
+           );
++        }
++      }
+ 
+-          // Spawn localized fractured basalt shards and beam-lit dust anchored directly to detachable canyon slots!
+-          if (!p.outerWing && isCanyonFront && fractureSeed > 0.50 && y > -42 && y < 195) {
+-            const shardCopies = fractureSeed > 0.72 ? 3 : 2;
+-            for (let sc = 0; sc < shardCopies && shardData.pos.length / 3 < 2400; sc++) {
+-              const jx = x - p.sign * (sx * 0.30 + rand() * 1.4);
+-              const jy = y + (rand() - 0.5) * sy * 1.1;
+-              const jz = z + (rand() - 0.5) * sz * 1.1;
++      // Horizontal machined-steel floor belt girders every 26 m (strong 100 m+ architectural scale rulers!)
++      for (let gy = rank.yMin + 14; gy < rank.yMax - 10; gy += 26.0) {
++        const bayLayer = Math.floor((gy + 110) / 22);
++        pushSlab(
++          1,
++          sign * (rank.innerX + 10.0), gy, rank.z,
++          14.0, 2.2, rank.zSpan * 0.96,
++          0.92, 0.98, rand(), sign,
++          1.0, // machined steel belt
++          0.0,
++          bayLayer,
++          0
++        );
++      }
++
++      // =========================================================================
++      // 3. 20% SECONDARY MASSING: CANTILEVERED MID-SCALE FLOOR BANDS (SHEAR AXIS)
++      // =========================================================================
++      // Coherent horizontal structural floor decks that sit flush at idle and slide 14..20 m OUTWARD
++      // into the chasm on build while separating vertically to open deep dark shadow voids!
++      if (rank.primary) {
++        const bandStep = 19.0;
++        let bandNum = 0;
++        for (let by = rank.yMin + 16; by < rank.yMax - 12; by += bandStep) {
++          bandNum++;
++          const bayLayer = Math.floor((by + 110) / 19);
++          // Alternate bands between cantilevered slide decks and breakaway cluster bays
++          const deckCount = 2;
++          for (let d = 0; d < deckCount; d++) {
++            const dz = (d === 0 ? -0.26 : 0.26) * rank.zSpan;
++            const z = rank.z + dz;
++            const sx = 12.0 + rand() * 3.2;
++            const sy = 5.4 + rand() * 1.8;
++            const sz = rank.zSpan * 0.46;
++            const x = sign * (rank.innerX + 5.2 + (bandNum % 2) * 1.4);
++            const matType = (bandNum + d) % 3 === 0 ? 1.0 : 0.0;
++            const waveIdx = (waveCursor++) % WAVE_COUNT;
++
++            pushSlab(
++              2, x, by, z, sx, sy, sz,
++              0.94, 1.0, rand(), sign,
++              matType,
++              1.0, // kinRole 1.0 = cantilevered mid-scale floor band
++              bayLayer,
++              waveIdx
++            );
++
++            // Fine-grain architectural ribs mounted under each cantilever deck (ride rigidly with the band!)
++            for (let k = 0; k < 3; k++) {
++              const rx = x - sign * (sx * 0.32 - k * 2.6);
++              const ry = by - sy * 0.56;
++              const rz = z + (k - 1) * (sz * 0.28);
++              pushSlab(
++                4, rx, ry, rz,
++                2.2, 1.6, 2.8,
++                0.82, 0.96, rand(), sign,
++                1.0,
++                4.0, // fine cladding riding with cantilever band
++                bayLayer,
++                waveIdx
++              );
++            }
++          }
++        }
++      }
++
++      // =========================================================================
++      // 4. 20% SECONDARY MASSING: RIGID MULTI-SLAB BREAKAWAY CLUSTERS (DROP AXIS)
++      // =========================================================================
++      // Massive sculpted 5-slab rigid architectural assemblies mounted along the chasm cliff face.
++      // Assigned across all 12 staggered calving waves so every camera sees huge chunks tear loose,
++      // tumble slowly over 2..4 s, expose recessed steel-spine voids, and leave rubble + re-ascent at +4 s!
++      if (rank.primary) {
++        const clusterStepY = 17.5;
++        for (let cy = -24; cy <= 206; cy += clusterStepY) {
++          const bayLayer = Math.floor((cy + 110) / 19);
++          for (let czIdx = 0; czIdx < 2; czIdx++) {
++            const z = rank.z + (czIdx === 0 ? -rank.zSpan * 0.24 : rank.zSpan * 0.24) + (rand() - 0.5) * 3.0;
++            const sx = 9.5 + rand() * 4.5;
++            const sy = 9.0 + rand() * 4.8;
++            const sz = 9.5 + rand() * 4.5;
++            // Positioned right on the chasm edge (|x_inner| >= 20.5 m) so calving clears cleanly into chasm!
++            const x = sign * (rank.innerX + sx * 0.44 + rand() * 1.6);
++            const matType = rand() > 0.65 ? 1.0 : 0.0; // mix of carved basalt & blackened steel clusters
++            // Distribute waveIdx 0..11 deterministically across heights so early waves (0..4) appear in ALL 4 cams!
++            const hBucket = Math.floor((cy + 24) / 36);
++            const waveIdx = ((hBucket * 5 + rIdx * 3 + czIdx * 2 + (sign > 0 ? 1 : 0)) % WAVE_COUNT + WAVE_COUNT) % WAVE_COUNT;
++            const clusterSeed = rand();
++
++            pushSlab(
++              3, x, cy, z, sx, sy, sz,
++              0.96, 1.0, clusterSeed, sign,
++              matType,
++              2.0, // kinRole 2.0 = rigid multi-slab breakaway cluster
++              bayLayer,
++              waveIdx
++            );
++
++            // Spawn cleaved angular stone & steel shards linked to this breakaway cluster's waveIdx!
++            // 3 shards per cluster: 1 shear-spall fragment + 2 heavier impact rubble chunks!
++            const shardCopies = 3;
++            for (let sc = 0; sc < shardCopies && shardData.pos.length / 3 < 1700; sc++) {
++              const isImpactRubble = sc > 0 ? 1.0 : 0.0;
++              const jx = x - sign * (sx * 0.22 + rand() * 2.8);
++              const jy = cy + (rand() - 0.5) * sy * 0.9;
++              const jz = z + (rand() - 0.5) * sz * 0.9;
++              const shardSize = isImpactRubble > 0.5 ? (2.0 + rand() * 2.8) : (1.5 + rand() * 1.9);
++              const shardMat = rand() > 0.62 ? 0.85 : 0.05; // steel vs basalt stone
+               shardData.pos.push(jx, jy, jz);
+-              shardData.meta.push(canyonFace, Math.min(0.99, fractureSeed * (0.85 + rand() * 0.25)), p.sign, bandIdx);
++              shardData.meta.push(1.0, rand(), sign, waveIdx);
+               shardData.kin.push(
+-                0.65 + rand() * 1.65, // shard physical size (m)
+-                0.9 + rand() * 2.4,   // spin rate multiplier
+-                (rand() - 0.5) * 2.0, // lateral ejection angle
+-                matType > 0.5 ? 0.65 : 0.10 // shard steel/basalt mix
++                shardSize,
++                0.45 + rand() * 0.72,          // weighty tumble rate (0.45..1.17 rad/s)
++                (rand() - 0.5) * 6.283185,     // radial scatter azimuth
++                isImpactRubble * 2.0 + shardMat // >=2 -> impact rubble; mod 2 -> matType
+               );
+             }
+-            // Fine sparkling basalt rock-dust motes (0.30..0.62 m) catching bright cobalt glint strictly inside the beam!
++
++            // Spawn datum-lit chasm dust motes along this cluster's drop corridor!
+             const dustCopies = 3;
+-            for (let dc = 0; dc < dustCopies && dustData.pos.length / 3 < 2400; dc++) {
+-              const dx = x - p.sign * (sx * 0.25 + rand() * 7.5);
+-              const dy = y + (rand() - 0.5) * sy * 1.5;
+-              const dz = z + (rand() - 0.5) * sz * 1.5;
++            for (let dc = 0; dc < dustCopies && dustData.pos.length / 3 < 1700; dc++) {
++              const dx = x - sign * (sx * 0.35 + rand() * 14.0);
++              const dy = cy + (rand() - 0.5) * sy * 1.8;
++              const dz = z + (rand() - 0.5) * sz * 1.6;
+               dustData.pos.push(dx, dy, dz);
+               dustData.meta.push(
+-                fractureSeed,
+-                p.sign,
+-                bandIdx,
+-                0.30 + rand() * 0.38
++                rand(),
++                sign,
++                waveIdx,
++                1.6 + rand() * 3.0 // billowing dust cloud scale (lit STRICTLY inside datum plane!)
+               );
+             }
+           }
+         }
+       }
+     }
++
++    // =========================================================================
++    // 5. DISTANT SILHOUETTE PYLONS (FADING SMOOTHLY INTO PURE BLACK)
++    // =========================================================================
++    // Colossal vertical monolith silhouettes receding deep into the void (z = -175..-310 m)
++    // proving epic cathedral scale without lifting the black floor!
++    const pylonZ = [-182, -218, -258, -300];
++    for (let pzIdx = 0; pzIdx < pylonZ.length; pzIdx++) {
++      const z = pylonZ[pzIdx];
++      for (let lane = 0; lane < 3; lane++) {
++        const x = sign * (29.0 + lane * 26.0 + (rand() - 0.5) * 8.0);
++        const sy = 140.0 + rand() * 110.0;
++        const y = -30.0 + sy * 0.5 + (rand() - 0.5) * 35.0;
++        const sx = 14.0 + rand() * 12.0;
++        const sz = 16.0 + rand() * 14.0;
++        pushSlab(
++          0, x, y, z + (rand() - 0.5) * 14.0,
++          sx, sy, sz,
++          0.75, 0.85, rand(), sign,
++          lane === 1 ? 1.0 : 0.0,
++          0.0, // anchored distant pylon
++          0,
++          0
++        );
++      }
++    }
+   }
+ 
+   function packBucket(bk) {
+@@ -524,11 +632,10 @@ export function buildInstancedDustGeometry(dust) {
+   return { inst, attrBasePos, attrMeta };
+ }
+ 
+-// 3D tectonic datum plane geometry:
+-// ONE razor-thin optical light plane slicing the pitch-black chasm (no wireframe rectangle!).
+-//   - Role 0.0: Primary razor-thin transverse optical beam bridging the opposing towers cleanly (z = -30 m, x in [-22.8, +22.8])
+-//   - Role 1.0: Ultra-faint horizontal grazing-angle optical air sheet strictly inside the razor plane thickness,
+-//               visible only at oblique/steep angles (Shot 2 close-up & Shot 3 abyss) as a crisp edge trace along the walls.
++// 3D living tectonic datum interference/scan sheet geometry:
++//   - Role 0.0: Primary transverse modulated optical interference sheet bridging the towers (z = -30 m)
++//   - Role 0.5: Secondary deeper receding scan harmonic ribbon (z = -62 m) giving volumetric depth in Cam 0/1/2
++//   - Role 1.0: Horizontal abyss optical scan sheet (z in [-88, -18] m) anchoring Cam 3 looking straight down!
+ export function createDatumGeometry() {
+   const positions = [];
+   const uvs = [];
+@@ -559,20 +666,25 @@ export function createDatumGeometry() {
+     }
+   }
+ 
+-  // ONE clean razor-thin transverse optical blade bridging the chasm between the twin cathedral piers (z = -30 m).
+-  // Spans x in [-27.0, +27.0] so depthTest cleanly embeds both ends into the left and right cliffs with zero mid-air gap!
+-  appendPlane(54.0, 4.4, 48, 8, 0.0, (u, v, w, h) => [
++  // Role 0.0: Primary transverse optical interference sheet (z = -30 m, vertical height 8.0 m for split/scan harmonics)
++  appendPlane(54.0, 8.0, 64, 12, 0.0, (u, v, w, h) => [
+     (u - 0.5) * w,
+     (v - 0.5) * h,
+     -30.0,
+   ]);
+ 
+-  // Subtle horizontal focal veil strictly along the leading chasm plane (z in [-33, -27], x in [-26.5, +26.5])
+-  // so Shot 3 looking straight down sees one crisp horizontal cobalt laser line bridging the black abyss!
+-  appendPlane(53.0, 5.2, 36, 8, 1.0, (u, v, w, h) => [
++  // Role 0.5: Secondary deeper harmonic echo sheet (z = -62 m) for layered architectural depth
++  appendPlane(54.0, 6.0, 48, 8, 0.5, (u, v, w, h) => [
++    (u - 0.5) * w,
++    (v - 0.5) * h,
++    -62.0,
++  ]);
++
++  // Role 1.0: Horizontal abyss scan sheet spanning z in [-86, -18] (centers at z = -52 m right under Cam 3!)
++  appendPlane(54.0, 68.0, 48, 24, 1.0, (u, v, w, h) => [
+     (u - 0.5) * w,
+     0.0,
+-    -30.0 + (v - 0.5) * h,
++    -52.0 + (v - 0.5) * h,
+   ]);
+ 
+   const geo = new THREE.BufferGeometry();
+diff --git a/three/scenes/gravity_lattice/tests/control.test.mjs b/three/scenes/gravity_lattice/tests/control.test.mjs
+index 25054afd..992197ba 100644
+--- a/three/scenes/gravity_lattice/tests/control.test.mjs
++++ b/three/scenes/gravity_lattice/tests/control.test.mjs
+@@ -4,7 +4,12 @@ import { readFileSync } from "node:fs";
+ import { gunzipSync } from "node:zlib";
+ import { resolve, dirname } from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { createController, BAND_COUNT } from "../control.js";
++import {
++  createController,
++  BAND_COUNT,
++  WAVE_COUNT,
++  WAVE_ANG_SPEED,
++} from "../control.js";
+ import { createControls } from "../../../kit/runtime/controls.js";
+ import { parseRecording, createReplay } from "../../../kit/runtime/replay.js";
+ import { sceneRows } from "../../../kit/build.mjs";
+@@ -248,6 +253,14 @@ test("zero-allocation sanity: stable object/buffer identities across 1000 frames
+     bandFallPhase: first.bandFallPhase,
+     bandVoidOpen: first.bandVoidOpen,
+     bandGlowWake: first.bandGlowWake,
++    waveMode: first.waveMode,
++    waveFallY: first.waveFallY,
++    waveVelY: first.waveVelY,
++    waveAngle: first.waveAngle,
++    waveAngVel: first.waveAngVel,
++    waveShatter: first.waveShatter,
++    waveVoid: first.waveVoid,
++    waveLateral: first.waveLateral,
+     keyDir: first.keyDir,
+     cobaltRgb: first.cobaltRgb,
+     camPos: first.camPos,
+@@ -263,6 +276,14 @@ test("zero-allocation sanity: stable object/buffer identities across 1000 frames
+     assert.equal(st.bandFallPhase, refs.bandFallPhase);
+     assert.equal(st.bandVoidOpen, refs.bandVoidOpen);
+     assert.equal(st.bandGlowWake, refs.bandGlowWake);
++    assert.equal(st.waveMode, refs.waveMode);
++    assert.equal(st.waveFallY, refs.waveFallY);
++    assert.equal(st.waveVelY, refs.waveVelY);
++    assert.equal(st.waveAngle, refs.waveAngle);
++    assert.equal(st.waveAngVel, refs.waveAngVel);
++    assert.equal(st.waveShatter, refs.waveShatter);
++    assert.equal(st.waveVoid, refs.waveVoid);
++    assert.equal(st.waveLateral, refs.waveLateral);
+     assert.equal(st.keyDir, refs.keyDir);
+     assert.equal(st.cobaltRgb, refs.cobaltRgb);
+     assert.equal(st.camPos, refs.camPos);
+@@ -335,3 +356,181 @@ for (const [label, relPath, durS, hasSceneRows] of recordings) {
+     }
+   });
+ }
++
++// 10. Parametrized capture.mjs trajectory verification: 5 distinct architectural states + 4 s ballistic drop strip.
++const syntheticRaw = gunzipSync(
++  readFileSync(resolve(repoRoot, "docs/port/osc/three_show__synthetic_sim.jsonl.gz"))
++).toString("utf8");
++const syntheticParsed = parseRecording(syntheticRaw);
++
++function simulateCaptureState(from, durationS, cam = 0) {
++  const replay = createReplay(syntheticParsed);
++  const controls = createControls(ROWS);
++  const ctrl = createController({ seed: 1 });
++  controls.hold("cam", true, 0);
++  controls.touch("cam", cam, 0);
++  controls.apply(replay.upTo(from), 0);
++
++  const dt = 1 / 60;
++  const f = { t: 0, dt, c: controls.c, hits: controls.hits, peak: controls.peak };
++  let st = ctrl.state;
++  while (f.t + dt <= durationS + 1e-9) {
++    f.t += dt;
++    controls.apply(replay.upTo(from + f.t), f.t);
++    st = ctrl.update(f);
++  }
++  return {
++    cantileverExtend: st.cantileverExtend,
++    cantileverMeters: st.cantileverMeters,
++    bandVoidGapMeters: st.bandVoidGapMeters,
++    suspendAmount: st.suspendAmount,
++    datumSplitFrac: st.datumSplitFrac,
++    datumSplitWidth: st.datumSplitWidth,
++    datumFlicker: st.datumFlicker,
++    activeFallingCount: st.activeFallingCount,
++    rubbleActiveCount: st.rubbleActiveCount,
++    reascendingCount: st.reascendingCount,
++    meanWaveFallY: st.meanWaveFallY,
++    meanWaveVoid: st.meanWaveVoid,
++    totalShatter: st.totalShatter,
++    dustExcitation: st.dustExcitation,
++    waveFallY: Float32Array.from(st.waveFallY),
++    waveAngle: Float32Array.from(st.waveAngle),
++    waveMode: Uint8Array.from(st.waveMode),
++  };
++}
++
++const CAPTURE_STATES = [
++  ["idle",      10.80,   5.00, (m) => {
++    assert.ok(m.cantileverExtend < 0.05, `idle cantileverExtend=${m.cantileverExtend}`);
++    assert.ok(m.suspendAmount < 0.05, `idle suspendAmount=${m.suspendAmount}`);
++    assert.equal(m.meanWaveFallY, 0, `idle must stay intact, got meanWaveFallY=${m.meanWaveFallY}`);
++    assert.ok(m.meanWaveVoid < 0.05, `idle voids must stay closed, got ${m.meanWaveVoid}`);
++  }],
++  ["build",     24.85,   5.00, (m) => {
++    assert.ok(m.cantileverExtend > 0.70, `build cantileverExtend=${m.cantileverExtend} too small`);
++    assert.ok(m.bandVoidGapMeters > 3.5, `build void gap=${m.bandVoidGapMeters} too small`);
++    assert.ok(m.suspendAmount < 0.05, `build must not enter breakdown suspension (${m.suspendAmount})`);
++    assert.equal(m.meanWaveFallY, 0, `build must not prematurely calve (${m.meanWaveFallY})`);
++  }],
++  ["breakdown", 16.50,   5.00, (m) => {
++    assert.ok(m.suspendAmount > 0.65, `breakdown suspendAmount=${m.suspendAmount} too low`);
++    assert.ok(m.datumSplitFrac > 0.75, `breakdown datum split=${m.datumSplitFrac} too low`);
++    assert.ok(m.datumFlicker < 0.85, `breakdown datum must dim/flicker (${m.datumFlicker})`);
++    assert.equal(m.meanWaveFallY, 0, `breakdown must hover mid-air, not fall (${m.meanWaveFallY})`);
++  }],
++  ["drop",      25.3667, 5.00, (m) => {
++    assert.ok(m.activeFallingCount >= 2, `drop +0.2s needs active calving waves (${m.activeFallingCount})`);
++    assert.ok(m.meanWaveFallY > 1.0, `drop +0.2s needs real fall separation (${m.meanWaveFallY})`);
++    assert.ok(m.meanWaveVoid > 0.15, `drop +0.2s needs excavated voids (${m.meanWaveVoid})`);
++  }],
++  ["drop4",     25.1667, 9.00, (m) => {
++    assert.ok(m.rubbleActiveCount >= 2, `drop +4s needs visible rubble field (${m.rubbleActiveCount})`);
++    assert.ok(m.reascendingCount >= 2, `drop +4s needs slabs slowly climbing back (${m.reascendingCount})`);
++    assert.ok(m.meanWaveVoid > 0.60, `drop +4s needs half-empty tower bands (${m.meanWaveVoid})`);
++    assert.ok(m.totalShatter > 4.0, `drop +4s needs active rubble shatter (${m.totalShatter})`);
++    assert.ok(m.meanWaveFallY > 50.0, `drop +4s must stay non-idle (${m.meanWaveFallY})`);
++  }],
++];
++
++const capturedMetrics = {};
++for (const [name, from, dur, checkFn] of CAPTURE_STATES) {
++  test(`capture trajectory state: ${name}`, () => {
++    const m = simulateCaptureState(from, dur, 0);
++    capturedMetrics[name] = m;
++    checkFn(m);
++  });
++}
++
++test("capture trajectory pairwise: all 10 state pairs have distinct geometric arrangement", () => {
++  const names = CAPTURE_STATES.map(([n]) => n);
++  for (const [n, from, dur] of CAPTURE_STATES) {
++    if (!capturedMetrics[n]) capturedMetrics[n] = simulateCaptureState(from, dur, 0);
++  }
++  const vecOf = (m) => [
++    m.cantileverExtend,
++    m.suspendAmount,
++    Math.min(1.0, m.meanWaveFallY / 80.0),
++    m.meanWaveVoid,
++    Math.min(1.0, m.totalShatter / 8.0),
++    m.datumSplitFrac,
++  ];
++  for (let i = 0; i < names.length; i++) {
++    for (let j = i + 1; j < names.length; j++) {
++      const a = vecOf(capturedMetrics[names[i]]);
++      const b = vecOf(capturedMetrics[names[j]]);
++      let distSq = 0;
++      for (let k = 0; k < a.length; k++) distSq += (a[k] - b[k]) ** 2;
++      const dist = Math.sqrt(distSq);
++      assert.ok(dist > 0.30, `states ${names[i]} and ${names[j]} too structurally similar: dist=${dist.toFixed(3)}`);
++    }
++  }
++});
++
++test("4s drop strip kinematics: continuous ballistic motion, architectural tumble, impact shatter, dust", () => {
++  for (let w = 0; w < WAVE_COUNT; w++) {
++    assert.ok(
++      WAVE_ANG_SPEED[w] >= 0.30 && WAVE_ANG_SPEED[w] <= 1.20,
++      `wave ${w} angular speed ${WAVE_ANG_SPEED[w]} outside [0.3, 1.2] rad/s`
++    );
++  }
++
++  const from = 25.1667;
++  const t0 = 5.0; // song_t = 30.1667 s (drop #1 edge)
++  const frames = 12;
++  const stepS = 4.0 / (frames - 1);
++
++  const replay = createReplay(syntheticParsed);
++  const controls = createControls(ROWS);
++  const ctrl = createController({ seed: 1 });
++  controls.apply(replay.upTo(from), 0);
++
++  const dt = 1 / 60;
++  const f = { t: 0, dt, c: controls.c, hits: controls.hits, peak: controls.peak };
++  const snaps = [];
++  let peakShatter = 0;
++  let peakDust = 0;
++
++  for (let idx = 0; idx < frames; idx++) {
++    const targetT = t0 + idx * stepS;
++    while (f.t + dt <= targetT + 1e-9) {
++      f.t += dt;
++      controls.apply(replay.upTo(from + f.t), f.t);
++      const st = ctrl.update(f);
++      if (st.totalShatter > peakShatter) peakShatter = st.totalShatter;
++      if (st.dustExcitation > peakDust) peakDust = st.dustExcitation;
++    }
++    const st = ctrl.state;
++    snaps.push({
++      idx,
++      tRel: idx * stepS,
++      fallY: Float32Array.from(st.waveFallY),
++      angle: Float32Array.from(st.waveAngle),
++      shatter: st.totalShatter,
++      dust: st.dustExcitation,
++      falling: st.activeFallingCount,
++      rubble: st.rubbleActiveCount,
++      reascend: st.reascendingCount,
++      meanVoid: st.meanWaveVoid,
++    });
++  }
++
++  // Every step across 0..4 s (especially frames 4..11!) must show active vertical displacement & rotation.
++  for (let i = 1; i < snaps.length; i++) {
++    let sumAbsDy = 0;
++    let sumAbsDTheta = 0;
++    for (let w = 0; w < WAVE_COUNT; w++) {
++      sumAbsDy += Math.abs(snaps[i].fallY[w] - snaps[i - 1].fallY[w]);
++      sumAbsDTheta += Math.abs(snaps[i].angle[w] - snaps[i - 1].angle[w]);
++    }
++    assert.ok(sumAbsDy > 18.0, `strip step ${i - 1}->${i} plateaued: sumAbsDy=${sumAbsDy.toFixed(2)} m`);
++    assert.ok(sumAbsDTheta > 0.25, `strip step ${i - 1}->${i} lacked angular tumble: sumAbsDTheta=${sumAbsDTheta.toFixed(3)} rad`);
++  }
++
++  assert.ok(peakShatter > 5.0, `impact shatter never peaked across 4 s (${peakShatter})`);
++  assert.ok(peakDust > 0.65, `dust excitation never activated across 4 s (${peakDust})`);
++
++  const last = snaps[snaps.length - 1];
++  assert.ok(last.rubble >= 2 && last.reascend >= 2 && last.meanVoid > 0.60,
++    `+4 s state did not stay in rubble+recovery: ${JSON.stringify(last)}`);
++});
+diff --git a/three/scenes/gravity_lattice/textures.js b/three/scenes/gravity_lattice/textures.js
+index d24d4744..2c462903 100644
+--- a/three/scenes/gravity_lattice/textures.js
++++ b/three/scenes/gravity_lattice/textures.js
+@@ -1,7 +1,7 @@
+ // Procedural seamless 512x512 PBR DataTexture generator for Gravity Lattice.
+ // Generates mipmapped, 8x anisotropic-filtered textures at init (~20 ms CPU, zero network/assets):
+-//   1. Basalt Albedo/Height + Roughness + Normal (Worley cleaved rock plates, volcanic bedding strata, micro-pitting)
+-//   2. Blackened Steel Albedo/Seam + Brushed Roughness + Normal (directional brushed grain, oil-quenched mill-scale, machined seams)
++//   1. Basalt Albedo/Height + High-Roughness Matte Stone + Normal (carved quarry bedding strata, ashlar seams, micro-pitting)
++//   2. Machined Blackened Steel Albedo + Low-Roughness Brushed Specular + Normal (directional brushed grain, machined plates)
+ import * as THREE from "three/webgpu";
+ 
+ const TEX_SIZE = 512;
+@@ -38,37 +38,6 @@ function tileValueNoise(u, v, periodX, periodY, seed) {
+   return nx0 + (nx1 - nx0) * uy;
+ }
+ 
+-// Seamless tiled Worley (Voronoi) F2 - F1 fracture edge distance for realistic cleaved volcanic basalt!
+-function tileWorleyFracture(u, v, cellsX, cellsY, seed) {
+-  const x = u * cellsX;
+-  const y = v * cellsY;
+-  const ix = Math.floor(x);
+-  const iy = Math.floor(y);
+-  let f1 = 1e9;
+-  let f2 = 1e9;
+-  let cellId = 0;
+-
+-  for (let dy = -1; dy <= 1; dy++) {
+-    for (let dx = -1; dx <= 1; dx++) {
+-      const cx = (((ix + dx) % cellsX) + cellsX) % cellsX;
+-      const cy = (((iy + dy) % cellsY) + cellsY) % cellsY;
+-      const rx = ix + dx + 0.15 + 0.70 * hash2i(cx, cy, seed);
+-      const ry = iy + dy + 0.15 + 0.70 * hash2i(cx, cy, seed + 17);
+-      const ddx = x - rx;
+-      const ddy = y - ry;
+-      const d = Math.hypot(ddx, ddy);
+-      if (d < f1) {
+-        f2 = f1;
+-        f1 = d;
+-        cellId = hash2i(cx, cy, seed + 53);
+-      } else if (d < f2) {
+-        f2 = d;
+-      }
+-    }
+-  }
+-  return { edge: Math.min(1, (f2 - f1) * 2.2), cellId };
+-}
+-
+ function makeMipTexture(data, size) {
+   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+   tex.wrapS = THREE.RepeatWrapping;
+@@ -82,11 +51,10 @@ function makeMipTexture(data, size) {
+   return tex;
+ }
+ 
+-// Bake seamless cleaved volcanic basalt texture:
+-// R = albedo tone (fractured stone veins, quarry strata, dark mortar crevices)
+-// G = calibrated roughness (0.48 honed cleavage facets .. 0.96 rough porous basalt pits)
+-// B = normal X (0..255 -> -1..+1)
+-// A = normal Y (0..255 -> -1..+1)
++// Bake seamless carved volcanic basalt texture:
++// R = high-contrast stratified stone albedo (broad matte tonal shading + carved architectural courses)
++// G = matte stone roughness (0.64 honed ridges .. 0.97 porous volcanic pits -> sharply distinct from steel!)
++// B/A = tangent-space normal XY
+ export function createBasaltTexture(seed = 101) {
+   const N = TEX_SIZE;
+   const height = new Float32Array(N * N);
+@@ -99,40 +67,47 @@ export function createBasaltTexture(seed = 101) {
+       const u = x / N;
+       const idx = y * N + x;
+ 
+-      // Subtle warp for organic geological basalt bedding layers
+-      const wx = u + (tileValueNoise(u, v, 4, 4, seed + 1) - 0.5) * 0.09;
+-      const wy = v + (tileValueNoise(u, v, 4, 4, seed + 2) - 0.5) * 0.07;
++      const wx = u + (tileValueNoise(u, v, 4, 4, seed + 1) - 0.5) * 0.08;
++      const wy = v + (tileValueNoise(u, v, 4, 4, seed + 2) - 0.5) * 0.06;
+ 
+-      // 1. Layered carved quarry basalt bedding strata & crisp chiselled horizontal masonry courses (zero Worley cells!)
+-      const strataCoarse = tileValueNoise(wx, wy, 3, 14, seed + 41);
+-      const strataMid = tileValueNoise(u, wy, 7, 30, seed + 42);
++      // Broad geological quarry strata + crisp carved horizontal masonry courses
++      const strataCoarse = tileValueNoise(wx, wy, 3, 10, seed + 41);
++      const strataMid = tileValueNoise(u, wy, 7, 26, seed + 42);
+       const strataFine = tileValueNoise(u, v, 20, 52, seed + 43);
+-      const strata = 0.42 * strataCoarse + 0.34 * strataMid + 0.24 * strataFine;
+-
+-      // Subtle dark carved architectural course lines (3 horizontal masonry grooves per tile -> instant monumental scale!)
+-      const cv = (v * 3.0) % 1.0;
+-      const groove = Math.min(cv, 1.0 - cv);
+-      const courseSeam = groove < 0.025 ? (0.30 + 0.70 * (groove / 0.025)) : 1.0;
+-
+-      // Crisp volcanic mineral pitting & weathered rock flaking
+-      const flake = tileValueNoise(u, v, 14, 14, seed + 61);
+-      const pit = tileValueNoise(u, v, 44, 44, seed + 71) * 0.62 + tileValueNoise(u, v, 96, 96, seed + 73) * 0.38;
+-      const pitDark = pit < 0.30 ? (0.55 + 0.45 * (pit / 0.30)) : 1.0;
+-
+-      const h = (0.54 * strata + 0.22 * flake + 0.24 * pit) * courseSeam * pitDark;
++      const strata = 0.48 * strataCoarse + 0.32 * strataMid + 0.20 * strataFine;
++
++      // Deep carved architectural ashlar course seams (4 courses per tile)
++      const cv = (v * 4.0) % 1.0;
++      const grooveV = Math.min(cv, 1.0 - cv);
++      const courseV = grooveV < 0.032 ? (0.20 + 0.80 * (grooveV / 0.032)) : 1.0;
++
++      // Staggered vertical stone joint per course
++      const courseRow = Math.floor(v * 4.0);
++      const cu = (u * 2.0 + (courseRow % 2) * 0.5) % 1.0;
++      const grooveU = Math.min(cu, 1.0 - cu);
++      const courseU = grooveU < 0.018 ? (0.35 + 0.65 * (grooveU / 0.018)) : 1.0;
++      const courseSeam = Math.min(courseV, courseU);
++
++      // Volcanic mineral pitting & cleaved rock flaking
++      const flake = tileValueNoise(u, v, 12, 12, seed + 61);
++      const pit = tileValueNoise(u, v, 42, 42, seed + 71) * 0.60 + tileValueNoise(u, v, 92, 92, seed + 73) * 0.40;
++      const pitDark = pit < 0.30 ? (0.50 + 0.50 * (pit / 0.30)) : 1.0;
++
++      const h = (0.56 * strata + 0.22 * flake + 0.22 * pit) * courseSeam * pitDark;
+       height[idx] = h;
+ 
+-      // Rich high-contrast stratified volcanic stone albedo (clearly textured up close AND at distance!)
+-      const alb = (0.30 + 0.70 * (0.56 * strata + 0.22 * flake + 0.22 * pit)) * (0.45 + 0.55 * courseSeam) * pitDark;
+-      albedo[idx] = Math.max(0.16, Math.min(1.0, alb));
++      // High-contrast matte quarry basalt albedo (0.18..1.0)
++      const alb = (0.24 + 0.76 * (0.58 * strata + 0.22 * flake + 0.20 * pit)) * (0.38 + 0.62 * courseSeam) * pitDark;
++      albedo[idx] = Math.max(0.14, Math.min(1.0, alb));
+ 
+-      const r = 0.54 + 0.38 * (1.0 - strata * 0.60 - flake * 0.25) + (1.0 - courseSeam) * 0.22;
+-      rough[idx] = Math.max(0.48, Math.min(0.96, r));
++      // Strictly matte stone roughness (0.64..0.97) -> never reads as plastic or steel!
++      const r = 0.68 + 0.28 * (1.0 - strata * 0.55 - flake * 0.25) + (1.0 - courseSeam) * 0.16;
++      rough[idx] = Math.max(0.64, Math.min(0.97, r));
+     }
+   }
+ 
+   const rgba = new Uint8Array(N * N * 4);
+-  const bumpGain = 6.2;
++  const bumpGain = 7.4;
+   for (let y = 0; y < N; y++) {
+     const ym = (y - 1 + N) % N;
+     const yp = (y + 1) % N;
+@@ -156,11 +131,10 @@ export function createBasaltTexture(seed = 101) {
+   return makeMipTexture(rgba, N);
+ }
+ 
+-// Bake seamless directional brushed blackened-steel texture:
+-// R = dark forged mill-scale F0 reflectance modulation + machined architectural plate seams/fasteners
+-// G = directional brushed roughness (0.18..0.46 streaked vertically -> breaks up flat mirror panels!)
+-// B = normal X (brushed vertical micro-grooves + recessed panel seams)
+-// A = normal Y (horizontal machined plate joints)
++// Bake seamless directional brushed machined blackened-steel texture:
++// R = machined reflectance modulation (dark oil-quenched gunmetal + bright brushed steel streaks)
++// G = low metallic roughness (0.14..0.34 -> sharp specular catchlights contrasting matte basalt!)
++// B/A = crisp vertical brushed micro-grooves + machined structural rib joints
+ export function createSteelTexture(seed = 202) {
+   const N = TEX_SIZE;
+   const height = new Float32Array(N * N);
+@@ -173,36 +147,31 @@ export function createSteelTexture(seed = 202) {
+       const u = x / N;
+       const idx = y * N + x;
+ 
+-      // Continuous forged blackened architectural steel (fine vertical brushed grain + oil-quenched mill-scale mottling;
+-      // removes artificial 2x2 4-pane window seams that read as slick tiles in close-up Shot 2!).
+-      const streakCoarse = tileValueNoise(u, v, 20, 3, seed + 1);
+-      const streakMid = tileValueNoise(u, v, 64, 6, seed + 2);
+-      const streakFine = tileValueNoise(u, v, 160, 14, seed + 3);
+-      const brush = 0.40 * streakCoarse + 0.36 * streakMid + 0.24 * streakFine;
++      const streakCoarse = tileValueNoise(u, v, 24, 3, seed + 1);
++      const streakMid = tileValueNoise(u, v, 72, 6, seed + 2);
++      const streakFine = tileValueNoise(u, v, 180, 14, seed + 3);
++      const brush = 0.42 * streakCoarse + 0.36 * streakMid + 0.22 * streakFine;
+ 
+-      // Oil-quenched dark mill-scale oxidation & heat-treat mottling (breaks up glossy mirror uniformity!)
+       const scaleMottle = 0.55 * tileValueNoise(u, v, 5, 5, seed + 11) + 0.45 * tileValueNoise(u, v, 13, 13, seed + 12);
+       const fineGrain = tileValueNoise(u, v, 48, 48, seed + 21);
+ 
+-      // Subtle single horizontal rolled steel seam line (never a 4-pane window grid)
+       const edgeV = Math.min(v, 1 - v);
+-      const seamV = edgeV < 0.015 ? (0.45 + 0.55 * (edgeV / 0.015)) : 1.0;
++      const seamV = edgeV < 0.016 ? (0.35 + 0.65 * (edgeV / 0.016)) : 1.0;
+ 
+-      const h = (0.44 * brush + 0.30 * scaleMottle + 0.26 * fineGrain) * seamV;
++      const h = (0.48 * brush + 0.28 * scaleMottle + 0.24 * fineGrain) * seamV;
+       height[idx] = h;
+ 
+-      // Dark forged blackened oxide reflectance variation (0.28..0.95)
+-      const t = (0.34 + 0.66 * (0.48 * brush + 0.34 * scaleMottle + 0.18 * fineGrain)) * (0.65 + 0.35 * seamV);
+-      tone[idx] = Math.max(0.20, Math.min(1.0, t));
++      const t = (0.38 + 0.62 * (0.52 * brush + 0.30 * scaleMottle + 0.18 * fineGrain)) * (0.60 + 0.40 * seamV);
++      tone[idx] = Math.max(0.24, Math.min(1.0, t));
+ 
+-      // Forged brushed steel roughness (0.30..0.58 -> textured metallic sheen, NEVER slick glossy mirror!)
+-      const r = 0.30 + 0.28 * (1.0 - brush * 0.60 - scaleMottle * 0.40) + (1.0 - seamV) * 0.15;
+-      rough[idx] = Math.max(0.28, Math.min(0.68, r));
++      // Tight machined steel roughness (0.14..0.36) for razor-sharp specular catchlights!
++      const r = 0.15 + 0.20 * (1.0 - brush * 0.65 - scaleMottle * 0.35) + (1.0 - seamV) * 0.14;
++      rough[idx] = Math.max(0.14, Math.min(0.42, r));
+     }
+   }
+ 
+   const rgba = new Uint8Array(N * N * 4);
+-  const bumpGain = 3.8;
++  const bumpGain = 4.2;
+   for (let y = 0; y < N; y++) {
+     const ym = (y - 1 + N) % N;
+     const yp = (y + 1) % N;

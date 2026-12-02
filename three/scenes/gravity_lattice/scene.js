@@ -1,6 +1,7 @@
-// Gravity Lattice production scene for three/kit (v0.4, WebGPU + TSL).
-// Two monumental towers of instanced basalt and blackened steel slabs sliced by an active
-// cobalt-indigo tectonic datum plane. Zero per-frame heap allocations, zero CPU slab loops.
+// Gravity Lattice production scene for three/kit (v0.5, WebGPU + TSL, build 2).
+// Two monumental towers with 70/20/10 massing (colossal basalt megaslabs, machined steel spines,
+// cantilevered floor decks, rigid 5-slab breakaway clusters, and fine cladding) sliced by a living
+// modulated cobalt-indigo tectonic datum plane. Zero per-frame heap allocations, zero CPU slab loops.
 import * as THREE from "three/webgpu";
 import { createController } from "./control.js";
 import {
@@ -8,12 +9,13 @@ import {
   buildInstancedDustGeometry,
   buildInstancedShardGeometry,
   buildInstancedSlabGeometry,
-  createCantileverNotchBlock,
+  createCantileverFloorDeck,
   createDatumGeometry,
-  createFlangedSteelRib,
+  createFineCladdingModule,
   createFracturedShardGeometry,
-  createSplitPillarBlock,
-  createSteppedBasaltSlab,
+  createMachinedSteelSpine,
+  createMonolithMegaslab,
+  createRigidClusterAssembly,
 } from "./geometry.js";
 import {
   createDatumMaterial,
@@ -29,6 +31,7 @@ const _camForward = new THREE.Vector3();
 const _camRight = new THREE.Vector3();
 const _camUp = new THREE.Vector3();
 const _worldUp = new THREE.Vector3(0, 1, 0);
+const _fallbackUp = new THREE.Vector3(0, 0, -1);
 
 // Circular ring of resolved GPU telemetry samples (zero allocations on hot path).
 const TELEM_RING = 256;
@@ -51,24 +54,32 @@ export default {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
 
-    const camera = new THREE.PerspectiveCamera(54, ctx.width / ctx.height, 1.0, 580);
-    camera.position.set(0, -64, 48);
-    camera.lookAt(0, 64, -54);
+    const camera = new THREE.PerspectiveCamera(52, ctx.width / ctx.height, 1.0, 620);
+    camera.position.set(0, -58, 52);
+    camera.lookAt(0, 66, -56);
     camera.updateMatrixWorld(true);
 
-    // Bake seamless 512x512 hardware-mipmapped PBR textures for cleaved basalt and directional brushed blackened steel.
+    // Bake seamless 512x512 hardware-mipmapped PBR textures for matte basalt & machined blackened steel.
     const textures = {
       basalt: createBasaltTexture(101 + (ctx.seed | 0) * 17),
       steel: createSteelTexture(202 + (ctx.seed | 0) * 31),
     };
 
-    // Build modular architectural geometry kit (4 bevelled slab profiles + cleaved shards + beam-lit dust + datum ribbon).
+    // Build fixed-capacity 70/20/10 geometry pools (5 architectural tiers + angular shards + dust + living datum).
     const layout = buildArchitectureLayout(201007 + (ctx.seed | 0) * 131);
     const profiles = [
-      createSteppedBasaltSlab(),
-      createFlangedSteelRib(),
-      createCantileverNotchBlock(),
-      createSplitPillarBlock(),
+      createMonolithMegaslab(),
+      createMachinedSteelSpine(),
+      createCantileverFloorDeck(),
+      createRigidClusterAssembly(),
+      createFineCladdingModule(),
+    ];
+    const poolNames = [
+      "Tower_MonolithMegaslabs",
+      "Tower_MachinedSteelSpines",
+      "Tower_CantileverDecks",
+      "Tower_RigidBreakawayClusters",
+      "Tower_FineCladding",
     ];
 
     const disposables = [textures.basalt, textures.steel, ...profiles];
@@ -80,13 +91,13 @@ export default {
       const attrs = buildInstancedSlabGeometry(profiles[i], bucket);
       const mat = createSlabMaterial(u, attrs, textures);
       const mesh = new THREE.Mesh(attrs.inst, mat);
-      mesh.name = `TowerSlabs_Profile${i}`;
+      mesh.name = poolNames[i];
       mesh.frustumCulled = false;
       scene.add(mesh);
       disposables.push(attrs.inst, mat);
     }
 
-    // Cleaved irregular basalt shards (visible in scene graph from frame 0 for zero-stall compileAsync).
+    // Cleaved multi-faceted stone & steel impact shards (mounted from frame 0 for zero-stall compileAsync).
     const shardBase = createFracturedShardGeometry();
     const shardAttrs = buildInstancedShardGeometry(shardBase, layout.shards);
     const shardMat = createShardMaterial(u, shardAttrs, textures);
@@ -96,7 +107,7 @@ export default {
     scene.add(shardMesh);
     disposables.push(shardBase, shardAttrs.inst, shardMat);
 
-    // Beam-lit chasm dust (illuminated strictly inside the cobalt datum plane).
+    // Datum-lit chasm dust (illuminated strictly where the cobalt datum sheet intersects it).
     const dustAttrs = buildInstancedDustGeometry(layout.dust);
     const dustMat = createDustMaterial(u, dustAttrs);
     const dustMesh = new THREE.Mesh(dustAttrs.inst, dustMat);
@@ -105,7 +116,7 @@ export default {
     scene.add(dustMesh);
     disposables.push(dustAttrs.inst, dustMat);
 
-    // Active 3D tectonic datum ribbon plane (focal character).
+    // Living modulated 3D tectonic datum interference/scan sheet (primary + echo + Cam 3 abyss sheet).
     const datumGeo = createDatumGeometry();
     const datumMat = createDatumMaterial(u);
     const datumMesh = new THREE.Mesh(datumGeo, datumMat);
@@ -120,17 +131,16 @@ export default {
     if (valueMode) {
       ctx.post.exposure = 1.0;
       ctx.post.bloom.strength = 0.0;
-      ctx.post.bloom.threshold = 1.25;
-      ctx.post.bloom.radius = 0.25;
+      ctx.post.bloom.threshold = 1.26;
+      ctx.post.bloom.radius = 0.22;
     } else {
       ctx.post.exposure = 1.02;
-      ctx.post.bloom.strength = 0.22;
-      ctx.post.bloom.threshold = 1.22;
-      ctx.post.bloom.radius = 0.26;
+      ctx.post.bloom.strength = 0.20;
+      ctx.post.bloom.threshold = 1.26;
+      ctx.post.bloom.radius = 0.22;
     }
 
-    // Pre-compile every material pipeline across the scene up front via renderer.compileAsync.
-    // Note: createPost() also pre-warms all MSAA4 scale slots immediately after init returns.
+    // Pre-compile every material pipeline across the scene before frame 0 via renderer.compileAsync.
     await ctx.renderer.compileAsync(scene, camera);
 
     // Pre-allocated GPU telemetry ring for capture & budget verification (zero hot-path allocations).
@@ -200,9 +210,15 @@ export default {
       globalThis.__gravityLattice = {
         valueMode,
         counts: {
+          megaslabs: layout.slabBuckets[0].count,
+          spines: layout.slabBuckets[1].count,
+          cantilevers: layout.slabBuckets[2].count,
+          clusters: layout.slabBuckets[3].count,
+          cladding: layout.slabBuckets[4].count,
           slabs: totalSlabInstances,
           shards: layout.shards.count,
           dust: layout.dust.count,
+          drawCalls: profiles.length + 3,
         },
         getGpu: () => ctx.post.gpu,
         getScale: () => ctx.post.scale,
@@ -212,7 +228,6 @@ export default {
           if (typeof globalThis.requestAnimationFrame === "function") {
             globalThis.requestAnimationFrame = () => 0;
           }
-          // Let any already-queued rAF callback finish before draining GPU work and timestamp queries.
           await new Promise((r) => setTimeout(r, 35));
           const backend = ctx.renderer?.backend;
           for (let attempt = 0; attempt < 3; attempt++) {
@@ -238,23 +253,25 @@ export default {
     const cam = this._camera;
     const post = this._ctx.post;
 
-    // 1. Update camera transform & FOV in place (zero allocations).
+    // 1. Update camera transform & FOV in place (zero allocations, singularity-safe up vector for Cam 3 abyss shot).
     cam.position.set(st.camPos[0], st.camPos[1], st.camPos[2]);
     if (Math.abs(cam.fov - st.camFov) > 1e-4) {
       cam.fov = st.camFov;
       cam.updateProjectionMatrix();
     }
-    cam.lookAt(st.camTarget[0], st.camTarget[1], st.camTarget[2]);
-    if (Math.abs(st.camRoll) > 1e-5) cam.rotateZ(st.camRoll);
-    cam.updateMatrixWorld(true);
-
-    // Derive camera right & up basis vectors for GPU dust billboarding.
     _camForward.set(
       st.camTarget[0] - st.camPos[0],
       st.camTarget[1] - st.camPos[1],
       st.camTarget[2] - st.camPos[2]
     ).normalize();
-    _camRight.crossVectors(_camForward, _worldUp).normalize();
+    const refUp = Math.abs(_camForward.y) > 0.96 ? _fallbackUp : _worldUp;
+    cam.up.copy(refUp);
+    cam.lookAt(st.camTarget[0], st.camTarget[1], st.camTarget[2]);
+    if (Math.abs(st.camRoll) > 1e-5) cam.rotateZ(st.camRoll);
+    cam.updateMatrixWorld(true);
+
+    // Derive orthonormal camera right & up basis vectors for GPU dust billboarding.
+    _camRight.crossVectors(_camForward, refUp).normalize();
     _camUp.crossVectors(_camRight, _camForward).normalize();
 
     u.uCamPos.value.set(st.camPos[0], st.camPos[1], st.camPos[2]);
@@ -267,6 +284,9 @@ export default {
     u.uDatumRippleAmp.value = st.datumRippleAmp;
     u.uDatumRippleFreq.value = st.datumRippleFreq;
     u.uDatumSplitWidth.value = st.datumSplitWidth;
+    u.uDatumSplitFrac.value = st.datumSplitFrac;
+    u.uDatumScanPhase.value = st.datumScanPhase;
+    u.uDatumFlicker.value = st.datumFlicker;
     u.uDatumGlow.value = st.datumGlow;
     u.uDatumCoreGain.value = st.datumCoreGain;
     u.uDatumWakeY.value = st.datumWakeY;
@@ -278,9 +298,14 @@ export default {
     u.uCounterInt.value = st.counterIntensity;
     u.uFillInt.value = st.fillIntensity;
 
+    u.uCantileverMeters.value = st.cantileverMeters;
+    u.uBandVoidGapMeters.value = st.bandVoidGapMeters;
     u.uShearMeters.value = st.shearMeters;
     u.uShearLift.value = st.shearLiftMeters;
     u.uBassTremor.value = st.bassTremor;
+    u.uSuspendAmount.value = st.suspendAmount;
+    u.uSuspendDriftPhase.value = st.suspendDriftPhase;
+
     u.uCollapse.value = st.collapseDepth;
     u.uDropPulse.value = st.dropPulse;
     u.uDropEnv.value = st.dropEnv;
@@ -289,15 +314,32 @@ export default {
     u.uBuildTension.value = st.buildTension;
     u.uBreakdownPoise.value = st.breakdownPoise;
     u.uBeatPulse.value = st.beatPulse;
+    u.uDustExcitation.value = st.dustExcitation;
     u.uDriftPhase.value = st.driftPhase;
     u.uSimTime.value = st.simTime;
 
+    const wf = st.waveFallY;
+    u.uWaveFall0.value.set(wf[0], wf[1], wf[2], wf[3]);
+    u.uWaveFall1.value.set(wf[4], wf[5], wf[6], wf[7]);
+    u.uWaveFall2.value.set(wf[8], wf[9], wf[10], wf[11]);
+
+    const wa = st.waveAngle;
+    u.uWaveAngle0.value.set(wa[0], wa[1], wa[2], wa[3]);
+    u.uWaveAngle1.value.set(wa[4], wa[5], wa[6], wa[7]);
+    u.uWaveAngle2.value.set(wa[8], wa[9], wa[10], wa[11]);
+
+    const ws = st.waveShatter;
+    u.uWaveShatter0.value.set(ws[0], ws[1], ws[2], ws[3]);
+    u.uWaveShatter1.value.set(ws[4], ws[5], ws[6], ws[7]);
+    u.uWaveShatter2.value.set(ws[8], ws[9], ws[10], ws[11]);
+
+    const wl = st.waveLateral;
+    u.uWaveLat0.value.set(wl[0], wl[1], wl[2], wl[3]);
+    u.uWaveLat1.value.set(wl[4], wl[5], wl[6], wl[7]);
+    u.uWaveLat2.value.set(wl[8], wl[9], wl[10], wl[11]);
+
     u.uWave0.value.set(st.wave0Age, st.wave0Amp, st.wave0OriginY, st.wave0Radius);
     u.uWave1.value.set(st.wave1Age, st.wave1Amp, st.wave1OriginY, st.wave1Radius);
-
-    const bf = st.bandFallPhase;
-    u.uBandFall0.value.set(bf[0], bf[1], bf[2], bf[3]);
-    u.uBandFall1.value.set(bf[4], bf[5], bf[6], bf[7]);
 
     const bw = st.bandGlowWake;
     u.uBandWake0.value.set(bw[0], bw[1], bw[2], bw[3]);

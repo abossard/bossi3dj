@@ -1,8 +1,26 @@
-// Structural geometry kit and instanced architectural layout for Gravity Lattice.
-// 3 bevelled structural slab profiles with explicit split chamfer normals, crevice AO, and edge wear,
-// plus cleaved fractured basalt shards, beam-lit chasm dust quads, and the 3D tectonic datum ribbon.
+// Structural geometry kit and 70/20/10 monumental architectural layout for Gravity Lattice.
+// Fixed-capacity InstancedBufferGeometry pools (<= 8 vertex buffers each):
+//   0: Colossal tower-scale basalt megaslabs + distant silhouette pylons (70% primary massing)
+//   1: Continuous machined blackened-steel structural spines & belt girders (primary steel skeleton)
+//   2: Cantilevered mid-scale floor bands (20% secondary massing, shear-driven slide & void opening)
+//   3: Rigid multi-slab breakaway architectural clusters (20% secondary massing, staggered ballistic calving)
+//   4: Dense fine-grain instanced cladding slabs mounted on megaslabs & cantilevers (10% tertiary scale)
+//   + Angular multi-faceted stone & steel impact shards, datum-lit chasm dust, and 3D living datum sheet.
 import * as THREE from "three/webgpu";
-import { BAND_COUNT, BAND_Y_MIN, BAND_Y_MAX } from "./control.js";
+import { BAND_COUNT, DATUM_Y_MAX, DATUM_Y_MIN, WAVE_COUNT, WAVE_MAX_DROP } from "./control.js";
+
+export const DATUM_SEAM_BOUNDS = Object.freeze({
+  xMin: -27.0,
+  xMax: 27.0,
+  primaryZ: -30.0,
+  echoZ: -62.0,
+  abyssZMin: -86.0,
+  abyssZMax: -18.0,
+  primaryHeight: 10.0,
+  echoHeight: 8.0,
+  yMin: DATUM_Y_MIN - 6.0,
+  yMax: DATUM_Y_MAX + 12.0,
+});
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -15,9 +33,27 @@ function mulberry32(seed) {
   };
 }
 
-function chunkHash(x, y, z) {
-  const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
-  return s - Math.floor(s);
+function clamp(x, lo, hi) {
+  return x < lo ? lo : x > hi ? hi : x;
+}
+
+function fractNum(x) {
+  return x - Math.floor(x);
+}
+
+function smoothstepNum(edge0, edge1, x) {
+  const t = clamp((x - edge0) / Math.max(1e-6, edge1 - edge0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+
+// Smooth static per-instance headroom scale so falling monoliths accelerate continuously down through
+// the visible chasm into a deep lower rubble shelf (-112..-72 m) with ZERO mid-chasm hovering clutter!
+export function computeHeadroomFallScale(restY, seed, waveIdx) {
+  const w = clamp(Math.round(waveIdx), 0, WAVE_COUNT - 1);
+  const maxDrop = WAVE_MAX_DROP[w];
+  const shelfY = -112.0 + fractNum(seed * 37.13) * 40.0;
+  const avail = Math.max(96.0, restY - shelfY);
+  return clamp(avail / Math.max(1.0, maxDrop), 0.56, 1.0);
 }
 
 // Helper: builds a mesh from chamfered boxes/prisms with split normals, bevel mask, crevice AO, and edge wear.
@@ -28,7 +64,6 @@ function createProfileBuilder() {
   const surfaceMask = []; // packed vec3(bevelMask, creviceAO, edgeWear) -> keeps total vertex buffers <= 8!
   const indices = [];
 
-  // Project box-mapped planar UVs from face normal so every slab & shard face gets crisp distortion-free PBR textures!
   function projectUv(p, nx, ny, nz) {
     const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
     if (ax >= ay && ax >= az) return [p[2] + 0.5, p[1] + 0.5];
@@ -68,7 +103,6 @@ function createProfileBuilder() {
     addTri(a, c, d, nx, ny, nz, bMask, ao, ao, ao, wear);
   }
 
-  // Add a chamfered sub-box centered at (cx, cy, cz) with full size (sx, sy, sz) and bevel (bx, by, bz).
   function addChamferedBox(cx, cy, cz, sx, sy, sz, bx, by, bz, faceAO, bevelAO, wearScale, includeCorners = false) {
     const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
     const ix = Math.max(0.005, hx - bx);
@@ -83,13 +117,13 @@ function createProfileBuilder() {
       addQuad(vx(s, -1, -1), vx(s, -1, 1), vx(s, 1, 1), vx(s, 1, -1), s, 0, 0, 0.0, faceAO, 0.0);
     }
     for (const s of [-1, 1]) {
-      addQuad(vy(-1, s, -1), vy(1, s, -1), vy(1, s, 1), vy(-1, s, 1), 0, s, 0, 0.0, faceAO * (s < 0 ? 0.72 : 0.96), 0.0);
+      addQuad(vy(-1, s, -1), vy(1, s, -1), vy(1, s, 1), vy(-1, s, 1), 0, s, 0, 0.0, faceAO * (s < 0 ? 0.68 : 0.96), 0.0);
     }
     for (const s of [-1, 1]) {
       addQuad(vz(-1, -1, s), vz(1, -1, s), vz(1, 1, s), vz(-1, 1, s), 0, 0, s, 0.0, faceAO, 0.0);
     }
 
-    // 12 explicit 45-degree chamfer strips.
+    // 12 explicit 45-degree chamfer strips catching directional specular highlights.
     for (const sxS of [-1, 1]) {
       for (const szS of [-1, 1]) {
         addQuad(vx(sxS, -1, szS), vz(sxS, -1, szS), vz(sxS, 1, szS), vx(sxS, 1, szS), sxS, 0, szS, 1.0, bevelAO, wearScale);
@@ -130,62 +164,87 @@ function createProfileBuilder() {
   return { addTri, addQuad, addChamferedBox, finish };
 }
 
-// Profile 0: Stepped Basalt Monolith Slab (recessed shadow collar + crisp architectural bevels).
-// Precision 4.8% bevels read as 15 cm masonry chamfers on 6 m monoliths, never chunky toy bricks (72 tris).
-export function createSteppedBasaltSlab() {
+// Profile 0: Colossal Stepped Basalt Monolith Megaslab (70% primary massing).
+// Razor-sharp monumental cliff buttress with deep multi-tier architectural shadow reveals & fluted vertical ribs
+// (tight 10 cm-equivalent chamfers, never soft rounded toy boxes!).
+export function createMonolithMegaslab() {
   const b = createProfileBuilder();
-  b.addChamferedBox(0.0, 0.08, 0.0, 0.96, 0.80, 0.94, 0.046, 0.024, 0.046, 0.96, 1.0, 0.72, false);
-  b.addChamferedBox(0.0, -0.40, 0.0, 0.82, 0.20, 0.80, 0.028, 0.016, 0.028, 0.32, 0.45, 0.30, false);
+  // Core colossal cliff shaft
+  b.addChamferedBox(0.0, 0.0, 0.0, 0.90, 0.94, 0.92, 0.011, 0.007, 0.011, 0.90, 1.0, 0.65, true);
+  // Three deep-stepped horizontal brutalist cornice ledges with shadowed soffits (proves 15-story scale!)
+  b.addChamferedBox(0.0, 0.34, 0.0, 0.98, 0.14, 0.98, 0.010, 0.006, 0.010, 0.96, 1.0, 0.80, true);
+  b.addChamferedBox(0.0, -0.02, 0.0, 0.96, 0.16, 0.96, 0.010, 0.006, 0.010, 0.92, 1.0, 0.72, true);
+  b.addChamferedBox(0.0, -0.38, 0.0, 0.80, 0.14, 0.82, 0.009, 0.006, 0.009, 0.32, 0.48, 0.35, true);
   return b.finish();
 }
 
-// Profile 1: Flanged Blackened-Steel Rib / Channel Fascia (recessed dark structural web + crisp steel flange).
-export function createFlangedSteelRib() {
+// Profile 1: Machined Blackened-Steel Structural Spine / H-Beam Column.
+// Deep recessed structural web flanked by razor-sharp chamfered twin steel flanges.
+export function createMachinedSteelSpine() {
   const b = createProfileBuilder();
-  b.addChamferedBox(0.0, 0.0, -0.06, 0.70, 0.98, 0.78, 0.028, 0.018, 0.028, 0.30, 0.48, 0.42, false);
-  b.addChamferedBox(0.0, 0.0, 0.30, 0.98, 0.96, 0.34, 0.042, 0.022, 0.032, 0.92, 1.0, 1.0, false);
+  b.addChamferedBox(0.0, 0.0, 0.0, 0.50, 0.98, 0.66, 0.010, 0.006, 0.010, 0.30, 0.50, 0.55, true);
+  b.addChamferedBox(0.0, 0.0, 0.36, 0.96, 0.98, 0.22, 0.016, 0.008, 0.012, 0.95, 1.0, 1.0, true);
+  b.addChamferedBox(0.0, 0.0, -0.36, 0.96, 0.98, 0.22, 0.016, 0.008, 0.012, 0.92, 1.0, 1.0, true);
   return b.finish();
 }
 
-// Profile 2: Cantilever Stepped L-Block with Architectural Scale Reveal (overhanging lintel + recessed gallery slot).
-export function createCantileverNotchBlock() {
+// Profile 2: Cantilevered Mid-Scale Architectural Floor Band (20% secondary massing).
+// Razor-crisp stepped multi-plate architectural bridge deck with deeply coffered structural soffit ribs
+// (eliminates smooth flat undersides completely!).
+export function createCantileverFloorDeck() {
   const b = createProfileBuilder();
-  b.addChamferedBox(0.06, 0.24, 0.0, 0.96, 0.48, 0.96, 0.044, 0.024, 0.044, 0.98, 1.0, 0.88, false);
-  b.addChamferedBox(-0.10, -0.24, 0.0, 0.72, 0.50, 0.84, 0.036, 0.020, 0.036, 0.44, 0.60, 0.55, false);
+  // Crisp thin overhanging upper deck slab
+  b.addChamferedBox(0.02, 0.34, 0.0, 0.98, 0.24, 0.96, 0.012, 0.008, 0.012, 0.98, 1.0, 0.90, true);
+  // Deep recessed shadow gallery slot
+  b.addChamferedBox(-0.04, 0.06, 0.0, 0.78, 0.24, 0.86, 0.010, 0.008, 0.010, 0.24, 0.40, 0.35, true);
+  // Stepped mid structural plate
+  b.addChamferedBox(0.00, -0.18, 0.0, 0.90, 0.20, 0.92, 0.012, 0.008, 0.012, 0.82, 0.96, 0.85, true);
+  // Coffered deep-shadow underside structural girders (two clean recessed ribs, zero smooth underside!)
+  b.addChamferedBox(-0.04, -0.38, -0.26, 0.82, 0.20, 0.22, 0.010, 0.008, 0.010, 0.56, 0.78, 0.72, true);
+  b.addChamferedBox(-0.04, -0.38,  0.26, 0.82, 0.20, 0.22, 0.010, 0.008, 0.010, 0.56, 0.78, 0.72, true);
   return b.finish();
 }
 
-// Profile 3: Split-Pillar Twin-Fin Monolith (deep central vertical shadow cleft dividing twin chamfered piers).
-export function createSplitPillarBlock() {
+// Profile 3: Rigid Multi-Slab Breakaway Architectural Cluster (20% secondary massing).
+// Sculpted angular brutalist 5-slab fractured assembly with razor-crisp architectural chamfers (never soft pillows!).
+export function createRigidClusterAssembly() {
   const b = createProfileBuilder();
-  b.addChamferedBox(0.0, 0.0, -0.27, 0.94, 0.96, 0.36, 0.038, 0.020, 0.032, 0.95, 1.0, 0.85, false);
-  b.addChamferedBox(0.0, 0.0, 0.27, 0.94, 0.96, 0.36, 0.038, 0.020, 0.032, 0.92, 1.0, 0.85, false);
+  b.addChamferedBox(0.0, 0.04, 0.0, 0.78, 0.62, 0.76, 0.012, 0.009, 0.012, 0.94, 1.0, 0.82, true);
+  b.addChamferedBox(0.14, 0.36, -0.10, 0.68, 0.26, 0.62, 0.011, 0.008, 0.011, 0.98, 1.0, 0.92, true);
+  b.addChamferedBox(-0.14, -0.34, 0.14, 0.60, 0.28, 0.56, 0.011, 0.008, 0.011, 0.68, 0.88, 0.75, true);
+  b.addChamferedBox(0.28, -0.06, 0.26, 0.36, 0.74, 0.34, 0.010, 0.008, 0.010, 0.90, 1.0, 0.96, true);
+  b.addChamferedBox(-0.26, 0.16, -0.26, 0.40, 0.52, 0.38, 0.010, 0.008, 0.010, 0.50, 0.74, 0.68, true);
   return b.finish();
 }
 
-// Multi-faceted Cleaved Irregular Basalt Chunk (24 irregular angular rock facets, 14 vertices).
-// Reads as fractured volcanic stone splinters even in close-up Shot 2, never a raw tetrahedron or plain box!
+// Profile 4: Fine-Grain Instanced Architectural Scale Mullion / Louver Fin (10% tertiary scale detail).
+export function createFineCladdingModule() {
+  const b = createProfileBuilder();
+  b.addChamferedBox(0.0, 0.0, 0.0, 0.94, 0.88, 0.94, 0.016, 0.010, 0.016, 0.90, 1.0, 0.80, true);
+  return b.finish();
+}
+
+// Angular Multi-Faceted Cleaved Basalt & Steel Impact Shard (24 irregular angular facets).
 export function createFracturedShardGeometry() {
   const b = createProfileBuilder();
-  // Two staggered irregular polygonal rings + offset fractured top/bottom cleavage peaks (sculpted basalt chunk).
   const ringLo = [
-    [-0.44, -0.34, -0.18],
-    [ 0.12, -0.42, -0.36],
-    [ 0.48, -0.26, -0.06],
-    [ 0.32, -0.38,  0.34],
-    [-0.18, -0.46,  0.38],
-    [-0.48, -0.24,  0.14],
+    [-0.46, -0.32, -0.20],
+    [ 0.14, -0.44, -0.38],
+    [ 0.50, -0.24, -0.06],
+    [ 0.34, -0.38,  0.36],
+    [-0.20, -0.46,  0.40],
+    [-0.50, -0.22,  0.16],
   ];
   const ringHi = [
-    [-0.36,  0.22, -0.24],
-    [ 0.18,  0.30, -0.28],
-    [ 0.42,  0.18,  0.04],
-    [ 0.20,  0.26,  0.36],
-    [-0.24,  0.14,  0.32],
-    [-0.38,  0.28,  0.06],
+    [-0.38,  0.24, -0.26],
+    [ 0.20,  0.32, -0.30],
+    [ 0.44,  0.20,  0.04],
+    [ 0.22,  0.28,  0.38],
+    [-0.26,  0.16,  0.34],
+    [-0.40,  0.30,  0.06],
   ];
-  const botApex = [-0.04, -0.58, 0.04];
-  const topApex = [0.06, 0.54, -0.06];
+  const botApex = [-0.04, -0.60, 0.04];
+  const topApex = [0.08, 0.56, -0.06];
 
   function addRockTri(pA, pB, pC, idx) {
     const abx = pB[0] - pA[0], aby = pB[1] - pA[1], abz = pB[2] - pA[2];
@@ -200,242 +259,333 @@ export function createFracturedShardGeometry() {
       nx = -nx; ny = -ny; nz = -nz;
     }
     const bevel = idx % 4 === 0 ? 0.65 : 0.10;
-    const ao = 0.55 + (idx % 5) * 0.10;
-    b.addTri(pA, pB, pC, nx, ny, nz, bevel, ao, ao, ao, bevel * 0.45);
+    const ao = 0.62 + (idx % 4) * 0.11;
+    b.addTri(pA, pB, pC, nx, ny, nz, bevel, ao, ao, ao, bevel * 0.55);
   }
 
   for (let i = 0; i < 6; i++) {
     const j = (i + 1) % 6;
-    // Lower fracture cap
     addRockTri(botApex, ringLo[j], ringLo[i], i * 4);
-    // Side cleaved facets (alternating diagonal split for crisp natural rock fracture)
     addRockTri(ringLo[i], ringLo[j], ringHi[j], i * 4 + 1);
     addRockTri(ringLo[i], ringHi[j], ringHi[i], i * 4 + 2);
-    // Upper sheared ridge cap
     addRockTri(topApex, ringHi[i], ringHi[j], i * 4 + 3);
   }
   return b.finish();
 }
 
-// Compute elevation band index 0..7 for a world Y coordinate.
-function yToBand(y) {
-  const norm = (y - BAND_Y_MIN) / (BAND_Y_MAX - BAND_Y_MIN);
-  return Math.max(0, Math.min(BAND_COUNT - 1, Math.floor(norm * BAND_COUNT)));
-}
-
-// Build instanced data buckets for all 3 structural slab profiles, plus fractured shards and dust.
+// Build 70/20/10 monumental architectural pools + cleaved impact shards + datum-lit dust.
 export function buildArchitectureLayout(seed = 201007) {
   const rand = mulberry32(seed);
 
+  // 5 fixed-capacity architectural slab pools matching Profiles 0..4:
+  //   0: Colossal Megaslabs + Distant Silhouette Pylons
+  //   1: Machined Blackened-Steel Structural Spines & Belt Girders
+  //   2: Cantilevered Mid-Scale Floor Bands
+  //   3: Rigid Multi-Slab Breakaway Clusters
+  //   4: Fine-Grain Instanced Cladding Slabs
   const buckets = [
-    { pos: [], scale: [], meta: [], trait: [] }, // 0: Stepped Basalt Monolith
-    { pos: [], scale: [], meta: [], trait: [] }, // 1: Flanged Blackened Steel Rib
-    { pos: [], scale: [], meta: [], trait: [] }, // 2: Cantilever Stepped L-Block
-    { pos: [], scale: [], meta: [], trait: [] }, // 3: Split-Pillar Twin-Fin Monolith
+    { pos: [], scale: [], meta: [], trait: [] },
+    { pos: [], scale: [], meta: [], trait: [] },
+    { pos: [], scale: [], meta: [], trait: [] },
+    { pos: [], scale: [], meta: [], trait: [] },
+    { pos: [], scale: [], meta: [], trait: [] },
   ];
 
+  // Shards: aBasePos (rest/calve anchor), aShardMeta (canyonFace, seed, pierSign, waveIdx),
+  //         aShardKin (sizeScale, spinRate, ejectAngle, roleAndMat: frac<0.5 = stone/steel, floor = 0 spall / 1 impact rubble)
   const shardData = { pos: [], meta: [], kin: [] };
   const dustData = { pos: [], meta: [] };
 
-  // 10 monumental stepped cathedral piers flanking an open ink-black central chasm (|x| >= 22 m).
-  // All primary piers sit at z <= +2 m so cameras in Shots 0, 1, 2, 3 never clip geometry.
-  const piers = [
-    // Primary foreground twin cathedral monoliths framing central chasm x in [-22, +22]
-    { cx: -36.5, cz: -18.0, wx: 24.0, wz: 28.0, yMin: -66, yMax: 246, tiers: 44, cols: 8, rows: 8, sign: -1, outerWing: false },
-    { cx: 38.0, cz: -21.0, wx: 24.0, wz: 28.0, yMin: -66, yMax: 264, tiers: 46, cols: 8, rows: 8, sign: 1, outerWing: false },
-    // Mid-corridor soaring canyon monoliths
-    { cx: -43.5, cz: -64.0, wx: 26.0, wz: 28.0, yMin: -58, yMax: 274, tiers: 46, cols: 8, rows: 7, sign: -1, outerWing: false },
-    { cx: 45.0, cz: -68.0, wx: 26.0, wz: 28.0, yMin: -58, yMax: 258, tiers: 44, cols: 8, rows: 7, sign: 1, outerWing: false },
-    // Deep corridor sentinel piers (kept wider than primary inner cliffs so no bottom-center vanishing hotspot competes with datum!)
-    { cx: -38.5, cz: -116.0, wx: 22.0, wz: 26.0, yMin: -48, yMax: 284, tiers: 42, cols: 7, rows: 6, sign: -1, outerWing: false },
-    { cx: 40.0, cz: -122.0, wx: 22.0, wz: 26.0, yMin: -48, yMax: 296, tiers: 44, cols: 7, rows: 6, sign: 1, outerWing: false },
-    // Recessed secondary cathedral buttresses tucked deeply behind primary piers (tall monolithic courses, not small waffle grids)
-    { cx: -66.0, cz: -84.0, wx: 22.0, wz: 24.0, yMin: -24, yMax: 226, tiers: 22, cols: 4, rows: 4, sign: -1, outerWing: true },
-    { cx: 68.0, cz: -88.0, wx: 22.0, wz: 24.0, yMin: -24, yMax: 234, tiers: 22, cols: 4, rows: 4, sign: 1, outerWing: true },
-    // Deep high background monolith spires framing upper cathedral depth
-    { cx: -58.0, cz: -146.0, wx: 24.0, wz: 24.0, yMin: 4, yMax: 268, tiers: 20, cols: 4, rows: 4, sign: -1, outerWing: true },
-    { cx: 60.0, cz: -150.0, wx: 24.0, wz: 24.0, yMin: 4, yMax: 276, tiers: 20, cols: 4, rows: 4, sign: 1, outerWing: true },
-  ];
-
-  function pushSlab(bucketIdx, x, y, z, sx, sy, sz, cavity, canyonFace, fractureSeed, pierSign, matType, massClass, bayLayer, bandIdx) {
+  function pushSlab(bucketIdx, x, y, z, sx, sy, sz, cavity, canyonFace, slabSeed, pierSign, matType, kinRole, bayLayer, waveIdx) {
     const bk = buckets[bucketIdx];
     bk.pos.push(x, y, z);
     bk.scale.push(sx, sy, sz);
-    bk.meta.push(cavity, canyonFace, fractureSeed, pierSign);
-    bk.trait.push(matType, massClass, bayLayer, bandIdx);
+    bk.meta.push(cavity, canyonFace, slabSeed, pierSign);
+    bk.trait.push(matType, kinRole, bayLayer, waveIdx);
   }
 
-  for (let pIdx = 0; pIdx < piers.length; pIdx++) {
-    const p = piers[pIdx];
-    const tierH = (p.yMax - p.yMin) / p.tiers;
-    const cellX = p.wx / p.cols;
-    const cellZ = p.wz / p.rows;
+  // Primary monumental corridor flanks: left (-1) and right (+1) towers spanning z in [-148, +1], y in [-108, +266].
+  // Central true-black chasm sits cleanly at x in [-20, +20] m; outer wings reach |x| = 88 m so Cam 3 looking
+  // straight down from y = 204, z = -46 grips the left and right frame edges solidly from top to bottom!
+  const depthRanks = [
+    { z: -14.0, zSpan: 30.0, innerX: 22.0, yMin: -98,  yMax: 228, primary: true  },
+    { z: -50.0, zSpan: 32.0, innerX: 21.5, yMin: -108, yMax: 244, primary: true  },
+    { z: -88.0, zSpan: 34.0, innerX: 22.5, yMin: -102, yMax: 256, primary: true  },
+    { z: -130.0, zSpan: 36.0, innerX: 25.0, yMin: -88, yMax: 268, primary: false },
+  ];
 
-    // 1. Add a deeply recessed dark blackened-steel structural spine inside each primary pier.
-    // Exposed inside excavated voids when outer cladding slabs detach during drops!
-    if (!p.outerWing) {
-      const spineTiers = Math.floor(p.tiers / 2);
-      const spineH = (p.yMax - p.yMin) / spineTiers;
-      for (let st = 0; st < spineTiers; st++) {
-        const sy = p.yMin + (st + 0.5) * spineH;
-        const hNorm = st / spineTiers;
-        const setback = hNorm > 0.76 ? 0.62 : hNorm > 0.48 ? 0.82 : 1.0;
-        const insetX = p.cx - p.sign * (p.wx * setback * 0.22);
-        const bandIdx = yToBand(sy);
-        for (let rz = -1; rz <= 1; rz += 2) {
+  let waveCursor = 0;
+
+  for (const sign of [-1, 1]) {
+    for (let rIdx = 0; rIdx < depthRanks.length; rIdx++) {
+      const rank = depthRanks[rIdx];
+
+      // =========================================================================
+      // 1. 70% PRIMARY MASSING: COLOSSAL TOWER-SCALE BASALT MEGASLABS
+      // =========================================================================
+      // Three depth-staggered monolith columns recessed behind the 10.5 m gallery zone so calving
+      // excavates unmistakable dark rectangular bays into the colossal basalt cliff face!
+      const megaCols = [
+        { xOff: 19.5, sx: 16.5, zJitter: 0.0,  canyonFace: 0.92, cavity: 0.86, tiers: 6 },
+        { xOff: 38.0, sx: 21.0, zJitter: 4.5,  canyonFace: 0.66, cavity: 0.72, tiers: 5 },
+        { xOff: 59.0, sx: 23.0, zJitter: -5.0, canyonFace: 0.46, cavity: 0.58, tiers: 4 },
+      ];
+
+      for (let cIdx = 0; cIdx < megaCols.length; cIdx++) {
+        const col = megaCols[cIdx];
+        const yStep = (rank.yMax - rank.yMin) / col.tiers;
+        for (let t = 0; t < col.tiers; t++) {
+          const sy = yStep * (0.91 + rand() * 0.13);
+          const y = rank.yMin + (t + 0.5) * yStep + (rand() - 0.5) * 2.5;
+          const sx = col.sx * (0.92 + rand() * 0.16);
+          const sz = rank.zSpan * (0.80 + rand() * 0.18);
+          // Stepped brutalist ziggurat setback at upper tiers (y > 165 m) so Cam 3 looks down a grand tiered canyon
+          // rather than a cramped straight shaft!
+          const upperSetback = y > 165.0 ? ((y - 165.0) * 0.14) : 0.0;
+          const x = sign * (rank.innerX + col.xOff + upperSetback + (rand() - 0.5) * 2.4);
+          const z = rank.z + col.zJitter + (rand() - 0.5) * 3.5;
+          const bayLayer = Math.max(0, Math.floor((y + 110) / 22));
+
           pushSlab(
-            1, // Flanged Steel Rib
-            insetX, sy, p.cz + rz * p.wz * 0.24 * setback,
-            cellX * 1.45, spineH * 1.02, cellZ * 1.35,
-            0.16, 0.35, 0.0, p.sign, // fractureSeed=0 -> anchored structural spine!
-            1.0, 0.0, Math.floor((sy + 80) / 28), bandIdx
+            0, x, y, z, sx, sy, sz,
+            col.cavity * (0.80 + rand() * 0.20),
+            col.canyonFace,
+            rand(),
+            sign,
+            0.0, // matte carved basalt
+            0.0, // anchored megaslab
+            bayLayer,
+            0
           );
+
+          // Dense rhythmic architectural scale louvers & vertical mullion arrays flush on inner megaslab cliff wall
+          // (proves 200 m+ architectural scale in Cam 0, 1, 2, AND 3 with ZERO lone placeholder boxes!)
+          if (cIdx === 0 && rank.primary) {
+            const innerFaceX = x - sign * (sx * 0.5 + 0.45);
+            const fineCols = 5;
+            const fineRows = 6;
+            for (let fr = 0; fr < fineRows; fr++) {
+              for (let fc = 0; fc < fineCols; fc++) {
+                const fy = y + ((fr + 0.5) / fineRows - 0.5) * sy * 0.90;
+                const fz = z + ((fc + 0.5) / fineCols - 0.5) * sz * 0.86;
+                // Crisp rhythmic vertical structural steel louver bars + recessed basalt spandrel strips
+                const isVertFin = fc % 2 === 0;
+                const fsx = 0.85 + rand() * 0.45;
+                const fsy = isVertFin ? (sy / fineRows) * 0.82 : (1.1 + rand() * 0.6);
+                const fsz = isVertFin ? (0.95 + rand() * 0.45) : (sz / fineCols) * 0.84;
+                pushSlab(
+                  4,
+                  innerFaceX, fy, fz,
+                  fsx, fsy, fsz,
+                  0.74,
+                  0.94,
+                  rand(), sign,
+                  isVertFin ? 1.0 : 0.0,
+                  3.0, // flush rhythmic scale mullions anchored on megaslab
+                  bayLayer,
+                  0
+                );
+              }
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 2. PRIMARY STEEL SKELETON: VERTICAL MACHINED-STEEL SPINES & BELT GIRDERS
+      // =========================================================================
+      // Tall gleaming H-beam columns at bay edges + dark recessed cavity core spines revealed when
+      // breakaway clusters calve + outer flank steel rulers for Cam 0, Cam 1, and Cam 3!
+      const spineConfigs = [
+        { xOff: 5.5,  zOff:  rank.zSpan * 0.45, sx: 5.2, sz: 5.8, cavity: 0.96, cf: 1.00 },
+        { xOff: 5.5,  zOff: -rank.zSpan * 0.45, sx: 5.2, sz: 5.8, cavity: 0.96, cf: 1.00 },
+        { xOff: 10.8, zOff:  0.0,               sx: 6.0, sz: 7.2, cavity: 0.44, cf: 0.88 }, // recessed cavity spine!
+        { xOff: 28.5, zOff:  rank.zSpan * 0.24, sx: 5.6, sz: 6.4, cavity: 0.88, cf: 0.74 },
+        { xOff: 48.0, zOff: -rank.zSpan * 0.20, sx: 6.0, sz: 6.8, cavity: 0.78, cf: 0.58 },
+      ];
+      for (const sp of spineConfigs) {
+        const segCount = 6;
+        const segH = (rank.yMax - rank.yMin) / segCount;
+        for (let s = 0; s < segCount; s++) {
+          const sy = segH * 0.98;
+          const y = rank.yMin + (s + 0.5) * segH;
+          const x = sign * (rank.innerX + sp.xOff);
+          const z = rank.z + sp.zOff;
+          pushSlab(
+            1, x, y, z, sp.sx, sy, sp.sz,
+            sp.cavity, sp.cf, rand(), sign,
+            1.0, // machined blackened steel
+            0.0, // anchored vertical spine
+            Math.max(0, Math.floor((y + 110) / 22)),
+            0
+          );
+        }
+      }
+
+      // Recessed horizontal machined-steel structural belt girders every 22 m (scale rulers behind bays!)
+      for (let gy = rank.yMin + 11; gy < rank.yMax - 10; gy += 22.0) {
+        const bayLayer = Math.max(0, Math.floor((gy + 110) / 22));
+        pushSlab(
+          1,
+          sign * (rank.innerX + 12.2), gy, rank.z,
+          14.0, 3.6, rank.zSpan * 0.96,
+          0.90, 0.96, rand(), sign,
+          1.0, // machined steel belt
+          0.0,
+          bayLayer,
+          0
+        );
+      }
+
+      // =========================================================================
+      // 3 & 4. 20% SECONDARY MASSING: NON-OVERLAPPING ALTERNATING STORY BANDS
+      //   Even bands -> Cantilevered Mid-Scale Floor Decks (shear slide & voids on build)
+      //   Odd bands  -> Rigid Multi-Slab Breakaway Clusters (staggered calving on drop)
+      // =========================================================================
+      if (rank.primary) {
+        const bandHeight = 22.0;
+        const firstBandY = -77.0;
+        const numBands = 14; // -77 .. +209 m
+
+        for (let bIdx = 0; bIdx < numBands; bIdx++) {
+          const bandY = firstBandY + bIdx * bandHeight;
+          if (bandY < rank.yMin + 8 || bandY > rank.yMax - 12) continue;
+
+          if (bIdx % 2 === 0) {
+            // EVEN STORY BAND: Cantilevered Mid-Scale Floor Decks (2 bays per rank)
+            for (let d = 0; d < 2; d++) {
+              const dz = (d === 0 ? -0.23 : 0.23) * rank.zSpan;
+              const z = rank.z + dz;
+              const sx = 13.6 + rand() * 2.2;
+              const sy = 6.8 + rand() * 1.4;
+              const sz = rank.zSpan * 0.45;
+              const x = sign * (rank.innerX + sx * 0.5 + 0.5 + (d % 2) * 0.6);
+              const matType = (bIdx / 2 + d) % 3 === 0 ? 1.0 : 0.0;
+              // Outer front cantilever bay on alternating ranks also calves on late waves during drop!
+              const canCalve = d === 0 && bandY >= -16.0 && bandY <= 198.0;
+              const waveIdx = canCalve ? (((bIdx * 3 + rIdx * 5 + (sign > 0 ? 2 : 0)) % WAVE_COUNT + WAVE_COUNT) % WAVE_COUNT) : ((waveCursor++) % WAVE_COUNT);
+              const kinRole = canCalve ? 1.5 : 1.0;
+
+              pushSlab(
+                2, x, bandY, z, sx, sy, sz,
+                0.95, 1.0, rand(), sign,
+                matType,
+                kinRole,
+                bIdx,
+                waveIdx
+              );
+
+              // Spawn angular shards & fine datum-lit dust for breakaway outer cantilever bays too
+              if (canCalve) {
+                for (let sc = 0; sc < 3 && shardData.pos.length / 3 < 1500; sc++) {
+                  const isImpactRubble = sc > 0 ? 1.0 : 0.0;
+                  const jx = x - sign * (sx * 0.28 + rand() * 2.4);
+                  const jy = bandY + (rand() - 0.5) * sy * 0.9;
+                  const jz = z + (rand() - 0.5) * sz * 0.8;
+                  const shardSize = isImpactRubble > 0.5 ? (1.55 + rand() * 0.65) : (1.15 + rand() * 0.50);
+                  const shardMat = rand() > 0.72 ? 0.45 : 0.05; // cleaved stone & weathered dark iron (no mirror glare)
+                  shardData.pos.push(jx, jy, jz);
+                  shardData.meta.push(1.0, rand(), sign, waveIdx);
+                  shardData.kin.push(
+                    shardSize,
+                    0.45 + rand() * 0.70,
+                    (rand() - 0.5) * 6.283185,
+                    isImpactRubble * 2.0 + shardMat
+                  );
+                }
+                for (let dc = 0; dc < 3 && dustData.pos.length / 3 < 1500; dc++) {
+                  const dx = x - sign * (sx * 0.30 + rand() * 14.0);
+                  const dy = bandY + (rand() - 0.5) * sy * 1.6;
+                  const dz = z + (rand() - 0.5) * sz * 1.4;
+                  dustData.pos.push(dx, dy, dz);
+                  dustData.meta.push(rand(), sign, waveIdx, 0.45 + rand() * 0.65);
+                }
+              }
+            }
+          } else {
+            // ODD STORY BAND: Massive Rigid 5-Slab Breakaway Clusters (2 per rank, zero overlap with decks!)
+            for (let czIdx = 0; czIdx < 2; czIdx++) {
+              const z = rank.z + (czIdx === 0 ? -rank.zSpan * 0.23 : rank.zSpan * 0.23) + (rand() - 0.5) * 1.8;
+              const sx = 9.4 + rand() * 2.0;
+              const sy = 9.6 + rand() * 2.0;
+              const sz = 9.4 + rand() * 2.0;
+              const x = sign * (rank.innerX + sx * 0.5 + 0.5 + rand() * 0.9);
+              const matType = rand() > 0.62 ? 1.0 : 0.0;
+              // Distribute waves 0..11 across all elevation tiers so every camera sees immediate + staggered calving!
+              const hBucket = Math.floor((bandY + 77.0) / 44.0);
+              const waveIdx = ((hBucket * 5 + rIdx * 3 + czIdx * 2 + (sign > 0 ? 1 : 0)) % WAVE_COUNT + WAVE_COUNT) % WAVE_COUNT;
+              const clusterSeed = rand();
+
+              pushSlab(
+                3, x, bandY, z, sx, sy, sz,
+                0.96, 1.0, clusterSeed, sign,
+                matType,
+                2.0, // kinRole 2.0 = rigid multi-slab breakaway cluster
+                bIdx,
+                waveIdx
+              );
+
+              // Spawn 6 cleaved angular stone & steel shards strictly linked to this cluster's waveIdx:
+              // 2 shear-spall fragments (isImpactRubble=0) + 4 heavier impact rubble chunks (isImpactRubble=1)
+              const shardCopies = 6;
+              for (let sc = 0; sc < shardCopies && shardData.pos.length / 3 < 1500; sc++) {
+                const isImpactRubble = sc >= 2 ? 1.0 : 0.0;
+                const jx = x - sign * (sx * 0.20 + rand() * 2.6);
+                const jy = bandY + (rand() - 0.5) * sy * 0.85;
+                const jz = z + (rand() - 0.5) * sz * 0.85;
+                const shardSize = isImpactRubble > 0.5 ? (1.55 + rand() * 0.65) : (1.15 + rand() * 0.50);
+                const shardMat = rand() > 0.72 ? 0.45 : 0.05;
+                shardData.pos.push(jx, jy, jz);
+                shardData.meta.push(1.0, rand(), sign, waveIdx);
+                shardData.kin.push(
+                  shardSize,
+                  0.45 + rand() * 0.70,
+                  (rand() - 0.5) * 6.283185,
+                  isImpactRubble * 2.0 + shardMat
+                );
+              }
+
+              // Spawn 5 fine datum-lit mineral dust motes strictly along this cluster's drop corridor
+              const dustCopies = 5;
+              for (let dc = 0; dc < dustCopies && dustData.pos.length / 3 < 1500; dc++) {
+                const dx = x - sign * (sx * 0.30 + rand() * 14.0);
+                const dy = bandY + (rand() - 0.5) * sy * 1.8;
+                const dz = z + (rand() - 0.5) * sz * 1.6;
+                dustData.pos.push(dx, dy, dz);
+                dustData.meta.push(
+                  rand(),
+                  sign,
+                  waveIdx,
+                  0.45 + rand() * 0.65
+                );
+              }
+            }
+          }
         }
       }
     }
 
-    // 2. Outer cladding courses: interlocking basalt monoliths, steel ribs, and stepped architectural markers.
-    for (let ty = 0; ty < p.tiers; ty++) {
-      const hNorm = ty / p.tiers;
-      const y = p.yMin + ty * tierH;
-      const bandIdx = yToBand(y);
-      const setback = hNorm > 0.76 ? 0.64 : hNorm > 0.48 ? 0.82 : 1.0;
-
-      // Deep shadowed architectural gallery reveals every 10 tiers (strong 100+ m scale marker!)
-      const galleryMod = ty % 10;
-      const isGalleryRecess = galleryMod === 5;
-      const isCorniceBelt = galleryMod === 4 || galleryMod === 6;
-      const galleryIndent = isGalleryRecess ? 0.84 : 1.0;
-
-      const bayLayer = Math.floor((y + 80.0) / 26.0);
-
-      for (let ix = 0; ix < p.cols; ix++) {
-        for (let iz = 0; iz < p.rows; iz++) {
-          const isOuter = ix === 0 || ix === p.cols - 1 || iz === 0 || iz === p.rows - 1;
-          const isSubLayer = ix === 1 || ix === p.cols - 2 || iz === 1 || iz === p.rows - 2;
-          if (!isOuter && !isSubLayer) continue;
-
-          const facingCanyon = (p.sign < 0 && ix >= p.cols - 2) || (p.sign > 0 && ix <= 1);
-          const isCanyonFront = (p.sign < 0 && ix === p.cols - 1) || (p.sign > 0 && ix === 0);
-
-          // Leave empty structural sockets behind detachable front canyon bays so detached slabs expose REAL VOIDS!
-          const bayX = Math.floor((p.cx + ((ix + 0.5) / p.cols - 0.5) * p.wx) / 8.5);
-          const bayY = Math.floor(y / 14.0);
-          const bayZ = Math.floor((p.cz + ((iz + 0.5) / p.rows - 0.5) * p.wz) / 10.0);
-          const clusterVal = chunkHash(bayX, bayY, bayZ);
-          const slabRand = rand();
-
-          if (!isOuter && facingCanyon && clusterVal > 0.52) {
-            // Keep cavity behind detachable front bays hollow down to the dark recessed steel spine!
-            continue;
-          }
-
-          const nx = (ix + 0.5) / p.cols - 0.5;
-          const nz = (iz + 0.5) / p.rows - 0.5;
-
-          const isFluteFin = (iz % 4 < 2);
-          const isSteelMullionCol = (iz % 4 === 2);
-          const ribProtrude = facingCanyon && isFluteFin ? 1.12 : 0.90;
-
-          let x = p.cx + nx * p.wx * setback * ribProtrude * galleryIndent;
-          const z = p.cz + nz * p.wz * setback * galleryIndent;
-          // Enforce hard chasm clearance so towers never crowd Shot 2 camera corridor (|x| >= 21.5 m).
-          if (Math.abs(x) < 22.0) x = Math.sign(x || p.sign) * 22.0;
-
-          // Select from 4 distinct structural profiles and calibrated basalt vs blackened-steel material identity:
-          let bucketIdx = 0;
-          let matType = 0.0;
-          if (isSteelMullionCol || (isGalleryRecess && facingCanyon) || (ty % 10 === 0 && isCanyonFront)) {
-            bucketIdx = 1;
-            matType = 1.0;
-          } else if (isCorniceBelt || (isFluteFin && (ty + iz) % 5 === 0)) {
-            bucketIdx = 2;
-            matType = (ty % 2 === 0) ? 0.0 : 1.0;
-          } else if (isFluteFin && (ty + ix + iz) % 3 === 0) {
-            bucketIdx = 3;
-            matType = (slabRand > 0.68) ? 1.0 : 0.0;
-          } else {
-            bucketIdx = 0;
-            matType = (slabRand > 0.86) ? 1.0 : 0.0;
-          }
-
-          const sx = cellX * setback * (isFluteFin ? 1.06 : 0.90) * (0.95 + rand() * 0.09);
-          const sz = cellZ * setback * (isFluteFin ? 1.06 : 0.88) * (0.95 + rand() * 0.09);
-          const sy = tierH * (isGalleryRecess ? 0.80 : (isCorniceBelt ? 1.08 : 1.04)) * (0.97 + rand() * 0.06);
-
-          // Analytic structural cavity AO (outer canyon ribs crisp, primary piers hold monumental girth)
-          let cavity = isOuter ? (isFluteFin ? 0.96 : 0.58) : 0.22;
-          if (!facingCanyon) cavity *= 0.36;
-          if (isGalleryRecess) cavity *= 0.28;
-          if (p.outerWing) cavity *= 0.44;
-          cavity *= 0.52 + 0.48 * Math.min(1.0, (y + 54.0) / 130.0);
-
-          const canyonFace = facingCanyon
-            ? Math.max(0.0, 1.0 - Math.max(0.0, Math.abs(x) - 21.0) / 26.0)
-            : 0.0;
-
-          // Structured architectural bay fracture seed:
-          // Selective bays on canyon-facing fronts detach cleanly on drop, excavating dark sockets!
-          let fractureSeed = clusterVal * 0.66 + slabRand * 0.34;
-          if (!facingCanyon) fractureSeed *= 0.22;
-          else if (!isCanyonFront) fractureSeed *= 0.65;
-          if (p.outerWing) fractureSeed *= 0.12;
-
-          // Off-center mass inertia class:
-          // 0.15..0.55 = massive slow-tumbling basalt monoliths
-          // 0.55..1.00 = slimmer agile cantilevered steel/basalt ribs
-          const massClass = bucketIdx === 1
-            ? (0.58 + slabRand * 0.40)
-            : bucketIdx === 2
-              ? (0.40 + slabRand * 0.45)
-              : (0.18 + slabRand * 0.46);
-
-          pushSlab(
-            bucketIdx,
-            x, y, z,
-            sx, sy, sz,
-            Math.max(0.06, Math.min(1.0, cavity)),
-            Math.max(0.0, Math.min(1.0, canyonFace)),
-            Math.max(0.0, Math.min(1.0, fractureSeed)),
-            p.sign,
-            matType,
-            massClass,
-            bayLayer,
-            bandIdx
-          );
-
-          // Spawn localized fractured basalt shards and beam-lit dust anchored directly to detachable canyon slots!
-          if (!p.outerWing && isCanyonFront && fractureSeed > 0.50 && y > -42 && y < 195) {
-            const shardCopies = fractureSeed > 0.72 ? 3 : 2;
-            for (let sc = 0; sc < shardCopies && shardData.pos.length / 3 < 2400; sc++) {
-              const jx = x - p.sign * (sx * 0.30 + rand() * 1.4);
-              const jy = y + (rand() - 0.5) * sy * 1.1;
-              const jz = z + (rand() - 0.5) * sz * 1.1;
-              shardData.pos.push(jx, jy, jz);
-              shardData.meta.push(canyonFace, Math.min(0.99, fractureSeed * (0.85 + rand() * 0.25)), p.sign, bandIdx);
-              shardData.kin.push(
-                0.65 + rand() * 1.65, // shard physical size (m)
-                0.9 + rand() * 2.4,   // spin rate multiplier
-                (rand() - 0.5) * 2.0, // lateral ejection angle
-                matType > 0.5 ? 0.65 : 0.10 // shard steel/basalt mix
-              );
-            }
-            // Fine sparkling basalt rock-dust motes (0.30..0.62 m) catching bright cobalt glint strictly inside the beam!
-            const dustCopies = 3;
-            for (let dc = 0; dc < dustCopies && dustData.pos.length / 3 < 2400; dc++) {
-              const dx = x - p.sign * (sx * 0.25 + rand() * 7.5);
-              const dy = y + (rand() - 0.5) * sy * 1.5;
-              const dz = z + (rand() - 0.5) * sz * 1.5;
-              dustData.pos.push(dx, dy, dz);
-              dustData.meta.push(
-                fractureSeed,
-                p.sign,
-                bandIdx,
-                0.30 + rand() * 0.38
-              );
-            }
-          }
-        }
+    // =========================================================================
+    // 5. DISTANT SILHOUETTE PYLONS (FADING SMOOTHLY INTO PURE BLACK)
+    // =========================================================================
+    const pylonZ = [-182, -218, -258, -300];
+    for (let pzIdx = 0; pzIdx < pylonZ.length; pzIdx++) {
+      const z = pylonZ[pzIdx];
+      for (let lane = 0; lane < 3; lane++) {
+        const sx = 15.0 + rand() * 12.0;
+        const sz = 16.0 + rand() * 14.0;
+        const x = sign * (24.0 + sx * 0.5 + lane * 26.0 + rand() * 6.0);
+        const sy = 140.0 + rand() * 110.0;
+        const y = -30.0 + sy * 0.5 + (rand() - 0.5) * 35.0;
+        pushSlab(
+          0, x, y, z + (rand() - 0.5) * 14.0,
+          sx, sy, sz,
+          0.75, 0.85, rand(), sign,
+          lane === 1 ? 1.0 : 0.0,
+          0.0, // anchored distant pylon
+          0,
+          0
+        );
       }
     }
   }
@@ -524,18 +674,18 @@ export function buildInstancedDustGeometry(dust) {
   return { inst, attrBasePos, attrMeta };
 }
 
-// 3D tectonic datum plane geometry:
-// ONE razor-thin optical light plane slicing the pitch-black chasm (no wireframe rectangle!).
-//   - Role 0.0: Primary razor-thin transverse optical beam bridging the opposing towers cleanly (z = -30 m, x in [-22.8, +22.8])
-//   - Role 1.0: Ultra-faint horizontal grazing-angle optical air sheet strictly inside the razor plane thickness,
-//               visible only at oblique/steep angles (Shot 2 close-up & Shot 3 abyss) as a crisp edge trace along the walls.
+// 3D living tectonic datum interference/scan sheet geometry:
+//   - Role 0.0: Primary transverse modulated optical interference sheet bridging the towers (z = -30 m)
+//   - Role 0.5: Secondary deeper receding scan harmonic ribbon (z = -62 m) giving volumetric depth in Cam 0/1/2
+//   - Role 1.0: Horizontal abyss optical scan sheet (z in [-86, -18] m) anchoring Cam 3 looking straight down!
 export function createDatumGeometry() {
   const positions = [];
+  const normals = [];
   const uvs = [];
   const roles = [];
   const indices = [];
 
-  function appendPlane(w, h, segX, segY, role, mapPoint) {
+  function appendPlane(w, h, segX, segY, role, normalVec, mapPoint) {
     const base = positions.length / 3;
     for (let iy = 0; iy <= segY; iy++) {
       const v = iy / segY;
@@ -543,6 +693,7 @@ export function createDatumGeometry() {
         const u = ix / segX;
         const [px, py, pz] = mapPoint(u, v, w, h);
         positions.push(px, py, pz);
+        normals.push(normalVec[0], normalVec[1], normalVec[2]);
         uvs.push(u, v);
         roles.push(role);
       }
@@ -554,31 +705,268 @@ export function createDatumGeometry() {
         const b = a + 1;
         const c = a + stride;
         const d = c + 1;
-        indices.push(a, c, b, b, c, d);
+        // Enforce outward CCW winding matching normalVec
+        const pa = [positions[a * 3], positions[a * 3 + 1], positions[a * 3 + 2]];
+        const pb = [positions[b * 3], positions[b * 3 + 1], positions[b * 3 + 2]];
+        const pc = [positions[c * 3], positions[c * 3 + 1], positions[c * 3 + 2]];
+        const abx = pb[0] - pa[0], aby = pb[1] - pa[1], abz = pb[2] - pa[2];
+        const acx = pc[0] - pa[0], acy = pc[1] - pa[1], acz = pc[2] - pa[2];
+        const cx = aby * acz - abz * acy;
+        const cy = abz * acx - abx * acz;
+        const cz = abx * acy - aby * acx;
+        if (cx * normalVec[0] + cy * normalVec[1] + cz * normalVec[2] >= 0) {
+          indices.push(a, b, c, b, d, c);
+        } else {
+          indices.push(a, c, b, b, c, d);
+        }
       }
     }
   }
 
-  // ONE clean razor-thin transverse optical blade bridging the chasm between the twin cathedral piers (z = -30 m).
-  // Spans x in [-27.0, +27.0] so depthTest cleanly embeds both ends into the left and right cliffs with zero mid-air gap!
-  appendPlane(54.0, 4.4, 48, 8, 0.0, (u, v, w, h) => [
+  const spanW = DATUM_SEAM_BOUNDS.xMax - DATUM_SEAM_BOUNDS.xMin;
+
+  // Role 0.0: Primary transverse optical interference sheet (z = -30 m, height 10 m accommodates wide breakdown split)
+  appendPlane(spanW, DATUM_SEAM_BOUNDS.primaryHeight, 64, 12, 0.0, [0, 0, 1], (u, v, w, h) => [
     (u - 0.5) * w,
     (v - 0.5) * h,
-    -30.0,
+    DATUM_SEAM_BOUNDS.primaryZ,
   ]);
 
-  // Subtle horizontal focal veil strictly along the leading chasm plane (z in [-33, -27], x in [-26.5, +26.5])
-  // so Shot 3 looking straight down sees one crisp horizontal cobalt laser line bridging the black abyss!
-  appendPlane(53.0, 5.2, 36, 8, 1.0, (u, v, w, h) => [
+  // Role 0.5: Secondary deeper harmonic echo sheet (z = -62 m) for layered architectural depth
+  appendPlane(spanW, DATUM_SEAM_BOUNDS.echoHeight, 48, 8, 0.5, [0, 0, 1], (u, v, w, h) => [
+    (u - 0.5) * w,
+    (v - 0.5) * h,
+    DATUM_SEAM_BOUNDS.echoZ,
+  ]);
+
+  // Role 1.0: Horizontal abyss scan sheet spanning z in [-86, -18] (centers at z = -52 m right under Cam 3!)
+  const abyssSpanZ = DATUM_SEAM_BOUNDS.abyssZMax - DATUM_SEAM_BOUNDS.abyssZMin;
+  const abyssMidZ = 0.5 * (DATUM_SEAM_BOUNDS.abyssZMin + DATUM_SEAM_BOUNDS.abyssZMax);
+  appendPlane(spanW, abyssSpanZ, 48, 24, 1.0, [0, 1, 0], (u, v, w, h) => [
     (u - 0.5) * w,
     0.0,
-    -30.0 + (v - 0.5) * h,
+    abyssMidZ + (v - 0.5) * h,
   ]);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setAttribute("aDatumRole", new THREE.Float32BufferAttribute(roles, 1));
   geo.setIndex(indices);
   return geo;
+}
+
+// Pure CPU kinematic evaluation matching shaders.js vertex equations 1:1.
+// Used by CPU tests to prove finite non-singular transforms, pivot registration, and zero teleports
+// across rest, build, breakdown drift, 0..4 s post-drop calving, shatter, dust, and re-assembly.
+export function evaluateSlabTransform(st, restX, restY, restZ, sx, sy, sz, canyonFace, seed, pierSign, kinRole, bayLayer, waveIdx) {
+  const isCantilever = kinRole >= 0.75 && kinRole <= 1.75;
+  const isCantileverRib = kinRole >= 3.75 && kinRole <= 4.75;
+  const isCluster = kinRole >= 1.75 && kinRole <= 2.25;
+  const canCalve = kinRole === 1.5 || kinRole === 2.0 || kinRole === 4.5;
+
+  const wIdx = clamp(Math.round(waveIdx), 0, WAVE_COUNT - 1);
+  const fallScale = computeHeadroomFallScale(restY, seed, wIdx);
+  const wFall = canCalve ? st.waveFallY[wIdx] * fallScale : 0.0;
+  const wAngle = canCalve ? st.waveAngle[wIdx] : 0.0;
+  const wLat = canCalve ? st.waveLateral[wIdx] : 0.0;
+
+  // 1. Subtle bass tremor on all architectural elements.
+  const tremor = Math.sin(restY * 0.22 + st.simTime * 16.0 + seed * 19.0) * st.bassTremor * 0.14 * canyonFace;
+
+  // 2. Build shear: dramatic stepped horizontal cantilever extension (+11..14 m) & deep vertical void opening
+  //    (tapered smoothly on uppermost crown y > 170 m so Cam 3 upper abyss opening stays wide & dramatic!).
+  const bandSign = (Math.round(bayLayer) % 2 === 0) ? 1.0 : -1.0;
+  const crownTaper = smoothstepNum(220.0, 160.0, restY);
+  let shearInward = 0.0;
+  let shearY = 0.0;
+  if (isCantilever || isCantileverRib) {
+    shearInward = st.cantileverMeters * (0.64 + 0.14 * fractNum(seed * 5.7)) * crownTaper;
+    shearY = bandSign * st.bandVoidGapMeters * 1.15;
+  } else if (isCluster) {
+    shearInward = -st.cantileverMeters * (0.14 + 0.06 * fractNum(seed * 3.1));
+    shearY = -bandSign * st.bandVoidGapMeters * 0.45;
+  }
+
+  // 3. Breakdown sub-yield suspension: poised mid-air hover & slow incommensurate drift (zero ballistic fall).
+  let suspInward = 0.0;
+  let suspY = 0.0;
+  let suspZ = 0.0;
+  let suspTilt = 0.0;
+  if (isCantilever || isCantileverRib || isCluster) {
+    const s = st.suspendAmount;
+    const hAmp = isCluster ? 1.0 : 0.72;
+    suspInward = s * hAmp * (3.6 + 2.8 * fractNum(seed * 7.31)) * (0.35 + 0.65 * crownTaper);
+    suspY = s * hAmp * (Math.sin(st.suspendDriftPhase * 1.15 + seed * 13.7) * 3.0 + (fractNum(seed * 11.3) - 0.5) * 3.6);
+    suspZ = s * hAmp * Math.cos(st.suspendDriftPhase * 0.85 + seed * 17.9) * 1.8;
+    suspTilt = s * hAmp * 0.060 * Math.sin(st.suspendDriftPhase * 0.95 + seed * 9.1);
+  }
+
+  // 4. Staggered ballistic calving & slow weighty architectural tumble (0.35..1.13 rad/s).
+  // Mid/lower tiers cross asymmetrically into the chasm; uppermost crown tiers (y > 130 m) stay clear of
+  // Cam 3's central abyss sightline so falling slabs never plug the chasm or hide the datum focal seam!
+  const crownSightGuard = smoothstepNum(125.0, 185.0, restY);
+  const calveInward = wLat * (7.0 + 13.5 * fractNum(seed * 17.31)) * (1.0 - 0.55 * crownSightGuard);
+  const nearCam = smoothstepNum(-32.0, -10.0, restZ);
+  const safeMinX = Math.max(2.0 + (12.0 - 2.0) * nearCam, 12.5 * crownSightGuard);
+  const maxInward = Math.max(0.0, Math.abs(restX) - safeMinX - sx * 0.35);
+  const totalInward = Math.max(-4.5, Math.min(shearInward + suspInward + calveInward, maxInward));
+
+  const dx = -pierSign * totalInward + tremor;
+  const dy = -wFall + shearY + suspY;
+  const dz = Math.sin(seed * 29.7) * wLat * 3.5 + suspZ;
+
+  const tumble = wAngle * pierSign;
+  const rotX = tumble * (0.48 + 0.42 * fractNum(seed * 7.13)) + suspTilt * 0.6;
+  const rotY = tumble * (-0.55 + 1.10 * fractNum(seed * 13.71));
+  const rotZ = tumble * 0.62 + suspTilt * pierSign;
+
+  // Off-center internal tumble pivot registered strictly inside each cluster's bounding box.
+  const pivotX = (fractNum(seed * 5.3) - 0.5) * 0.24 * sx;
+  const pivotY = (fractNum(seed * 11.1) - 0.5) * 0.24 * sy;
+  const pivotZ = (fractNum(seed * 17.9) - 0.5) * 0.24 * sz;
+
+  return {
+    pos: [restX + dx, restY + dy, restZ + dz],
+    rot: [rotX, rotY, rotZ],
+    scale: [sx, sy, sz],
+    pivot: [pivotX, pivotY, pivotZ],
+    det: sx * sy * sz, // rotation is orthogonal (det = 1), so transform determinant = sx * sy * sz
+    fallY: wFall,
+    bandIdx: clamp(Math.floor((restY + dy - (-40.0)) / 30.0), 0, BAND_COUNT - 1),
+  };
+}
+
+export function evaluateShardTransform(st, restX, restY, restZ, seed, pierSign, waveIdx, sizeScale, spinRate, ejectAngle, roleAndMat) {
+  const wIdx = clamp(Math.round(waveIdx), 0, WAVE_COUNT - 1);
+  const isImpactRubble = roleAndMat >= 1.5;
+  const fallScale = computeHeadroomFallScale(restY, seed, wIdx);
+  const wFall = st.waveFallY[wIdx] * fallScale;
+  const wAngle = st.waveAngle[wIdx];
+  const wLat = st.waveLateral[wIdx];
+  const wShatter = st.waveShatter[wIdx];
+
+  const visFactor = isImpactRubble
+    ? smoothstepNum(0.26, 0.88, wShatter)
+    : smoothstepNum(0.04, 0.24, wShatter);
+  const effScale = sizeScale * visFactor;
+
+  const scatterR = isImpactRubble
+    ? (2.8 + 6.4 * fractNum(seed * 23.1)) * visFactor
+    : (2.2 + 4.5 * fractNum(seed * 19.7)) * wLat;
+  const rawInward = wLat * (7.0 + 6.5 * fractNum(seed * 13.9)) + Math.abs(Math.cos(ejectAngle)) * scatterR * 0.55;
+  const nearCam = smoothstepNum(-30.0, -8.0, restZ);
+  const safeMinX = 6.5 + (13.0 - 6.5) * nearCam;
+  const clampedInward = Math.min(rawInward, Math.max(0.0, Math.abs(restX) - safeMinX));
+
+  const bounceY = isImpactRubble ? Math.sin(clamp(wShatter, 0.0, 1.0) * Math.PI) * 3.8 * fractNum(seed * 7.7) : 0.0;
+  const dx = -pierSign * clampedInward + Math.cos(ejectAngle) * scatterR * 0.35;
+  const dy = -wFall + bounceY - (isImpactRubble ? 0.0 : wLat * 3.5);
+  const dz = Math.sin(ejectAngle) * scatterR;
+
+  const tumble = wAngle * spinRate * 1.45 * pierSign;
+  const sx = effScale * 0.78;
+  const sy = effScale * 1.18;
+  const sz = effScale * 0.72;
+
+  return {
+    pos: [restX + dx, restY + dy, restZ + dz],
+    rot: [tumble * 1.05, tumble * 0.85 + ejectAngle, tumble * 1.25],
+    scale: [sx, sy, sz],
+    visible: effScale > 1e-4,
+    det: sx * sy * sz,
+  };
+}
+
+export function evaluateDustTransform(st, restX, restY, restZ, seed, pierSign, waveIdx, radius) {
+  const wIdx = clamp(Math.round(waveIdx), 0, WAVE_COUNT - 1);
+  const fallScale = computeHeadroomFallScale(restY, seed, wIdx);
+  const wFall = st.waveFallY[wIdx] * fallScale;
+  const wLat = st.waveLateral[wIdx];
+  const wShatter = st.waveShatter[wIdx];
+
+  const release = clamp(wShatter * 0.95 + (wFall / 120.0) * 0.70 + st.dustExcitation * 0.45, 0.0, 1.25);
+  const driftX = -pierSign * (wLat * (7.5 + 8.5 * fractNum(seed * 13.7)) + release * 3.5);
+  const driftY = -wFall * 0.82 + Math.sin(st.driftPhase * 0.9 + seed * 21.0) * 2.2;
+  const driftZ = Math.cos(st.driftPhase * 0.7 + seed * 17.0) * 3.0;
+
+  const effRadius = radius * smoothstepNum(0.08, 0.32, release);
+  return {
+    pos: [restX + driftX, restY + driftY, restZ + driftZ],
+    radius: effRadius,
+    visible: effRadius > 1e-4,
+  };
+}
+
+// Compute exact static GPU geometry budget across all fixed-capacity pools.
+export function computeGeometryBudget(seed = 201007) {
+  const layout = buildArchitectureLayout(seed);
+  const profiles = [
+    ["MonolithMegaslab", createMonolithMegaslab()],
+    ["MachinedSteelSpine", createMachinedSteelSpine()],
+    ["CantileverFloorDeck", createCantileverFloorDeck()],
+    ["RigidClusterAssembly", createRigidClusterAssembly()],
+    ["FineCladdingModule", createFineCladdingModule()],
+  ];
+  const shardGeo = createFracturedShardGeometry();
+  const datumGeo = createDatumGeometry();
+
+  const pools = [];
+  let totalInstances = 0;
+  let totalUniqueVertices = 0;
+  let totalUniqueTriangles = 0;
+  let totalRenderedVertices = 0;
+  let totalRenderedTriangles = 0;
+
+  for (let i = 0; i < profiles.length; i++) {
+    const [name, g] = profiles[i];
+    const count = layout.slabBuckets[i].count;
+    const verts = g.attributes.position.count;
+    const tris = g.index.count / 3;
+    pools.push({ name, instances: count, vertsPerInst: verts, trisPerInst: tris, renderedTris: tris * count });
+    totalInstances += count;
+    totalUniqueVertices += verts;
+    totalUniqueTriangles += tris;
+    totalRenderedVertices += verts * count;
+    totalRenderedTriangles += tris * count;
+    g.dispose();
+  }
+
+  const shardVerts = shardGeo.attributes.position.count;
+  const shardTris = shardGeo.index.count / 3;
+  pools.push({ name: "FracturedShards", instances: layout.shards.count, vertsPerInst: shardVerts, trisPerInst: shardTris, renderedTris: shardTris * layout.shards.count });
+  totalInstances += layout.shards.count;
+  totalUniqueVertices += shardVerts;
+  totalUniqueTriangles += shardTris;
+  totalRenderedVertices += shardVerts * layout.shards.count;
+  totalRenderedTriangles += shardTris * layout.shards.count;
+  shardGeo.dispose();
+
+  pools.push({ name: "ChasmDust", instances: layout.dust.count, vertsPerInst: 4, trisPerInst: 2, renderedTris: 2 * layout.dust.count });
+  totalInstances += layout.dust.count;
+  totalUniqueVertices += 4;
+  totalUniqueTriangles += 2;
+  totalRenderedVertices += 4 * layout.dust.count;
+  totalRenderedTriangles += 2 * layout.dust.count;
+
+  const datumVerts = datumGeo.attributes.position.count;
+  const datumTris = datumGeo.index.count / 3;
+  pools.push({ name: "DatumSheet", instances: 1, vertsPerInst: datumVerts, trisPerInst: datumTris, renderedTris: datumTris });
+  totalInstances += 1;
+  totalUniqueVertices += datumVerts;
+  totalUniqueTriangles += datumTris;
+  totalRenderedVertices += datumVerts;
+  totalRenderedTriangles += datumTris;
+  datumGeo.dispose();
+
+  return {
+    drawCalls: profiles.length + 3,
+    totalInstances,
+    totalUniqueVertices,
+    totalUniqueTriangles,
+    totalRenderedVertices,
+    totalRenderedTriangles,
+    pools,
+  };
 }

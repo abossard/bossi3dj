@@ -1,12 +1,16 @@
-// Automated headless WebGPU capture & GPU profiler for Gravity Lattice.
+// Automated headless WebGPU capture & GPU profiler for Gravity Lattice (build 2).
 // Uses shared headless Chrome (tools/chrome_shared.py, CDP 127.0.0.1:19222),
 // serves repo root on an ephemeral loopback port, and captures:
-//   - 20 beauty stills (5 profiled states x 4 cams) at 1920x1080
-//   - 20 matching value-pass stills (greyscale, no bloom, no grade)
-//   - 12-frame drop motion strip at 0.25 s step across drop #1
-//   - Live fixed-dt GPU timing profile (median, p95, first drop frame, first cut frame)
+//   - --smoke: single-frame WebGPU smoke check (zero console/shader/WebGPU/device.lost errors)
+//   - Full run:
+//     * 20 beauty stills (5 profiled states x 4 cams) at 1920x1080
+//     * 20 matching value-pass stills (greyscale, no bloom, no grade)
+//     * 12-frame drop motion strip evenly spanning 0.00..4.00 s after drop #1
+//     * Live fixed-dt GPU timing profile (median, p95, first drop frame, first cut frame)
 //
-// Usage: node three/scenes/gravity_lattice/tools/capture.mjs [--scale 0.875]
+// Usage:
+//   node three/scenes/gravity_lattice/tools/capture.mjs --smoke
+//   node three/scenes/gravity_lattice/tools/capture.mjs [--scale 0.875]
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -26,11 +30,13 @@ const H = 1080;
 const REPLAY_PATH = "/docs/port/osc/three_show__synthetic_sim.jsonl.gz";
 const SCENE_URL_BASE = "/three/scenes/gravity_lattice/dist/index.html";
 
-// Parse optional --scale flag (default 1.0 for stills, 0.875 or specified for GPU benchmark).
 let benchScale = 0.875;
+let smokeOnly = false;
 for (let i = 2; i < process.argv.length; i++) {
   if (process.argv[i] === "--scale" && process.argv[i + 1]) {
     benchScale = Number(process.argv[++i]) || 0.875;
+  } else if (process.argv[i] === "--smoke") {
+    smokeOnly = true;
   }
 }
 
@@ -38,21 +44,22 @@ for (let i = 2; i < process.argv.length; i++) {
 // Drop #1 rising edge occurs at song_t = 30.1667 s.
 // Each still steps causally for >= 5.0 s from `from` so springs, wakes, and trigger waves are real.
 const STATES = [
-  { name: "idle",      from: 10.80,   t: 5.00, note: "calm groove: shear 0.15, collapse 0, build 0, breakdown 0" },
-  { name: "build",     from: 24.85,   t: 5.00, note: "peak build just before drop #1: build 1.0, shear 0.65, datum 0.50" },
-  { name: "drop",      from: 25.3667, t: 5.00, note: "0.20 s after drop #1 edge (30.1667 s): collapse 0.95, wave active" },
-  { name: "drop4",     from: 25.1667, t: 9.00, note: "4.00 s after drop #1 edge (34.1667 s): collapse 0, damped re-stack" },
-  { name: "breakdown", from: 16.50,   t: 5.00, note: "peak breakdown (21.50 s): breakdown 0.96, collapse 0.29, datum 0.22" },
+  { name: "idle",      from: 10.80,   t: 5.00, note: "intact monumental towers: shear 0.15, collapse 0, build 0, breakdown 0" },
+  { name: "build",     from: 24.85,   t: 5.00, note: "peak build before drop #1: cantilevered floor bands + deep shadow voids" },
+  { name: "drop",      from: 25.1667, t: 6.20, note: "1.20 s peak drop #1 collapse climax (31.37 s): heavy multi-slab calving mid-plunge + shards" },
+  { name: "drop4",     from: 25.1667, t: 9.00, note: "4.00 s after drop #1 edge (34.17 s): settled lower rubble field + half-empty bands + slow climb" },
+  { name: "breakdown", from: 16.50,   t: 5.00, note: "peak breakdown (21.50 s): suspended mid-air drift + split flickering datum seam" },
 ];
 const CAMS = [0, 1, 2, 3];
 
-// 12-frame motion strip at 0.25 s step across drop #1 (30.1667 s).
-// Frame 0 = 29.68 s (-0.49 s), Frame 1 = 29.93 s (-0.24 s), Frame 2 = 30.18 s (+0.01 s DROP EDGE) ... Frame 11 = 32.43 s (+2.26 s).
-const STRIP_FROM = 25.18;
+// 12-frame motion strip evenly spanning the full 4.00 s after drop #1 (song_t = 30.1667..34.1667 s).
+// Frame 0 = +0.00 s (drop edge), Frame 1 = +0.36 s, ..., Frame 11 = +4.00 s (step = 4/11 = 0.3636 s).
+const STRIP_FROM = 25.1667;
 const STRIP_FRAMES = 12;
-const STRIP_T0 = 4.50;
-const STRIP_STEP = 0.25;
-const STRIP_DROP_EDGE_INDEX = 2;
+const STRIP_T0 = 5.00;
+const STRIP_SPAN_S = 4.00;
+const STRIP_STEP = STRIP_SPAN_S / (STRIP_FRAMES - 1);
+const STRIP_DROP_EDGE_INDEX = 1;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -65,6 +72,35 @@ const MIME = {
   ".wasm": "application/wasm",
   ".gz": "application/octet-stream",
 };
+
+// Preload hook injected into the CDP page to catch every WebGPU uncaptured validation error and device.lost event.
+const WEBGPU_GUARD_HOOK = `
+(() => {
+  if (typeof GPUAdapter !== "undefined" && GPUAdapter.prototype && !GPUAdapter.prototype.__glPatched) {
+    GPUAdapter.prototype.__glPatched = true;
+    const origReq = GPUAdapter.prototype.requestDevice;
+    GPUAdapter.prototype.requestDevice = async function(...args) {
+      const dev = await origReq.apply(this, args);
+      window.__glWebGpuDiagnostics = window.__glWebGpuDiagnostics || { validationErrors: [], deviceLost: [] };
+      dev.addEventListener("uncapturederror", (ev) => {
+        const msg = ev?.error?.message || String(ev?.error || "uncapturederror");
+        window.__glWebGpuDiagnostics.validationErrors.push(msg);
+        console.error("[WEBGPU_VALIDATION_ERROR]", msg);
+      });
+      dev.lost.then((info) => {
+        const msg = (info?.reason || "unknown") + ": " + (info?.message || "");
+        window.__glWebGpuDiagnostics.deviceLost.push(msg);
+        console.error("[WEBGPU_DEVICE_LOST]", msg);
+      });
+      return dev;
+    };
+  }
+})();
+`;
+
+function isShaderOrWebGpuWarning(txt) {
+  return /wgsl|shader|webgpu|gpuvalidation|tint|pipeline|validation|device\.lost|deprecated.*gpu/i.test(txt);
+}
 
 function startStaticServer() {
   const server = createServer((req, res) => {
@@ -124,6 +160,9 @@ async function main() {
   const pending = new Map();
   const pageErrors = [];
   const consoleErrors = [];
+  const shaderWarnings = [];
+  const webgpuValidationErrors = [];
+  const deviceLostEvents = [];
   const allErrors = [];
 
   ws.onmessage = (ev) => {
@@ -132,10 +171,18 @@ async function main() {
       pending.get(m.id)(m);
       pending.delete(m.id);
     }
-    if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") {
+    if (m.method === "Runtime.consoleAPICalled") {
+      const cType = m.params.type;
       const txt = m.params.args.map((a) => a.value ?? a.description ?? "").join(" ");
-      consoleErrors.push(txt);
-      allErrors.push(`console.error: ${txt}`);
+      if (cType === "error") {
+        consoleErrors.push(txt);
+        allErrors.push(`console.error: ${txt}`);
+        if (txt.includes("[WEBGPU_VALIDATION_ERROR]")) webgpuValidationErrors.push(txt);
+        if (txt.includes("[WEBGPU_DEVICE_LOST]")) deviceLostEvents.push(txt);
+      } else if (cType === "warning" && isShaderOrWebGpuWarning(txt)) {
+        shaderWarnings.push(txt);
+        allErrors.push(`shader/webgpu.warn: ${txt}`);
+      }
     }
     if (m.method === "Runtime.exceptionThrown") {
       const d = m.params.exceptionDetails;
@@ -143,9 +190,15 @@ async function main() {
       pageErrors.push(txt);
       allErrors.push(`exception: ${txt}`);
     }
-    if (m.method === "Log.entryAdded" && m.params.entry?.level === "error") {
-      const txt = m.params.entry.text || "log error";
-      allErrors.push(`log.error: ${txt}`);
+    if (m.method === "Log.entryAdded") {
+      const lvl = m.params.entry?.level;
+      const txt = m.params.entry?.text || "";
+      if (lvl === "error") {
+        allErrors.push(`log.error: ${txt}`);
+      } else if (lvl === "warning" && isShaderOrWebGpuWarning(txt)) {
+        shaderWarnings.push(txt);
+        allErrors.push(`log.warn: ${txt}`);
+      }
     }
   };
 
@@ -172,6 +225,7 @@ async function main() {
     await send("Runtime.enable");
     await send("Page.enable");
     await send("Log.enable");
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: WEBGPU_GUARD_HOOK });
     await send("Emulation.setDeviceMetricsOverride", {
       width: W,
       height: H,
@@ -196,7 +250,7 @@ async function main() {
       for (let i = 0; i < 600; i++) {
         await new Promise((r) => setTimeout(r, 50));
         const raw = await evaluate(
-          `window.__kit ? JSON.stringify({ ready: window.__kit.ready, frames: window.__kit.frames, backend: window.__kit.backend, error: window.__kit.error }) : null`
+          `window.__kit ? JSON.stringify({ ready: window.__kit.ready, frames: window.__kit.frames, backend: window.__kit.backend, error: window.__kit.error, gpuDiag: window.__glWebGpuDiagnostics || null }) : null`
         );
         if (raw) {
           status = JSON.parse(raw);
@@ -216,10 +270,37 @@ async function main() {
       }
 
       const diagRaw = await evaluate(
-        `window.__gravityLattice ? JSON.stringify({ counts: window.__gravityLattice.counts, scale: window.__gravityLattice.getScale(), gpu: window.__gravityLattice.getGpu(), state: { shot: window.__gravityLattice.getState().shot, shear: window.__gravityLattice.getState().shear, collapseDepth: window.__gravityLattice.getState().collapseDepth, datumY: window.__gravityLattice.getState().datumY } }) : null`
+        `window.__gravityLattice ? JSON.stringify({
+          counts: window.__gravityLattice.counts,
+          scale: window.__gravityLattice.getScale(),
+          gpu: window.__gravityLattice.getGpu(),
+          gpuDiag: window.__glWebGpuDiagnostics || null,
+          state: {
+            shot: window.__gravityLattice.getState().shot,
+            shear: window.__gravityLattice.getState().shear,
+            cantileverExtend: window.__gravityLattice.getState().cantileverExtend,
+            suspendAmount: window.__gravityLattice.getState().suspendAmount,
+            collapseDepth: window.__gravityLattice.getState().collapseDepth,
+            meanWaveFallY: window.__gravityLattice.getState().meanWaveFallY,
+            meanWaveVoid: window.__gravityLattice.getState().meanWaveVoid,
+            totalShatter: window.__gravityLattice.getState().totalShatter,
+            datumSplitFrac: window.__gravityLattice.getState().datumSplitFrac,
+            datumY: window.__gravityLattice.getState().datumY
+          }
+        }) : null`
       );
       const diag = diagRaw ? JSON.parse(diagRaw) : null;
       if (diag && !sceneCounts) sceneCounts = diag.counts;
+      if (diag?.gpuDiag?.validationErrors?.length) {
+        for (const ve of diag.gpuDiag.validationErrors) {
+          if (!webgpuValidationErrors.includes(ve)) webgpuValidationErrors.push(ve);
+        }
+      }
+      if (diag?.gpuDiag?.deviceLost?.length) {
+        for (const dl of diag.gpuDiag.deviceLost) {
+          if (!deviceLostEvents.includes(dl)) deviceLostEvents.push(dl);
+        }
+      }
 
       const shot = await send("Page.captureScreenshot", {
         format: "png",
@@ -232,6 +313,34 @@ async function main() {
         console.error(`ERROR on ${label}:`, newErrs);
       }
       return { label, backend: status.backend, diag, errors: newErrs.length };
+    }
+
+    if (smokeOnly) {
+      const st = STATES[2]; // drop_cam0 exercises all pools: slabs, cantilevers, clusters, shards, dust, datum!
+      const smokeUrl = `${origin}${SCENE_URL_BASE}?replay=${encodeURIComponent(REPLAY_PATH)}&from=${st.from}&still=1&t=${st.t}&c=cam:0&seed=1`;
+      const smokePath = join(outDir, "smoke.png");
+      const res = await captureStill(smokeUrl, smokePath, "smoke_drop_cam0");
+      const summary = {
+        mode: "smoke",
+        backend,
+        counts: sceneCounts,
+        sceneMs: res.diag?.gpu?.passes?.scene ?? 0,
+        totalMs: res.diag?.gpu?.totalGpuMs ?? 0,
+        consoleErrors: consoleErrors.length,
+        pageErrors: pageErrors.length,
+        shaderWarnings: shaderWarnings.length,
+        webgpuValidationErrors: webgpuValidationErrors.length,
+        deviceLostEvents: deviceLostEvents.length,
+        errors: allErrors,
+        png: smokePath,
+      };
+      console.log("\n=== SMOKE SUMMARY ===");
+      console.log(JSON.stringify(summary, null, 2));
+      if (backend !== "webgpu" || allErrors.length > 0 || webgpuValidationErrors.length > 0 || deviceLostEvents.length > 0) {
+        process.exitCode = 1;
+      }
+      await quiesceCurrentPage();
+      return;
     }
 
     // 1. Capture 20 beauty stills + 20 matching value-pass stills.
@@ -253,23 +362,30 @@ async function main() {
           beautySceneMs: bRes.diag?.gpu?.passes?.scene ?? 0,
           beautyTotalMs: bRes.diag?.gpu?.totalGpuMs ?? 0,
           shear: bRes.diag?.state?.shear ?? 0,
+          cantileverExtend: bRes.diag?.state?.cantileverExtend ?? 0,
+          suspendAmount: bRes.diag?.state?.suspendAmount ?? 0,
           collapseDepth: bRes.diag?.state?.collapseDepth ?? 0,
+          meanWaveFallY: bRes.diag?.state?.meanWaveFallY ?? 0,
+          totalShatter: bRes.diag?.state?.totalShatter ?? 0,
+          datumSplitFrac: bRes.diag?.state?.datumSplitFrac ?? 0,
           datumY: bRes.diag?.state?.datumY ?? 0,
           errors: bRes.errors + vRes.errors,
         });
         console.log(
           `still ${bLabel.padEnd(16)} song_t=${(st.from + st.t).toFixed(2)}s ` +
-          `shear=${(bRes.diag?.state?.shear ?? 0).toFixed(2)} ` +
-          `collapse=${(bRes.diag?.state?.collapseDepth ?? 0).toFixed(2)} ` +
+          `cant=${(bRes.diag?.state?.cantileverExtend ?? 0).toFixed(2)} ` +
+          `susp=${(bRes.diag?.state?.suspendAmount ?? 0).toFixed(2)} ` +
+          `fallY=${(bRes.diag?.state?.meanWaveFallY ?? 0).toFixed(1)} ` +
           `datumY=${(bRes.diag?.state?.datumY ?? 0).toFixed(1)} ` +
           `sceneMs=${(bRes.diag?.gpu?.passes?.scene ?? 0).toFixed(2)}`
         );
       }
     }
 
-    // 2. Capture 12-frame drop motion strip (cam 0, 0.25 s step across drop #1).
+    // 2. Capture 12-frame drop motion strip evenly spanning 0.00..4.00 s after drop #1 (cam 0).
     for (let i = 0; i < STRIP_FRAMES; i++) {
-      const tVal = Number((STRIP_T0 + i * STRIP_STEP).toFixed(4));
+      const tRel = i * STRIP_STEP;
+      const tVal = Number((STRIP_T0 + tRel).toFixed(4));
       const songT = Number((STRIP_FROM + tVal).toFixed(4));
       const idxStr = String(i).padStart(2, "0");
       const label = `drop_strip_${idxStr}`;
@@ -277,23 +393,26 @@ async function main() {
       const res = await captureStill(url, join(stripDir, `${label}.png`), label);
       stripRecords.push({
         index: i,
+        tRel: Number(tRel.toFixed(4)),
         songT,
         isDropEdge: i === STRIP_DROP_EDGE_INDEX,
         collapseDepth: res.diag?.state?.collapseDepth ?? 0,
+        meanWaveFallY: res.diag?.state?.meanWaveFallY ?? 0,
+        totalShatter: res.diag?.state?.totalShatter ?? 0,
         shear: res.diag?.state?.shear ?? 0,
         sceneMs: res.diag?.gpu?.passes?.scene ?? 0,
         errors: res.errors,
       });
       console.log(
-        `strip ${label} song_t=${songT.toFixed(2)}s` +
+        `strip ${label} t=+${tRel.toFixed(2)}s song_t=${songT.toFixed(2)}s` +
         `${i === STRIP_DROP_EDGE_INDEX ? " [DROP_EDGE]" : "            "} ` +
-        `collapse=${(res.diag?.state?.collapseDepth ?? 0).toFixed(2)} ` +
+        `fallY=${(res.diag?.state?.meanWaveFallY ?? 0).toFixed(1)} ` +
+        `shat=${(res.diag?.state?.totalShatter ?? 0).toFixed(2)} ` +
         `sceneMs=${(res.diag?.gpu?.passes?.scene ?? 0).toFixed(2)}`
       );
     }
 
-    // 3. Live GPU benchmark across steady state, first drop edge (30.1667 s), and first camera cut (0 -> 2 -> 3 -> 1).
-    // Starts at from=29.2 with fixed=1 (1/60 s/frame), so drop hits around frame ~58.
+    // 3. Live GPU pass timing capture across steady state, first drop edge (30.1667 s), and first camera cut (0 -> 2 -> 3 -> 1).
     await quiesceCurrentPage();
     const benchUrl = `${origin}${SCENE_URL_BASE}?replay=${encodeURIComponent(REPLAY_PATH)}&from=29.2&fixed=1&scale=${benchScale}&seed=1`;
     await send("Page.navigate", { url: benchUrl });
@@ -303,7 +422,6 @@ async function main() {
       if (ready) break;
     }
 
-    // Let ~75 frames run across drop #1 (29.2 + 75/60 = 30.45 s), then trigger camera cuts at frames ~80, 105, 130.
     let cutTriggered = 0;
     for (let waitStep = 0; waitStep < 400; waitStep++) {
       await new Promise((r) => setTimeout(r, 60));
@@ -325,6 +443,7 @@ async function main() {
       await evaluate(`JSON.stringify({
         scale: window.__gravityLattice.getScale(),
         gpu: window.__gravityLattice.getGpu(),
+        gpuDiag: window.__glWebGpuDiagnostics || null,
         samples: window.__gravityLattice.getGpuSamples(),
         frames: window.__kit.frames,
         backend: window.__kit.backend,
@@ -333,7 +452,6 @@ async function main() {
     );
 
     const samples = gpuDump.samples || [];
-    // Skip first 4 warmup samples for steady median/p95.
     const warmSamples = samples.slice(Math.min(4, samples.length));
     const sceneArr = warmSamples.map((s) => s.sceneMs).filter((x) => x > 0);
     const totalArr = warmSamples.map((s) => s.totalMs).filter((x) => x > 0);
@@ -357,15 +475,26 @@ async function main() {
 
     const meta = {
       backend,
+      capturedAt: new Date().toISOString(),
       width: W,
       height: H,
       counts: sceneCounts,
       errors: allErrors,
       consoleErrorCount: consoleErrors.length,
       pageErrorCount: pageErrors.length,
+      shaderWarningCount: shaderWarnings.length,
+      webgpuValidationErrorCount: webgpuValidationErrors.length,
+      deviceLostCount: deviceLostEvents.length,
       states: STATES,
       cams: CAMS,
-      strip: { from: STRIP_FROM, t0: STRIP_T0, step: STRIP_STEP, frames: STRIP_FRAMES, dropEdgeIndex: STRIP_DROP_EDGE_INDEX },
+      strip: {
+        from: STRIP_FROM,
+        t0: STRIP_T0,
+        spanS: STRIP_SPAN_S,
+        step: Number(STRIP_STEP.toFixed(6)),
+        frames: STRIP_FRAMES,
+        dropEdgeIndex: STRIP_DROP_EDGE_INDEX,
+      },
       gpu: gpuSummary,
       stillRecords,
       stripRecords,
@@ -373,10 +502,18 @@ async function main() {
     writeFileSync(join(outDir, "capture_meta.json"), JSON.stringify(meta, null, 2) + "\n");
 
     console.log("\n=== CAPTURE SUMMARY ===");
-    console.log(JSON.stringify({ backend, counts: sceneCounts, errors: allErrors.length, gpu: gpuSummary }, null, 2));
+    console.log(JSON.stringify({
+      backend,
+      counts: sceneCounts,
+      errors: allErrors.length,
+      shaderWarnings: shaderWarnings.length,
+      webgpuValidationErrors: webgpuValidationErrors.length,
+      deviceLostEvents: deviceLostEvents.length,
+      gpu: gpuSummary,
+    }, null, 2));
 
-    if (backend !== "webgpu" || allErrors.length > 0) {
-      console.error("CAPTURE FAILED:", { backend, errors: allErrors });
+    if (backend !== "webgpu" || allErrors.length > 0 || webgpuValidationErrors.length > 0 || deviceLostEvents.length > 0) {
+      console.error("CAPTURE FAILED:", { backend, errors: allErrors, webgpuValidationErrors, deviceLostEvents });
       process.exitCode = 1;
     }
     await quiesceCurrentPage();

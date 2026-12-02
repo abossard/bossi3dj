@@ -1,10 +1,19 @@
 // Procedural seamless 512x512 PBR DataTexture generator for Gravity Lattice.
 // Generates mipmapped, 8x anisotropic-filtered textures at init (~20 ms CPU, zero network/assets):
-//   1. Basalt Albedo/Height + Roughness + Normal (Worley cleaved rock plates, volcanic bedding strata, micro-pitting)
-//   2. Blackened Steel Albedo/Seam + Brushed Roughness + Normal (directional brushed grain, oil-quenched mill-scale, machined seams)
+//   1. Basalt Albedo/Height + High-Roughness Matte Stone + Normal (carved quarry bedding strata, ashlar seams, micro-pitting)
+//   2. Machined Blackened Steel Albedo + Low-Roughness Brushed Specular + Normal (directional brushed grain, machined plates)
 import * as THREE from "three/webgpu";
 
-const TEX_SIZE = 512;
+export const TEXTURE_SIZE = 512;
+const TEX_SIZE = TEXTURE_SIZE;
+
+// Exact GPU memory footprint (bytes) of both 512x512 RGBA8 procedural textures including full mip chain.
+export function computeTextureBudgetBytes() {
+  const baseLevel = TEXTURE_SIZE * TEXTURE_SIZE * 4;
+  // Geometric sum of mip chain: 1 + 1/4 + 1/16 + ... = 4/3 of base level per texture.
+  const perTexWithMips = Math.ceil((baseLevel * 4) / 3);
+  return perTexWithMips * 2;
+}
 
 function hash2i(x, y, seed) {
   let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
@@ -38,37 +47,6 @@ function tileValueNoise(u, v, periodX, periodY, seed) {
   return nx0 + (nx1 - nx0) * uy;
 }
 
-// Seamless tiled Worley (Voronoi) F2 - F1 fracture edge distance for realistic cleaved volcanic basalt!
-function tileWorleyFracture(u, v, cellsX, cellsY, seed) {
-  const x = u * cellsX;
-  const y = v * cellsY;
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  let f1 = 1e9;
-  let f2 = 1e9;
-  let cellId = 0;
-
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const cx = (((ix + dx) % cellsX) + cellsX) % cellsX;
-      const cy = (((iy + dy) % cellsY) + cellsY) % cellsY;
-      const rx = ix + dx + 0.15 + 0.70 * hash2i(cx, cy, seed);
-      const ry = iy + dy + 0.15 + 0.70 * hash2i(cx, cy, seed + 17);
-      const ddx = x - rx;
-      const ddy = y - ry;
-      const d = Math.hypot(ddx, ddy);
-      if (d < f1) {
-        f2 = f1;
-        f1 = d;
-        cellId = hash2i(cx, cy, seed + 53);
-      } else if (d < f2) {
-        f2 = d;
-      }
-    }
-  }
-  return { edge: Math.min(1, (f2 - f1) * 2.2), cellId };
-}
-
 function makeMipTexture(data, size) {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.wrapS = THREE.RepeatWrapping;
@@ -82,11 +60,43 @@ function makeMipTexture(data, size) {
   return tex;
 }
 
-// Bake seamless cleaved volcanic basalt texture:
-// R = albedo tone (fractured stone veins, quarry strata, dark mortar crevices)
-// G = calibrated roughness (0.48 honed cleavage facets .. 0.96 rough porous basalt pits)
-// B = normal X (0..255 -> -1..+1)
-// A = normal Y (0..255 -> -1..+1)
+// Deterministic 2D tileable Worley (Voronoi) cellular distance for genuine cleaved volcanic basalt rock facets
+// and angular mineral fractures — ZERO repeating brick grids, ZERO swirling wood/plywood rings!
+function tileWorley2(u, v, cellsX, cellsY, seed) {
+  const x = u * cellsX;
+  const y = v * cellsY;
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  let d1 = 9.0;
+  let d2 = 9.0;
+  let cellId = 0.0;
+  for (let oy = -1; oy <= 1; oy++) {
+    const cy = ((iy + oy) % cellsY + cellsY) % cellsY;
+    for (let ox = -1; ox <= 1; ox++) {
+      const cx = ((ix + ox) % cellsX + cellsX) % cellsX;
+      const jx = hash2i(cx, cy, seed);
+      const jy = hash2i(cx, cy, seed + 97);
+      const px = ix + ox + 0.15 + 0.70 * jx;
+      const py = iy + oy + 0.15 + 0.70 * jy;
+      const dx = px - x;
+      const dy = py - y;
+      const d = Math.hypot(dx, dy);
+      if (d < d1) {
+        d2 = d1;
+        d1 = d;
+        cellId = hash2i(cx, cy, seed + 193);
+      } else if (d < d2) {
+        d2 = d;
+      }
+    }
+  }
+  return { d1, edge: d2 - d1, cellId };
+}
+
+// Bake seamless fractured volcanic basalt rock texture (Worley cleaved facets + horizontal igneous strata + micro-grit):
+// R = dark volcanic basalt albedo with sharp cleaved rock planes, horizontal geological joints & fracture crevices
+// G = strictly matte stone roughness (0.72..0.98) with localized cleaved-mineral roughness breakup
+// B/A = crisp carved rock normal XY (ZERO wood-grain swirls, ZERO brick tile grids, ZERO crunchy sparkle!)
 export function createBasaltTexture(seed = 101) {
   const N = TEX_SIZE;
   const height = new Float32Array(N * N);
@@ -99,40 +109,41 @@ export function createBasaltTexture(seed = 101) {
       const u = x / N;
       const idx = y * N + x;
 
-      // Subtle warp for organic geological basalt bedding layers
-      const wx = u + (tileValueNoise(u, v, 4, 4, seed + 1) - 0.5) * 0.09;
-      const wy = v + (tileValueNoise(u, v, 4, 4, seed + 2) - 0.5) * 0.07;
+      // Fine natural igneous basalt crystal cleavage + layered horizontal volcanic strata
+      // (zero oversized Voronoi crackle webs up close in Cam 2 or top-down Cam 3!).
+      const wMid = tileWorley2(u, v, 14, 16, seed + 29);
+      const wFine = tileWorley2(u, v, 32, 32, seed + 47);
 
-      // 1. Layered carved quarry basalt bedding strata & crisp chiselled horizontal masonry courses (zero Worley cells!)
-      const strataCoarse = tileValueNoise(wx, wy, 3, 14, seed + 41);
-      const strataMid = tileValueNoise(u, wy, 7, 30, seed + 42);
-      const strataFine = tileValueNoise(u, v, 20, 52, seed + 43);
-      const strata = 0.42 * strataCoarse + 0.34 * strataMid + 0.24 * strataFine;
+      // Subtle hairline mineral micro-fissures (never harsh giant black cartoon crack lines!)
+      const crackMid = wMid.edge < 0.032 ? (0.62 + 0.38 * (wMid.edge / 0.032)) : 1.0;
+      const crackFine = wFine.edge < 0.038 ? (0.74 + 0.26 * (wFine.edge / 0.038)) : 1.0;
+      const crack = Math.min(crackMid, crackFine);
 
-      // Subtle dark carved architectural course lines (3 horizontal masonry grooves per tile -> instant monumental scale!)
-      const cv = (v * 3.0) % 1.0;
-      const groove = Math.min(cv, 1.0 - cv);
-      const courseSeam = groove < 0.025 ? (0.30 + 0.70 * (groove / 0.025)) : 1.0;
+      // Fine crisp layered horizontal volcanic bedding strata + subtle quarry chisel grain
+      const bedA = tileValueNoise(u, v, 4, 20, seed + 71);
+      const bedB = tileValueNoise(u, v, 10, 48, seed + 73);
+      const bedC = tileValueNoise(u, v, 24, 96, seed + 79);
+      const strata = 0.44 * bedA + 0.36 * bedB + 0.20 * bedC;
 
-      // Crisp volcanic mineral pitting & weathered rock flaking
-      const flake = tileValueNoise(u, v, 14, 14, seed + 61);
-      const pit = tileValueNoise(u, v, 44, 44, seed + 71) * 0.62 + tileValueNoise(u, v, 96, 96, seed + 73) * 0.38;
-      const pitDark = pit < 0.30 ? (0.55 + 0.45 * (pit / 0.30)) : 1.0;
+      const grain = 0.50 * tileValueNoise(u, v, 40, 40, seed + 89) + 0.50 * tileValueNoise(u, v, 84, 84, seed + 97);
+      const weather = 0.68 + 0.32 * tileValueNoise(u, v, 18, 4, seed + 109);
 
-      const h = (0.54 * strata + 0.22 * flake + 0.24 * pit) * courseSeam * pitDark;
+      const facetTone = 0.55 * wMid.cellId + 0.45 * wFine.cellId;
+      const h = (0.28 * facetTone + 0.42 * strata + 0.30 * grain) * crack;
       height[idx] = h;
 
-      // Rich high-contrast stratified volcanic stone albedo (clearly textured up close AND at distance!)
-      const alb = (0.30 + 0.70 * (0.56 * strata + 0.22 * flake + 0.22 * pit)) * (0.45 + 0.55 * courseSeam) * pitDark;
-      albedo[idx] = Math.max(0.16, Math.min(1.0, alb));
+      // Deep volcanic charcoal basalt albedo with authentic mineral stratification & micro-wear
+      const alb = (0.16 + 0.84 * (0.24 * facetTone + 0.46 * strata + 0.30 * grain)) * (0.58 + 0.42 * crack) * weather;
+      albedo[idx] = Math.max(0.12, Math.min(1.0, alb));
 
-      const r = 0.54 + 0.38 * (1.0 - strata * 0.60 - flake * 0.25) + (1.0 - courseSeam) * 0.22;
-      rough[idx] = Math.max(0.48, Math.min(0.96, r));
+      // Matte volcanic basalt roughness (0.72..0.98) with fine mineral facet breakup
+      const r = 0.74 + 0.20 * (1.0 - 0.42 * facetTone - 0.38 * strata) + (1.0 - crack) * 0.10;
+      rough[idx] = Math.max(0.72, Math.min(0.98, r));
     }
   }
 
   const rgba = new Uint8Array(N * N * 4);
-  const bumpGain = 6.2;
+  const bumpGain = 3.0;
   for (let y = 0; y < N; y++) {
     const ym = (y - 1 + N) % N;
     const yp = (y + 1) % N;
@@ -156,11 +167,10 @@ export function createBasaltTexture(seed = 101) {
   return makeMipTexture(rgba, N);
 }
 
-// Bake seamless directional brushed blackened-steel texture:
-// R = dark forged mill-scale F0 reflectance modulation + machined architectural plate seams/fasteners
-// G = directional brushed roughness (0.18..0.46 streaked vertically -> breaks up flat mirror panels!)
-// B = normal X (brushed vertical micro-grooves + recessed panel seams)
-// A = normal Y (horizontal machined plate joints)
+// Bake seamless directional brushed machined blackened-steel texture:
+// R = dark oil-quenched gunmetal + directional anisotropic mill brushing + recessed plate seams
+// G = sleek metallic roughness (0.16..0.34 -> crisp specular highlights contrasting matte basalt!)
+// B/A = smooth directional mill grooves & structural weld seams (zero noisy sparkle)
 export function createSteelTexture(seed = 202) {
   const N = TEX_SIZE;
   const height = new Float32Array(N * N);
@@ -173,36 +183,35 @@ export function createSteelTexture(seed = 202) {
       const u = x / N;
       const idx = y * N + x;
 
-      // Continuous forged blackened architectural steel (fine vertical brushed grain + oil-quenched mill-scale mottling;
-      // removes artificial 2x2 4-pane window seams that read as slick tiles in close-up Shot 2!).
-      const streakCoarse = tileValueNoise(u, v, 20, 3, seed + 1);
-      const streakMid = tileValueNoise(u, v, 64, 6, seed + 2);
-      const streakFine = tileValueNoise(u, v, 160, 14, seed + 3);
-      const brush = 0.40 * streakCoarse + 0.36 * streakMid + 0.24 * streakFine;
+      // Crisp anisotropic directional mill brush lines (long along V, tight across U)
+      const streakCoarse = tileValueNoise(u, v, 32, 2, seed + 1);
+      const streakMid = tileValueNoise(u, v, 84, 4, seed + 2);
+      const brush = 0.56 * streakCoarse + 0.44 * streakMid;
 
-      // Oil-quenched dark mill-scale oxidation & heat-treat mottling (breaks up glossy mirror uniformity!)
-      const scaleMottle = 0.55 * tileValueNoise(u, v, 5, 5, seed + 11) + 0.45 * tileValueNoise(u, v, 13, 13, seed + 12);
-      const fineGrain = tileValueNoise(u, v, 48, 48, seed + 21);
+      const scaleMottle = 0.60 * tileValueNoise(u, v, 4, 4, seed + 11) + 0.40 * tileValueNoise(u, v, 10, 10, seed + 12);
 
-      // Subtle single horizontal rolled steel seam line (never a 4-pane window grid)
+      // Machined structural steel plate & rib flange seams
       const edgeV = Math.min(v, 1 - v);
-      const seamV = edgeV < 0.015 ? (0.45 + 0.55 * (edgeV / 0.015)) : 1.0;
+      const seamV = edgeV < 0.020 ? (0.25 + 0.75 * (edgeV / 0.020)) : 1.0;
+      const cu = (u * 2.0) % 1.0;
+      const edgeU = Math.min(cu, 1 - cu);
+      const seamU = edgeU < 0.016 ? (0.38 + 0.62 * (edgeU / 0.016)) : 1.0;
+      const seam = Math.min(seamV, seamU);
 
-      const h = (0.44 * brush + 0.30 * scaleMottle + 0.26 * fineGrain) * seamV;
+      const h = (0.58 * brush + 0.42 * scaleMottle) * seam;
       height[idx] = h;
 
-      // Dark forged blackened oxide reflectance variation (0.28..0.95)
-      const t = (0.34 + 0.66 * (0.48 * brush + 0.34 * scaleMottle + 0.18 * fineGrain)) * (0.65 + 0.35 * seamV);
+      const t = (0.30 + 0.70 * (0.60 * brush + 0.40 * scaleMottle)) * (0.50 + 0.50 * seam);
       tone[idx] = Math.max(0.20, Math.min(1.0, t));
 
-      // Forged brushed steel roughness (0.30..0.58 -> textured metallic sheen, NEVER slick glossy mirror!)
-      const r = 0.30 + 0.28 * (1.0 - brush * 0.60 - scaleMottle * 0.40) + (1.0 - seamV) * 0.15;
-      rough[idx] = Math.max(0.28, Math.min(0.68, r));
+      // Tight machined steel roughness (0.16..0.36) sharply separated from matte basalt (>= 0.76)!
+      const r = 0.16 + 0.16 * (1.0 - brush * 0.65 - scaleMottle * 0.35) + (1.0 - seam) * 0.14;
+      rough[idx] = Math.max(0.16, Math.min(0.40, r));
     }
   }
 
   const rgba = new Uint8Array(N * N * 4);
-  const bumpGain = 3.8;
+  const bumpGain = 2.2;
   for (let y = 0; y < N; y++) {
     const ym = (y - 1 + N) % N;
     const yp = (y + 1) % N;

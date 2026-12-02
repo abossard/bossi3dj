@@ -4,7 +4,12 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createController, BAND_COUNT } from "../control.js";
+import {
+  createController,
+  BAND_COUNT,
+  WAVE_COUNT,
+  WAVE_ANG_SPEED,
+} from "../control.js";
 import { createControls } from "../../../kit/runtime/controls.js";
 import { parseRecording, createReplay } from "../../../kit/runtime/replay.js";
 import { sceneRows } from "../../../kit/build.mjs";
@@ -248,6 +253,14 @@ test("zero-allocation sanity: stable object/buffer identities across 1000 frames
     bandFallPhase: first.bandFallPhase,
     bandVoidOpen: first.bandVoidOpen,
     bandGlowWake: first.bandGlowWake,
+    waveMode: first.waveMode,
+    waveFallY: first.waveFallY,
+    waveVelY: first.waveVelY,
+    waveAngle: first.waveAngle,
+    waveAngVel: first.waveAngVel,
+    waveShatter: first.waveShatter,
+    waveVoid: first.waveVoid,
+    waveLateral: first.waveLateral,
     keyDir: first.keyDir,
     cobaltRgb: first.cobaltRgb,
     camPos: first.camPos,
@@ -263,6 +276,14 @@ test("zero-allocation sanity: stable object/buffer identities across 1000 frames
     assert.equal(st.bandFallPhase, refs.bandFallPhase);
     assert.equal(st.bandVoidOpen, refs.bandVoidOpen);
     assert.equal(st.bandGlowWake, refs.bandGlowWake);
+    assert.equal(st.waveMode, refs.waveMode);
+    assert.equal(st.waveFallY, refs.waveFallY);
+    assert.equal(st.waveVelY, refs.waveVelY);
+    assert.equal(st.waveAngle, refs.waveAngle);
+    assert.equal(st.waveAngVel, refs.waveAngVel);
+    assert.equal(st.waveShatter, refs.waveShatter);
+    assert.equal(st.waveVoid, refs.waveVoid);
+    assert.equal(st.waveLateral, refs.waveLateral);
     assert.equal(st.keyDir, refs.keyDir);
     assert.equal(st.cobaltRgb, refs.cobaltRgb);
     assert.equal(st.camPos, refs.camPos);
@@ -335,3 +356,181 @@ for (const [label, relPath, durS, hasSceneRows] of recordings) {
     }
   });
 }
+
+// 10. Parametrized capture.mjs trajectory verification: 5 distinct architectural states + 4 s ballistic drop strip.
+const syntheticRaw = gunzipSync(
+  readFileSync(resolve(repoRoot, "docs/port/osc/three_show__synthetic_sim.jsonl.gz"))
+).toString("utf8");
+const syntheticParsed = parseRecording(syntheticRaw);
+
+function simulateCaptureState(from, durationS, cam = 0) {
+  const replay = createReplay(syntheticParsed);
+  const controls = createControls(ROWS);
+  const ctrl = createController({ seed: 1 });
+  controls.hold("cam", true, 0);
+  controls.touch("cam", cam, 0);
+  controls.apply(replay.upTo(from), 0);
+
+  const dt = 1 / 60;
+  const f = { t: 0, dt, c: controls.c, hits: controls.hits, peak: controls.peak };
+  let st = ctrl.state;
+  while (f.t + dt <= durationS + 1e-9) {
+    f.t += dt;
+    controls.apply(replay.upTo(from + f.t), f.t);
+    st = ctrl.update(f);
+  }
+  return {
+    cantileverExtend: st.cantileverExtend,
+    cantileverMeters: st.cantileverMeters,
+    bandVoidGapMeters: st.bandVoidGapMeters,
+    suspendAmount: st.suspendAmount,
+    datumSplitFrac: st.datumSplitFrac,
+    datumSplitWidth: st.datumSplitWidth,
+    datumFlicker: st.datumFlicker,
+    activeFallingCount: st.activeFallingCount,
+    rubbleActiveCount: st.rubbleActiveCount,
+    reascendingCount: st.reascendingCount,
+    meanWaveFallY: st.meanWaveFallY,
+    meanWaveVoid: st.meanWaveVoid,
+    totalShatter: st.totalShatter,
+    dustExcitation: st.dustExcitation,
+    waveFallY: Float32Array.from(st.waveFallY),
+    waveAngle: Float32Array.from(st.waveAngle),
+    waveMode: Uint8Array.from(st.waveMode),
+  };
+}
+
+const CAPTURE_STATES = [
+  ["idle",      10.80,   5.00, (m) => {
+    assert.ok(m.cantileverExtend < 0.05, `idle cantileverExtend=${m.cantileverExtend}`);
+    assert.ok(m.suspendAmount < 0.05, `idle suspendAmount=${m.suspendAmount}`);
+    assert.equal(m.meanWaveFallY, 0, `idle must stay intact, got meanWaveFallY=${m.meanWaveFallY}`);
+    assert.ok(m.meanWaveVoid < 0.05, `idle voids must stay closed, got ${m.meanWaveVoid}`);
+  }],
+  ["build",     24.85,   5.00, (m) => {
+    assert.ok(m.cantileverExtend > 0.70, `build cantileverExtend=${m.cantileverExtend} too small`);
+    assert.ok(m.bandVoidGapMeters > 3.5, `build void gap=${m.bandVoidGapMeters} too small`);
+    assert.ok(m.suspendAmount < 0.05, `build must not enter breakdown suspension (${m.suspendAmount})`);
+    assert.equal(m.meanWaveFallY, 0, `build must not prematurely calve (${m.meanWaveFallY})`);
+  }],
+  ["breakdown", 16.50,   5.00, (m) => {
+    assert.ok(m.suspendAmount > 0.65, `breakdown suspendAmount=${m.suspendAmount} too low`);
+    assert.ok(m.datumSplitFrac > 0.75, `breakdown datum split=${m.datumSplitFrac} too low`);
+    assert.ok(m.datumFlicker < 0.85, `breakdown datum must dim/flicker (${m.datumFlicker})`);
+    assert.equal(m.meanWaveFallY, 0, `breakdown must hover mid-air, not fall (${m.meanWaveFallY})`);
+  }],
+  ["drop",      25.1667, 6.20, (m) => {
+    assert.ok(m.activeFallingCount >= 5, `drop +1.2s needs active calving waves (${m.activeFallingCount})`);
+    assert.ok(m.meanWaveFallY > 35.0, `drop +1.2s needs heavy mid-plunge separation (${m.meanWaveFallY})`);
+    assert.ok(m.meanWaveVoid > 0.50, `drop +1.2s needs excavated voids (${m.meanWaveVoid})`);
+  }],
+  ["drop4",     25.1667, 9.00, (m) => {
+    assert.ok(m.rubbleActiveCount >= 2, `drop +4s needs visible rubble field (${m.rubbleActiveCount})`);
+    assert.ok(m.reascendingCount >= 2, `drop +4s needs slabs slowly climbing back (${m.reascendingCount})`);
+    assert.ok(m.meanWaveVoid > 0.60, `drop +4s needs half-empty tower bands (${m.meanWaveVoid})`);
+    assert.ok(m.totalShatter > 4.0, `drop +4s needs active rubble shatter (${m.totalShatter})`);
+    assert.ok(m.meanWaveFallY > 50.0, `drop +4s must stay non-idle (${m.meanWaveFallY})`);
+  }],
+];
+
+const capturedMetrics = {};
+for (const [name, from, dur, checkFn] of CAPTURE_STATES) {
+  test(`capture trajectory state: ${name}`, () => {
+    const m = simulateCaptureState(from, dur, 0);
+    capturedMetrics[name] = m;
+    checkFn(m);
+  });
+}
+
+test("capture trajectory pairwise: all 10 state pairs have distinct geometric arrangement", () => {
+  const names = CAPTURE_STATES.map(([n]) => n);
+  for (const [n, from, dur] of CAPTURE_STATES) {
+    if (!capturedMetrics[n]) capturedMetrics[n] = simulateCaptureState(from, dur, 0);
+  }
+  const vecOf = (m) => [
+    m.cantileverExtend,
+    m.suspendAmount,
+    Math.min(1.0, m.meanWaveFallY / 80.0),
+    m.meanWaveVoid,
+    Math.min(1.0, m.totalShatter / 8.0),
+    m.datumSplitFrac,
+  ];
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      const a = vecOf(capturedMetrics[names[i]]);
+      const b = vecOf(capturedMetrics[names[j]]);
+      let distSq = 0;
+      for (let k = 0; k < a.length; k++) distSq += (a[k] - b[k]) ** 2;
+      const dist = Math.sqrt(distSq);
+      assert.ok(dist > 0.30, `states ${names[i]} and ${names[j]} too structurally similar: dist=${dist.toFixed(3)}`);
+    }
+  }
+});
+
+test("4s drop strip kinematics: continuous ballistic motion, architectural tumble, impact shatter, dust", () => {
+  for (let w = 0; w < WAVE_COUNT; w++) {
+    assert.ok(
+      WAVE_ANG_SPEED[w] >= 0.30 && WAVE_ANG_SPEED[w] <= 1.20,
+      `wave ${w} angular speed ${WAVE_ANG_SPEED[w]} outside [0.3, 1.2] rad/s`
+    );
+  }
+
+  const from = 25.1667;
+  const t0 = 5.0; // song_t = 30.1667 s (drop #1 edge)
+  const frames = 12;
+  const stepS = 4.0 / (frames - 1);
+
+  const replay = createReplay(syntheticParsed);
+  const controls = createControls(ROWS);
+  const ctrl = createController({ seed: 1 });
+  controls.apply(replay.upTo(from), 0);
+
+  const dt = 1 / 60;
+  const f = { t: 0, dt, c: controls.c, hits: controls.hits, peak: controls.peak };
+  const snaps = [];
+  let peakShatter = 0;
+  let peakDust = 0;
+
+  for (let idx = 0; idx < frames; idx++) {
+    const targetT = t0 + idx * stepS;
+    while (f.t + dt <= targetT + 1e-9) {
+      f.t += dt;
+      controls.apply(replay.upTo(from + f.t), f.t);
+      const st = ctrl.update(f);
+      if (st.totalShatter > peakShatter) peakShatter = st.totalShatter;
+      if (st.dustExcitation > peakDust) peakDust = st.dustExcitation;
+    }
+    const st = ctrl.state;
+    snaps.push({
+      idx,
+      tRel: idx * stepS,
+      fallY: Float32Array.from(st.waveFallY),
+      angle: Float32Array.from(st.waveAngle),
+      shatter: st.totalShatter,
+      dust: st.dustExcitation,
+      falling: st.activeFallingCount,
+      rubble: st.rubbleActiveCount,
+      reascend: st.reascendingCount,
+      meanVoid: st.meanWaveVoid,
+    });
+  }
+
+  // Every step across 0..4 s (especially frames 4..11!) must show active vertical displacement & rotation.
+  for (let i = 1; i < snaps.length; i++) {
+    let sumAbsDy = 0;
+    let sumAbsDTheta = 0;
+    for (let w = 0; w < WAVE_COUNT; w++) {
+      sumAbsDy += Math.abs(snaps[i].fallY[w] - snaps[i - 1].fallY[w]);
+      sumAbsDTheta += Math.abs(snaps[i].angle[w] - snaps[i - 1].angle[w]);
+    }
+    assert.ok(sumAbsDy > 18.0, `strip step ${i - 1}->${i} plateaued: sumAbsDy=${sumAbsDy.toFixed(2)} m`);
+    assert.ok(sumAbsDTheta > 0.25, `strip step ${i - 1}->${i} lacked angular tumble: sumAbsDTheta=${sumAbsDTheta.toFixed(3)} rad`);
+  }
+
+  assert.ok(peakShatter > 5.0, `impact shatter never peaked across 4 s (${peakShatter})`);
+  assert.ok(peakDust > 0.65, `dust excitation never activated across 4 s (${peakDust})`);
+
+  const last = snaps[snaps.length - 1];
+  assert.ok(last.rubble >= 2 && last.reascend >= 2 && last.meanVoid > 0.60,
+    `+4 s state did not stay in rubble+recovery: ${JSON.stringify(last)}`);
+});
