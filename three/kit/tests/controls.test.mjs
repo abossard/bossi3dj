@@ -33,7 +33,10 @@ for (const [label, addr, v, name, want] of cleaning) {
 const edges = [
   ["one pulse inside a frame", [1, 0], 1, 1],
   ["two pulses inside a frame", [1, 0, 0.7, 0], 2, 1],
-  ["peak is the largest edge", [0.4, 0, 1.5, 0], 2, 1.5],
+  ["peak is the largest edge", [0.6, 0, 1.5, 0], 2, 1.5],
+  ["below 0.5 is no edge", [0.4, 0, 0.001, 0], 0, 0],
+  ["0.5 is an edge", [0.5, 0], 1, 0.5],
+  ["dip below 0.5 rearms", [1, 0.3, 1], 2, 1],
   ["held high is one edge", [1, 1, 1], 1, 1],
   ["zeros are no edge", [0, 0], 0, 0],
   ["clamped peak", [9, 0], 1, 1.5],

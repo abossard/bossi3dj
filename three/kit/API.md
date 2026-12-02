@@ -66,7 +66,7 @@ export default {
 |---|---|
 | `t`, `dt` | time since start and frame delta in seconds. `dt` is clamped to 0..0.1. In test mode `dt` is exactly 1/60. |
 | `c` | one number per control row, keyed by short name (`/vj/fog_height` is `c.fog_height`). Floats are 0..1, ints are whole numbers in the row's range, a trigger holds its last value. |
-| `hits` | per trigger row: rising edges since the last frame. A `1, 0` pulse that arrives inside one frame counts 1. |
+| `hits` | per trigger row: rising edges since the last frame (the value rises to 0.5 or more, as in `osc/CONTROLS.md`). A `1, 0` pulse that arrives inside one frame counts 1. |
 | `peak` | per trigger row: the largest value among this frame's rising edges (0 when no edge). |
 | `osc` | the raw ordered messages of this frame `{addr, args, rx_ms}`. Read-only; rarely needed. |
 

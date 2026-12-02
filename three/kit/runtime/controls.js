@@ -3,6 +3,7 @@
 
 const TAKEOVER_ADDRESS = "/vj/takeover";
 const TAKEOVER_SECONDS = 60;
+const TRIGGER_HIGH = 0.5;     // a trigger fires when it rises to 0.5 or more (osc/CONTROLS.md, Rules)
 
 function clean(row, v) {
   if (typeof v === "boolean") v = v ? 1 : 0;
@@ -32,7 +33,7 @@ export function createControls(rows) {
   }
 
   function trigger(r, v) {
-    if (v > 0 && prev[r.name] <= 0) {
+    if (v >= TRIGGER_HIGH && prev[r.name] < TRIGGER_HIGH) {
       hits[r.name] += 1;
       if (v > peak[r.name]) peak[r.name] = v;
     }

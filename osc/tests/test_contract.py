@@ -1,8 +1,11 @@
 """osc/contract.json and its copies. Run: python3 -m unittest discover osc/tests"""
 import ast
+import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -265,6 +268,143 @@ class DirectionTests(unittest.TestCase):
 
     def test_the_rows_sent_to_magic(self):
         self.assertEqual([r["address"] for r in ROWS if contract.direction(r) == "to_magic"], ["/vj/live_layer"])
+
+
+class ThreeScenesTests(unittest.TestCase):
+    """three.scenes and three.effects: hard errors vs warnings, CONTROLS.md rendering, and build.mjs parity."""
+
+    def row(self, three="absent", direction=None, blender=None, godot=None):
+        r = {
+            "address": "/vj/test_row", "kind": "float", "min": 0, "max": 1, "default": 0,
+            "group": "Song", "plain": "Test sentence.", "label": "Test Row",
+            "blender": blender, "godot": godot,
+        }
+        if three != "absent":
+            r["three"] = three
+        if direction is not None:
+            r["direction"] = direction
+        return r
+
+    def test_the_contract_has_no_three_errors_or_warnings(self):
+        self.assertEqual(contract.problems(ROWS), [])
+        self.assertEqual(contract.warnings(ROWS), [])
+
+    def test_three_schema_hard_errors(self):
+        cases = [
+            ("non-dict three", "core", None),
+            ("empty scenes", {"scenes": []}, None),
+            ("missing scenes", {}, None),
+            ("non-list scenes", {"scenes": "core"}, None),
+            ("non-string scene entry", {"scenes": [1]}, None),
+            ("blank scene entry", {"scenes": [""]}, None),
+            ("padded scene entry", {"scenes": [" core "]}, None),
+            ("duplicate scenes", {"scenes": ["planet", "planet"]}, None),
+            ("typo scene name", {"scenes": ["planett"]}, None),
+            ("proof without scene.js", {"scenes": ["proof"]}, None),
+            ("unknown three key", {"scenes": ["core"], "effect": "wrong key"}, None),
+            ("to_magic with three", {"scenes": ["core"]}, "to_magic"),
+            ("non-dict effects", {"scenes": ["core"], "effects": "bad"}, None),
+            ("effect key not in scenes", {"scenes": ["planet"], "effects": {"colossus": "Mismatch."}}, None),
+            ("effect key core when not in scenes", {"scenes": ["planet"], "effects": {"core": "Mismatch."}}, None),
+            ("effect key planet when only core", {"scenes": ["core"], "effects": {"planet": "Mismatch."}}, None),
+            ("empty effect value", {"scenes": ["core"], "effects": {"core": "   "}}, None),
+            ("pipe in effect value", {"scenes": ["core"], "effects": {"core": "bad | pipe"}}, None),
+            ("newline in effect value", {"scenes": ["core"], "effects": {"core": "line1\nline2"}}, None),
+        ]
+        for label, three, dir_ in cases:
+            with self.subTest(label=label):
+                errs = contract.problems([self.row(three=three, direction=dir_)])
+                self.assertTrue(errs, f"expected hard error for {label}")
+
+    def test_three_valid_rows_and_planned_scene_warnings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            built_dir = os.path.join(tmp, "three", "scenes", "built_slot")
+            os.makedirs(built_dir)
+            with open(os.path.join(built_dir, "scene.js"), "w") as f:
+                f.write("export default {};\n")
+            cases = [
+                ("core only", {"scenes": ["core"]}, 0, 0),
+                ("core with effect", {"scenes": ["core"], "effects": {"core": "Moves light."}}, 0, 0),
+                ("built scene.js folder", {"scenes": ["built_slot"], "effects": {"built_slot": "Built effect."}}, 0, 0),
+                ("planned planet without scene.js warns", {"scenes": ["planet"]}, 0, 1),
+                ("planned pair warns twice", {"scenes": ["planet", "colossus"], "effects": {"planet": "A.", "colossus": "B."}}, 0, 2),
+                ("unknown folder without scene.js errors", {"scenes": ["nope"]}, 1, 0),
+            ]
+            for label, three, want_errs, want_warns in cases:
+                with self.subTest(label=label):
+                    rows = [self.row(three=three)]
+                    self.assertEqual(len(contract.problems(rows, root=tmp)), want_errs)
+                    self.assertEqual(len(contract.warnings(rows, root=tmp)), want_warns)
+
+    def test_controls_md_and_readme_render_three(self):
+        cases = [
+            (None, "not used"),
+            ({"scenes": ["core"]}, "core"),
+            ({"scenes": ["core"], "effects": {"core": "Rises before drop."}}, "core: Rises before drop."),
+            ({"scenes": ["planet", "colossus"]}, "planet, colossus"),
+            ({"scenes": ["planet", "colossus"], "effects": {"planet": "Waves rise."}}, "planet: Waves rise.; colossus"),
+        ]
+        for three, want in cases:
+            with self.subTest(three=three):
+                self.assertEqual(contract._three_cell(self.row(three=three)), want)
+        table = contract.render_table([self.row(three={"scenes": ["planet"], "effects": {"planet": "Sun lifts."}})])
+        self.assertIn("| three.js (`three/scenes`) |", table.splitlines()[0])
+        self.assertIn("| planet: Sun lifts. |", table.splitlines()[2])
+        self.assertEqual(contract._scenes(self.row(three={"scenes": ["core"]})), "three.js")
+        self.assertEqual(contract._scenes(self.row(three={"scenes": ["planet"]})), "three.js planet")
+
+    def test_python_and_build_mjs_scene_rows_parity(self):
+        """Python's three_rows() matches Node calling three/kit/build.mjs:sceneRows() on real and synthetic rows."""
+        synthetic_rows = list(ROWS) + [
+            {
+                "address": "/vj/planet_only_test", "kind": "float", "min": 0, "max": 1, "default": 0.25,
+                "group": "Song", "plain": "Planet test.", "label": "Planet Test",
+                "blender": None, "godot": None, "three": {"scenes": ["planet"]},
+            },
+            {
+                "address": "/vj/synth_only_test", "kind": "int", "min": 0, "max": 4, "default": 1,
+                "group": "Song", "plain": "Synth test.", "label": "Synth Test",
+                "blender": None, "godot": None, "three": {"scenes": ["synth_scene"]},
+            },
+            {
+                "address": "/vj/to_magic_ignored", "kind": "int", "min": 0, "max": 1, "default": 0,
+                "direction": "to_magic", "group": "Robot", "plain": "Ignored.", "label": "Ignored",
+                "blender": {"scenes": ["robot"], "effect": "x"}, "godot": None,
+                "three": {"scenes": ["core"]},
+            },
+        ]
+        build_mjs = os.path.join(contract.ROOT, "three", "kit", "build.mjs")
+        script = (
+            "import { sceneRows } from %s;\n"
+            "const controls = JSON.parse(process.argv[1]);\n"
+            "const names = JSON.parse(process.argv[2]);\n"
+            "const out = Object.fromEntries(names.map((n) => [n, sceneRows(controls, n)]));\n"
+            "process.stdout.write(JSON.stringify(out));\n"
+        ) % json.dumps("file://" + build_mjs)
+        names = ["planet", "colossus", "synth_scene"]
+        proc = subprocess.run(
+            ["node", "--input-type=module", "-e", script, json.dumps(synthetic_rows), json.dumps(names)],
+            check=True, capture_output=True, text=True,
+        )
+        js_result = json.loads(proc.stdout)
+        for name in names:
+            with self.subTest(scene=name):
+                py_rows = [
+                    {
+                        "name": r["address"][len("/vj/"):],
+                        "address": r["address"],
+                        "kind": r["kind"],
+                        "min": r["min"],
+                        "max": r["max"],
+                        "default": r["default"],
+                    }
+                    for r in contract.three_rows(name, synthetic_rows)
+                ]
+                self.assertEqual(py_rows, js_result[name])
+        self.assertIn("/vj/planet_only_test", [r["address"] for r in js_result["planet"]])
+        self.assertNotIn("/vj/planet_only_test", [r["address"] for r in js_result["colossus"]])
+        self.assertIn("/vj/synth_only_test", [r["address"] for r in js_result["synth_scene"]])
+        self.assertNotIn("/vj/to_magic_ignored", [r["address"] for r in js_result["planet"]])
 
 
 if __name__ == "__main__":
