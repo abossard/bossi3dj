@@ -217,6 +217,19 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
+<summary><b>Tectonic Wake</b> (5)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/rise` | Lifts the giant from kneeling with its head bowed (0) to half risen and looking up (1). | 0..1, default 0 | three.js tectonic_wake |  |
+| `/vj/rift` | Opens the big glowing rifts across the giant's body wider; 0 closes them to hairlines. | 0..1, default 0.2 | three.js tectonic_wake |  |
+| `/vj/heat` | Makes the glow in the rifts hotter, from dull red to white-gold. | 0..1, default 0.4 | three.js tectonic_wake |  |
+| `/vj/ash` | Fills the air with drifting ash and dust that the light catches. | 0..1, default 0.3 | three.js tectonic_wake |  |
+| `/vj/key` | Swings the main light around the giant, from behind (0) through the side to the front (1). | 0..1, default 0.35 | three.js tectonic_wake |  |
+
+</details>
+
+<details>
 <summary><b>Robot</b> (4)</summary>
 
 | Address | What you see | Wire | Scene | Picture |

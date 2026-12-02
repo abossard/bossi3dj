@@ -328,6 +328,11 @@ def simulate_xml(root, seconds, fps=60.0, overrides=None, seed=7):
     return {"frames": frames, "non_finite": non_finite, "globals_end": prev, "trace": trace}
 
 
+def received(res):
+    """The contract rows a receiver run read (its scene's rows), in contract order."""
+    return [r for r in ACTIVE_ROWS if r["address"] in res["stats"]]
+
+
 def run_js_receiver(frames, scene="planet", controls_rows=None):
     """Pipe simulated OSC frames into Node running three/kit/build.mjs:sceneRows() + controls.js:createControls()."""
     payload = {
@@ -574,7 +579,7 @@ class ExtensibilityTests(unittest.TestCase):
         # Verify Node controls.js isolation on planet_only row.
         sim = simulate_xml(root_both, seconds=3.0, fps=60.0)
         res_planet = run_js_receiver(sim["frames"], scene="planet", controls_rows=rows)
-        res_col = run_js_receiver(sim["frames"], scene="colossus", controls_rows=rows)
+        res_col = run_js_receiver(sim["frames"], scene=tsm.SLOTS[1]["scene"], controls_rows=rows)
         self.assertIn("/vj/planet_accent", res_planet["rows"])
         self.assertNotIn("/vj/planet_accent", res_col["rows"])
         self.assertAlmostEqual(res_planet["stats"]["/vj/planet_accent"]["final"], 0.25, places=4)
@@ -616,10 +621,10 @@ class SimulationTests(unittest.TestCase):
         root = mp.read(SHOW_PATH)
         sim = simulate_xml(root, seconds=10.0, fps=60.0)
         self.assertEqual(sim["non_finite"], [])
-        for scene in ("planet", "colossus"):
+        for scene in tuple(s["scene"] for s in tsm.SLOTS):
             with self.subTest(scene=scene):
                 res = run_js_receiver(sim["frames"], scene=scene)
-                for r in ACTIVE_ROWS:
+                for r in received(res):
                     st = res["stats"][r["address"]]
                     self.assertEqual(st["non_finite"], 0, r["address"])
                     self.assertEqual(st["out_of_range"], 0, r["address"])
@@ -679,7 +684,7 @@ class SimulationTests(unittest.TestCase):
                 stats = res["stats"]
 
                 # Every row stays in [min, max] with zero non-finite values.
-                for r in ACTIVE_ROWS:
+                for r in received(res):
                     st = stats[r["address"]]
                     self.assertEqual(st["non_finite"], 0, r["address"])
                     self.assertEqual(st["out_of_range"], 0, r["address"])
@@ -747,7 +752,7 @@ class SimulationTests(unittest.TestCase):
         sim = simulate_xml(root, seconds=46.0, fps=60.0, overrides=lambda f, t, p: {"React": 0.0}, seed=11)
         self.assertEqual(sim["non_finite"], [])
         res = run_js_receiver(sim["frames"], scene="planet")
-        for r in ACTIVE_ROWS:
+        for r in received(res):
             st = res["stats"][r["address"]]
             with self.subTest(address=r["address"]):
                 if r["kind"] == "trigger":

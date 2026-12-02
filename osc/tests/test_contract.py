@@ -285,9 +285,12 @@ class ThreeScenesTests(unittest.TestCase):
             r["direction"] = direction
         return r
 
-    def test_the_contract_has_no_three_errors_or_warnings(self):
+    def test_the_contract_has_no_three_errors_and_warns_only_for_planned_scenes(self):
+        """A scene session adds its rows before its scene.js exists: that warns, it does not fail."""
         self.assertEqual(contract.problems(ROWS), [])
-        self.assertEqual(contract.warnings(ROWS), [])
+        for w in contract.warnings(ROWS):
+            with self.subTest(warning=w):
+                self.assertTrue(any("'%s'" % s in w for s in contract.THREE_PLANNED_SCENES), w)
 
     def test_three_schema_hard_errors(self):
         cases = [
@@ -327,7 +330,7 @@ class ThreeScenesTests(unittest.TestCase):
                 ("core with effect", {"scenes": ["core"], "effects": {"core": "Moves light."}}, 0, 0),
                 ("built scene.js folder", {"scenes": ["built_slot"], "effects": {"built_slot": "Built effect."}}, 0, 0),
                 ("planned planet without scene.js warns", {"scenes": ["planet"]}, 0, 1),
-                ("planned pair warns twice", {"scenes": ["planet", "colossus"], "effects": {"planet": "A.", "colossus": "B."}}, 0, 2),
+                ("planned pair warns twice", {"scenes": ["planet", "tectonic_wake"], "effects": {"planet": "A.", "tectonic_wake": "B."}}, 0, 2),
                 ("unknown folder without scene.js errors", {"scenes": ["nope"]}, 1, 0),
             ]
             for label, three, want_errs, want_warns in cases:

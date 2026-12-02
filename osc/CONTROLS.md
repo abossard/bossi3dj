@@ -31,7 +31,7 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/grid_speed` | 0..1, default 0.15 | 0..4 cells/s, default 0.6. island scene only: grid scroll; the planet has no scrolling lines and does not read it | not used | not used |
 | `/vj/cam` | integer 0..11, default 0 | island scene only: cuts to the camera CAM_N (7 cameras, CAM_0 to CAM_6); N above the last camera takes the last; the planet has the Path Camera and does not read it | pin the director's Nth shot (0-based); N above the last shot takes the last; held only while `/vj/cam_auto` is 0 | core |
 | `/vj/cam_auto` | integer 0..1, default 1 | not used | 1: the director cuts by itself; 0: it holds the shot `/vj/cam` picks | not used |
-| `/vj/cam_speed` | 0..1, default 0.25 | 0..4, default 1. planet scene: speed along the path (orbit, follow, rise and descend, push) | not used | not used |
+| `/vj/cam_speed` | 0..1, default 0.25 | 0..4, default 1. planet scene: speed along the path (orbit, follow, rise and descend, push) | not used | tectonic_wake: Makes the camera drift and push in faster or slower. |
 | `/vj/path` | integer 0..3, default 0 | planet scene, Path Camera: the path type, any path works with any target; a change flies with `/vj/blend` | not used | not used |
 | `/vj/target` | integer 0..6, default 0 | planet scene, Path Camera: one fixed place per name (the lake, river and coast nearest the pyramids' valley); moon and sun move; a change flies with `/vj/blend` | not used | not used |
 | `/vj/height` | 0..1, default 0.3 | planet scene, Path Camera: height over the ground on a log scale, 10 m at 0, about 140 m at 0.3, 800 m at 0.5, 64 km at 1; the path adapts; it glides | not used | not used |
@@ -66,6 +66,11 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/breakdown` | 0..1, default 0 | not used | not used | core |
 | `/vj/drop` | trigger 0..1, default 0 | not used | not used | core |
 | `/vj/drop_env` | 0..1, default 0 | not used | not used | core |
+| `/vj/rise` | 0..1, default 0 | not used | not used | tectonic_wake |
+| `/vj/rift` | 0..1, default 0.2 | not used | not used | tectonic_wake |
+| `/vj/heat` | 0..1, default 0.4 | not used | not used | tectonic_wake |
+| `/vj/ash` | 0..1, default 0.3 | not used | not used | tectonic_wake |
+| `/vj/key` | 0..1, default 0.35 | not used | not used | tectonic_wake |
 | `/vj/clip` | integer 0..255, default 0 | robot scene only: the Clip on air, the index into the Manifest's `clips` list; its Clip Data places the Live Layers; the planet and the island do not read it | not used | not used |
 | `/vj/clip_frame` | integer 0..4095, default 0 | robot scene only: the frame of the Clip on air, counted by Magic from the Clip's start; the Live Layers and the Camera Track follow it; the planet and the island do not read it | not used | not used |
 | `/vj/angle` | integer 0..7, default 0 | robot scene only: the Angle on air, the index into the Manifest's `angles` list; the scene replays that Angle's Camera Track; the planet and the island do not read it | not used | not used |

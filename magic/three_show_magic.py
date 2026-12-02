@@ -45,10 +45,10 @@ AUDIO_DEVICE = "BlackHole 2ch"
 MIX_GLOBAL = "SceneMix"
 DEFAULT_OUT = os.path.join(HERE, "projects", "three_show.magic")
 
-# One data table for three.js show slots and their SyphonClient server strings ("<NAME> - three-host").
+# One data table for three.js show slots: the scene folder each slot runs and its SyphonClient server string ("<NAME> - three-host").
 SLOTS = (
-    {"name": "planet", "syphon_name": "PLANET_OUT", "syphon_server": "PLANET_OUT - " + SYPHON_APP},
-    {"name": "colossus", "syphon_name": "COLOSSUS_OUT", "syphon_server": "COLOSSUS_OUT - " + SYPHON_APP},
+    {"name": "planet", "scene": "planet", "syphon_name": "PLANET_OUT", "syphon_server": "PLANET_OUT - " + SYPHON_APP},
+    {"name": "colossus", "scene": "tectonic_wake", "syphon_name": "COLOSSUS_OUT", "syphon_server": "COLOSSUS_OUT - " + SYPHON_APP},
 )
 
 # One data table for what the music does per three.js contract row (in wire units).
@@ -147,6 +147,42 @@ MUSIC_TABLE = {
         "pulse": None,
         "plain": "Tracks DropEnv (jumps to 1 on drop, decays over 6 s) while music plays and Takeover is free.",
     },
+    "/vj/cam_speed": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl}*(1 + {follow}*Auto*(0.5*Build + 0.8*DropEnv - 0.3*Breakdown))))",
+        "pulse": None,
+        "plain": "Faster on builds and drops, slower in breakdowns.",
+    },
+    "/vj/rise": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl} + {follow}*(min(1, 0.6*Build + 0.9*DropEnv) - {ctl})))",
+        "pulse": None,
+        "plain": "Rises through a build, stands fully at a drop, kneels again as the drop fades.",
+    },
+    "/vj/rift": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl} + {follow}*(0.5*Kick + 0.4*DropEnv - 0.15*Breakdown)))",
+        "pulse": None,
+        "plain": "Opens on every kick and wide at a drop, narrows in breakdowns.",
+    },
+    "/vj/heat": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl} + {follow}*(0.5*DropEnv + 0.3*Build + 0.2*BeatNow - 0.2*Breakdown)))",
+        "pulse": None,
+        "plain": "Hotter on the beat, through builds and at drops, cooler in breakdowns.",
+    },
+    "/vj/ash": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl} + {follow}*(0.4*Breakdown + 0.3*DropEnv)))",
+        "pulse": None,
+        "plain": "Thickens in breakdowns and after a drop.",
+    },
+    "/vj/key": {
+        "steered": True,
+        "expr": "min(1, max(0, {ctl} + {follow}*0.25*sin(Bars*0.3927)))",
+        "pulse": None,
+        "plain": "Swings slowly around the giant, one full swing every 16 bars.",
+    },
 }
 
 # System / Magic-side manual Globals (not contract rows).
@@ -174,7 +210,7 @@ SYSTEM_CONTROLS = (
 def active_rows(rows=None, slots=SLOTS):
     """Contract rows (in contract order) read by at least one slot in `slots`."""
     rows = contract.load() if rows is None else rows
-    wanted = {r["address"] for slot in slots for r in contract.three_rows(slot["name"], rows)}
+    wanted = {r["address"] for slot in slots for r in contract.three_rows(slot["scene"], rows)}
     return [r for r in rows if r["address"] in wanted]
 
 
