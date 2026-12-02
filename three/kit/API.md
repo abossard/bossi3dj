@@ -60,7 +60,7 @@ export default {
 |---|---|
 | `renderer` | the kit's `WebGPURenderer`. Do not resize it, set its tone mapping or output colour space, or call `render` yourself. |
 | `width`, `height` | output size in pixels (1920x1080 in the show). |
-| `post` | post settings the scene may change at any time, live and without recompiles: `exposure` (default 1), `bloom.strength` (0 skips bloom), `bloom.radius` (0..1), `bloom.threshold` (linear HDR, soft knee), `grade` (optional TSL function `color => color`, applied in linear HDR before bloom; set it once in `init` and drive it through TSL `uniform`s). Read-only: `scale` (internal resolution 0.5..1.0) and `gpu` (`totalGpuMs`, `frameMs`, `passes`, `timestampSupported`). |
+| `post` | post settings the scene may change at any time, live and without recompiles: `exposure` (default 1), `bloom.strength` (0 skips bloom), `bloom.radius` (0..1), `bloom.threshold` (linear HDR, soft knee), `grade` (optional TSL function `color => color`, applied in linear HDR before bloom; set it once in `init` and drive it through TSL `uniform`s). Read-only: `scale` (internal resolution 0.75..1.0) and `gpu` (`totalGpuMs` = the frame's GPU span from the first pass start to the last pass end, render and compute; `frameMs`; `passes` with each stage's span, `compute` included; `timestampSupported`). |
 | `random()` | seeded random in [0, 1). Use it for all autonomous variation so test mode is reproducible. |
 | `seed` | the seed (number). |
 | `url(path)` | absolute URL of a file in the scene folder. |
@@ -111,6 +111,7 @@ Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), dither, s
 
 | Version | Date | Change |
 |---|---|---|
+| v0.7 | 2026-12-02 | GPU timing measures spans, not sums (TBDR passes overlap), so the scaler no longer locks at 0.75; `passes.compute`; timestamps on before `init`, off while stepping to a still. |
 | v0.6 | 2026-12-02 | Shared control page per slot, one ordered stream for OSC and page actions, host beat simulator, live preview, `Check all`, replay inside the host, `kit_conformance.py`. Rebuild your scene (`build.mjs`) to get the new kit runtime. |
 | v0.5 | 2026-12-02 | One long-lived `three-host` with slots, start-or-attach helper, Syphon out by WebGPU readback; `__kit.post`; build skips work folders. |
 | v0.4 | 2026-12-02 | Post round 2 (4x MSAA scene pass, FXAA after AgX, Catmull-Rom upscale, scale floor 0.75); `?replay=` of recorded OSC; shared headless Chrome. |

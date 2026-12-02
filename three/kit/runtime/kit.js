@@ -81,6 +81,9 @@ async function main() {
     random: mulberry32(seed),
     url: (path) => new URL("../scene/" + path, import.meta.url).href,
   };
+  // Track GPU timestamps from the start, so compute passes a scene warms in init get their query pool now, not on frame 1.
+  const timestamps = renderer.backend.isWebGPUBackend === true && renderer.backend.hasFeature("timestamp-query");
+  if (timestamps) renderer.backend.trackTimestamp = true;
   const { scene: root, camera } = await scene.init(ctx);
   const post = await createPost(renderer, root, camera, settings);
   const capture = createCapture(renderer, post, { invoke, mode: captureMode, width, height, generation });
@@ -167,7 +170,10 @@ async function main() {
   pushStateReport(performance.now(), true);
 
   if (stillAt !== null) {
+    // No timestamps while stepping to the still: thousands of updates would overflow the compute query pool.
+    if (timestamps) renderer.backend.trackTimestamp = false;
     while (f.t + FIXED_DT <= stillAt + 1e-9) step(FIXED_DT, recorded(FIXED_DT));
+    if (timestamps) renderer.backend.trackTimestamp = true;
     pushStateReport(performance.now(), true);
     const still = () => {
       post.render();

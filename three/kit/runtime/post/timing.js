@@ -44,7 +44,7 @@ export function createTimingTracker(renderer, onSample) {
     }
   }
 
-  const passes = { scene: 0, bloom: 0, composite: 0, aa: 0, upscale: 0, output: 0 };
+  const passes = { scene: 0, bloom: 0, composite: 0, aa: 0, upscale: 0, output: 0, compute: 0 };
   const telemetry = {
     timestampSupported,
     totalGpuMs: 0,
@@ -106,7 +106,83 @@ export function createTimingTracker(renderer, onSample) {
     else if (stage === "output") activeSlot.outputEnd = end;
   }
 
-  function readFrameFromPool(pool, targetFrame) {
+  // Apple Silicon (TBDR) overlaps the render passes of one frame, so their durations must not be summed.
+  // Each pool keeps only durations, so the raw start and end times are copied as three.js maps its result
+  // buffer; a stage, and the whole frame, is then the span from its earliest start to its latest end.
+  function rawTimes(pool) {
+    if (pool.kitRaw) return pool.kitRaw;
+    const st = { raw: new BigUint64Array(pool.maxQueries), offsets: new Map(), expecting: false, have: false };
+    const buffer = pool.resultBuffer;
+    const getMappedRange = buffer.getMappedRange.bind(buffer);
+    buffer.getMappedRange = (offset, size) => {
+      const range = getMappedRange(offset, size);
+      if (st.expecting) {
+        st.raw.set(new BigUint64Array(range));
+        st.have = true;
+        st.expecting = false;
+      }
+      return range;
+    };
+    pool.kitRaw = st;
+    return st;
+  }
+
+  function idle(pool) {
+    return pool && !pool.pendingResolve && pool.currentQueryIndex > 0 && pool.resultBuffer && pool.resultBuffer.mapState === "unmapped";
+  }
+
+  function startResolve(pool) {
+    const st = rawTimes(pool);
+    st.offsets.clear();
+    pool.queryOffsets.forEach((offset, uid) => st.offsets.set(uid, offset));
+    st.have = false;
+    st.expecting = true;
+    return pool.resolveQueriesAsync();
+  }
+
+  const span = { scene: [0, 0], bloom: [0, 0], composite: [0, 0], aa: [0, 0], output: [0, 0], compute: [0, 0] };
+
+  function widen(stage, startMs, endMs) {
+    const sp = span[stage];
+    if (startMs < sp[0]) sp[0] = startMs;
+    if (endMs > sp[1]) sp[1] = endMs;
+  }
+
+  function stageMs(stage) {
+    const sp = span[stage];
+    return sp[1] > sp[0] ? sp[1] - sp[0] : 0;
+  }
+
+  function collect(st, targetFrame, slot) {
+    if (!st || !st.have) return 0;
+    let matched = 0;
+    st.offsets.forEach((offset, uid) => {
+      const isCompute = uid.charCodeAt(0) === 99; // "c:"
+      if (isCompute) {
+        const fPos = uid.lastIndexOf(":f");
+        if (fPos < 0 || Number(uid.slice(fPos + 2)) !== targetFrame) return;
+      } else if (!parseUid(uid, parsed) || parsed.frame !== targetFrame) return;
+      const startMs = Number(st.raw[offset]) / 1e6;
+      const endMs = Number(st.raw[offset + 1]) / 1e6;
+      if (!(endMs >= startMs) || startMs <= 0) return;
+      let stage = null;
+      if (isCompute) stage = "compute";
+      else {
+        const idx = parsed.callIdx;
+        if (idx >= slot.sceneStart && idx <= slot.sceneEnd) stage = "scene";
+        else if (idx >= slot.bloomStart && idx <= slot.bloomEnd) stage = "bloom";
+        else if (idx >= slot.compositeStart && idx <= slot.compositeEnd) stage = "composite";
+        else if (idx >= slot.aaStart && idx <= slot.aaEnd) stage = "aa";
+        else if (idx >= slot.outputStart && idx <= slot.outputEnd) stage = "output";
+      }
+      if (stage === null) return;
+      widen(stage, startMs, endMs);
+      matched++;
+    });
+    return matched;
+  }
+
+  function readFrame(renderSt, computeSt, targetFrame) {
     // Find the newest ring slot recorded for targetFrame (scans backwards from most recent).
     let slot = null;
     for (let k = 1; k <= RING_SIZE; k++) {
@@ -117,80 +193,62 @@ export function createTimingTracker(renderer, onSample) {
       }
     }
     if (slot === null) return false;
+    for (const stage in span) {
+      span[stage][0] = Infinity;
+      span[stage][1] = -Infinity;
+    }
+    if (collect(renderSt, targetFrame, slot) === 0) return false;
+    collect(computeSt, targetFrame, slot);
 
-    let sceneMs = 0;
-    let bloomMs = 0;
-    let compositeMs = 0;
-    let aaMs = 0;
-    let outputMs = 0;
-    let matched = 0;
-
-    pool.timestamps.forEach((duration, uid) => {
-      if (!parseUid(uid, parsed) || parsed.frame !== targetFrame) return;
-      const idx = parsed.callIdx;
-      const d = Number.isFinite(duration) && duration >= 0 ? duration : 0;
-      if (idx >= slot.sceneStart && idx <= slot.sceneEnd) {
-        sceneMs += d;
-        matched++;
-      } else if (idx >= slot.bloomStart && idx <= slot.bloomEnd) {
-        bloomMs += d;
-        matched++;
-      } else if (idx >= slot.compositeStart && idx <= slot.compositeEnd) {
-        compositeMs += d;
-        matched++;
-      } else if (idx >= slot.aaStart && idx <= slot.aaEnd) {
-        aaMs += d;
-        matched++;
-      } else if (idx >= slot.outputStart && idx <= slot.outputEnd) {
-        outputMs += d;
-        matched++;
-      }
-    });
-
-    if (matched === 0) return false;
-
-    passes.scene = sceneMs;
-    passes.bloom = bloomMs;
-    passes.composite = compositeMs;
-    passes.aa = aaMs;
-    passes.upscale = slot.scaled ? outputMs : 0;
-    passes.output = outputMs;
-    telemetry.totalGpuMs = sceneMs + bloomMs + compositeMs + aaMs + outputMs;
+    let first = Infinity;
+    let last = -Infinity;
+    for (const stage in span) {
+      if (span[stage][1] < span[stage][0]) continue;
+      if (span[stage][0] < first) first = span[stage][0];
+      if (span[stage][1] > last) last = span[stage][1];
+    }
+    passes.scene = stageMs("scene");
+    passes.bloom = stageMs("bloom");
+    passes.composite = stageMs("composite");
+    passes.aa = stageMs("aa");
+    passes.output = stageMs("output");
+    passes.upscale = slot.scaled ? passes.output : 0;
+    passes.compute = stageMs("compute");
+    telemetry.totalGpuMs = last > first ? last - first : 0;
     telemetry.resolvedCount += 1;
     return true;
   }
 
   function onResolved() {
     resolveInFlight = false;
-    const pool = backend?.timestampQueryPool?.render;
-    const frames = pool?.frames;
-    if (!pool || !frames || frames.length === 0) return;
-    // Process every frame in the resolved batch in chronological order so multi-frame mapAsync
-    // latency never discards samples or slows the scale controller.
+    const renderPool = backend?.timestampQueryPool?.render;
+    const computePool = backend?.timestampQueryPool?.compute;
+    const frames = renderPool?.frames;
+    if (!renderPool || !frames || frames.length === 0) return;
+    const renderSt = renderPool.kitRaw;
+    const computeSt = computePool ? computePool.kitRaw : null;
+    // Every frame of the batch, in order, so mapAsync latency never discards samples.
     for (let i = 0; i < frames.length; i++) {
-      if (readFrameFromPool(pool, frames[i]) && onSample) {
-        onSample(telemetry.totalGpuMs, true);
-      }
+      if (readFrame(renderSt, computeSt, frames[i]) && onSample) onSample(telemetry.totalGpuMs, true);
     }
   }
 
   function onResolveError() {
     resolveInFlight = false;
+    for (const pool of [backend?.timestampQueryPool?.render, backend?.timestampQueryPool?.compute]) {
+      if (pool && pool.kitRaw) pool.kitRaw.expecting = false;
+    }
   }
 
   function endFrame() {
     if (timestampSupported) {
-      const pool = backend?.timestampQueryPool?.render;
-      if (
-        pool &&
-        !resolveInFlight &&
-        !pool.pendingResolve &&
-        pool.currentQueryIndex > 0 &&
-        pool.resultBuffer &&
-        pool.resultBuffer.mapState === "unmapped"
-      ) {
+      const renderPool = backend?.timestampQueryPool?.render;
+      const computePool = backend?.timestampQueryPool?.compute;
+      if (!resolveInFlight && idle(renderPool)) {
         resolveInFlight = true;
-        pool.resolveQueriesAsync().then(onResolved, onResolveError);
+        const pending = [startResolve(renderPool)];
+        if (idle(computePool)) pending.push(startResolve(computePool));
+        Promise.all(pending).then(onResolved, onResolveError);
       }
     } else if (telemetry.frameMs > 0 && onSample) {
       onSample(telemetry.frameMs, false);
@@ -199,17 +257,20 @@ export function createTimingTracker(renderer, onSample) {
 
   async function resolveNow() {
     if (!timestampSupported) return telemetry;
-    const pool = backend?.timestampQueryPool?.render;
-    if (!pool) return telemetry;
-    if (pool.pendingResolve) {
-      await pool.pendingResolve;
+    const renderPool = backend?.timestampQueryPool?.render;
+    const computePool = backend?.timestampQueryPool?.compute;
+    if (!renderPool) return telemetry;
+    for (const pool of [renderPool, computePool]) {
+      if (pool && pool.pendingResolve) await pool.pendingResolve;
     }
-    if (pool.currentQueryIndex > 0) {
-      await pool.resolveQueriesAsync();
+    const pending = [];
+    for (const pool of [renderPool, computePool]) {
+      if (idle(pool)) pending.push(startResolve(pool));
     }
-    const frames = pool.frames;
+    await Promise.all(pending);
+    const frames = renderPool.frames;
     if (frames && frames.length > 0) {
-      readFrameFromPool(pool, frames[frames.length - 1]);
+      readFrame(renderPool.kitRaw, computePool ? computePool.kitRaw : null, frames[frames.length - 1]);
     }
     return telemetry;
   }
