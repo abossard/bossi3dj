@@ -10,10 +10,13 @@ function makeSlot() {
     sceneEnd: -1,
     bloomStart: 0,
     bloomEnd: -1,
+    compositeStart: 0,
+    compositeEnd: -1,
     aaStart: 0,
     aaEnd: -1,
     outputStart: 0,
     outputEnd: -1,
+    scaled: false,
   };
 }
 
@@ -41,7 +44,7 @@ export function createTimingTracker(renderer, onSample) {
     }
   }
 
-  const passes = { scene: 0, bloom: 0, composite: 0, output: 0 };
+  const passes = { scene: 0, bloom: 0, composite: 0, aa: 0, upscale: 0, output: 0 };
   const telemetry = {
     timestampSupported,
     totalGpuMs: 0,
@@ -60,7 +63,7 @@ export function createTimingTracker(renderer, onSample) {
   let resolveInFlight = false;
   const parsed = { callIdx: 0, frame: 0 };
 
-  function beginFrame(now) {
+  function beginFrame(now, scaled = false) {
     if (prevNow > 0) {
       const dt = now - prevNow;
       if (dt > 0 && dt < 500) {
@@ -76,16 +79,20 @@ export function createTimingTracker(renderer, onSample) {
     activeSlot.sceneEnd = -1;
     activeSlot.bloomStart = 0;
     activeSlot.bloomEnd = -1;
+    activeSlot.compositeStart = 0;
+    activeSlot.compositeEnd = -1;
     activeSlot.aaStart = 0;
     activeSlot.aaEnd = -1;
     activeSlot.outputStart = 0;
     activeSlot.outputEnd = -1;
+    activeSlot.scaled = scaled;
   }
 
   function markPassStart(stage) {
     const start = renderer.info.render.frameCalls + 1;
     if (stage === "scene") activeSlot.sceneStart = start;
     else if (stage === "bloom") activeSlot.bloomStart = start;
+    else if (stage === "composite") activeSlot.compositeStart = start;
     else if (stage === "aa") activeSlot.aaStart = start;
     else if (stage === "output") activeSlot.outputStart = start;
   }
@@ -94,6 +101,7 @@ export function createTimingTracker(renderer, onSample) {
     const end = renderer.info.render.frameCalls;
     if (stage === "scene") activeSlot.sceneEnd = end;
     else if (stage === "bloom") activeSlot.bloomEnd = end;
+    else if (stage === "composite") activeSlot.compositeEnd = end;
     else if (stage === "aa") activeSlot.aaEnd = end;
     else if (stage === "output") activeSlot.outputEnd = end;
   }
@@ -113,6 +121,7 @@ export function createTimingTracker(renderer, onSample) {
     let sceneMs = 0;
     let bloomMs = 0;
     let compositeMs = 0;
+    let aaMs = 0;
     let outputMs = 0;
     let matched = 0;
 
@@ -126,8 +135,11 @@ export function createTimingTracker(renderer, onSample) {
       } else if (idx >= slot.bloomStart && idx <= slot.bloomEnd) {
         bloomMs += d;
         matched++;
-      } else if (idx >= slot.aaStart && idx <= slot.aaEnd) {
+      } else if (idx >= slot.compositeStart && idx <= slot.compositeEnd) {
         compositeMs += d;
+        matched++;
+      } else if (idx >= slot.aaStart && idx <= slot.aaEnd) {
+        aaMs += d;
         matched++;
       } else if (idx >= slot.outputStart && idx <= slot.outputEnd) {
         outputMs += d;
@@ -140,8 +152,10 @@ export function createTimingTracker(renderer, onSample) {
     passes.scene = sceneMs;
     passes.bloom = bloomMs;
     passes.composite = compositeMs;
+    passes.aa = aaMs;
+    passes.upscale = slot.scaled ? outputMs : 0;
     passes.output = outputMs;
-    telemetry.totalGpuMs = sceneMs + bloomMs + compositeMs + outputMs;
+    telemetry.totalGpuMs = sceneMs + bloomMs + compositeMs + aaMs + outputMs;
     telemetry.resolvedCount += 1;
     return true;
   }

@@ -1,8 +1,9 @@
 // Pure internal resolution scaler with hysteresis, asymmetric drop/recovery, lag blackout and scale lock.
 // No DOM, GPU, or timer side effects so it runs directly under `node --test` and allocates zero objects per frame.
 
-export const DEFAULT_SCALES = Object.freeze([0.5, 0.625, 0.75, 0.875, 1.0]);
-export const MIN_SCALE = 0.5;
+// Floor at 0.75 preserves 4x-RGSS sub-pixel thin-line continuity across all angles (0.625/0.5 drop 45 deg lines).
+export const DEFAULT_SCALES = Object.freeze([0.75, 0.875, 1.0]);
+export const MIN_SCALE = 0.75;
 export const MAX_SCALE = 1.0;
 
 // Default GPU budget leaves >= 8.67 ms of the 16.67 ms 60 Hz frame for Syphon readback and Magic.

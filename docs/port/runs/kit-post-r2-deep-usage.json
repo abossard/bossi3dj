@@ -1,0 +1,149 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 1108668795000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 1845451
+    },
+    "cache_read": {
+      "tokenCount": 15641133
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 213611
+    }
+  },
+  "totalApiDurationMs": 2168917,
+  "sessionStartTime": "2026-12-02T13:41:01.557Z",
+  "codeChanges": {
+    "linesAdded": 2847,
+    "linesRemoved": 243,
+    "filesModifiedCount": 10,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/post_scene/thin_line_metrics.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/post_scene/candidates.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/post_scene/probe.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/kit/runtime/post/scaler.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/kit/tests/scaler.test.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/kit/runtime/post/passes.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/kit/runtime/post/timing.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/kit/runtime/post.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/tests/kit_post_check.mjs",
+      "/Users/abossard/Desktop/projects/bossi3dj/docs/port/kit-post-notes.md"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 61,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 17486584,
+        "outputTokens": 213611,
+        "cacheReadTokens": 15641133,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 80592
+      },
+      "totalNanoAiu": 1108668795000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 1845451
+        },
+        "cache_read": {
+          "tokenCount": 15641133
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 213611
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 2168917,
+      "totalNanoAiu": 1108668795000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 61,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 17486584,
+            "outputTokens": 213611,
+            "cacheReadTokens": 15641133,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 80592
+          },
+          "totalNanoAiu": 1108668795000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 1845451
+            },
+            "cache_read": {
+              "tokenCount": 15641133
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 213611
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 61,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 17486584,
+          "outputTokens": 213611,
+          "cacheReadTokens": 15641133,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 80592
+        },
+        "totalNanoAiu": 1108668795000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 1845451
+          },
+          "cache_read": {
+            "tokenCount": 15641133
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 213611
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 450670,
+  "lastCallOutputTokens": 2360
+}

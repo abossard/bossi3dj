@@ -1,5 +1,6 @@
 // Shared TSL post-processing building blocks: IEEE-754 HDR sanitization, black-floor-safe IGN dither,
-// optional linear-HDR grade hook, fused bilinear+grade+bloom+AgX+sRGB pass, and fused FXAA 3.11+dither pass.
+// optional linear-HDR grade hook, render-res composite+AgX+sRGB pass, 12-step perceptual FXAA 3.11,
+// and fused anti-ringing 5-tap Catmull-Rom + IGN dither canvas output.
 import * as THREE from "three/webgpu";
 import {
   Break,
@@ -13,7 +14,11 @@ import {
   dot,
   float,
   floatBitsToUint,
+  floor,
+  fract,
+  int,
   interleavedGradientNoise,
+  ivec2,
   luminance,
   max,
   min,
@@ -21,6 +26,8 @@ import {
   screenCoordinate,
   select,
   smoothstep,
+  textureLoad,
+  textureSize,
   uint,
   uniformArray,
   uv,
@@ -118,20 +125,28 @@ export function createCompositeTonemapMaterial(sceneTexNode, bloomTexNode, unifo
   return material;
 }
 
-// Pass B: fused post-AgX perceptual FXAA 3.11 (reading precomputed luma from alpha) +
-// black-floor-safe IGN dither + opaque alpha=1 straight to canvas.
-export function createFxaaDitherOutputMaterial(tonemapTexNode, invSizeUniform, uniforms) {
+// Pass B: post-AgX perceptual FXAA 3.11 (12-step edge search reading precomputed luma from alpha).
+// When applyDither=true (native scale 1.0 canvas output), fuses black-floor-safe IGN dither + alpha=1.
+// When applyDither=false (render-res pre-upscale AA at scale < 1.0), outputs clean rgba16float for upscaling.
+export function createFxaaDitherOutputMaterial(tonemapTexNode, invSizeUniform, uniforms, options = {}) {
+  const {
+    subpixelBlending = 0.0,
+    applyDither = true,
+    name = applyDither ? "KitPost_FxaaDitherOutput" : "KitPost_FxaaRender",
+  } = options;
+
   const material = new THREE.NodeMaterial();
-  material.name = "KitPost_FxaaDitherOutput";
+  material.name = name;
   material.depthTest = false;
   material.depthWrite = false;
 
-  const EDGE_STEPS = uniformArray([1.0, 1.5, 2.0, 2.0, 2.0, 4.0]);
-  const EDGE_STEP_COUNT = float(6);
+  // FXAA 3.11 quality preset 29/39: 12-step edge search resolves shallow-angle staircases up to 28+ px.
+  const EDGE_STEPS = uniformArray([1.0, 1.0, 1.0, 1.0, 1.0, 1.5, 2.0, 2.0, 2.0, 2.0, 4.0, 8.0]);
+  const EDGE_STEP_COUNT = float(12);
   const EDGE_GUESS = float(8.0);
   const CONTRAST_THRESHOLD = float(0.0312);
   const RELATIVE_THRESHOLD = float(0.063);
-  const SUBPIXEL_BLENDING = float(0.85);
+  const SUBPIXEL_BLENDING = float(subpixelBlending);
 
   const sampleLuma = (coord) => tonemapTexNode.sample(coord).a;
 
@@ -158,13 +173,14 @@ export function createFxaaDitherOutputMaterial(tonemapTexNode, invSizeUniform, u
       const lSE = sampleLuma(baseUv.add(vec2(invSizeUniform.x, invSizeUniform.y)));
       const lSW = sampleLuma(baseUv.add(vec2(invSizeUniform.x.negate(), invSizeUniform.y)));
 
-      // Subpixel blend factor
-      const filterAvg = lN.add(lS).add(lE).add(lW).mul(2.0).add(lNE.add(lNW).add(lSE).add(lSW)).mul(1.0 / 12.0);
-      const subFilt = clamp(abs(filterAvg.sub(lM)).div(max(contrast, float(1e-5))), 0.0, 1.0);
-      const smoothSub = smoothstep(0.0, 1.0, subFilt);
-      const pixelBlend = smoothSub.mul(smoothSub).mul(SUBPIXEL_BLENDING);
+      let pixelBlend = float(0.0);
+      if (subpixelBlending > 0) {
+        const filterAvg = lN.add(lS).add(lE).add(lW).mul(2.0).add(lNE.add(lNW).add(lSE).add(lSW)).mul(1.0 / 12.0);
+        const subFilt = clamp(abs(filterAvg.sub(lM)).div(max(contrast, float(1e-5))), 0.0, 1.0);
+        const smoothSub = smoothstep(0.0, 1.0, subFilt);
+        pixelBlend = smoothSub.mul(smoothSub).mul(SUBPIXEL_BLENDING);
+      }
 
-      // Edge orientation
       const horiz = abs(lS.add(lN).sub(lM.mul(2.0))).mul(2.0)
         .add(abs(lSE.add(lNE).sub(lE.mul(2.0))))
         .add(abs(lSW.add(lNW).sub(lW.mul(2.0))));
@@ -237,7 +253,7 @@ export function createFxaaDitherOutputMaterial(tonemapTexNode, invSizeUniform, u
         float(0.5).sub(shortest.div(max(pDist.add(nDist), float(1e-6))))
       );
 
-      const finalBlend = max(pixelBlend, edgeBlend);
+      const finalBlend = subpixelBlending > 0 ? max(pixelBlend, edgeBlend) : edgeBlend;
       const sampleUv = baseUv.toVar();
       If(isHoriz, () => { sampleUv.y.addAssign(pixelStep.mul(finalBlend)); })
         .Else(() => { sampleUv.x.addAssign(pixelStep.mul(finalBlend)); });
@@ -245,7 +261,78 @@ export function createFxaaDitherOutputMaterial(tonemapTexNode, invSizeUniform, u
       outRgb.assign(tonemapTexNode.sample(sampleUv).rgb);
     });
 
-    const dithered = applyBlackSafeDither(outRgb, uniforms.ditherStrength);
+    const finalRgb = applyDither ? applyBlackSafeDither(outRgb, uniforms.ditherStrength) : outRgb;
+    return vec4(finalRgb, float(1.0));
+  });
+
+  material.fragmentNode = passFn();
+  material.needsUpdate = true;
+  return material;
+}
+
+// Pass C (scale < 1.0 only): fused post-AgX anti-ringing 5-tap bilinear Catmull-Rom upscale +
+// 4-texel local min/max clamp (zero overshoot, exact black preservation) + black-safe IGN dither -> canvas.
+export function createCatmullRomDitherOutputMaterial(srcTexNode, uniforms) {
+  const material = new THREE.NodeMaterial();
+  material.name = "KitPost_CatmullRomDitherOutput";
+  material.depthTest = false;
+  material.depthWrite = false;
+
+  const clampedLoad = (ifp, maxCoord, dx, dy) =>
+    textureLoad(srcTexNode, clamp(ifp.add(ivec2(dx, dy)), ivec2(0, 0), maxCoord)).rgb;
+
+  const passFn = Fn(() => {
+    const targetUV = uv();
+    const iSize = textureSize(srcTexNode);
+    const fSize = vec2(iSize);
+    const invSize = vec2(1.0).div(fSize);
+    const maxCoord = iSize.sub(ivec2(1, 1));
+
+    const pp = targetUV.mul(fSize).sub(0.5);
+    const fp = floor(pp);
+    const f = fract(pp);
+    const f2 = f.mul(f);
+    const f3 = f2.mul(f);
+
+    const w0 = f2.sub(f3.mul(0.5)).sub(f.mul(0.5));
+    const w1 = f3.mul(1.5).sub(f2.mul(2.5)).add(1.0);
+    const w2 = f2.mul(2.0).sub(f3.mul(1.5)).add(f.mul(0.5));
+    const w3 = f3.mul(0.5).sub(f2.mul(0.5));
+
+    const w12 = w1.add(w2);
+    const off12 = w2.div(max(w12, vec2(1e-5)));
+
+    const texPos1 = fp.add(0.5);
+    const tc0 = texPos1.sub(1.0).mul(invSize);
+    const tc12 = texPos1.add(off12).mul(invSize);
+    const tc3 = texPos1.add(2.0).mul(invSize);
+
+    const c0 = srcTexNode.sample(vec2(tc12.x, tc0.y)).rgb;
+    const c1 = srcTexNode.sample(vec2(tc0.x, tc12.y)).rgb;
+    const c2 = srcTexNode.sample(vec2(tc12.x, tc12.y)).rgb;
+    const c3 = srcTexNode.sample(vec2(tc3.x, tc12.y)).rgb;
+    const c4 = srcTexNode.sample(vec2(tc12.x, tc3.y)).rgb;
+
+    const sw0 = w12.x.mul(w0.y);
+    const sw1 = w0.x.mul(w12.y);
+    const sw2 = w12.x.mul(w12.y);
+    const sw3 = w3.x.mul(w12.y);
+    const sw4 = w12.x.mul(w3.y);
+
+    const raw = c0.mul(sw0).add(c1.mul(sw1)).add(c2.mul(sw2)).add(c3.mul(sw3)).add(c4.mul(sw4))
+      .div(sw0.add(sw1).add(sw2).add(sw3).add(sw4));
+
+    const ifp = ivec2(int(fp.x), int(fp.y));
+    const sF = clampedLoad(ifp, maxCoord, 0, 0);
+    const sG = clampedLoad(ifp, maxCoord, 1, 0);
+    const sJ = clampedLoad(ifp, maxCoord, 0, 1);
+    const sK = clampedLoad(ifp, maxCoord, 1, 1);
+
+    const min4 = min(min(sF, sG), min(sJ, sK));
+    const max4 = max(max(sF, sG), max(sJ, sK));
+    const upscaled = clamp(raw, min4, max4);
+
+    const dithered = applyBlackSafeDither(upscaled, uniforms.ditherStrength);
     return vec4(dithered, float(1.0));
   });
 

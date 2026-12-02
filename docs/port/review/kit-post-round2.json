@@ -1,0 +1,5 @@
+{"round": 2, "rubric": "three/tests/post_scene/rubric.md", "image": "three/tests/post_scene/sheet.png", "reviewer": "shot-reviewer", "verdict": "pass",
+ "rows": {"aa_msaa4_fxaa": {"score": 5, "pass": true}, "upscale_catmull_rom_0875_075": {"score": 4, "pass": true, "notes": ["slightly softer and wider than the reference, acceptable"]},
+          "bloom_jimenez": {"score": 4, "pass": true, "notes": ["halo cores look squarish at 4x nearest-neighbour; check at full size for a rectangular lobe"]},
+          "dither_cut_motion": {"score": 4, "pass": true, "notes": ["cut and no-velocity tiles do not discriminate prod from stock TRAA; prod shows no defect"]}},
+ "open": ["the Scale 1.0 Ref tile shows a stair-stepped silhouette and a jagged line; it does not look like a 64x supersampled reference: check its generation"]}

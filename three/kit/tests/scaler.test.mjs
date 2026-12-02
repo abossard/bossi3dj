@@ -41,9 +41,9 @@ const queryCases = [
   ["still locks at 1.0", "?still=1&t=5", true, 1.0, null],
   ["fixed locks at 1.0", "?fixed=1", true, 1.0, null],
   ["still with explicit scale override", "?still=1&scale=0.75", true, 0.75, null],
-  ["fixed with explicit scale override", "?fixed=1&scale=0.5", true, 0.5, null],
-  ["explicit scale locks live mode", "?scale=0.625", true, 0.625, null],
-  ["scale clamps below 0.5", "?still=1&scale=0.2", true, 0.5, null],
+  ["fixed with explicit scale override", "?fixed=1&scale=0.875", true, 0.875, null],
+  ["explicit scale locks live mode", "?scale=0.875", true, 0.875, null],
+  ["scale clamps below 0.75 floor", "?still=1&scale=0.5", true, 0.75, null],
   ["scale clamps above 1.0", "?fixed=1&scale=1.8", true, 1.0, null],
   ["custom budget parsed", "?budget=6.5", false, 1.0, 6.5],
 ];
@@ -58,10 +58,9 @@ for (const [label, search, wantLocked, wantScale, wantBudget] of queryCases) {
 
 const dimCases = [
   ["1.0 exact 1080p", 1920, 1080, 1.0, 1920, 1080],
-  ["0.75 exact", 1920, 1080, 0.75, 1440, 810],
-  ["0.5 exact", 1920, 1080, 0.5, 960, 540],
-  ["0.625 even rounded", 1920, 1080, 0.625, 1200, 676],
   ["0.875 even rounded", 1920, 1080, 0.875, 1680, 946],
+  ["0.75 exact", 1920, 1080, 0.75, 1440, 810],
+  ["below floor clamps to 0.75", 1920, 1080, 0.5, 1440, 810],
 ];
 for (const [label, w, h, s, wantW, wantH] of dimCases) {
   test(`scaleDimensions: ${label}`, () => {
@@ -76,8 +75,8 @@ for (const [label, w, h, s, wantW, wantH] of dimCases) {
 const stepUpCases = [
   ["moderate overload drops one step", 9.5, 8.0, 0.875],
   ["heavy overload drops to 0.75", 12.5, 8.0, 0.75],
-  ["extreme overload hits 0.5 floor", 35.0, 8.0, 0.5],
-  ["tighter readback budget drops further", 10.5, 6.0, 0.625],
+  ["extreme overload hits 0.75 floor", 35.0, 8.0, 0.75],
+  ["tighter readback budget hits 0.75 floor", 10.5, 6.0, 0.75],
 ];
 for (const [label, fullLoadMs, budgetMs, wantScale] of stepUpCases) {
   test(`load step up (2-frame lag): ${label}`, () => {
@@ -154,7 +153,7 @@ test("2-frame measurement lag: single-step overload does not double-drop", () =>
 const lockCases = [
   ["still mode ignores overload", { locked: true, initialScale: 1.0 }, 1.0],
   ["fixed mode with custom scale", { locked: true, initialScale: 0.75 }, 0.75],
-  ["still mode with non-ladder scale", { locked: true, initialScale: 0.68 }, 0.68],
+  ["still mode with non-ladder scale", { locked: true, initialScale: 0.82 }, 0.82],
 ];
 for (const [label, opts, want] of lockCases) {
   test(`scale lock: ${label}`, () => {

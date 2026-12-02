@@ -1,6 +1,7 @@
-// Production kit post chain: pre-allocated rgba16float HDR scale pool (zero-allocation scaling),
-// optional linear-HDR grade, firefly-safe Jimenez 13-tap Karis bloom, fused bilinear upscale +
-// AgX + sRGB pass, and fused perceptual FXAA 3.11 + black-floor-safe IGN dither canvas output.
+// Production kit post chain: pre-allocated memoryless 4x MSAA rgba16float HDR scale pool
+// (zero-allocation scaling, floor 0.75), optional linear-HDR grade, firefly-safe Jimenez 13-tap
+// Karis bloom, render-res AgX+sRGB+luma composite, 12-step perceptual FXAA 3.11 (before upscale
+// when scaled), and fused post-AgX anti-ringing 5-tap Catmull-Rom + black-floor-safe IGN dither.
 // API: createPost(renderer, scene, camera, settings) -> { render() }.
 import * as THREE from "three/webgpu";
 import { texture, uniform } from "three/tsl";
@@ -12,6 +13,7 @@ import {
 } from "./post/scaler.js";
 import { createJimenezBloom } from "./post/bloom.js";
 import {
+  createCatmullRomDitherOutputMaterial,
   createCompositeTonemapMaterial,
   createFxaaDitherOutputMaterial,
 } from "./post/passes.js";
@@ -20,7 +22,123 @@ import { createTimingTracker } from "./post/timing.js";
 const _drawSize = new THREE.Vector2();
 const _quadMesh = new THREE.QuadMesh();
 
-function makeSceneTarget(width, height, scale) {
+async function probeMsaaSupport(renderer) {
+  const backend = renderer.backend;
+  const compatibilityMode = Boolean(backend?.compatibilityMode);
+  if (backend?.isWebGPUBackend !== true || !backend.device) {
+    return {
+      samples: 0,
+      supported: false,
+      transientAttachment: false,
+      compatibilityMode,
+      fallbackReason: "non-webgpu-backend",
+    };
+  }
+
+  const device = backend.device;
+  const hasTransient =
+    typeof GPUTextureUsage !== "undefined" &&
+    GPUTextureUsage.TRANSIENT_ATTACHMENT !== undefined;
+
+  async function tryProbe(useTransient) {
+    const textures = [];
+    let syncError = null;
+    device.pushErrorScope("validation");
+    try {
+      const msaaUsage =
+        GPUTextureUsage.RENDER_ATTACHMENT |
+        (useTransient ? GPUTextureUsage.TRANSIENT_ATTACHMENT : 0);
+      const msaaTex = device.createTexture({
+        label: "KitPost.probe.msaa4.color",
+        size: [4, 4, 1],
+        format: "rgba16float",
+        sampleCount: 4,
+        usage: msaaUsage,
+      });
+      textures.push(msaaTex);
+      const resolveTex = device.createTexture({
+        label: "KitPost.probe.msaa4.resolve",
+        size: [4, 4, 1],
+        format: "rgba16float",
+        sampleCount: 1,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      });
+      textures.push(resolveTex);
+      const depthTex = device.createTexture({
+        label: "KitPost.probe.msaa4.depth",
+        size: [4, 4, 1],
+        format: "depth24plus",
+        sampleCount: 4,
+        usage: msaaUsage,
+      });
+      textures.push(depthTex);
+
+      const encoder = device.createCommandEncoder({ label: "KitPost.probe.msaa4" });
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [
+          {
+            view: msaaTex.createView(),
+            resolveTarget: resolveTex.createView(),
+            loadOp: "clear",
+            storeOp: "discard",
+            clearValue: { r: 0, g: 0, b: 0, a: 1 },
+          },
+        ],
+        depthStencilAttachment: {
+          view: depthTex.createView(),
+          depthLoadOp: "clear",
+          depthStoreOp: "discard",
+          depthClearValue: 1.0,
+        },
+      });
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+    } catch (err) {
+      syncError = String(err);
+    }
+    const validationErr = await device.popErrorScope();
+    for (let i = 0; i < textures.length; i++) textures[i].destroy();
+    const message = syncError || (validationErr ? validationErr.message || String(validationErr) : null);
+    return { ok: message === null, error: message };
+  }
+
+  if (hasTransient) {
+    const transientRes = await tryProbe(true);
+    if (transientRes.ok) {
+      return {
+        samples: 4,
+        supported: true,
+        transientAttachment: true,
+        discardMultisampled: true,
+        compatibilityMode,
+        fallbackReason: null,
+      };
+    }
+  }
+
+  const standardRes = await tryProbe(false);
+  if (standardRes.ok) {
+    return {
+      samples: 4,
+      supported: true,
+      transientAttachment: false,
+      discardMultisampled: !hasTransient,
+      compatibilityMode,
+      fallbackReason: null,
+    };
+  }
+
+  return {
+    samples: 0,
+    supported: false,
+    transientAttachment: false,
+    discardMultisampled: false,
+    compatibilityMode,
+    fallbackReason: standardRes.error || "msaa4-validation-failed",
+  };
+}
+
+function makeSceneTarget(width, height, scale, samples, discardMultisampled) {
   const rt = new THREE.RenderTarget(width, height, {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
@@ -31,15 +149,18 @@ function makeSceneTarget(width, height, scale) {
     wrapS: THREE.ClampToEdgeWrapping,
     wrapT: THREE.ClampToEdgeWrapping,
     generateMipmaps: false,
-    samples: 0,
+    samples,
+    resolveColorBuffer: true,
+    storeMultisampledColorBuffer: !discardMultisampled,
+    storeMultisampledDepthBuffer: !discardMultisampled,
+    storeMultisampledStencilBuffer: !discardMultisampled,
   });
   rt.texture.name = `KitPost.sceneHdr.${scale}`;
   return rt;
 }
 
-function makeTonemapTarget(width, height) {
-  // Full-output rgba16float preserves >8-bit precision through FXAA into final IGN dither
-  // while packing perceptual luma in alpha for zero-cost FXAA neighborhood reads.
+function makeIntermediateTarget(width, height, name) {
+  // rgba16float preserves >8-bit sub-LSB precision through FXAA and upscaling into final IGN dither.
   const rt = new THREE.RenderTarget(width, height, {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
@@ -52,7 +173,7 @@ function makeTonemapTarget(width, height) {
     generateMipmaps: false,
     samples: 0,
   });
-  rt.texture.name = "KitPost.tonemapSrgbLuma";
+  rt.texture.name = name;
   return rt;
 }
 
@@ -73,6 +194,9 @@ export async function createPost(renderer, scene, camera, settings) {
   const outputWidth = Math.max(2, _drawSize.width || 1920);
   const outputHeight = Math.max(2, _drawSize.height || 1080);
 
+  const msaa = await probeMsaaSupport(renderer);
+  const discardMultisampled = msaa.discardMultisampled;
+
   const search = typeof location !== "undefined" ? location.search : "";
   const scaleCfg = parseScaleConfig(search);
   const scaleList = buildScaleList(scaleCfg);
@@ -80,9 +204,17 @@ export async function createPost(renderer, scene, camera, settings) {
   // Pre-allocate every scale slot up front so scale transitions never create GPU textures.
   const pool = scaleList.map((s) => {
     const dim = scaleDimensions(outputWidth, outputHeight, s);
-    return { scale: s, width: dim.width, height: dim.height, rt: makeSceneTarget(dim.width, dim.height, s) };
+    const scaled = dim.width !== outputWidth || dim.height !== outputHeight;
+    return {
+      scale: s,
+      width: dim.width,
+      height: dim.height,
+      scaled,
+      rt: makeSceneTarget(dim.width, dim.height, s, msaa.samples, discardMultisampled),
+      tonemapRT: makeIntermediateTarget(dim.width, dim.height, `KitPost.tonemapSrgbLuma.${s}`),
+      aaRT: scaled ? makeIntermediateTarget(dim.width, dim.height, `KitPost.aaSrgb.${s}`) : null,
+    };
   });
-  const tonemapRT = makeTonemapTarget(outputWidth, outputHeight);
 
   let scaler = null;
   const timing = createTimingTracker(renderer, (sampleMs, isGpu) => {
@@ -102,6 +234,7 @@ export async function createPost(renderer, scene, camera, settings) {
 
   timing.telemetry.scaleLocked = scaler.locked;
   timing.telemetry.scale = scaler.scale;
+  timing.telemetry.msaa = msaa;
 
   let activeIndex = scaler.index;
   const uniforms = {
@@ -110,15 +243,43 @@ export async function createPost(renderer, scene, camera, settings) {
     bloomThreshold: uniform(finiteOr(settings.bloom?.threshold, 1.0)),
     ditherStrength: uniform(1.0),
   };
-  const invOutputSize = uniform(new THREE.Vector2(1 / outputWidth, 1 / outputHeight));
+  const invRenderSize = uniform(new THREE.Vector2(1 / pool[activeIndex].width, 1 / pool[activeIndex].height));
 
   const sceneTexNode = texture(pool[activeIndex].rt.texture);
-  const tonemapTexNode = texture(tonemapRT.texture);
+  const tonemapTexNode = texture(pool[activeIndex].tonemapRT.texture);
+  const firstScaledSlot = pool.find((slot) => slot.scaled) || null;
+  const aaTexNode = firstScaledSlot ? texture(firstScaledSlot.aaRT.texture) : null;
   let activeGradeFn = typeof settings.grade === "function" ? settings.grade : null;
+
+  // With 4x MSAA handling sub-pixel coverage, zero subpixel FXAA preserves 1-px bright HDR lines
+  // while 12-step edge search smooths both silhouettes and fullscreen raymarched lines.
+  const fxaaSubpixel = msaa.samples > 0 ? 0.0 : 0.35;
 
   const bloom = createJimenezBloom(outputWidth, outputHeight, sceneTexNode, uniforms, activeGradeFn);
   let compositeMaterial = createCompositeTonemapMaterial(sceneTexNode, bloom.outputTextureNode, uniforms, activeGradeFn);
-  const fxaaOutputMaterial = createFxaaDitherOutputMaterial(tonemapTexNode, invOutputSize, uniforms);
+  const fxaaNativeOutputMaterial = createFxaaDitherOutputMaterial(tonemapTexNode, invRenderSize, uniforms, {
+    subpixelBlending: fxaaSubpixel,
+    applyDither: true,
+    name: "KitPost_FxaaDitherOutput",
+  });
+  const fxaaRenderMaterial = firstScaledSlot
+    ? createFxaaDitherOutputMaterial(tonemapTexNode, invRenderSize, uniforms, {
+        subpixelBlending: fxaaSubpixel,
+        applyDither: false,
+        name: "KitPost_FxaaRender",
+      })
+    : null;
+  const upscaleOutputMaterial = firstScaledSlot
+    ? createCatmullRomDitherOutputMaterial(aaTexNode, uniforms)
+    : null;
+
+  function applySlotBindings(idx) {
+    const slot = pool[idx];
+    sceneTexNode.value = slot.rt.texture;
+    tonemapTexNode.value = slot.tonemapRT.texture;
+    if (aaTexNode && slot.aaRT) aaTexNode.value = slot.aaRT.texture;
+    invRenderSize.value.set(1 / slot.width, 1 / slot.height);
+  }
 
   function syncActiveSlot() {
     const nextIdx = scaler.index;
@@ -126,12 +287,13 @@ export async function createPost(renderer, scene, camera, settings) {
     timing.telemetry.scaleLocked = scaler.locked;
     if (nextIdx === activeIndex) return;
     activeIndex = nextIdx;
-    sceneTexNode.value = pool[activeIndex].rt.texture;
+    applySlotBindings(activeIndex);
   }
 
   function renderOnce(forceBloom) {
+    const slot = pool[activeIndex];
     const now = typeof performance !== "undefined" ? performance.now() : 0;
-    timing.beginFrame(now);
+    timing.beginFrame(now, slot.scaled);
 
     // Refresh scalar uniforms in place (zero allocations, zero shader recompiles).
     const bloomCfg = settings.bloom;
@@ -151,50 +313,70 @@ export async function createPost(renderer, scene, camera, settings) {
       compositeMaterial = createCompositeTonemapMaterial(sceneTexNode, bloom.outputTextureNode, uniforms, activeGradeFn);
     }
 
-    const slot = pool[activeIndex];
     const prevToneMapping = renderer.toneMapping;
     const prevColorSpace = renderer.outputColorSpace;
 
-    // 1. Scene pass into pre-allocated linear HDR target (0x MSAA; AA runs post-AgX in perceptual space).
+    // 1. Scene pass into pre-allocated linear HDR target (memoryless 4x MSAA + hardware resolve).
     timing.markPassStart("scene");
     renderer.setRenderTarget(slot.rt);
     renderer.render(scene, camera);
     timing.markPassEnd("scene");
 
-    // 2. Firefly-safe Jimenez mip bloom (skipped completely when bloom.strength <= 0).
+    // 2. Firefly-safe Jimenez mip bloom on linear HDR (skipped completely when bloom.strength <= 0).
     if (forceBloom || strength > 0) {
       timing.markPassStart("bloom");
       bloom.render(renderer, slot.width, slot.height, radius, forceBloom);
       timing.markPassEnd("bloom");
     }
 
-    // 3. Fused bilinear upscale + sanitize + grade + bloom add + single AgX + sRGB into tonemapRT.
+    // 3. Render-res sanitize + grade + bloom add + single AgX + sRGB + luma.a into slot.tonemapRT.
+    // Tonemapping before upscaling eliminates the linear-HDR orange fringe and thin-line energy bloat.
     const prevAutoClear = renderer.autoClear;
     renderer.autoClear = false;
-    timing.markPassStart("aa");
-    renderer.setRenderTarget(tonemapRT);
+    timing.markPassStart("composite");
+    renderer.setRenderTarget(slot.tonemapRT);
     _quadMesh.material = compositeMaterial;
     _quadMesh.render(renderer);
-    timing.markPassEnd("aa");
+    timing.markPassEnd("composite");
 
-    // 4. Fused post-AgX FXAA 3.11 + black-floor-safe IGN dither + opaque alpha=1 straight to canvas.
-    // Disabling renderer toneMapping/sRGB around the quad avoids Three's hidden framebuffer pass.
-    timing.markPassStart("output");
-    renderer.setRenderTarget(null);
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
-    _quadMesh.material = fxaaOutputMaterial;
-    _quadMesh.render(renderer);
-    renderer.toneMapping = prevToneMapping;
-    renderer.outputColorSpace = prevColorSpace;
+    if (!slot.scaled) {
+      // 4 (scale 1.0): Fused 12-step post-AgX FXAA 3.11 + black-floor-safe IGN dither -> canvas.
+      // Disabling renderer toneMapping/sRGB around the quad avoids Three's hidden framebuffer pass.
+      timing.markPassStart("output");
+      renderer.setRenderTarget(null);
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
+      _quadMesh.material = fxaaNativeOutputMaterial;
+      _quadMesh.render(renderer);
+      renderer.toneMapping = prevToneMapping;
+      renderer.outputColorSpace = prevColorSpace;
+      timing.markPassEnd("output");
+    } else {
+      // 4 (scale < 1.0): Render-res 12-step post-AgX FXAA 3.11 -> slot.aaRT (pre-upscale AA).
+      timing.markPassStart("aa");
+      renderer.setRenderTarget(slot.aaRT);
+      _quadMesh.material = fxaaRenderMaterial;
+      _quadMesh.render(renderer);
+      timing.markPassEnd("aa");
+
+      // 5 (scale < 1.0): Fused post-AgX anti-ringing 5-tap Catmull-Rom + IGN dither -> canvas.
+      timing.markPassStart("output");
+      renderer.setRenderTarget(null);
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
+      _quadMesh.material = upscaleOutputMaterial;
+      _quadMesh.render(renderer);
+      renderer.toneMapping = prevToneMapping;
+      renderer.outputColorSpace = prevColorSpace;
+      timing.markPassEnd("output");
+    }
+
     renderer.autoClear = prevAutoClear;
-    timing.markPassEnd("output");
-
     timing.endFrame();
   }
 
   // Precompile scene against HDR target and pre-warm every scale slot, bloom pass,
-  // composite pass, FXAA output pass, and timestamp query pool so runtime transitions allocate zero GPU objects.
+  // composite pass, FXAA pass, upscaler pass, and timestamp query pool for zero runtime allocations.
   renderer.setRenderTarget(pool[activeIndex].rt);
   await renderer.compileAsync(scene, camera);
   renderer.setRenderTarget(null);
@@ -202,11 +384,11 @@ export async function createPost(renderer, scene, camera, settings) {
   const savedStrength = uniforms.bloomStrength.value;
   for (let i = 0; i < pool.length; i++) {
     activeIndex = i;
-    sceneTexNode.value = pool[i].rt.texture;
+    applySlotBindings(i);
     renderOnce(i === 0);
   }
   activeIndex = scaler.index;
-  sceneTexNode.value = pool[activeIndex].rt.texture;
+  applySlotBindings(activeIndex);
   uniforms.bloomStrength.value = savedStrength;
   await timing.resolveNow();
 
@@ -248,11 +430,16 @@ export async function createPost(renderer, scene, camera, settings) {
   }
 
   function dispose() {
-    for (let i = 0; i < pool.length; i++) pool[i].rt.dispose();
-    tonemapRT.dispose();
+    for (let i = 0; i < pool.length; i++) {
+      pool[i].rt.dispose();
+      pool[i].tonemapRT.dispose();
+      if (pool[i].aaRT) pool[i].aaRT.dispose();
+    }
     bloom.dispose();
     compositeMaterial.dispose();
-    fxaaOutputMaterial.dispose();
+    fxaaNativeOutputMaterial.dispose();
+    if (fxaaRenderMaterial) fxaaRenderMaterial.dispose();
+    if (upscaleOutputMaterial) upscaleOutputMaterial.dispose();
   }
 
   return {
@@ -263,6 +450,7 @@ export async function createPost(renderer, scene, camera, settings) {
     setDitherEnabled,
     getTelemetry: () => timing.telemetry,
     resolveTimestampsNow: () => timing.resolveNow(),
+    get capabilities() { return msaa; },
     get scaler() { return scaler; },
     get pool() { return pool; },
     dispose,
