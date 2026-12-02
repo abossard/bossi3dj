@@ -22,7 +22,9 @@ WORK_TOOLS = ["write", "shell(cargo:*)", "shell(node:*)", "shell(npm run:*)", "s
               "shell(grep:*)", "shell(rg:*)", "shell(sed -n:*)", "shell(mkdir:*)", "shell(test:*)", "shell(until:*)",
               "shell(pgrep:*)", "shell(pkill -f three-host:*)", "shell(lsof:*)", "shell(otool:*)", "shell(file:*)",
               "shell(three/host/target/release/three-host:*)", "shell(three/tests/dist/syphon_probe:*)",
-              "shell(xcrun:*)", "shell(du:*)", "shell(ps:*)", "shell(kill:*)"]
+              "shell(xcrun:*)", "shell(du:*)", "shell(ps:*)", "shell(kill:*)", "shell(sleep:*)",
+              "shell(codesign -dv:*)", "shell(sw_vers)", "shell(log show:*)", "shell(footprint:*)", "shell(vmmap:*)",
+              "shell(sample:*)", "shell(xctrace:*)", "shell(curl:*)"]
 WORK_DENY = ["shell(git commit:*)", "shell(git push:*)", "shell(git reset:*)", "shell(git stash:*)",
              "shell(git checkout:*)", "shell(git switch:*)", "shell(rm -rf:*)", "shell(open -a:*)",
              "shell(osascript:*)"]
