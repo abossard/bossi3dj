@@ -9,10 +9,9 @@ import subprocess
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from studio.build import LAUNCHER, run, validate_magic, check_blend, check_movie
-from studio.projects import LOCAL, PROJECTS, mp, read, save, sha
+from studio.projects import LOCAL, PROJECTS, ROOT, mp, read, save, sha
 
 
 def magic_output(folder, show, port):

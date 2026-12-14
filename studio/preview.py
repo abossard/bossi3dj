@@ -1,6 +1,5 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import json
 import shutil
 import signal
 import subprocess
@@ -27,6 +26,13 @@ def check_motion(path):
     samples = frames[::5]
     changes = [sum(abs(a-b) for a, b in zip(before, after)) / size for before, after in zip(samples, samples[1:])]
     moved = sum(d > 0.25 for d in changes)
+    if moved < 2 and len(samples) >= 3:
+        detail = subprocess.check_output(["ffmpeg", "-v", "error", "-i", path, "-vf",
+                                          "select=not(mod(n\\,5)),scale=384:216", "-fps_mode", "passthrough",
+                                          "-f", "rawvideo", "-pix_fmt", "gray", "-"])
+        pixels = 384 * 216
+        tiles = [detail[i:i+pixels] for i in range(0, len(detail), pixels)]
+        moved = sum(sum(abs(a-b) > 24 for a,b in zip(x,y)) >= 80 for x,y in zip(tiles,tiles[1:]))
     if len(samples) < 3 or moved < 2:
         raise ValueError("Black or static picture. Check the source and render again.")
     print(f"{len(frames)} frames, no black frames, {moved} of {len(changes)} sample pairs changed", flush=True)
@@ -144,6 +150,30 @@ def robot_preview(clip, plate):
         publish(PREVIEWS/label, output, before, f"Backdrop {plate+1}", clip["frames"]/60, before[:12])
 
 
+def missing_previews():
+    clips = read(ROBOT/"manifest.json")["clips"]
+    failed = []
+    for i, clip in enumerate(clips, 1):
+        name = clip["id"]
+        try:
+            base = PREVIEWS/name
+            previous = read(base/"history.json", [])
+            if previous:
+                last = previous[0]
+                movie = base/(last["file"]+".mp4")
+                if (movie.is_file() and movie.with_suffix(".jpg").is_file() and sha(movie).startswith(last["file"])
+                        and robot_signature(clip, int(last["name"][-1])-1) == last["inputs"]):
+                    continue
+            print(f"Clip {i} of {len(clips)}", flush=True)
+            robot_preview(clip, 0)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            print(f"{name}: {exc}", flush=True)
+            failed.append(name)
+    if failed:
+        raise ValueError("Failed previews: " + ", ".join(failed))
+    print(f"{len(clips)} Clip previews checked")
+
+
 def render(clip, plate):
     name = clip["id"]
     if clip["angle"] not in ("front", "side"):
@@ -176,6 +206,8 @@ if __name__ == "__main__":
         if selected not in ["", *(s["scene"] for s in SLOTS)]:
             raise ValueError("Unknown scene")
         scenes(p, selected)
+    elif project == "robot" and action == "preview" and selected == "all":
+        missing_previews()
     elif project == "robot":
         clip = clip_by_id(selected)
         if action == "render":
