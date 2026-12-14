@@ -493,6 +493,7 @@ document.addEventListener("click",async e=>{
         break;
       case "archive": await archiveDialog(); break;
       case "map": mapDialog(); break;
+      case "films": location.href="/films/";break;
       case "machines": location.href="/machines/";break;
       case "activity": activity(); break;
       case "program": programDialog();break;

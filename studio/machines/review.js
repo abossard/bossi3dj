@@ -120,6 +120,7 @@ function describe(){
   $("label").textContent=primary.action+"  /  "+total(primary)+" of 20";
   $("name").textContent=primary.title;
   $("pitch").textContent=primary.pitch;
+  $("fullScene").hidden=primary.id!=="worldwalker"||comparing||live;
   $("watch").textContent=study.watch;
   $("instant").querySelector("span").textContent=`Watch at ${study.time.toFixed(2)} s · ${study.shot}`;
   $("desk").classList.toggle("compare",comparing);

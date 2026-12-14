@@ -34,10 +34,41 @@ def measure(movie):
                   motion=np.round(motion, 4).tolist(), peakAt=round(peak/fps, 4),
                   seam=round(float(delta[0]), 4), start=round(float(np.median(delta[1:11])), 4))
     print(json.dumps(report), flush=True)
-    movie.with_suffix(".check.json").write_text(json.dumps(report, indent=2) + "\n")
     if report["black"] or report["repeated"] or delta[0] > max(motion[2], 2.25 * report["start"]):
         raise ValueError("Check the black, repeated or discontinuous frames")
+    return report
+
+
+def publish(movie, report):
+    name = movie.parent.parent.name
+    entries = json.loads(Path("studio/films/entries.json").read_text())
+    entry = next(row for row in entries if row["id"] == name)
+    if report["size"] != [3840, 2160] or report["fps"] != 60 or report["seconds"] != entry["seconds"]:
+        raise ValueError("Expected a complete 4K 60 fps master")
+    rate = "10500k" if name == "dawn_carrier" else "17000k"
+    target = Path("studio/films/media") / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    preview = movie.parent / (name + ".mp4")
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-i", movie, "-vf", "scale=1920:1080:flags=lanczos",
+        "-c:v", "libx264", "-preset", "slow", "-threads", "5", "-crf", "16", "-maxrate", rate,
+        "-bufsize", rate, "-g", "60", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", preview], check=True)
+    encoded = measure(preview)
+    if encoded["frames"] != report["frames"] or preview.stat().st_size >= 99_000_000:
+        raise ValueError("Check preview length and file size")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(entry["poster"]), "-i", movie,
+                    "-vf", "scale=1280:720:flags=lanczos", "-frames:v", "1", "-q:v", "2",
+                    target.with_suffix(".jpg")], check=True)
+    preview.replace(target.with_suffix(".mp4"))
 
 
 for name in sys.argv[1:]:
-    measure(Path(name))
+    if name == "--publish":
+        continue
+    source = Path(name)
+    data = measure(source)
+    if "studio/local" in str(source):
+        source.with_suffix(".check.json").write_text(json.dumps(data, indent=2) + "\n")
+    if "--publish" in sys.argv:
+        publish(source, data)
