@@ -842,9 +842,9 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let depth = values["engine.focus"]?["value"] as? Double ?? 0
             let focal = values["engine.focal"]?["value"] as? Double ?? 0
             let particles = values["engine.fragments"]?["value"] as? Int ?? 0
-            metric.stringValue = section == 4 ? String(format: "Stroke %d%% · %d particles",
+            metric.stringValue = section == 4 ? String(format: "Stroke %d%% · Particles %d",
                 Int((values["engine.stroke"]?["value"] as? Double ?? 0)*100), particles)
-                : String(format: "Focus %.2f   ·   %d particles   ·   OSC %d", depth, particles, port)
+                : String(format: "Focus %.2f  ·  Particles %d  ·  OSC %d", depth, particles, port)
             for (name, popup) in choices {
                 let id = Int(value(name))
                 if popup.indexOfSelectedItem != id { popup.selectItem(at: id) }
