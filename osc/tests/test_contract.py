@@ -224,7 +224,7 @@ class BlenderScenesTests(unittest.TestCase):
 
     def test_island_and_planet_only_rows(self):
         cases = [("/vj/grid", ["island"]), ("/vj/grid_speed", ["island"]), ("/vj/path", ["planet"]), ("/vj/target", ["planet"]),
-                 ("/vj/height", ["planet"]), ("/vj/blend", ["planet"]), ("/vj/fog", ["planet", "island"]), ("/vj/takeover", ["planet", "island"]),
+                 ("/vj/height", ["planet", "borg"]), ("/vj/blend", ["planet"]), ("/vj/fog", ["planet", "island", "borg"]), ("/vj/takeover", ["planet", "island", "borg"]),
                  ("/vj/clip", ["robot"]), ("/vj/clip_frame", ["robot"]), ("/vj/angle", ["robot"])]
         rows = contract.by_address(ROWS)
         for address, want in cases:

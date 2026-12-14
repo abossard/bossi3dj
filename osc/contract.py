@@ -34,12 +34,12 @@ MANUAL_IMAGES = os.path.join("docs", "images", "readme", "osc")      # relative 
 
 TABLE_BEGIN, TABLE_END = "<!-- contract-table:begin -->", "<!-- contract-table:end -->"
 MANUAL_BEGIN, MANUAL_END = "<!-- osc-manual:begin -->", "<!-- osc-manual:end -->"
-BLENDER_SCENES = ("planet", "island", "robot")     # blender.scenes: the Blender scenes that read a row (synthwave_planet, synthwave_pyramids, the live Robot scene)
+BLENDER_SCENES = ("planet", "island", "robot", "borg")     # blender.scenes: the Blender scenes that read a row (synthwave_planet, synthwave_pyramids, the live Robot scene)
 DIRECTIONS = ("to_scene", "to_magic")             # direction: who sends the row; absent means "to_scene"
 MAGIC_PORT = 9202                                  # Magic's OSC input, where a "to_magic" row is sent
 SYNTHWAVE_SCENES = ("planet", "island")            # the synthwave show's scenes (synthwave_runtime.py); the manual calls a row of both "Blender"
 GROUPS = ["Light and colour", "Song", "Sky, sun and moon", "Ground, water and things on it", "Fog", "Camera", "Triggers",
-          "Gravity Lattice", "Lens", "Light effects", "Colour grade", "Pulse effects", "Drive", "Skin", "Robot", "Godot only"]
+          "Gravity Lattice", "Lens", "Light effects", "Colour grade", "Pulse effects", "Drive", "Skin", "SYNTH-BORG", "Robot", "Godot only"]
 SCALES_BEGIN = "# --- contract:begin (generated from osc/contract.json by `python3 osc/contract.py sync`, do not edit) ---"
 SCALES_END = "# --- contract:end ---"
 

@@ -74,6 +74,17 @@ What is verified in the workspace file: its structure (Creator, Engine with fixt
 | 40 | Clip (`/vj/clip`) | Which Clip is on air, as its index in the Robot Scene's Manifest. | split into 256 equal ranges, one per index |
 | 41 | Clip Frame (`/vj/clip_frame`) | The frame of the Clip on air, counted by Magic from the Clip's start. | split into 4096 equal ranges, one per index |
 | 42 | Angle (`/vj/angle`) | Which Angle is on air, as its index in the Manifest. | split into 8 equal ranges, one per index |
+| 43 | City Camera (`/vj/city_view`) | Choose the Director or hold an individual view of the city. | split into 10 equal ranges, one per index; ranges: Director 0 to 25, Orbit 26 to 51, Approach 52 to 76, Night Exchange 77 to 102, Ride 103 to 127, Street 128 to 153, Platform 154 to 179, Swarm 180 to 204, Skyline 205 to 230, Power grid 231 to 255 |
+| 44 | Rider (`/vj/rider`) | Follow a specific vehicle by its fleet number. | split into 144 equal ranges, one per index |
+| 45 | Traffic (`/vj/traffic`) | Set transport speed and demand on the city network. | 0..255 = 0..1 |
+| 46 | Swarm (`/vj/swarm`) | Set the density of light carriers that travel around the transit lanes. | 0..255 = 0..1 |
+| 47 | Disrupt (`/vj/disrupt`) | Close a busy link temporarily and let traffic find another route. | below 128 off; from 128 fires once, strength 0.5 at 128 up to 1 at 255, back below 128 re-arms |
+| 48 | Signal (`/vj/signal`) | Send one pulse from the station under observation. | below 128 off; from 128 fires once, strength 0.5 at 128 up to 1 at 255, back below 128 re-arms |
+| 49 | Resonance (`/vj/resonance`) | Set how strongly neighbouring blocks respond to incoming light. | 0..255 = 0..1 |
+| 50 | Memory (`/vj/memory`) | Set how long the windows keep light after a wave. | 0..255 = 0..1 |
+| 51 | Homes (`/vj/homes`) | Set the strength of warm light in occupied rooms and stations. | 0..255 = 0..1 |
+| 52 | Rain (`/vj/rain`) | Set the intensity of rain and wet reflections in the streets. | 0..255 = 0..1 |
+| 53 | City glow (`/vj/city_glow`) | Adjust the light from signs, passing vehicles and transit lines. | 0..255 = 0..1 |
 <!-- artnet-channels:end -->
 
 ## What QLC+ offers and what we use
