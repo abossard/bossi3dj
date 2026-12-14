@@ -1,7 +1,8 @@
-from math import sin,cos,exp,pi
+from math import sin,cos,exp,atan2,ceil
+import numpy as np
 from random import Random
 
-from .fabric import project, RADIUS
+from .fabric import project, unproject, RADIUS
 
 SHOTS=("Director","Orbit","Approach","Night Exchange","Ride","Street","Platform","Swarm","Skyline","Power grid")
 
@@ -12,12 +13,14 @@ def ease(x):
 
 
 def descent(q,t=0):
-    h=43*exp(q*6.55)
+    h=63*exp(q*6.16)
     turn=ease((h-660)/5700)
-    pos=(-282-h*.36, 2-h*.361*turn,h+8)
-    home=project(120,-71,102)
+    low=project(-282-h*.36,2,h+8)
+    far=(-282-h*.36,2-h*.361*turn,h+8)
+    pos=tuple(a+(b-a)*turn for a,b in zip(low,far))
+    home=project(120,-83,143)
     aim=(home[0],home[1],home[2]-RADIUS*ease((h-2900)/22800))
-    return pos,aim,28+6.8*(1-q),.043*sin(t*.12)*(1-q)
+    return pos,aim,25.7+2.6*(1-q),.043*sin(t*.12)*(1-q)
 
 
 def shot(which,t,fabric,c):
@@ -29,28 +32,18 @@ def shot(which,t,fabric,c):
     if which==2:
         return descent(c.get("height",.3),t)
     if which==3:
-        return project(-247+80*sin(u),11+22*cos(u),132+48*sin(.71*u)),project(118,-104,129),32,.049*cos(.68*u)
-    if which==4:
-        car=fabric.traffic.vehicles[int(c.get("rider",0))%len(fabric.traffic.vehicles)]
-        x,y,z=car.x,car.y,car.h
-        dx,dy=cos(car.heading),sin(car.heading)
-        length=car.length*1.38+11
-        lateral=4.6+1.8*sin(u*2)
-        a,b=x-dx*length-dy*lateral,y-dy*length+dx*lateral
-        if abs(a-round(a/240)*240)>26 and abs(b-round(b/240)*240)>26:
-            if abs(dx)>abs(dy):b=round(y/240)*240+max(-25,min(25,y-round(y/240)*240))
-            else:a=round(x/240)*240+max(-25,min(25,x-round(x/240)*240))
-        return project(a,b,z+6.9+1.75*sin(.87*u)),project(x+dx*7,y+dy*7,z+1.2),32,car.bank*.38
+        return project(-382+68*sin(u),11+16*cos(u),184+32*sin(.71*u)),project(118,-88,150),25.2,.049*cos(.68*u)
     if which==5:
         return project(-178+53*sin(u*.79),-23.8-2.6*sin(u),3.5+1.25*cos(u)),project(10,-8,22+7*sin(u*.64)),24,-.019
     if which==6:
-        return project(179+6*cos(u),-9.1+5.1*sin(u),80.8+1.9*cos(u*.83)),project(110,-37,79.7),41,.023*cos(u)
+        return project(164+5*cos(u),-15.1+4.1*sin(u),81.8+1.7*cos(u*.83)),project(110,-34,79.4),34,.023*cos(u)
     if which==7:
-        a,b,h=fabric.wake[0,fabric.head]
-        return project(a-53,b+8,h+48),project(a,b,h),27,.17*sin(.89*u)
+        a,b,h=fabric.wake[0,(fabric.head-23)%100]
+        target=fabric.wake[0,fabric.head]
+        return project(a,b,h+17),project(*target),26,.061*sin(u)
     if which==8:
-        return project(-963+187*cos(u),-576+228*sin(u),547+76*cos(u*.54)),project(210,6,146),42,.025
-    return project(21+480*cos(u*.54),-410,1670+411*cos(u*.57)),project(116,-24,0),29,.18*sin(u*.2)
+        return project(-871+128*cos(u),-18+11*sin(u),289+41*cos(u*.54)),project(610,6,341),33,.025
+    return project(21+310*cos(u*.54),-295,1000+205*cos(u*.57)),project(116,-24,0),34,.18*sin(u*.2)
 
 
 class Director:
@@ -61,10 +54,48 @@ class Director:
         self.mode=0
         self.length=8.
         self.height=.3
-        self.returning=False
+        self.following=None
         self.name=SHOTS[3]
 
+    def follow(self,dt,car,energy):
+        t=self.time
+        a=car.heading
+        load=car.load/max(1,car.capacity)
+        accel=getattr(car,"acceleration",0.)
+        mass=getattr(car,"mass_kg",8000.)/8000
+        distance=car.length*1.28+9.3+car.speed*.21+accel*.38
+        side=5.5*sin(.21*t)+3.5+car.bank*9.6
+        anchor=np.array(project(car.x,car.y,car.h))
+        lead=np.array(project(car.x+cos(a)*6,car.y+sin(a)*6,car.h))
+        yaw=atan2(lead[1]-anchor[1],lead[0]-anchor[0])
+        along=np.array([cos(yaw),sin(yaw),0])
+        cross=np.array([-sin(yaw),cos(yaw),0])
+        height=4.7+.11*car.speed+1.6*cos(t*.217)+.55*load
+        goal=anchor-distance*along+side*cross+[0,0,height]
+        focus=anchor+along*(2+car.speed*.16)+cross*car.bank*8+[0,0,1.2+.19*car.pitch]
+        desired=np.array([*goal,*focus,34.6+4.1*sin(t*.13)-3.7*energy,.28*car.bank+.013*sin(t*.4)])
+        if self.following!=car.id:
+            self.following=car.id
+            self.rig=desired.copy()
+            self.velocity=np.zeros(8)
+        rate=5.35/(1+.085*min(5,mass))
+        omega=np.array([rate,rate,4.7,8.4,8.4,7.6,2.18,3.26])
+        steps=max(1,ceil(dt*90))
+        for _ in range(steps):
+            force=omega**2*(desired-self.rig)-1.92*omega*self.velocity
+            self.velocity+=force*dt/steps
+            self.rig+=self.velocity*dt/steps
+        x,y,h=unproject(self.rig[:3])
+        dx=x-round(x/240)*240
+        dy=y-round(y/240)*240
+        if min(abs(dx),abs(dy))>24:
+            if abs(dx)<abs(dy):x-=dx-max(-24,min(24,dx))
+            else:y-=dy-max(-24,min(24,dy))
+        self.rig[:3]=project(x,y,max(4.8,h))
+        return tuple(self.rig[:3]),tuple(self.rig[3:6]),self.rig[6],self.rig[7]
+
     def frame(self,dt,fabric,c):
+        elapsed=dt
         mode=int(c.get("city_view",0))
         dt*=.45+2.2*c.get("cam_speed",.25)
         self.time+=dt
@@ -80,6 +111,9 @@ class Director:
             self.length=23 if self.which==2 else self.rng.uniform(6,12)
             self.age=0
         self.name=SHOTS[self.which]
+        if self.which==4:
+            return self.follow(elapsed,fabric.traffic.vehicles[int(c.get("rider",0))],c.get("energy",.3))
+        self.following=None
         if self.which==2:
             if not mode:
                 return descent(1-ease(self.age/self.length),self.time)

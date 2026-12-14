@@ -6,6 +6,8 @@ u = atan2(x, z + 16000) / (2*pi) + .5, v = asin(y / 16000) / pi + .5.
 
 import numpy as np
 
+from .layout import plane
+
 
 RADIUS = 16000.0
 TAU = 2.0 * np.pi
@@ -74,30 +76,29 @@ def _city(image, lon, lat, radius, identity, seed, modern=False):
     boundary += 0.035 * np.sin(x / 190 + y / 320)
     r = radial / boundary
     reach = np.clip((radius - r) / (radius * 0.28), 0, 1)
-    district = _hash(np.floor(x / 210), np.floor(y / 210), seed + identity * 13)
+    district = 0.5 + 0.25 * np.sin(x / 337 + np.sin(y / 541) * 2 + phase)
+    district += 0.19 * np.sin(y / 239 + np.sin(x / 418) * 1.7 - phase)
     decay = 0.55 + 0.26 * np.sin(x / 341 + np.sin(y / 612) * 2) + 0.19 * np.sin(y / 191 - x / 803)
     density = reach * np.clip(decay + district * 0.25 - 0.25, 0, 1)
     canal = np.abs(y - radius * 0.17 - np.sin(x / (radius * 0.28) + phase) * radius * 0.17)
     density *= np.clip((canal - radius * 0.025) / (radius * 0.06), 0.07, 1)
     pixels = TAU * RADIUS / width
     aa = pixels * 0.7
-    rotation = rng.uniform(-0.8, 0.8)
-    sx = x * np.cos(rotation) + y * np.sin(rotation)
-    sy = y * np.cos(rotation) - x * np.sin(rotation)
-    spacing = rng.uniform(95, 235)
-    warp = np.sin(sy / 270) * 18 + np.sin(sx / 610) * 24
-    gx = np.abs((sx + warp + spacing * 0.5) % spacing - spacing * 0.5)
-    gy = np.abs((sy + np.sin(sx / 420) * 21 + spacing * 0.5) % spacing - spacing * 0.5)
-    street = np.exp(-(np.minimum(gx, gy) / (4 + aa * 0.45)) ** 2)
-    street *= density * (district > 0.18) * rng.uniform(0.23, 0.8)
-    block = _hash(np.floor(sx / spacing), np.floor(sy / spacing), seed + identity * 31 + 5)
-    cell = _hash(np.floor((sx + warp) / 23), np.floor(sy / 27), seed + identity * 71 + 8)
+    sx = x + np.sin(y / 331 + phase) * 190 + np.sin(x / 481) * 95
+    sy = y + np.sin(x / 419 - phase) * 170 + np.sin(y / 293) * 65
+    course = np.sin(sx / 243 + np.sin(sy / 371) * 2.2)
+    course += 0.61 * np.sin(sy / 189 + np.sin(sx / 517) * 1.8 + phase)
+    course += 0.24 * np.sin((sx - sy) / 97)
+    street = np.exp(-(course / (0.035 + aa / 260)) ** 2)
+    street *= density * np.clip(district * 2 - 0.15, 0, 1) * rng.uniform(0.2, 0.65)
+    block = np.clip(0.5 + np.sin(sx / 307 + sy / 541) * 0.3 + np.sin(sy / 223 - sx / 437) * 0.2, 0, 1)
+    cell = _hash(np.floor(sx / 23), np.floor(sy / 27), seed + identity * 71 + 8)
     windows = np.maximum(0, (cell - 0.81) / 0.19) ** 3
-    windows *= (gx > spacing * 0.08) * (gy > spacing * 0.08)
+    windows *= np.clip(np.abs(course) * 4, 0, 1)
     windows *= density * (0.2 + block * 1.4) * (block > 0.22)
     copper = street + windows * rng.uniform(0.9, 2.8)
     blue = windows * (block > 0.82) * (0.25 if modern else 0.045)
-    reflectance = (0.035 + block * 0.29) * density * (gx > 10) * (gy > 10)
+    reflectance = (0.035 + block * 0.29) * density * np.clip(np.abs(course) * 5, 0.2, 1)
     reflectance += (cell > 0.93) * density * 0.09
     ring_count = int(rng.integers(3, 8))
     radii = np.sort(rng.uniform(0.12, 0.96, ring_count)) * radius
@@ -143,22 +144,25 @@ def _exchange(image, seed):
     x = np.broadcast_to(RADIUS * np.tan(lon)[None, :], (len(rows), len(columns)))
     y = RADIUS * np.tan(lat[:, None]) / np.cos(lon[None, :])
     aa = TAU * RADIUS / width * 0.6
-    edge = 2230 + np.sin(x / 430) * np.sin(y / 370) * 240 + np.sin((x + y) / 690) * 150
-    reach = np.clip((edge - np.maximum(np.abs(x), np.abs(y))) / 430, 0, 1)
-    dx = np.abs((x + 120) % 240 - 120)
-    dy = np.abs((y + 120) % 240 - 120)
-    grid = np.exp(-(np.minimum(dx, dy) / (7 + aa)) ** 2) * 7 / (7 + aa)
-    blocks = _hash(np.floor(x / 240), np.floor(y / 240), seed + 710)
-    parcel = _hash(np.floor(x / 28), np.floor(y / 28), seed + 902)
+    theta = np.arctan2(y + 26, x - 120)
+    radius = np.sqrt(((x - 120) * 0.94) ** 2 + ((y + 26) * 1.08) ** 2)
+    edge = 2040 + np.sin(theta * 3 + 0.4) * 230 + np.sin(theta * 7) * 110
+    reach = np.clip((edge - radius) / 430, 0, 1)
+    sx = x + np.sin(y / 307) * 175 + np.sin((x + y) / 491) * 85
+    sy = y + np.sin(x / 421) * 210 - np.sin((y - x) / 263) * 70
+    course = np.sin(sx / 213 + np.sin(sy / 379) * 2.1) + np.sin(sy / 337 + sx / 583) * 0.63
+    course += np.sin((sx - sy) / 139) * 0.27
+    lanes = np.exp(-(course / (0.035 + aa / 250)) ** 2)
+    blocks = np.clip(0.5 + np.sin(sx / 287 + sy / 503) * 0.29 + np.sin(sy / 193 - sx / 417) * 0.21, 0, 1)
+    parcel = _hash(np.floor(sx / 28), np.floor(sy / 28), seed + 902)
     windows = np.maximum(0, (parcel - 0.78) / 0.22) ** 3
-    windows *= (dx > 25) * (dy > 25) * (blocks > 0.19)
-    cutting = np.exp(-((y - x * 0.67 - 1170) / 95) ** 2)
-    basin = np.exp(-(((x + 1280) / 410) ** 6 + ((y + 1080) / 220) ** 6))
+    windows *= np.clip(np.abs(course) * 4, 0, 1) * (blocks > 0.19)
+    cutting = np.exp(-((y - x * 0.67 - 1170 - np.sin(x / 521) * 240) / 95) ** 2)
+    basin = np.exp(-(((x + 1280 + np.sin(y / 241) * 80) / 410) ** 2 + ((y + 1080) / 220) ** 2))
     clearance = (1 - cutting * 0.94) * (1 - basin * 0.97)
-    overbuilt = ((blocks > 0.76) & (blocks < 0.9)) * (dx > 18) * (dy > 18)
-    lamps = np.exp(-(y / (10 + aa)) ** 2) * 10 / (10 + aa)
+    overbuilt = np.clip((blocks - 0.72) * 5, 0, 1)
     exchange = np.exp(-(((x - 120) / 65) ** 2 + ((y + 26) / 44) ** 2))
-    copper = ((grid * 1.9 + windows * (0.4 + blocks * 1.8 + overbuilt * 2.2)) * clearance + lamps * 4.5 + exchange * 3) * reach
+    copper = ((lanes * 0.8 + windows * (0.4 + blocks * 1.8 + overbuilt * 2.2)) * clearance + exchange * 3) * reach
     blue = windows * (blocks > 0.85) * 0.95 * reach * clearance
     patch = image[rows[:, None], columns[None, :]]
     patch[:, :, 0] = patch[:, :, 0] * (1 - reach) + copper
@@ -174,6 +178,7 @@ def _interchange(image):
         angle = np.linspace(0, TAU, max(512, width // 2))
         x = 120 + np.cos(angle) * radius
         y = -26 + np.sin(angle) * radius * (0.86 + 0.045 * np.sin(angle * 3))
+        x, y = plane(x, y)
         gap = np.clip((np.sin(angle * 3 + index * 0.7) + 0.6) * 7, 0, 1)
         strength = gap * (2.7 + 0.9 * np.sin(angle + 0.6))
         xyz = np.stack((x, y, np.full_like(x, RADIUS)), axis=-1)
@@ -192,6 +197,21 @@ def _belt_latitude(lon):
     blend = np.clip((np.abs(lon) - 0.125) / 0.3, 0, 1)
     blend = blend * blend * (3 - 2 * blend)
     return blend * (np.sin(lon * 2) * 0.1 + np.sin(lon * 5) * 0.035)
+
+
+def _trunk(longitude):
+    latitude = _belt_latitude(longitude)
+    xyz = _directions(longitude, latitude)
+    local = np.abs(longitude) < np.arctan(4200 / RADIUS)
+    x = RADIUS * np.tan(longitude[local])
+    y = RADIUS * np.tan(latitude[local]) / np.cos(longitude[local])
+    east, north = plane(x, np.zeros_like(x))
+    blend = np.clip((np.abs(x) - 2200) / 2000, 0, 1)
+    blend = blend * blend * (3 - 2 * blend)
+    xyz[local, 0] = east * (1 - blend) + x * blend
+    xyz[local, 1] = north * (1 - blend) + y * blend
+    xyz[local, 2] = RADIUS
+    return xyz / np.linalg.norm(xyz, axis=-1, keepdims=True)
 
 
 def atlas(seed, width=4096):
@@ -215,22 +235,20 @@ def atlas(seed, width=4096):
         grain = np.sin(x * 611 + y * 439 + z * 773 + seed % 541)
         strata = np.sin(x * 29 + z * 17) * np.sin(y * 37 - x * 13)
         image[start:stop, :, 2] = 0.012 + (grain + 1) * 0.008 + (strata + 1) * 0.009
-        weights = (x ** 8 + y ** 8 + z ** 8)
-        for u, v, normal in ((x, y, z), (z, y, x), (x, z, y)):
-            weight = normal ** 8 / weights
-            sx = u * RADIUS + np.sin(v * 22) * 120 + np.sin(u * 13) * 85
-            sy = v * RADIUS + np.sin(u * 31) * 95
-            block = _hash(np.floor(sx / 190), np.floor(sy / 260), seed + 331)
-            small = _hash(np.floor(sx / 34), np.floor(sy / 31), seed + 731)
-            roads = np.minimum(np.abs((sx + 700) % 1400 - 700), np.abs((sy + 430) % 860 - 430))
-            lane = np.exp(-(roads / 20) ** 2) * (0.02 + block * 0.035)
-            active = np.clip(0.35 + strata * 0.4 + block * 0.35, 0.05, 1)
-            micro = np.maximum(0, (small - 0.984) / 0.016) ** 2 * active * 0.55
-            roof = ((sx % 190) > 18) * ((sy % 260) > 23)
-            image[start:stop, :, 0] += weight * (lane * active + micro)
-            image[start:stop, :, 1] += weight * micro * (block > 0.88) * 0.3
-            image[start:stop, :, 2] += weight * (0.025 + block * 0.12) * roof
-            image[start:stop, :, 3] += weight * (0.035 + active * 0.12)
+        sx = x * RADIUS + np.sin(z * 79) * 180 + np.sin(y * 37) * 120
+        sy = y * RADIUS + np.sin(x * 61) * 150 + np.sin(z * 43) * 110
+        small = _hash(np.floor(sx / 34), np.floor(sy / 31), seed + 731)
+        parcel = 0.5 + np.sin(x * 103 + z * 71) * np.sin(y * 97 - x * 53) * 0.24
+        parcel += np.sin(z * 307 - y * 127 + x * 173) * 0.18
+        vein = np.sin(x * 91 + y * 37 + z * 59 + np.sin(y * 71 + z * 23) * 2.1)
+        vein += np.sin(z * 113 - x * 67 + y * 43) * 0.55 + np.sin(y * 181 + z * 131) * 0.25
+        lane = np.exp(-(vein / 0.035) ** 2) * (0.02 + parcel * 0.035)
+        active = np.clip(0.35 + strata * 0.4 + parcel * 0.35, 0.05, 1)
+        micro = np.maximum(0, (small - 0.984) / 0.016) ** 2 * active * 0.55
+        image[start:stop, :, 0] += lane * active + micro
+        image[start:stop, :, 1] += micro * (parcel > 0.78) * 0.3
+        image[start:stop, :, 2] += (0.025 + parcel * 0.12) * np.clip(np.abs(vein) * 7, 0.3, 1)
+        image[start:stop, :, 3] += 0.035 + active * 0.12
     rng = np.random.default_rng(seed)
     cities = [(0.0, 0.0, 5100), (-0.56, 0.28, 3950), (0.54, -0.18, 3300),
               (0.18, 0.58, 2800), (-0.27, -0.64, 2100), (0.9, 0.42, 1800)]
@@ -275,9 +293,9 @@ def atlas(seed, width=4096):
         _route(image, xyz, 0.55 + (index % 5) * 0.22, blue=0.65 if index % 13 == 0 else 0)
     _exchange(image, seed)
     lon = np.linspace(-np.pi, np.pi, max(1024, width * 5))
-    lat = _belt_latitude(lon)
     strength = 1.15 + 3.65 * np.exp(-(lon / 0.74) ** 4)
-    _route(image, _directions(lon, lat), strength, width=0.58)
+    strength *= 0.82 + np.sin(lon * 61 + np.sin(lon * 13)) * 0.18
+    _route(image, _trunk(lon), strength, width=0.58)
     for i, (lon, lat, _) in enumerate(cities[:major_count]):
         if abs(lat) < 0.14:
             continue

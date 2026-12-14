@@ -54,3 +54,11 @@
 - [2] Live Syphon capture succeeded for all nine held cameras through the private `BORG_TEST` output. UDP 19472 and page 19473 were isolated from the show. Initial frames are in `studio/local/synth-borg/real1.jpg`. The orbit and rider read clearly. The skyline and overhead network need lower haze, more contrast and better focal points. This is an intermediate build.
 - [2] `.venv/bin/python -B blender/review/borg_traffic.py --server --count 144` checks all 25 controls, bundle parsing, the visual hooks and the page. The live page must use the running session, not a fixed recording.
 - [3] Next checkpoint. Review architectural layers, swarm direction, surface reflections and power propagation. Validate a packed file after reopening. Exercise the Studio workflow and deliver the actual live edition.
+
+### Organic streets and physical traffic
+
+- [4] Keep the live city dark and expose different colours in night windows, reflections and neighbourhoods. The streets must feel as if they grew at different times. Give the rider and the swarm their own weight and momentum.
+- [2] The new plan removes 136 streets. All stops remain connected. A smooth, invertible transformation bends the road network, geometry and orbital route around Night Exchange. The controller draws the same projected coordinates. The atlas follows the main artery at all 513 sampled points.
+- [2] Empty mass and payload change thrust response, acceleration, braking and lean. The Ride camera follows with separate position, aim, lens and bank dynamics. The default 144 vehicles passed 180 seconds at a minimum projected hull margin of 2.027 m. A 384-vehicle stress run found an overlap, so its clearance remains under investigation.
+- [2] The fourth Blender study contains 503,776 faces. The terminal has a bright boarding door, wet platforms and ribbed decks. The district shader changes the palette under a common night sky. The swarm has small moving bodies and lamp pairs.
+- [3] Next. Inspect visibility and camera movement on the curved lanes. Test a physical blockage and delayed recovery, then validate the Studio package.

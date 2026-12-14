@@ -3,7 +3,7 @@ from math import cos, sin, pi, atan2, sqrt, hypot
 from random import Random
 
 from .fabric import BLOCK, EXCHANGE, WORLD
-from .traffic import make_stops, LANES
+from .traffic import make_stops, LANES, OPEN_LINKS
 
 TAU = 2*pi
 METAL = ("iron", "hull", "panel", "black", "edge")
@@ -46,6 +46,13 @@ class Batch:
         self.m.append(roof or mat)
 
     def box(self,mat,x,y,z,w,d,h,angle=0,cut=0,taper=1.,roof=None):
+        if not angle and not cut and max(w,d)>65 and min(w,d)<20:
+            count=int(max(w,d)/21)+1
+            for i in range(count):
+                shift=(i+.5)/count-.5
+                self.box(mat,x+shift*w if w>d else x,y if w>d else y+shift*d,z,
+                         w/count if w>d else w,d if w>d else d/count,h,roof=roof)
+            return
         a,b=w*.5,d*.5
         if cut:
             c=min(a,b)*cut
@@ -100,8 +107,8 @@ def districts(seed=WORLD):
                 for b in range(divisions):
                     px=x-74+(a+.5)*size
                     py=y-74+(b+.5)*size
-                    w=size*rng.uniform(.67,.94)
-                    d=size*rng.uniform(.57,.96)
+                    w=size*rng.uniform(.61,.94)
+                    d=size*rng.uniform(.55,.94)
                     h=23+intensity*(67+246*rng.random()**2.1)
                     if kind=="works":h*=.46
                     if kind=="relay":h*=1.59
@@ -110,6 +117,8 @@ def districts(seed=WORLD):
                     if (i,j,a,b)==(1,0,0,0):h=487
                     style=rng.choice(("rib","step","spire","drum","blade","vault"))
                     if kind=="works":style=rng.choice(("drum","vault","step"))
+                    px+=rng.uniform(-.43,.43)*(size-w)
+                    py+=rng.uniform(-.43,.43)*(size-d)
                     yield {"id":f"block:{i},{j}:{a},{b}", "parent":f"district:{i},{j}",
                            "position":(px,py,0),"size":(w,d,h),"use":kind,"style":style,
                            "detail":detail,"seed":rng.getrandbits(31)}
@@ -216,13 +225,28 @@ def avenues():
         for j in range(-10,11):
             for axis in (0,1):
                 x,y=i*BLOCK+120*(1-axis), j*BLOCK+120*axis
-                if hypot(x,y)>2320:continue
+                link=((i,j),(i+1-axis,j+axis))
+                if link not in OPEN_LINKS:
+                    if max(abs(i),abs(j))<=8:
+                        rng=Random(35063*i+133*j+43*axis)
+                        for k in range(4):
+                            dx=(k-1.5)*36
+                            lateral=rng.uniform(-19,19)
+                            cx,cy=x+dx*(1-axis)+lateral*axis,y+dx*axis+lateral*(1-axis)
+                            r=rng.uniform(11,19)
+                            h=rng.uniform(28,168)
+                            b.drum("industrial",cx,cy,-1,r,h,10,roof="roof")
+                            b.drum("roof",cx,cy,h-1,r*.77,3,10)
+                            if k%2:b.drum(rng.choice(LAMPS),cx,cy,h*.77,r*1.012,.64,10)
+                    continue
+                if hypot(x,y)>1960:continue
                 def slab(mat,lateral,z,w,h,length=239.9):
                     b.box(mat,x+lateral*axis,y+lateral*(1-axis),z,w if axis else length,length if axis else w,h)
                 for s in (-1,1):
                     slab("pavement",s*36,.15,14,.65,167)
                     slab("edge",s*29,.0,.43,1.03,164)
-                    slab("route" if axis else "amber",s*28.7,.7,.21,.2,160)
+                    if (i*13+j*3+axis+2*s)%5<2:
+                        slab("route" if axis else "amber",s*28.7,.7,.19,.18,107+(i*11+j*41)%55)
                     if i in range(-4,4) and j in range(-4,4):
                         for k in range(8):
                             offset=(k-3.5)*24
@@ -235,7 +259,8 @@ def avenues():
                                 b.box("cyan" if axis else "amber",dx,dy,4.3,1.94,1.4,.23)
                 if abs(i)<=4 and abs(j)<=4:
                     slab("white",0,.016,.24,.031,155)
-    for i in range(-14,15):
+    for i in range(-8,8):
+        if ((i,0),(i+1,0)) not in OPEN_LINKS:continue
         x=BLOCK*i+120
         for s in (-1,1):
             y=18*s
@@ -282,7 +307,10 @@ def platforms():
         b.box("hull",x,y,z-2.4,width,11,2.4,heading,cut=.23,roof="pavement")
         b.box("route",x,y,z-1.3,width+.3,11.32,.42,heading,cut=.23)
         b.box("edge",x+dx*5,y+dy*5,0,width*.18,5,z,heading)
-        b.box("bay",x+dx*4,y+dy*4,z,width*.75,1.13,4.2,heading)
+        b.box("industrial",x+dx*4,y+dy*4,z,width*.83,1.6,4.4,heading)
+        for span in (-.18,.03,.14):
+            b.box("bay",x+dx*3.1+span*width*cos(heading),y+dy*3.1+span*width*sin(heading),z+.81,width*.074,.3,2.07,heading)
+        b.box("iron",x,y,z+4.1,width*.95,10,1.14,heading,cut=.14)
         b.box("panel",x,y,z+4.7,width*.94,9,.66,heading,cut=.19)
         for k in (-.38,-.17,.17,.38):
             b.box("black",x+cos(heading)*width*k,y+sin(heading)*width*k,z,1.4,3,5,heading)
@@ -298,11 +326,17 @@ def corner():
         for i in range(-4,5):
             px=x+15*i
             b.box("black",px,yy-3.9*side,0,13.8,1.24,8.3)
-            b.box("bay" if i%3 else "glass",px,yy-4.6*side,1.27,10.3,.2,4.38)
+            b.box("bay" if i in (-2,1) else "glass",px,yy-4.6*side,1.27,9.3,.2,4.38)
+            if i%2:
+                for a in range(6):b.box("metal",px,yy-4.9*side,2+a*.62,11.21,.31,.32)
+            if i in (-2,1):
+                for a in range(9):b.box("brass",px-6.1+a*1.47,yy-side*8,7.31,.16,7.42,.21)
+                b.box("hull",px,yy-side*7.27,7.67,14.79,11.28,.83,cut=.45)
+                b.box("cabin",px,yy-side*12.76,7.78,8.67,.3,.29)
             for k in range(5):
                 b.box("panel",px-5.3+2.65*k,yy-4.78*side,1.24,.21,.28,4.4)
             b.box("hull",px,yy-4.8*side,7.58,14.97,5,.94)
-            b.box("amber" if i%3 else "magenta",px,yy-7.36*side,7.74,13.69,.11,.27)
+            b.box("black" if i%3 else "magenta",px,yy-7.36*side,7.74,10.33,.11,.19)
             b.box("edge",px+7.34,yy-5.1*side,0,1.3,2,32)
             for z in (11.1,19.4,27):
                 b.box("hull",px,yy-4.5*side,z,15,2.25,1.37)

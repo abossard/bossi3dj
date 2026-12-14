@@ -157,6 +157,20 @@ def _drum(exchange):
     exchange.band((134, -138), 245, 360, 36.88, 37.3, 251.15, 251.62, "service", "black", 0.045)
     exchange.tube((131, -139, 70), (131, -139, 255), 30.0, "hull", sides=12, end_radius=23.5)
     exchange.tube((136, -141, 249), (136, -141, 268), 20.4, "panel", sides=12, end_radius=17.1)
+    crown = (139, -134)
+    exchange.band(crown, 207, 416, 17, 33.5, 252.2, 259.6, "black", "hull", 1.45)
+    exchange.box(139, -130, 259.6, 43, 30, 3.3, "black", radians(12))
+    exchange.box(142, -130, 261.6, 37, 26, 1.2, "hull", radians(12))
+    for x in (123, 127.5, 136.5, 145.5, 151, 155.5):
+        y = -130 + (x - 139) * 0.21
+        exchange.box(x, y, 262.53, 1.05, 25.4, 0.78, "panel", radians(12))
+    for x in (129, 149):
+        y = -115.9 + (x - 139) * 0.21
+        exchange.box(x, y, 259.8, 6.2, 0.7, 0.94, "black", radians(12))
+        for dx in (-1.75, 1.75):
+            exchange.box(x + dx, y + 0.36, 259.79, 1.32, 0.11, 0.18, "amber", radians(12))
+        exchange.tube((x, y - 2.3, 262), (x, y - 2.3, 264.45), 0.41, "edge", sides=8)
+        exchange.tube((x, y - 2.3, 264.2), (x, y - 2.3, 264.75), 0.48, "tail", sides=8)
     exchange.tube((139, -140, 263), (139, -140, 291), 11.5, "hull", sides=10, end_radius=5.5)
     exchange.tube((139, -140, 289), (139, -140, 319.4), 2.3, "edge", sides=10, end_radius=0.68)
     exchange.tube((139, -140, 318.8), (139, -140, 320), 0.8, "amber", sides=8, end_radius=0.49)
@@ -174,8 +188,9 @@ def _recess(exchange):
     exchange.box(120, -67, 73.25, 76, 24.0, 5, "panel")
     exchange.box(120, -70, 87.8, 57, 20, 5.4, "edge")
     exchange.box(120, -70, 84.9, 54, 20, 0.8, "black")
-    exchange.box(120, -62.3, 80.4, 46, 2.6, 2.8, "glass")
-    exchange.box(120, -61.1, 79.8, 34, 0.36, 0.42, "bay")
+    for x, width in ((103, 11), (116, 8), (130, 12), (139, 4)):
+        exchange.box(x, -62.3, 80.4, width, 2.6, 2.8, "glass")
+        exchange.box(x - width * 0.21, -60.92, 79.8, width * 0.24, 0.17, 0.18, "bay")
     for x, cap in ((101.8, 196), (140.4, 179)):
         exchange.box(x, -96.1, (cap + 32) / 2, 10.8, 8.4, cap - 32, "black")
         exchange.box(x, -100.7, (cap + 32) / 2, 12.3, 2.4, cap - 24, "hull")
@@ -185,11 +200,11 @@ def _recess(exchange):
                           0.48, "brass", sides=8)
         for z in range(37, cap, 16):
             exchange.box(x, -89.4, z, 10.7, 2.4, 1.2, "panel")
-            exchange.box(x, -87.6, z - 0.4, 6.4, 0.38, 0.33, "service")
+            exchange.box(x, -88.14, z - 0.41, 3.05, 0.21, 0.19, "service")
         cage = 107 if x < 120 else 143
         exchange.box(x, -93.2, cage, 8.4, 8.5, 10.8, "hull")
         exchange.box(x, -88.9, cage + 1.2, 6.2, 0.45, 4.3, "glass")
-        exchange.box(x, -88.58, cage - 2.8, 4.4, 0.55, 0.22, "bay")
+        exchange.box(x, -88.63, cage - 2.8, 2.05, 0.24, 0.14, "bay")
         exchange.box(x, -94.5, cap, 15.7, 12.1, 4.5, "panel")
         exchange.box(x, -89.2, cap + 2.45, 7.5, 1.9, 0.64, "tail")
     for x in (88.1, 151.9):
@@ -202,7 +217,8 @@ def _recess(exchange):
     for i, z in enumerate((49, 92.5, 157)):
         exchange.box(121, -92.5, z, 34.5, 7.7, 4.7, "panel")
         exchange.box(121, -88.5, z + 0.84, 31, 0.64, 1.54, "glass")
-        exchange.box(121, -88.2, z - 0.91, 29, 0.63, 0.31, "service" if i else "route")
+        for x in (109.5, 120.7, 132.2):
+            exchange.box(x, -88.2, z - 0.91, 5.7, 0.47, 0.18, "service" if i else "route")
     for x0, x1, sign in ((84, 106, 1), (157, 135, -1)):
         exchange.tube((x0, -78.8, 28.6), (x1, -78.8, 71.7), 1.72, "edge", sides=8)
         exchange.tube((x0, -79, 46), (x1 + sign * 3, -79, 86.2), 0.92, "brass", sides=8)
@@ -226,7 +242,8 @@ def _plant(exchange):
                 (x + side * (radius + 2), y, top + 7.0), (x + side * (radius + 2), y, bottom - 7.4))
         for j, (a, b) in enumerate(zip(feed, feed[1:])):
             exchange.tube(a, b, 0.65 if i % 2 else 1.03, "brass" if j % 2 else "edge", sides=8)
-        exchange.box(x, y - radius * 0.92, top - 5.8, 3.0, 1.8, 1.3, "amber")
+        exchange.box(x, y - radius * 0.92, top - 5.8, 3.0, 1.8, 1.3, "black")
+        exchange.box(x, y - radius * 0.92 - 0.91, top - 5.8, 1.34, 0.18, 0.44, "amber")
     for a in (157, 184, 214, 238, 265, 294, 317, 347, 375):
         x, y = _arc_point(CENTRE, 57.4, a)
         exchange.box(x, y, 50.44, 6.9, 3.8, 1.1, "hull", radians(a + 90))
@@ -249,7 +266,9 @@ def _canopy(exchange):
     for x in range(84, 158, 6):
         exchange.tube((x, -57.7, 83.1), (x, -40.0, 84.65), 0.42, "edge", sides=6)
         exchange.tube((x, -40.0, 84.65), (x, -32.85, 84.71), 0.34, "panel", sides=6)
-        exchange.box(x, -47, 83.47, 0.44, 14.2, 0.21, "bay")
+        exchange.box(x, -46, 83.51, 0.58, 8.6, 0.24, "black")
+        if x in (96, 114, 126, 144):
+            exchange.box(x, -48.8, 83.34, 0.31, 1.62, 0.11, "bay")
         if x % 12 == 0:
             for y in (-54.0, -35.0):
                 exchange.box(x, y, 79.94, 0.58, 0.68, 8.38, "panel")
@@ -289,13 +308,27 @@ def _platform(exchange):
     exchange.box(120, -45, 74.98, 76.0, 26.0, 1.54, "panel")
     exchange.box(120, -32.33, 75.63, 75.7, 0.51, 0.24, "edge")
     exchange.box(120, -33.35, 75.759, 75.6, 0.26, 0.018, "ivory")
-    exchange.box(120, -35.1, 75.76, 75.35, 0.1, 0.02, "amber")
+    for x in (85, 94, 107, 118, 128, 140, 153):
+        exchange.box(x, -35.1, 75.76, 4.2, 0.12, 0.02, "amber")
+        exchange.box(x, -32.19, 74.93, 3.6, 0.12, 0.23, "black")
     for x in (85.2, 95.6, 103.8, 115.8, 125.4, 137.2, 146.2, 154.8):
         exchange.box(x, -57.46, 79.82, 3.9, 1.08, 8.15, "black")
         exchange.box(x, -56.83, 80.23, 2.7, 0.22, 4.66, "glass")
-        exchange.box(x, -56.67, 82.72, 3.04, 0.42, 0.35, "bay")
-        exchange.box(x, -56.58, 77.95, 2.43, 0.35, 0.17, "service")
-    for x in (89, 100, 111, 122, 133, 144, 153):
+        if x != 125.4:
+            exchange.box(x, -56.58, 77.95, 1.7, 0.26, 0.14, "service")
+    exchange.box(125.4, -56.57, 78.93, 3.55, 0.58, 5.61, "panel")
+    exchange.box(125.4, -56.21, 78.75, 2.12, 0.24, 4.72, "glass")
+    exchange.box(125.4, -55.93, 81.37, 3.25, 0.65, 0.38, "black")
+    exchange.box(125.4, -55.57, 81.39, 2.14, 0.14, 0.16, "bay")
+    for x in (124.02, 126.78):
+        exchange.box(x, -56.05, 78.47, 0.49, 0.57, 4.91, "brass")
+        exchange.box(x, -55.75, 78.58, 0.18, 0.12, 2.07, "bay")
+    exchange.box(139.3, -55.89, 78.34, 13.8, 1.14, 5.17, "black")
+    exchange.box(139.3, -54.3, 80.9, 13.8, 3.65, 0.34, "panel")
+    for x in (136.3, 140.4, 144.4):
+        exchange.box(x, -55.27, 77.51, 2.24, 0.15, 0.73, "brass")
+        exchange.box(x, -55.16, 77.65, 1.24, 0.12, 0.15, "bay")
+    for x in (89, 100, 111, 122, 136, 140, 144, 153):
         exchange.box(x, -51.84, 76.19, 2.92, 0.51, 0.16, "ivory")
         exchange.box(x, -52.11, 76.53, 2.92, 0.1, 0.54, "panel")
         for dx in (-1.19, 1.19):
@@ -312,6 +345,7 @@ def _platform(exchange):
         (108.3, -44.3, 1.72, -1.17, False), (119.0, -48.5, 1.64, -0.11, False),
         (122.6, -51.59, 1.84, 0.09, True), (130.6, -38.9, 1.73, -0.07, False),
         (136.8, -43.1, 1.77, -0.41, False), (144.3, -51.61, 1.66, 0.18, True),
+        (140.1, -51.57, 1.72, -0.16, True), (124.8, -54.08, 1.81, 0.44, False),
         (149.8, -47.2, 1.83, -0.72, False), (151.2, -48.1, 1.67, 0.48, False),
     )):
         _waiting(exchange, x, y, direction, height, ("hull", "panel", "edge", "ivory")[i % 4], seated)

@@ -280,16 +280,18 @@ def _transit_shell(mesh, detail):
     ), ("panel", "hull", "panel", "hull", "edge", "hull"), "black", "panel")
     _loft(mesh, (
         (-0.414, 0.255, 0.26, 0.325),
-        (-0.28, 0.317, 0.29, 0.48),
-        (0.159, 0.328, 0.301, 0.5),
+        (-0.28, 0.317, 0.29, 0.474),
+        (0.159, 0.328, 0.301, 0.493),
         (0.28, 0.293, 0.232, 0.453),
         (0.441, 0.219, 0.122, 0.206),
-    ), ("panel", ("hull", "edge", "glass", "panel", "hull", "panel", "glass", "edge"),
+    ), ("panel", ("hull", "edge", "glass", "panel", "glass", "panel", "glass", "edge"),
         "glass", "glass"), "black", "glass", chamfer=0.14)
     for side in (-1, 1):
         _block(mesh, side * 0.39, -0.263, -0.07, 0.22, 0.34, 0.455, "hull", detail == 2)
         _block(mesh, side * 0.377, -0.263, 0.242, 0.16, 0.28, 0.053, "edge", detail == 2)
         _duct(mesh, (side * 0.383, -0.488, -0.078), "aft", 0.103, 0.17, 0.068, detail, "cyan")
+        _block(mesh, side * 0.235, 0.135, 0.488, 0.068, 0.06, 0.023, "black", detail == 2)
+        _block(mesh, side * 0.235, 0.144, 0.497, 0.041, 0.029, 0.006, "amber", detail == 2)
         if detail == 1:
             _block(mesh, side * 0.322, -0.023, 0.398, 0.021, 0.33, 0.026, "cabin")
             continue
@@ -313,11 +315,14 @@ def _transit_shell(mesh, detail):
         _block(mesh, bay_x + side * 0.047, 0.183, -0.052, 0.012, 0.066, 0.315, "panel", True)
         _block(mesh, bay_x + side * 0.053, 0.183, 0.122, 0.016, 0.059, 0.022, "cabin")
         _block(mesh, bay_x + side * 0.053, 0.181, -0.229, 0.016, 0.074, 0.025, "ivory")
-        _strip(mesh, side * 0.259, -0.273, -0.13, 0.483, 0.012, "ivory")
+        _block(mesh, side * 0.228, -0.225, 0.477, 0.111, 0.088, 0.025, "black", True)
+        for i in range(4):
+            _block(mesh, side * 0.229, -0.249 + 0.014 * i, 0.49,
+                   0.083, 0.004, 0.004, "edge")
     if detail == 2:
-        _block(mesh, 0, 0.022, 0.462, 0.37, 0.221, 0.073, "panel", True)
-        for i in range(6):
-            _block(mesh, 0, -0.059 + 0.029 * i, 0.499, 0.288, 0.008, 0.002, "black")
+        for y in (-0.166, -0.082, 0.002, 0.086):
+            roof = 0.474 + (y + 0.28) * (0.019 / 0.439)
+            _block(mesh, 0, y, roof + 0.002, 0.53, 0.01, 0.012, "brass", True)
 
 
 def _transit_lamps(mesh, detail):

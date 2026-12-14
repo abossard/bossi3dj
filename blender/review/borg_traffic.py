@@ -4,12 +4,29 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
-from math import cos, floor, hypot, remainder, sin
+from math import cos, degrees, floor, hypot, remainder, sin
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scenes" / "synth_borg"))
-from traffic import BLOCK, DISRUPTION, HZ, LANES, Traffic
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scenes"))
+from synth_borg.traffic import BLOCK, CORNER, DISRUPTION, HZ, LANES, NODES, OPEN_LINKS, Traffic, make_stops
+
+
+def clearance(a, b, relative):
+    from synth_borg.catalog import _frame
+
+    axes = []
+    sizes = []
+    for v in (a, b):
+        frame = _frame((v.x, v.y, v.h), v.heading, v.pitch, v.bank)
+        axes.extend((frame["right"], frame["forward"], frame["up"]))
+        sizes.extend((v.width / 2, v.length / 2, v.height / 2))
+    best = -float("inf")
+    for x, y, z in axes:
+        length = abs(x * relative[0] + y * relative[1] + z * relative[2])
+        span = sum(r * abs(x * i + y * j + z * k) for (i, j, k), r in zip(axes, sizes))
+        best = max(best, length - span)
+    return best
 
 
 def road_distance(v):
@@ -45,6 +62,8 @@ def exercise(tr, frame, hz):
 
 
 def run(seed, count, seconds, hz, measure):
+    from synth_borg.fabric import project
+
     tr = Traffic(seed, count)
     digest = sha256()
     events = Counter()
@@ -79,6 +98,7 @@ def run(seed, count, seconds, hz, measure):
                     service.append((kind, stop.name, round(event["time"], 3)))
         if (frame + 1) % hz == 0:
             digest.update(repr([(v.id, v.edge, v.x, v.y, v.h, v.heading, v.speed, v.state, v.load,
+                                 v.acceleration, v.mass_kg, v.bank, v.pitch,
                                  v.destination, v.route, v.departure_at) for v in tr.vehicles]).encode())
             digest.update(repr([(s.id, s.arrivals, s.departures, s.waiting) for s in tr.stops.values()]).encode())
         if not measure:
@@ -86,6 +106,8 @@ def run(seed, count, seconds, hz, measure):
         buckets = {}
         for i, v in enumerate(tr.vehicles):
             assert 0 <= v.load <= v.capacity and v.speed >= 0
+            assert v.mass_kg == v.empty_kg + v.payload_kg == v.empty_kg + v.load * v.lane.unit_kg
+            assert v.edge in OPEN_LINKS
             assert v.route[0] == v.edge and (v.blocked or v.route[-1] == tr.stops[v.destination].edge)
             assert v.h >= v.height / 2
             states.add(v.state)
@@ -99,13 +121,14 @@ def run(seed, count, seconds, hz, measure):
             assert step <= v.cruise * (tr.time - before) + 0.01, (v.id, tr.time, step, vars(v))
             max_step = max(max_step, step)
             last[i] = v.x, v.y, v.h
-            bx, by = floor(v.x / 48), floor(v.y / 48)
-            scale = (16000 + v.h) / hypot(v.x, v.y, 16000)
-            x, y, z = v.x * scale, v.y * scale, 16000 * (scale - 1)
+            x, y, z = project(v.x, v.y, v.h)
+            bx, by = floor(x / 48), floor(y / 48)
             for a in (bx - 1, bx, bx + 1):
                 for b in (by - 1, by, by + 1):
                     for other, u, w, h in buckets.get((a, b), ()):
                         gap = hypot(x - u, y - w, z - h) - bounds[v.kind] - bounds[other.kind]
+                        if gap < 2:
+                            gap = max(gap, clearance(v, other, (x - u, y - w, z - h)))
                         assert gap > 0, (tr.time, gap, vars(v), vars(other))
                         nearest = min(nearest, gap)
             buckets.setdefault((bx, by), []).append((v, x, y, z))
@@ -117,7 +140,7 @@ def run(seed, count, seconds, hz, measure):
         print(json.dumps(dict(seed=seed, vehicles=count, seconds=seconds, geometry_hz=hz, events=events,
                               vehicles_served=len(arrivals), states=sorted(states), passenger_line=service,
                               max_stationary_outside_dwell_s=round(longest / hz, 3),
-                              min_projected_sphere_clearance_m=round(nearest, 3), road_offset_bound_m=round(max_road, 3),
+                              min_projected_hull_clearance_m=round(nearest, 3), road_offset_bound_m=round(max_road, 3),
                               max_step_m=round(max_step, 4)), indent=2))
     return digest.hexdigest()
 
@@ -137,6 +160,66 @@ def check_wait(seed):
     tr.advance(40)
     assert tr.stops["stop:night_exchange"].arrivals
     assert not tr.closed
+
+
+def check_links():
+    stops = make_stops()
+    assert all(stop.edge in OPEN_LINKS for stop in stops.values())
+    assert all((b, a) in OPEN_LINKS for a, b in OPEN_LINKS)
+    assert all(((i, 0), (i + 1, 0)) in OPEN_LINKS for i in range(-3, 1))
+    for closed in ((), DISRUPTION):
+        available = OPEN_LINKS.difference(closed)
+        for reverse in (False, True):
+            pending = [stops["stop:west_works"].edge]
+            seen = set(pending)
+            while pending:
+                a, b = pending.pop()
+                for c in NODES[a if reverse else b]:
+                    edge = (c, a) if reverse else (b, c)
+                    if c not in (a, b) and edge in available and edge not in seen:
+                        pending.append(edge)
+                        seen.add(edge)
+            assert seen == available, available - seen
+    print(json.dumps(dict(directed_links=len(OPEN_LINKS), degrees=Counter(map(len, NODES.values())),
+                          connected_during_disruption=True)))
+
+
+def check_load(seed):
+    runs = []
+    for full in (False, True):
+        traffic = Traffic(seed, 1)
+        traffic.close(DISRUPTION[0])
+        vehicle = traffic.vehicles[0]
+        vehicle.load = vehicle.capacity if full else 0
+        vehicle.progress, vehicle.speed = CORNER, 0
+        vehicle.pose()
+        route = vehicle.route
+        if full:
+            assert route == reference
+        else:
+            reference = route
+        result = dict(mass_kg=vehicle.mass_kg, payload_kg=vehicle.payload_kg)
+        accel = braking = lean = jerk = 0
+        for _ in range(120 * HZ):
+            previous = vehicle.acceleration
+            traffic.advance(1 / HZ)
+            accel = max(accel, vehicle.acceleration)
+            braking = max(braking, -vehicle.acceleration)
+            lean = max(lean, abs(vehicle.bank))
+            jerk = max(jerk, abs(vehicle.acceleration - previous) * HZ)
+            if vehicle.state == "dwell":
+                break
+            assert jerk <= vehicle.jerk + 1e-6
+        stop = traffic.stops[vehicle.destination]
+        assert (vehicle.x, vehicle.y, vehicle.h) == (stop.x, stop.y, stop.h)
+        assert vehicle.state == "dwell" and vehicle.bank == vehicle.speed == vehicle.acceleration == 0
+        result.update(accel_m_s2=round(accel, 3), braking_m_s2=round(braking, 3), bank_deg=round(degrees(lean), 3),
+                      jerk_m_s3=round(jerk, 3), dock_s=round(traffic.time, 3))
+        runs.append(result)
+    empty, loaded = runs
+    assert all(empty[k] > loaded[k] > 0 for k in ("accel_m_s2", "braking_m_s2", "bank_deg"))
+    assert loaded["dock_s"] > empty["dock_s"]
+    print(json.dumps(dict(route=route, empty=empty, loaded=loaded)))
 
 
 def check_service(seed, count):
@@ -172,7 +255,6 @@ def check_catalog(seed, count):
     from math import dist
     from time import perf_counter
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scenes"))
     from synth_borg.catalog import Catalog, LANDMARK, ROOT
     from synth_borg.fabric import EXCHANGE, Fabric, sector, unproject
 
@@ -396,6 +478,8 @@ if __name__ == "__main__":
     if args.catalog:
         check_catalog(args.seed, args.count)
         sys.exit(0)
+    check_links()
+    check_load(args.seed)
     check_wait(args.seed)
     check_service(args.seed, args.count)
     primary = run(args.seed, args.count, args.seconds, args.rates[0], True)

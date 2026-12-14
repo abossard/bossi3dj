@@ -8,7 +8,8 @@ import secrets
 
 import numpy as np
 
-from .traffic import BLOCK, Traffic
+from .traffic import BLOCK, NODES, Traffic
+from .layout import plane, survey
 
 RADIUS = 16000.0
 CENTRE = (0.0, 0.0, -RADIUS)
@@ -19,6 +20,7 @@ STEP = 1 / 30
 
 
 def project(x, y, h):
+    x,y=plane(x,y)
     k = (RADIUS+h) / math.sqrt(x*x+y*y+RADIUS**2)
     return x*k, y*k, RADIUS*(k-1)
 
@@ -26,16 +28,11 @@ def project(x, y, h):
 def unproject(pos):
     x,y,z = pos
     k = RADIUS / (RADIUS+z)
-    return x*k, y*k, math.sqrt(x*x+y*y+(RADIUS+z)**2)-RADIUS
+    return (*survey(x*k,y*k), math.sqrt(x*x+y*y+(RADIUS+z)**2)-RADIUS)
 
 
 def node(x,y):
     return max(-8,min(8,round(x/BLOCK))), max(-8,min(8,round(y/BLOCK)))
-
-
-def adjacent(p):
-    x,y = p
-    return [(i,j) for i,j in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)) if max(abs(i),abs(j))<=8]
 
 
 def sector(p):
@@ -58,7 +55,7 @@ class Fabric:
         self.totals = defaultdict(int)
         self.wavefront = []
         self.last_arrival = {}
-        self.neighbours = {(x,y): adjacent((x,y)) for x in range(-8,9) for y in range(-8,9)}
+        self.neighbours = {p:list(exits) for p,exits in NODES.items()}
         self.impedance = {(p,q):self.rng.uniform(.75,1.24) for p in self.neighbours for q in self.neighbours[p]}
         self.field = np.zeros((SIDE,SIDE,4),np.float32)
         self.field[:,:,3] = 1
@@ -67,16 +64,16 @@ class Fabric:
         self.effects = []
         self.flocks = []
         for i in range(12):
-            p = (self.rng.randint(-3,3),self.rng.randint(-2,2)) if i else (-1,0)
-            q = self.rng.choice(self.neighbours[p]) if i else (0,0)
+            p = (self.rng.randint(-3,3),self.rng.randint(-2,2)) if i else (-2,0)
+            q = self.rng.choice(self.neighbours[p]) if i else (-1,0)
             self.flocks.append([p,q,self.rng.random(),self.rng.random()*math.tau])
         self.wake = np.zeros((12,100,3),np.float32)
         self.head = 0
         self.noise = np.random.default_rng(self.seed).uniform(0,1,(12,128,4)).astype(np.float32)
         self.order = (self.noise[:,:,0]**1.38*93).astype(np.int32)
         self.swarm = np.zeros((12,128,3),np.float32)
-        self._flock(0,.35)
-        self.wake[:]=self.wake[:,0:1]
+        self.phase=self.scatter=0
+        for _ in range(100):self._flock(STEP,.35)
         self._cloud(.35)
 
     def subscribe(self,kind,callback):
@@ -168,8 +165,8 @@ class Fabric:
                                     112+17*math.sin(offset+self.time*.69)+5*(i%3))
 
     def _cloud(self,energy):
-        phase=self.time*(1.3+energy)+self.noise[:,:,1]*math.tau
-        radial=self.noise[:,:,2]**.62*(3.7+energy*8.4+12.5*self.tear)*(1+.21*np.sin(self.time*2+self.noise[:,:,0]*11))
+        phase=self.phase+self.noise[:,:,1]*math.tau
+        radial=self.noise[:,:,2]**.62*(4.7+energy*7+9.5*self.scatter)*(1+.21*np.sin(self.time*2+self.noise[:,:,0]*11))
         points=self.wake[np.arange(len(self.flocks))[:,None],(self.head-self.order)%100]
         self.swarm[:]=points
         self.swarm[:,:,0]+=radial*np.cos(phase*1.17)
@@ -207,9 +204,11 @@ class Fabric:
                 self.signal(p,.18+.49*self.charge,"circulation")
                 self.next_pulse=self.time+self.rng.uniform(3.2,6.4)/(1+self.charge)
             self._wave(resonance)
+            self.scatter+=(self.tear-self.scatter)*.094
+            self.phase+=STEP*(1.04+self.charge+self.flash*.61)
             self._flock(STEP,energy+self.flash*.57)
         self.effects=[e for e in self.effects if self.time-e[0]<3.8]
-        self._cloud(energy+self.flash*.57)
+        self._cloud(self.charge)
 
     def summary(self,rider=0):
         v=self.traffic.vehicles[rider%len(self.traffic.vehicles)]

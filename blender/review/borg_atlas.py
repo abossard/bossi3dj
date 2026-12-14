@@ -1,10 +1,11 @@
 """Check and preview the city atlas with NumPy and the Python standard library."""
 
 import argparse
-import importlib.util
+import importlib
 import json
 from pathlib import Path
 import struct
+import sys
 import time
 import zlib
 
@@ -12,9 +13,8 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location("borg_atlas", ROOT / "blender/scenes/synth_borg/atlas.py")
-MODULE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MODULE)
+sys.path.insert(0, str(ROOT / "blender/scenes"))
+MODULE = importlib.import_module("synth_borg.atlas")
 
 
 def png(path, array):
@@ -99,12 +99,17 @@ def main():
     height, width = data.shape[:2]
     seam = np.mean(np.abs(data[:, 0] - data[:, -1]), axis=0)
     adjacent = np.mean(np.abs(data[:, 1:32] - data[:, :31]), axis=(0, 1))
-    x = np.arange(-1680, 1681, 240, dtype=np.float32)
-    on_u = np.arctan(x / 16000) / (2 * np.pi) + 0.5
-    route = sample(data, on_u, np.full_like(on_u, 0.5))[:, 0]
-    between = sample(data, on_u + 120 / (2 * np.pi * 16000), np.full_like(on_u, 0.5 + 120 / (np.pi * 16000)))[:, 0]
+    x = np.linspace(-2200, 2200, 513, dtype=np.float32)
+    east, north = MODULE.plane(x, np.zeros_like(x))
+    route_u = np.arctan(east / 16000) / (2 * np.pi) + 0.5
+    route_v = np.arctan2(north, np.sqrt(east * east + 16000 ** 2)) / np.pi + 0.5
+    route = sample(data, route_u, route_v)[:, 0]
+    off_east, off_north = MODULE.plane(x, np.full_like(x, 120))
+    between = sample(data, np.arctan(off_east / 16000) / (2 * np.pi) + 0.5, np.arctan2(off_north, np.sqrt(off_east * off_east + 16000 ** 2)) / np.pi + 0.5)[:, 0]
     belt_lon = np.linspace(-np.pi, np.pi, 2048)
-    belt = sample(data, belt_lon / (2 * np.pi) + 0.5, MODULE._belt_latitude(belt_lon) / np.pi + 0.5)[:, 0]
+    belt_xyz = MODULE._trunk(belt_lon)
+    belt = sample(data, np.arctan2(belt_xyz[:, 0], belt_xyz[:, 2]) / (2 * np.pi) + 0.5, np.arcsin(belt_xyz[:, 1]) / np.pi + 0.5)[:, 0]
+    anchor = MODULE.plane(120.0, -26.0)
     checks = {
         "shape": list(data.shape),
         "dtype": str(data.dtype),
@@ -128,7 +133,9 @@ def main():
         "pole_rows_channel_span": np.ptp(data[[0, -1]], axis=1).tolist(),
         "main_route_sample_min": float(np.min(route)),
         "main_route_sample_mean": float(np.mean(route)),
-        "between_streets_sample_mean": float(np.mean(between)),
+        "route_offset_120m_sample_mean": float(np.mean(between)),
+        "route_uses_layout_plane": True,
+        "layout_anchor_error_metres": float(np.hypot(anchor[0] - 120, anchor[1] + 26)),
         "planetary_trunk_sample_min": float(np.min(belt)),
         "planetary_trunk_sample_mean": float(np.mean(belt)),
         "night_exchange_uv": [float(np.arctan2(120, 16078) / (2 * np.pi) + 0.5), float(np.arcsin(-26 / 16000) / np.pi + 0.5)],

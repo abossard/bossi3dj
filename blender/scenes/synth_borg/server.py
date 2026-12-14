@@ -14,6 +14,10 @@ import time
 from urllib.parse import parse_qsl, urlsplit
 
 import blender_osc_bridge as bridge
+import numpy as np
+
+from .layout import heading, plane
+from .traffic import BLOCK, OPEN_LINKS
 
 
 LOCAL = "127.0.0.1"
@@ -25,6 +29,32 @@ def _wire(row, value):
         raise ValueError("Supply a finite number")
     value = min(row["max"], max(row["min"], value))
     return round(value) if row["kind"] == "int" else float(value)
+
+
+def _project_map(points):
+    points = np.asarray(points).reshape(-1, 2)
+    x, y = plane(points[:, 0], points[:, 1])
+    return np.rint(np.column_stack((x, y))).astype(int).tolist()
+
+
+def _street_map(stops):
+    streets = sorted({tuple(sorted(edge)) for edge in OPEN_LINKS})
+    nodes = {node for street in streets for node in street}
+    west = min(x for x, _ in nodes)
+    south = min(y for _, y in nodes)
+    span = max(x for x, _ in nodes) - west + 1
+    links = []
+    indices = {}
+    for i, (a, b) in enumerate(streets):
+        indices[a, b] = indices[b, a] = i
+        points = _project_map([(BLOCK * (a[0] + (b[0] - a[0]) * t / 8),
+                                BLOCK * (a[1] + (b[1] - a[1]) * t / 8)) for t in range(9)])
+        ai, bi = ((y - south) * span + x - west for x, y in (a, b))
+        links.append((ai, bi, points))
+    positions = _project_map([stop[2:4] for stop in stops])
+    stations = [(stop[0], *xy) for stop, xy in zip(stops, positions)]
+    x, y = zip(*(point for _, _, path in links for point in path), *positions)
+    return dict(bounds=(min(x), min(y), max(x), max(y)), links=links, stops=stations), indices
 
 
 class Server:
@@ -52,6 +82,7 @@ class Server:
         self._page = (HERE / "control.html").read_bytes()
         self._entities = catalog.summary()
         self._stops = [(s.id, s.name, s.x, s.y, s.h, s.kind) for s in fabric.traffic.stops.values()]
+        self._map, self._street_indices = _street_map(self._stops)
         self._udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             self._udp.setblocking(False)
@@ -109,6 +140,8 @@ class Server:
                             return self.send(image or b"", 200 if image else 204, "image/bmp")
                         if path == "/api/state":
                             return self.send(owner.snapshot)
+                        if path == "/api/map":
+                            return self.send(owner._map)
                         if path == "/api/entities":
                             return self.send(owner._entities)
                         if path not in ("/api/near", "/api/entity"):
@@ -266,13 +299,29 @@ class Server:
         playing = bool(screen and screen.is_animation_playing) if self.playing is None else self.playing
         holds = self.takeover.state(now, self._pause())
         field = self.fabric.field
+        fleet = self.fabric.traffic.vehicles
         return dict(scene="SYNTH-BORG", camera=self.camera or self._cameras.get(self.c["city_view"]),
                     fps=fps, playing=playing, syphon=dict(frames=frames, failed=bool(sender and sender.failed)),
                     controls=self.controls, values={"vj_" + k: v for k, v in self.c.items()},
                     holds=holds, osc=dict(self.osc, hold=sorted(holds)), city=self.fabric.summary(self.c["rider"]),
                     grid=(field[:, :, 0] + 0.6 * field[:, :, 1]).ravel().tolist(),
-                    stops=self._stops, agents=[(v.id, v.x, v.y, v.h, v.heading, v.kind) for v in self.fabric.traffic.vehicles],
-                    events=list(self._events))
+                    stops=self._stops, agents=[(v.id, v.x, v.y, v.h, v.heading, v.kind) for v in fleet],
+                    events=list(self._events), map=self._map_state(fleet))
+
+    def _map_state(self, fleet):
+        rider = fleet[self.c["rider"] % len(fleet)]
+        streets = self._street_indices
+        density = self.c["swarm"]
+        sample = self.fabric.swarm[:, ::12, :2]
+        motes = sample[self.fabric.noise[:, ::12, 3] > 1 - density]
+        signals = [event for event in self._events if event["kind"] == "signal" and
+                   0 <= self.fabric.time - event["time"] < 2]
+        origins = _project_map([event["location"][:2] for event in signals])
+        return dict(agents=_project_map([(v.x, v.y) for v in fleet]), motes=_project_map(motes),
+                    heading=round(heading(rider.x, rider.y, rider.heading), 4),
+                    route=[streets[edge] for edge in rider.route if edge in streets],
+                    closed=sorted({streets[edge] for edge in self.fabric.traffic.closed if edge in streets}),
+                    signals=[(*xy, round(self.fabric.time - event["time"], 2)) for event, xy in zip(signals, origins)])
 
     def close(self):
         if self._unsubscribe is None:

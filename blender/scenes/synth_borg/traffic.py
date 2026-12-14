@@ -25,16 +25,20 @@ class Lane:
     height: float
     capacity: int
     cruise: float
-    acceleration: float
-    brake: float
     dwell: float
+    empty_kg: int
+    unit_kg: int
+    thrust_n: int
+    brake_n: int
+    lateral_n: int
+    drag: float
 
 
 LANES = {
-    "ground": Lane(8, 1.2, 1.2, 8.8, 4.6, 2.4, 5, 18, 2.8, 4.1, 2.3),
-    "car": Lane(11, 46, 36, 8.8, 4.6, 2.4, 5, 37, 5.2, 7.8, 2.8),
-    "transit": Lane(15, 92, 78, 22, 8.5, 4.5, 86, 31, 3.4, 5.6, 4.7),
-    "freight": Lane(19, 160, 143, 30, 13, 6, 28, 24, 2.2, 4.2, 6.4),
+    "ground": Lane(8, 1.2, 1.2, 8.8, 4.6, 2.4, 5, 18, 2.3, 2650, 85, 9900, 15800, 11400, 1.4),
+    "car": Lane(11, 46, 36, 8.8, 4.6, 2.4, 5, 37, 2.8, 3750, 85, 23600, 35700, 17900, 3.7),
+    "transit": Lane(15, 92, 78, 22, 8.5, 4.5, 86, 31, 4.7, 15700, 85, 80500, 148000, 74500, 10.5),
+    "freight": Lane(19, 160, 143, 30, 13, 6, 28, 24, 6.4, 33000, 1250, 174000, 343000, 179000, 23),
 }
 
 STATIONS = {
@@ -71,9 +75,6 @@ STATIONS = {
 }
 
 DISRUPTION = (((-1, 0), (0, 0)), ((0, 0), (-1, 0)), ((0, -1), (0, 0)))
-NODES = {(i, j): tuple((i + a, j + b) for a, b in (E, N, W, S)
-                       if abs(i + a) <= 8 and abs(j + b) <= 8)
-         for i in range(-8, 9) for j in range(-8, 9)}
 
 
 @dataclass(slots=True)
@@ -103,6 +104,31 @@ def make_stops():
             demand = 0.4 + 1.5 * exp(-hypot(x, y) / 900)
             stations[key] = Stop(key, name, kind, edge, x, y, LANES[kind].berth, atan2(dy, dx), demand)
     return stations
+
+
+def _street_plan():
+    nodes = {(i, j): [(i + a, j + b) for a, b in (E, N, W, S) if abs(i + a) <= 8 and abs(j + b) <= 8]
+             for i in range(-8, 9) for j in range(-8, 9)}
+    protected = {s.edge for s in make_stops().values()}
+    protected.update(((i, 0), (i + 1, 0)) for i in range(-4, 5))
+    protected.update(((i, j), (i + 1, j)) for j in (-1, 1) for i in (-1, 0))
+    protected.update(((i, j), (i, j + 1)) for i in (-1, 0, 1) for j in (-1, 0))
+    choices = [(a, b) for a in nodes for b in nodes[a]
+               if a < b and (a, b) not in protected and (b, a) not in protected]
+    Random(1980).shuffle(choices)
+    remaining = sum(map(len, nodes.values())) // 8
+    for a, b in choices:
+        if min(len(nodes[a]), len(nodes[b])) > 2:
+            nodes[a].remove(b)
+            nodes[b].remove(a)
+            remaining -= 1
+            if remaining == 0:
+                break
+    return {a: tuple(exits) for a, exits in nodes.items()}
+
+
+NODES = _street_plan()
+OPEN_LINKS = frozenset((a, b) for a, exits in NODES.items() for b in exits)
 
 
 def _path(start, target, closed, loads, kind):
@@ -142,17 +168,35 @@ class Vehicle:
         self.origin, self.destination = origin.id, goal.id
         lane = self.lane = LANES[self.kind]
         self.length, self.width, self.height = lane.length, lane.width, lane.height
-        self.capacity, self.load = lane.capacity, rng.randint(1, lane.capacity)
+        self.empty_kg, self.capacity = lane.empty_kg, lane.capacity
+        self.radius = 0
+        self.load = rng.randint(1, lane.capacity)
         self.cruise = lane.cruise * rng.uniform(0.84, 1)
-        self.gap = self.length + 9
+        self.gap = self.length * 1.7 + 5
+        self.gate = GATE - max(0, self.length - 19) * 2
         self.progress = progress
-        self.speed = min(self.cruise * 0.63, sqrt(2 * lane.brake * (GATE - progress)))
-        self.heading = 0.0
+        self.speed = min(self.cruise * 0.63, sqrt(1.45 * self.brake * (self.gate - progress)))
+        self.heading = self.bank = self.acceleration = 0.0
         self.state = "cruise"
         self.wait = self.departure_at = 0.0
         self.reserved = self.departing = self.blocked = False
         self.plan(route)
         self.pose()
+
+    @property
+    def load(self):
+        return self._load
+
+    @load.setter
+    def load(self, units):
+        self._load = units
+        self.payload_kg = units * self.lane.unit_kg
+        self.mass_kg = self.empty_kg + self.payload_kg
+        self.brake = self.lane.brake_n / self.mass_kg
+        self.jerk = 1.86 * self.brake
+        self.response = 1 - exp(-5.2 * self.empty_kg / self.mass_kg / HZ)
+        self.lateral = self.lane.lateral_n / self.mass_kg
+        self.turn_limit = sqrt(self.lateral * self.radius)
 
     def plan(self, route):
         self.route = route
@@ -167,20 +211,39 @@ class Vehicle:
             self.turn = self.dx * (c[1] - b[1]) - self.dy * (c[0] - b[0])
         self.radius = CORNER + self.turn * self.lane.offset
         self.crossing = pi * self.radius / 2 if self.turn else 2 * CORNER
-        self.turn_limit = sqrt(3.6 * self.radius) if self.turn else self.cruise
+        self.turn_limit = sqrt(self.lateral * self.radius) if self.turn else self.cruise
+
+    def drive(self, gap):
+        speed = self.speed
+        drag = self.lane.drag * speed * speed
+        service = self.brake * 0.81
+        stop_speed = sqrt(2 * service * gap + (0.18 * service) ** 2)
+        demand = min(3 * (self.cruise - speed), 3 * (stop_speed - 0.18 * service - speed)
+                     - service * speed / stop_speed)
+        if self.turn and self.reserved:
+            runway = max(0, EXIT - self.progress - speed * 0.35)
+            limit = sqrt(self.turn_limit ** 2 + 2 * service * runway)
+            demand = min(demand, 3 * (limit - speed))
+        thrust = min(self.lane.thrust_n, max(-self.lane.brake_n, demand * self.mass_kg + drag))
+        change = (thrust - drag) / self.mass_kg - self.acceleration
+        self.acceleration += min(self.jerk / HZ, max(-self.jerk / HZ, change))
+        self.speed = max(0, min(self.cruise, speed + self.acceleration / HZ))
+        if gap < 0.003 and self.speed < 0.015:
+            self.progress += gap
+            self.speed = self.acceleration = 0.0
+        else:
+            self.progress += min(gap, (speed + self.speed) / (2 * HZ * sqrt(1 + self.slope)))
 
     def pose(self):
         p, dx, dy = self.progress, self.dx, self.dy
         lane = self.lane
         offset, self.h = lane.offset, lane.altitude
-        self.bank = self.pitch = self.slope = 0.0
-        along, angle = p, 0.0
+        self.pitch = self.slope = 0.0
+        along, angle, lateral = p, 0.0, 0.0
         if p > EXIT and self.turn:
             angle = self.turn * (p - EXIT) / self.radius
             along = EXIT + self.radius * abs(sin(angle))
             offset -= self.turn * self.radius * (1 - cos(angle))
-            if self.kind != "ground":
-                self.bank = -self.turn * atan2(self.speed ** 2, self.radius * 9.81) * sin(2 * abs(angle))
         elif self.departing or (len(self.route) == 1 and not self.blocked):
             u = (p - CORNER) * pi / (HALF - CORNER)
             blend = (1 - cos(u)) / 2
@@ -192,6 +255,15 @@ class Vehicle:
             angle = -atan2(side, 1)
             self.slope = side * side + up * up
             self.pitch = atan2(up, sqrt(1 + side * side))
+            lateral = -(26 - lane.offset) * cos(u) * (pi / (HALF - CORNER)) ** 2 * 0.5 * self.speed ** 2
+        if self.turn and self.reserved:
+            roll_in = min(1, max(0, 0.65 + (p - EXIT) / 10))
+            roll_out = min(1, max(0, (EXIT + self.crossing - p) / 10))
+            lateral = self.turn * self.speed ** 2 / self.radius * roll_in * roll_out
+        if self.kind != "ground":
+            target = -atan2(max(-self.lateral, min(self.lateral, lateral)), 9.81)
+            self.bank += (target - self.bank) * self.response
+            self.pitch -= 0.32 * atan2(self.acceleration, 9.81)
         self.heading += remainder(atan2(dy, dx) + angle - self.heading, tau)
         self.x = BLOCK * self.edge[0][0] + dx * along + dy * offset
         self.y = BLOCK * self.edge[0][1] + dy * along - dx * offset
@@ -334,7 +406,8 @@ class Traffic:
         v.departure_at = self.time + v.lane.dwell + (on + off) / v.capacity * 1.7 + self.rng.uniform(0, 1.6)
         if self.activity > 0.25:
             v.departure_at = 3 * ceil(v.departure_at / 3)
-        self._emit("arrival", v, stop=stop.id, boarded=on, unloaded=off, load=v.load, departure_at=v.departure_at)
+        self._emit("arrival", v, stop=stop.id, boarded=on, unloaded=off, load=v.load, departure_at=v.departure_at,
+                   payload_kg=v.payload_kg, mass_kg=v.mass_kg)
 
     def _depart(self, v):
         home = self.stops[v.origin]
@@ -351,7 +424,8 @@ class Traffic:
         self._assign(v, v.route[1:], 1)
         v.state = "depart"
         home.departures += 1
-        self._emit("departure", v, stop=home.id, destination=goal.id, route=v.route, load=v.load)
+        self._emit("departure", v, stop=home.id, destination=goal.id, route=v.route, load=v.load,
+                   payload_kg=v.payload_kg, mass_kg=v.mass_kg)
 
     def _room(self, v):
         other = self._lanes.get((v.kind, v.route[1]))
@@ -391,23 +465,17 @@ class Traffic:
         lane = self._lanes[v.key]
         lead = lane[lane.index(v) - 1] if lane[0] is not v else None
         p, speed = v.progress, v.speed
-        brake = v.lane.brake
-        stop_at = HALF if len(v.route) == 1 and not v.blocked else GATE
+        stop_at = HALF if len(v.route) == 1 and not v.blocked else v.gate
         if lead:
             stop_at = min(stop_at, lead.progress - v.gap)
-        elif len(v.route) > 1 and not v.reserved and stop_at - p <= speed * speed / (2 * brake) + 8:
+        elif len(v.route) > 1 and not v.reserved and stop_at - p <= speed * speed / (1.62 * v.brake) + speed * 0.42 + 9:
             self._reserve(v)
-        limit = v.cruise
         if v.reserved:
-            limit = min(limit, sqrt(v.turn_limit ** 2 + 2 * brake * max(0, EXIT - p)))
-            stop_at = EXIT + v.crossing + (HALF if len(v.route) == 2 else GATE) - CORNER
+            stop_at = EXIT + v.crossing + (HALF if len(v.route) == 2 else v.gate) - CORNER
             other = self._lanes.get((v.kind, v.route[1]))
             if other:
                 stop_at = min(stop_at, EXIT + v.crossing + other[-1].progress - CORNER - v.gap)
-        gap = max(0, stop_at - p)
-        limit = min(limit, sqrt(2 * brake * gap + (brake / HZ) ** 2) - brake / HZ)
-        v.speed = max(0, speed - brake / HZ, min(speed + v.lane.acceleration / HZ, limit))
-        v.progress += min(gap, v.speed / HZ / sqrt(1 + v.slope))
+        v.drive(max(0, stop_at - p))
         if v.progress >= EXIT:
             v.departing = False
         if v.progress >= EXIT + v.crossing:
@@ -418,8 +486,8 @@ class Traffic:
             v.reserved = False
             v.plan(v.route[1:])
             self._lanes.setdefault(v.key, []).append(v)
-        if len(v.route) == 1 and not v.blocked and HALF - v.progress < 0.001:
-            v.progress, v.speed = HALF, 0.0
+        if len(v.route) == 1 and not v.blocked and v.progress == HALF and not v.speed:
+            v.bank = 0.0
             v.pose()
             self._arrive(v)
             return
