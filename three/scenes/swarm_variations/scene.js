@@ -36,10 +36,10 @@ export default {
     post.bloom.radius=.421;
     const [distance,pull,elevation,angle,tx,ty,power]=directions[name];
     let age=24,tension=0,kick=0;
-    this.animate=({t,dt,c,hits})=>{
-      if(hits.drop||hits.shock)age=0;
+    this.animate=({t,dt,c,hits,peak})=>{
+      if(hits.drop)age=0;
       else age+=dt;
-      kick=hits.hit?1:kick*exp(-8.59*dt);
+      kick=hits.hit ? 1 : hits.shock&&!hits.drop ? .57*(peak?.shock??1) : kick*exp(-8.59*dt);
       tension+=((c.build??0)-tension)*(1-exp(-7.3*dt));
       const cycle=TAU*(t%15)/15;
       const build=tension*(1-ramp(age/.46)+ramp((age-1.58)/1.92));
@@ -50,13 +50,13 @@ export default {
       const beat=c.beat??0,energy=c.energy??.3;
       u.phase.value=cycle;
       u.precession.value=sin(cycle+.61);
-      u.bass.value=.426*(c.bass??0)+.147*beat;
+      u.bass.value=.426*(c.bass??0)+.147*beat+.288*kick;
       u.wind.value=.216*sin(cycle*2)+.216*energy*sin(cycle)+.412*build;
       u.open.value=open;
       u.build.value=build;
       u.flare.value=flare+.381*(c.drop_env??0)+kick*.316;
       u.heat.value=.106*sin((c.hue??0)*TAU)+.03*beat+.076*build;
-      u.intensity.value=power*(.743+.421*(c.level??.5)+.16*build+.432*flare);
+      u.intensity.value=power*(.743+.421*(c.level??.5)+.16*build+.432*flare+.253*kick);
       u.pulse.value=1.05+min(5,age*1.71);
       primary.rotation.set(.13*sin(cycle),cycle,.13);
       if(moon){
