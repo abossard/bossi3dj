@@ -11,7 +11,7 @@ $("swarm").previousElementSibling.hidden=!variants.length;
 $("all").hidden=variants.length!==4;
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,"0")).join(":");
 const previews=entry=>"media/"+entry.id;
-const beats=[[0,"Orbit"],[5.7,"Build"],[7.5,"Drop"],[8.85,"Peak"],[12.5,"Return"]];
+const beats=[[0,"Orbit"],[5.7,"Build"],[7.5,"Drop"],[8.85,"Spread"],[12.5,"Return"]];
 let active,other,stage,timer,view="film",playing=true,queue=[],ticket=0;
 let previous=0,requested=0,loading=false,partners=[];
 
@@ -27,8 +27,9 @@ function announce(text=""){
 }
 function paint(){
   const live=view==="live",side=view==="compare";
-  document.title=active.title+" · Three Show";
-  $("name").textContent=active.title;
+  const title=side&&other===all?"Swarm":active.title;
+  document.title=title+" · Three Show";
+  $("name").textContent=title;
   $("comparison").hidden=!side;
   $("screens").classList.toggle("compare",side);
   $("screens").classList.toggle("grid",side&&other===all);
@@ -70,7 +71,7 @@ function paint(){
   $("download").querySelector("span").textContent="Download "+(side?active.title+" ":"")+(active.master?"4K":"1080p");
 }
 function position(t){
-  $("clock").value=clock(t);
+  $("clock").value=clock(t)+"."+String(Math.floor(100*t+.0001)%100).padStart(2,"0");
   seek.value=t;
 }
 function jump(sec){

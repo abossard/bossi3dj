@@ -43,7 +43,7 @@ const shot = async (name,width=1440,height=960)=>{
       if(elem)boxes[id]=["x","y","width","height"].map(k=>Math.round(elem.getBoundingClientRect()[k]));
     }
     const broken=Array.from(document.images).filter(im=>im.complete && !im.naturalWidth && im.loading!=="lazy").map(im=>im.src);
-    const overflow=Array.from(document.querySelectorAll("main button,aside button, .fileRow, #selector, #readiness")).filter(
+    const overflow=Array.from(document.querySelectorAll("main button,aside button, .fileRow, #selector, #readiness, #player #live, #library a")).filter(
       el=>el.offsetWidth>0 && el.scrollWidth>el.clientWidth+2).map(el=>el.textContent.trim().slice(0,54));
     return {boxes,broken,overflow,scroll:document.documentElement.scrollWidth};
   });
@@ -307,6 +307,10 @@ async function checkLiveMachines() {
     await page.locator("#build").press("End");
     await stage.waitForFunction(n=>window.__kit.controls.c.build===1 && window.__kit.frames>=n+55,start.frames);
     await shot(i+"1-loaded");
+    if(films&&!i){
+      await shot("00-live-phone",320,740);
+      await page.setViewportSize({width:1440,height:960});
+    }
     const loaded=await state();
     await page.locator("#drop").click();
     await stage.waitForFunction(n=>window.__kit.controls.hitsTotal.drop===1 && window.__kit.frames>=n+22,loaded.frames);
