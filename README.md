@@ -2,6 +2,8 @@
 
 Run `make studio` and open [Show Studio](http://127.0.0.1:8770/) to preview a project, rebuild it and prepare a show folder. See [soundcheck and handover](docs/studio.md).
 
+In Three Show, open [Planet-scale robots](http://127.0.0.1:8770/machines/) to compare three machines across two rounds. Try **Live test** to load and release each mechanism. The [review notes](studio/machines/review.md) include both camera views and the scores.
+
 Live visuals for music. A 3D scene reacts to the sound, and you mix its picture on a projector or screen. To run a show, read the [handbook](docs/handbook.md).
 
 How it works, in four steps:
