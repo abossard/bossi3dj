@@ -1,0 +1,247 @@
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import os
+import select
+import socket
+import struct
+import subprocess
+import sys
+import time
+import urllib.request
+
+from PIL import Image, ImageOps
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from osc.lab import encode_message
+
+UDP = 19492
+PAGE = 19493
+SERVER = "THREE_TEST_NATIVE"
+OUT = ROOT/"studio/local/native/check"
+PROBE = ROOT/"three/tests/dist/syphon_probe"
+
+
+def send(*pairs):
+    bundle = b"#bundle\0" + struct.pack(">Q", 1)
+    for key, value in pairs:
+        message = encode_message("/vj/" + key, [value])
+        bundle += struct.pack(">I", len(message)) + message
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.sendto(bundle, ("127.0.0.1", UDP))
+
+
+def state():
+    with urllib.request.urlopen(f"http://127.0.0.1:{PAGE}/api/state", timeout=2) as r:
+        data = json.load(r)
+    assert data["syphon_name"] == SERVER and data["host"]["osc_port"] == UDP
+    return data
+
+
+def wait_for(test, timeout=10):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        data = state()
+        if test(data):
+            return data
+        time.sleep(.04)
+    raise RuntimeError(f"Timed out at frame {data['frames']} with {data['kit']['scene_name']}")
+
+
+def cut(index):
+    start = time.monotonic()
+    send(("scene", index), ("cam", 0), ("build", .2))
+    data = wait_for(lambda d: d["kit"]["values"]["/vj/scene"]["value"] == index)
+    after = wait_for(lambda d: d["frames"] > data["frames"] + 3)
+    print(index, after["frames"], round(time.monotonic() - start, 3), after["kit"]["scene_name"], flush=True)
+    return after
+
+
+def command(player, name):
+    player.stdin.write(str(name)+"\n")
+    player.stdin.flush()
+
+
+def response(player):
+    ready, _, _ = select.select([player.stdout], [], [], 7)
+    assert ready, "No reply from Three Live"
+    line = player.stdout.readline().strip()
+    print(line, flush=True)
+    return line
+
+
+@contextmanager
+def launch():
+    OUT.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(prefix="Three Live ") as temp:
+        subprocess.run(["ditto", "-x", "-k", OUT.parent/"Three Live.zip", temp], check=True)
+        app = Path(temp)/"Three Live/Three Live.app"
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+        start = time.monotonic()
+        player = subprocess.Popen([app/"Contents/MacOS/Three Live", "--test"], cwd=temp,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        try:
+            line = response(player).split()
+            assert line[0] == "WINDOW"
+            window, host = int(line[1]), int(line[3])
+            while time.monotonic()-start < 10:
+                try:
+                    if state()["host"]["pid"] == host:
+                        break
+                except OSError:
+                    time.sleep(.1)
+            send(("flight_auto",0))
+            data = wait_for(lambda d: d["frames"] > 8, 65)
+            assert data["backend"] == "webgpu" and data["host"]["pid"] == host
+            print("Ready", round(time.monotonic()-start, 2), "s", data["syphon_uuid"], flush=True)
+            yield player, window
+        finally:
+            player.stdin.close()
+            try:
+                player.wait(timeout=7)
+            except subprocess.TimeoutExpired:
+                player.kill()
+                raise
+        assert player.returncode == 0
+        try:
+            os.kill(host, 0)
+        except ProcessLookupError:
+            return
+        raise RuntimeError("The renderer stayed open after Quit")
+
+
+def window_grab(player, filename):
+    png = OUT/(filename+".png")
+    command(player, "snapshot")
+    data = response(player)
+    assert data.startswith("SNAPSHOT ")
+    Path(data.removeprefix("SNAPSHOT ")).replace(png)
+    with Image.open(png) as source:
+        print(filename, source.size, np.asarray(source.convert("RGB")).mean().round(2), flush=True)
+
+
+def grab(name):
+    png = OUT/(name+".png")
+    subprocess.run([PROBE, "grab", "--server", SERVER, "--app", "three-host",
+                    "--timeout", "4", "--out", png], check=True, stdout=subprocess.DEVNULL)
+    with Image.open(png) as source:
+        assert source.size == (1920,1080)
+        image = np.asarray(source.convert("RGB").resize((480,270)), dtype=np.float32)
+    assert np.mean(image.max(axis=2)>24) > .005 and image.std() > 3, name
+    print(name, round(float(image.mean()), 2), round(float(image.std()), 2), flush=True)
+    return image
+
+
+def sheet(name, files, columns, tile=(480,270)):
+    w,h = tile
+    contact = Image.new("RGB", ((w+4)*columns, (h+4)*((len(files)+columns-1)//columns)), "#242529")
+    for i, key in enumerate(files):
+        with Image.open(OUT/(key+".png")) as source:
+            copy = ImageOps.contain(source.convert("RGB"), tile)
+            contact.paste(copy, ((i%columns)*(w+4)+2, (i//columns)*(h+4)+2))
+    contact.save(OUT/(name+".jpg"), quality=95)
+
+
+def check_views(player):
+    tiles, changes = [], []
+    rows = state()["kit"]["controls"]
+    assert len(rows) == 30
+    for index in range(13):
+        data = cut(index)
+        values = data["kit"]["values"]
+        assert values["/vj/scene"]["source"] == "osc"
+        name = f"view-{index:02d}"
+        a = grab(name+"a")
+        send(("pulse",1),("pulse",1),("pulse",0))
+        hit = values["/vj/pulse"]["hits_total"]+1
+        wait_for(lambda d: d["kit"]["values"]["/vj/pulse"]["hits_total"] == hit)
+        time.sleep(.51)
+        b = grab(name+"b")
+        changes.append(round(float(abs(a-b).mean()), 3))
+        assert changes[-1] > .04, f"Still view {index}"
+        tiles.extend([name+"a", name+"b"])
+        if index in (0,3,4,12):
+            window_grab(player, "desk-"+str(index))
+            if index == 4:
+                command(player, "clean")
+                window_grab(player, "clean")
+                command(player, "clean")
+    sheet("views", tiles, 4)
+    sheet("desk", ["desk-0","desk-3","desk-4","desk-12","clean","view-04a"], 2, (480,312))
+    with Image.open(OUT/"view-04a.png") as grid:
+        for i in range(4):
+            x, y = 960*(i%2), 540*(i//2)
+            a = np.array(grid.crop((x,y,x+960,y+540)).convert("L").resize((96,54)), float)
+            with Image.open(OUT/f"view-{5+i:02d}a.png") as single:
+                b = np.array(single.convert("L").resize((96,54)), float)
+            direct, inverted = [np.corrcoef(v.ravel(), b.ravel())[0,1] for v in (a,a[::-1])]
+            print("Tile", i, "direct", round(direct,3), "flipped", round(inverted,3))
+            assert direct > inverted
+    print("Motion", changes, flush=True)
+    return changes
+
+
+def check_controls(player):
+    command(player, 3)
+    wait_for(lambda d:d["kit"]["values"]["/vj/scene"]["value"] == 3)
+    send(("gravity_x",.45),("gravity_y",.54),("gravity",1))
+    wait_for(lambda d:d["kit"]["values"]["/vj/gravity"]["value"] == 1)
+    time.sleep(1.3)
+    grab("pull")
+    send(("gravity_x",.65),("gravity_y",.4))
+    time.sleep(.45)
+    send(("gravity",0))
+    wait_for(lambda d:d["kit"]["values"]["/vj/gravity"]["value"] == 0)
+    grab("wave")
+    time.sleep(.71)
+    grab("release")
+    rows = state()["kit"]["controls"]
+    numbers = {r["name"]: .66 for r in rows if r["kind"] == "float"}
+    numbers.update(cam=2,scene=2,flight_auto=0,gravity=0)
+    send(*numbers.items())
+    data = wait_for(lambda d:all(abs(d["kit"]["values"]["/vj/"+k]["value"]-v) < .001 for k,v in numbers.items()))
+    triggers = [r["name"] for r in rows if r["kind"]=="trigger"]
+    previous = {k:data["kit"]["values"]["/vj/"+k]["hits_total"] for k in triggers}
+    send(*[(k,v) for k in triggers for v in (1,1,0)])
+    wait_for(lambda d:all(d["kit"]["values"]["/vj/"+k]["hits_total"]==n+1 for k,n in previous.items()))
+    assert len(numbers)+len(triggers)==30
+    print(f"Read back {len(numbers)} values and {len(triggers)} trigger edges", flush=True)
+    send(*[(r["name"],r["default"]) for r in rows if r["kind"]=="float"])
+    command(player,0)
+    data=wait_for(lambda d:d["kit"]["scene_name"]=="Ready · Swarm")
+    n=data["kit"]["values"]["/vj/pulse"]["hits_total"]
+    command(player,"pulse")
+    data=wait_for(lambda d:d["kit"]["values"]["/vj/pulse"]["hits_total"]==n+1)
+    assert data["kit"]["scene_name"]=="Ready · Swarm"
+    command(player,"cue")
+    for phase in ("Launch","Climb","Coast","In the rings","Braking","Landed"):
+        wait_for(lambda d:d["kit"]["scene_name"]==phase+" · Swarm",20)
+        grab(phase)
+    wait_for(lambda d:d["kit"]["scene_name"]=="Ready · Dawn",8)
+    command(player,"auto")
+    wait_for(lambda d:d["kit"]["scene_name"]=="Launch · Dawn",7)
+    grab("return")
+    sheet("flight", ["pull","wave","release","Launch","Climb","Coast","In the rings","Braking","Landed","return"], 2)
+    final=state()
+    assert final["osc"]["messages_dropped"] == final["osc"]["queue_dropped"] == 0
+    print("OSC",final["osc"],flush=True)
+    return final
+
+
+if __name__ == "__main__":
+    with launch() as (player, window):
+        changes = check_views(player)
+        if "--fullscreen" in sys.argv:
+            command(player,"full")
+            assert response(player) == "FULL"
+            window_grab(player, "fullscreen")
+            command(player,"full")
+            assert response(player) == "WINDOWED"
+            sheet("screen", ["view-12b","fullscreen"], 2, (480,312))
+        final = check_controls(player)
+    (OUT/"result.json").write_text(json.dumps(dict(motion=changes,frames=final["frames"],
+                                  backend=final["backend"],osc=final["osc"]),indent=2)+"\n")
+    print("Three Live closed. The renderer stopped.")
