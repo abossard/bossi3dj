@@ -2,6 +2,8 @@
 
 Run `make studio` and open [Show Studio](http://127.0.0.1:8770/) to preview a project, rebuild it and prepare a show folder. See [soundcheck and handover](docs/studio.md).
 
+[1] Open [SYNTH-BORG](http://127.0.0.1:8770/#borg) to review the live Blender Planet Scene and prepare its show ZIP. Use the [live controller](http://127.0.0.1:9210/) when the scene is on air. See [cameras and OSC](docs/studio.md#synth-borg).
+
 [1] In the Three Show checkout, open [Three Live for Mac](http://127.0.0.1:8770/#native) to prepare 13 live views in one app. Send the view number to `/vj/scene` on local UDP 9201. Open the [drive cutaway](http://127.0.0.1:8770/native/drive), the [83-control OSC map](http://127.0.0.1:8770/native/OSC.txt) or the [Mac guide](docs/studio.md#three-live-for-mac).
 
 Fly Dawn Carrier through the rings in [The Crossing](http://127.0.0.1:8770/films/?scene=crossing&live=1). Watch [Orbital Swarm](http://127.0.0.1:8770/films/?scene=kepler&live=1) or [all four live Swarm variations](http://127.0.0.1:8770/films/?scene=all&live=1). Select **Audio input**, **Open track** or **Magic OSC**. See [live inputs and the native show](docs/studio.md#live-visuals).

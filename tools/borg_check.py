@@ -77,11 +77,11 @@ def capture(folder):
     output.mkdir(exist_ok=True,parents=True)
     track=music()
     shots=[(0,1,"Orbit"),(4,2,"Approach"),(12,3,"Night Exchange"),(16,4,"Ride"),
-           (22,6,"Platform"),(29,5,"Street"),(34,7,"Swarm"),(39,9,"Power grid"),
+           (22,6,"Platform"),(29,5,"Street"),(32.5,7,"Swarm"),(40,9,"Power grid"),
            (44,8,"Skyline"),(48,1,"Return")]
     cues=[(t,"city_view",v) for t,v,_ in shots]+[(0,"cam_speed",.3),(0,"traffic",.48),
-          (1.6,"signal",1),(14,"signal",1),(23,"signal",1),(35,"disrupt",1),
-          (39.5,"signal",1),(41.2,"signal",1),(45.6,"city_glow",.61)]
+          (1.6,"signal",1),(14,"signal",1),(23,"signal",1),(34,"disrupt",1),
+          (40.2,"signal",1),(41.2,"signal",1),(45.6,"city_glow",.61)]
     cues.sort()
     proc=start(folder,show)
     try:
@@ -146,8 +146,11 @@ def capture(folder):
             print("Output",stats)
             if not all(stats[k] for k in ("arrivals","waves","closures","osc_packets")) or stats["dropped"]:
                 raise RuntimeError("Review the recorded OSC, traffic and wave counts.")
-            if len(set(s["view"] for s in samples))<9 or any(b["frames"]<=a["frames"] for a,b in zip(samples,samples[1:])):
-                raise RuntimeError("A camera did not change or a picture stalled.")
+            views=sorted(set(s["view"] for s in samples))
+            stalled=[(a["time"],a["view"]) for a,b in zip(samples,samples[1:]) if b["frames"]<=a["frames"]]
+            if len(views)<9 or stalled:
+                save(output/"failed-trace.json",dict(samples=samples,stats=stats))
+                raise RuntimeError(f"Camera views {views}. Stalls {stalled}.")
             names=[]
             posters=[]
             for j,(at,view,title) in enumerate(shots):

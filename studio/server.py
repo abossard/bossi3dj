@@ -406,8 +406,9 @@ def launch(body):
         show = details(key)
         if not show["current"] or show["build"].get("version") != body.get("version"):
             raise ValueError("Rebuild SYNTH-BORG before recording a preview.")
-        cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "borg", "--no-wait", "--",
-               str(ROOT/".venv/bin/python"), "tools/borg_check.py", "--capture", str(folder)]
+        cmd = [str(ROOT/".venv/bin/python"), "tools/borg_check.py", "--capture", str(folder)]
+        if (ROOT/"tools/gpu_lock.py").is_file():
+            cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "borg", "--no-wait", "--", *cmd]
     elif action == "preview" or (action == "render" and key == "robot"):
         if p["group"] != "three" and key != "robot" and not key.startswith("orchard7"):
             raise ValueError("No renderer for this project.")

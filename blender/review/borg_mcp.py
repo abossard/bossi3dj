@@ -20,6 +20,12 @@ result=dict(version=bpy.app.version_string, name=s.name, engine=s.render.engine,
 
 async def inspect(action):
     code=INFO
+    authoring=action==["build","save","reopen"]
+    if authoring:
+        sys.path.insert(0,str(ROOT))
+        from studio.projects import PROJECTS, digest, save, sha, snapshot
+        rows,missing=snapshot(PROJECTS["borg"])
+        if missing:raise FileNotFoundError(missing)
     done=OUT/"mcp-result.json"
     if action:
         lock=subprocess.check_output([sys.executable,ROOT/"tools/blender_lock.py","hook"],
@@ -65,6 +71,13 @@ result={{"scheduled":True}}
             await asyncio.sleep(.25)
         data=json.loads(done.read_text())
         if "error" in data:raise RuntimeError(data["error"])
+        if authoring:
+            out=ROOT/"studio/local/borg/authoring/synth_borg.blend"
+            if (data.get("out")!=str(out) or not data.get("registered") or data["loaded"]!=data["objects"]
+                or data["external"] or any(not packed and kind!="GENERATED" for _,kind,packed,_ in data["images"])):
+                raise RuntimeError("The reopened city has missing or external data.")
+            if snapshot(PROJECTS["borg"])!=(rows,[]):raise RuntimeError("The source changed during the build.")
+            save(out.parent/"scene.json",dict(inputs=digest(rows),sha256=sha(out),external=[]))
         print(json.dumps(data))
 
 

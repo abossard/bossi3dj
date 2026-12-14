@@ -71,6 +71,7 @@ class Fabric:
         self.wake = np.zeros((12,100,3),np.float32)
         self.head = 0
         self.noise = np.random.default_rng(self.seed).uniform(0,1,(12,128,4)).astype(np.float32)
+        self.air_velocity = np.zeros((12,3))
         self.order = (self.noise[:,:,0]**1.38*93).astype(np.int32)
         self.swarm = np.zeros((12,128,3),np.float32)
         self.phase=self.scatter=0
@@ -163,8 +164,16 @@ class Fabric:
                 else:
                     t=1
             group[0:3]=p,q,t
-            self.wake[i,self.head]=((p[0]+(q[0]-p[0])*t)*BLOCK,(p[1]+(q[1]-p[1])*t)*BLOCK,
-                                    (384 if i<3 else 112)+17*math.sin(offset+self.time*.69)+5*(i%3))
+            target=((p[0]+(q[0]-p[0])*t)*BLOCK,(p[1]+(q[1]-p[1])*t)*BLOCK,
+                    (384 if i<3 else 112)+17*math.sin(offset+self.time*.69)+5*(i%3))
+            last=self.wake[i,self.head-1]
+            if last[2]==0:
+                self.wake[i,self.head]=target
+            else:
+                velocity=self.air_velocity[i]
+                omega=8.5 if i<3 else 13.
+                velocity+=(omega**2*(target-last)-2*omega*velocity)*dt
+                self.wake[i,self.head]=last+velocity*dt
 
     def _cloud(self,energy):
         phase=self.phase+self.noise[:,:,1]*math.tau
@@ -175,8 +184,9 @@ class Fabric:
         self.swarm[:,:,1]+=radial*np.sin(phase*.86)
         self.swarm[:,:,2]+=radial*np.sin(phase+self.noise[:,:,0]*8)*.61
         halves=np.where(self.noise[:3,:,1]>.5,1,-1)
-        self.swarm[:3,:,2]+=halves*18*self.scatter
-        self.swarm[:3,:,0]+=halves*13*self.scatter
+        split=halves*min(1,1.55*self.scatter**2)
+        self.swarm[:3,:,2]+=split*15
+        self.swarm[:3,:,0]+=split*8
 
     def advance(self,dt,c):
         self.rest+=dt

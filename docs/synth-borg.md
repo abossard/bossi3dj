@@ -82,3 +82,20 @@
 - [1] Studio downloaded edition `7a2807067de4` and verified its extracted copy in a different folder. The browser exercised 25 controls, selected a vehicle, followed it, sent Signal and Disrupt, and restored the defaults. The test used private ports.
 - [2] A second silent 53 s rehearsal received the same 17,869 packets. It showed 72 arrivals, 60 waves and 15 route changes. The Syphon recording has 1,272 frames at 1920 × 1080. At Night Exchange the rider loaded 86 people and departed. The first rehearsal had 52 arrivals and 25 route changes.
 - [2] The descent now keeps its direction. The latest motion review still shows square marks on the limb. The swarm can disappear in the sky and sparks can obscure the platform. Inspect the same views after changing the drawing distance, framing and sparks. Check the full range of light colours against the dark structures.
+
+### Rehearsal and inspection
+
+- [3] Run `make test` and `make verify`. Use `.venv/bin/python blender/review/borg_traffic.py --count 144 --seconds 180 --rates 30 60 120`. Repeat with `--catalog` and `--server` separately. The catalog check projects the selected vehicle into the camera and follows one pulse across the network.
+- [2] With diagnostic seed 1, the wave reached the first junction at 0.20 s, the fourth at 0.87 s and the eighth at 1.87 s. At 2 s the pulse was 0.0038 and the stored light remained 0.299 above its starting level. The selected car stayed within 0.254 of a half frame from centre through boarding. The maximum camera step was 1.254 m at 30 updates per second.
+- [3] With the Blender Lab MCP environment active, run `python -I blender/review/borg_mcp.py build save reopen`. The command checks the scene, camera, registered loader and packed images. It saves a receipt only if the source did not change. Then run `python3 -m studio.build build borg --authoring-only`. With no open Blender, Studio can also build the scene from source.
+- [3] Use `.venv/bin/python tools/borg_check.py --capture studio/local/build/borg` for the silent live check. It uses local UDP 19472, HTTP 19473 and `BORG_TEST`. It replays level, bass, beat and shock from the Magic trace with explicit camera and signal cues. The show uses UDP 9201, HTTP 9210 and `CAM_OUT - Blender`.
+- [3] Use `node tools/studio_check.mjs borg-live --borg-live` with a private rehearsal active. Use `node tools/studio_check.mjs borg-package --borg` with Studio and a matching rehearsal. The second check creates a show and verifies a copy of the downloaded ZIP in a different folder.
+- [3] The scene page provides `/api/state`, `/api/map`, `/api/entities`, `/api/entity?id=vehicle:0000` and `/api/near?x=120&y=-26&h=78&radius=5`. The surface records include orientation, links and parent IDs. `POST /api/effect` takes `kind`, `id` and `strength` for a visual effect. `Fabric.subscribe` supplies the event time, source, location and payload.
+- [2] The first capture of edition `d4894110f54b` stalled. The previous recording remained available. Check a new run before preparing the show.
+
+### Colour and visibility
+
+- [2] Edition `d4894110f54b` passed the repeat recording. The 1,272 frames had two repeated capture slots, no black frames and movement in 254 of 254 sampled pairs. The city accepted 17,869 OSC packets without an error. Seed 840891794 produced 73 arrivals, 62 waves, six closure events and 23 route changes.
+- [2] A count of pixels with saturation above 80 and value above 55 on a 0 to 255 scale found all 12 hue ranges in all ten camera samples. In the opening view 74.6 percent of pixels had luminance below 12. The copper route, blue edge and small coloured branches remained visible. The earlier square marks disappeared.
+- [2] The swarm split against the towers and then narrowed. The samples do not identify individual members after the turn. Smaller sparks kept the doorway clear. The door is still very bright.
+- [1] Both browser checks passed. Studio created a ZIP and verified all 22 files in the relocated folder. Check that copy in the existing Blender window before putting the working show on air.

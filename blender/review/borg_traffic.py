@@ -255,8 +255,10 @@ def check_catalog(seed, count):
     from math import dist
     from time import perf_counter
 
+    import numpy as np
+    from synth_borg.camera import Director
     from synth_borg.catalog import Catalog, LANDMARK, ROOT
-    from synth_borg.fabric import EXCHANGE, Fabric, sector, unproject
+    from synth_borg.fabric import EXCHANGE, Fabric, project, sector, unproject
 
     first = Fabric(seed, count)
     second = Fabric(seed + 1, count)
@@ -296,27 +298,52 @@ def check_catalog(seed, count):
     assert catalog.near(84, -34.66, 78.3, radius=0.1, limit=1)[0]["id"] == LANDMARK + "#post2"
     events = Counter()
     boarding = []
+    reached = {}
+    director = Director(seed)
+    last = None
+    max_step = max_offset = 0.0
 
     def observe(event):
         kind = event["kind"]
         events[kind] += 1
+        if kind == "pulse" and event["payload"]["wave"] == 1:
+            reached.setdefault(event["payload"]["hops"], event["time"])
         assert set(summary["events"][kind]) <= event["payload"].keys()
         if kind == "boarding" and event["payload"]["vehicle"] == "vehicle:0000":
             boarding.append(event)
 
     remove = first.subscribe("*", observe)
     first.signal()
-    for _ in range(150 * 30):
+    for frame in range(150 * 30):
         first.advance(1 / 30, {})
+        pos, aim, lens, roll = director.frame(1 / 30, first, {"city_view": 4})
+        if last is not None:
+            max_step = max(max_step, dist(last, pos))
+        last = pos
+        car = first.traffic.vehicles[0]
+        forward = np.subtract(aim, pos)
+        to_car = np.subtract(project(car.x, car.y, car.h), pos)
+        assert forward @ to_car > 0 and abs(roll) < 0.5
+        offset = np.linalg.norm(np.cross(forward, to_car)) * lens / ((forward @ to_car) * 10.125)
+        max_offset = max(max_offset, float(offset))
+        if frame == 59:
+            pulse, memory = map(float, first.field[8, 8, :2])
+            residual = memory - float(first.floor[8, 8])
+            assert residual > 0.1 and pulse < 0.01
         if boarding:
             break
+    assert reached[0] < reached[1] < reached[4] < reached[8]
+    assert max_step < 3 and max_offset < 1, (max_step, max_offset)
     assert boarding and boarding[0]["source"] == EXCHANGE
     assert catalog.get("vehicle:0000#door")["links"] == (EXCHANGE + "#boarding",)
     assert catalog.get(EXCHANGE + "#boarding")["local"] == boarding[0]["location"]
-    first.traffic.disturb(0.25)
+    first.cue("disrupt", 0.25)
     lane = "lane:transit:-1,0:0,0"
     assert catalog.get(lane)["state"]["closed"]
-    first.advance(10, {})
+    first.advance(1, {})
+    spread = first.scatter
+    first.advance(9, {})
+    assert spread > first.scatter > 0
     assert not catalog.get(lane)["state"]["closed"]
     target = LANDMARK + "#platform"
     for effect in summary["effects"]:
@@ -334,7 +361,9 @@ def check_catalog(seed, count):
     other.close()
     assert not first.subscribers["arrival"] and not first.subscribers["*"]
     print(json.dumps(dict(catalog=summary["counts"], init_ms=round(init_ms, 2), surfaces=len(surface_ids),
-                          seeds=(seed, seed + 1), events=events, boarding=boarding[0]), indent=2))
+                          seeds=(seed, seed + 1), events=events, boarding=boarding[0], wave_seconds=reached,
+                          residual=residual, pulse=pulse, spread=(spread, first.scatter),
+                          camera_step_m=max_step, offset_half_frame=max_offset), indent=2))
 
 
 def check_server(seed, count):

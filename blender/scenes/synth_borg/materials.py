@@ -198,7 +198,13 @@ def material(key,images):
         wave=g.power(g.add(.5,g.mul(.5,g.op("COSINE",phase))),18)
         rim=g.power(g.add(1,g.mul(-1,g.sat(g.vec("DOT_PRODUCT",normal,view)))),4)
         side=g.sat(g.add(.37,g.vec("DOT_PRODUCT",normal,(-.63,-.41,.77))))
-        lights=g.sum(g.scale((1,.264,.061),copper,copper,15,g.add(.64,region)),
+        fabric,ward,_=g.split(g.tex("noise",g.xyz(g.mul(17,x),g.mul(9,y))))
+        tint=g.node("HueSaturation")
+        g.put(tint.inputs["Color"],(1,.153,.011))
+        g.put(tint.inputs["Hue"],g.op("FRACT",g.add(g.mul(3.76,ward),hue)))
+        patches=g.mul(g.sat(g.add(g.mul(11.5,fabric),-5.52)),g.sat(g.add(2.6,g.mul(-5.3,copper))))
+        district=g.mix((1,.264,.061),tint.outputs["Color"],patches)
+        lights=g.sum(g.scale(district,copper,copper,15,g.add(.64,region)),
                      g.scale((.036,.58,1.1),blue,blue,13,g.add(.45,g.mul(2,charge),g.mul(wave,5,g.add(.35,flash)))))
         body=g.scale((.022,.044,.083),land,g.add(.24,side))
         clouds=g.tex("noise",g.xyz(g.add(g.mul(3,x),g.mul(.00082,time)),g.mul(2,y)))
@@ -232,8 +238,8 @@ def material(key,images):
         k=g.add(.48,g.mul(.27,charge))
         if key=="route":k=g.add(.03,g.mul(5.1,power),g.mul(.91,warm),g.mul(.14,charge))
         if key in ("bay","cabin"):k=g.mul(homes,g.add(.39,g.mul(2,warm),g.mul(1.84,arrival)))
-        if key=="swarm":k=g.add(.72,g.mul(2.38,power),g.mul(1.6,flash))
-        if key=="spark":k=g.add(.53,g.mul(2.61,flash))
+        if key=="swarm":k=g.add(1.31,g.mul(2.38,power),g.mul(1.6,flash))
+        if key=="spark":k=g.add(.33,g.mul(1.24,flash))
         if key in ("blue","cyan","magenta","amber","service"):
             k=g.mul(k,g.add(.51,g.mul(1.26,power),g.mul(.42,warm)))
         color=g.scale(LAMP[key],k,glow)
@@ -276,7 +282,12 @@ def material(key,images):
     shift=.34 if key in ("tower","industrial","glass","swarm","route","magenta","cyan","service") else .115
     if key in ("tail","headlamp","bay","cabin","white"):shift=.017
     region=g.add(g.mul(g.district,2),-1)
-    g.put(hsv.inputs["Hue"],g.add(.5,hue,g.mul(region,shift),g.mul(.064,power)))
+    band=g.mul(region,shift)
+    if key in ("cyan","service","magenta","blue","route"):
+        x,y,z=g.split(pos)
+        glass=g.split(g.tex("noise",g.xyz(g.mul(.009,x),g.add(g.mul(.024,z),g.mul(.012,y)))))[1]
+        band=g.add(band,g.mul(.87,glass),-.40)
+    g.put(hsv.inputs["Hue"],g.op("FRACT",g.add(.5,hue,band,g.mul(.064,power))))
     color=g.scale(g.atmosphere(hsv.outputs["Color"],pos),brightness)
     if key in ("tower","industrial","street","roof","pavement"):
         x,y,z=g.split(pos)

@@ -16,9 +16,13 @@ def review(paths,target,columns=3):
             sheet.paste(ImageOps.contain(pic,(480,270)),(484*(i%columns)+2,274*(i//columns)+2))
             image=np.asarray(pic,dtype=float)
             luma=image@np.array([.2126,.7152,.0722])
+            hue,sat,value=pic.convert("HSV").split()
+            mask=(np.asarray(sat)>80)&(np.asarray(value)>55)
+            sectors=((np.asarray(hue,dtype=int)*12+128)//256)%12
+            colours=np.bincount(sectors[mask],minlength=12)
             item=dict(name=path.name,size=pic.size,mean=round(luma.mean(),2),sd=round(luma.std(),2),
                       black=round((luma<12).mean(),3),white=round((luma>244).mean(),4),
-                      rgb=np.round(image.mean(axis=(0,1)),1).tolist())
+                      rgb=np.round(image.mean(axis=(0,1)),1).tolist(),hues=colours.tolist())
             stats.append(item)
             print(path.name,*list(item.values())[2:])
     target=Path(target)
