@@ -421,9 +421,9 @@ export default {
     post.exposure = 0.94 + (f.c.level ?? 0.5) * 0.3 + (f.c.strobe || 0) * (f.c.beat || 0) * 0.15;
     const energy = f.c.energy ?? 0.3;
     if ((f.c.cam || 0) % 2 === 1) {
-      camera.position.set(-25 + Math.sin(f.t * 0.09) * 5, -25.5 + Math.sin(f.t * 0.08), 29);
-      camera.fov = 75;
-      camera.lookAt(0, 0.5, -1);
+      camera.position.set(-25 + Math.sin(f.t * 0.09) * 3, -17 + Math.sin(f.t * 0.08), 37);
+      camera.fov = 64;
+      camera.lookAt(0, -2, -1);
     } else {
       camera.position.set(29 + Math.sin(f.t * 0.075) * 2, 15 + Math.cos(f.t * 0.08), 87 - energy * 3);
       camera.fov = 44 - energy;

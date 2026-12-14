@@ -727,9 +727,9 @@ function moveCamera(t, shot, event, recoil, camera, world) {
     camera.position.set(34 - 5.0 * orbit, 42.9 + 2.1 * orbit + recoil * 0.84, 105.0 - event * 1.3 - 5.6 * orbit);
     camera.lookAt(0, 22.3, 3.9);
   } else {
-    camera.fov = 39;
-    camera.position.set(22.4 - 3.8 * orbit, 32.3 + 1.3 * orbit + 0.83 * recoil, 63.2 - 1.35 * event);
-    camera.lookAt(0.65, 25.6, 8.6);
+    camera.fov = 44;
+    camera.position.set(22.4 - 3.8 * orbit, 31.2 + 1.3 * orbit + 0.83 * recoil, 69.4 - 1.35 * event);
+    camera.lookAt(0.65, 23.0, 8.6);
   }
   camera.updateProjectionMatrix();
 

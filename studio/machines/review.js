@@ -63,11 +63,13 @@ function drawList(){
   if(sort==="pick")sorted.sort((a,b)=>Number(selected(b))-Number(selected(a)));
   else if(sort!=="total")sorted.sort((a,b)=>current(b).scores[sort]-current(a).scores[sort]);
   $("entries").innerHTML=sorted.map(item=>{
+    const place=order.findIndex(other=>total(other)===total(item) &&
+      current(other).scores[2]===current(item).scores[2] && current(other).scores[1]===current(item).scores[1])+1;
     const detail=sort==="total"||sort==="pick" ? `${total(item)} / 20` : `${names[sort]} ${current(item).scores[sort]} / 4`;
     return `<button class="entry" data-key="${item.key}" aria-pressed="${primary===item}">
       <img src="${file(item,round,"jpg")}" alt="">
       <span class="detail"><strong>${item.title}</strong>
-      <small><b>${detail}</b> ${sort==="total"?"· #"+(order.indexOf(item)+1):""}</small></span>
+      <small><b>${detail}</b> ${sort==="total"?"· #"+place:""}</small></span>
       ${selected(item)?`<span class="saved">${icon("star")}</span>`:""}</button>`;
   }).join("");
   $("pick").setAttribute("aria-pressed",String(selected(primary)));
