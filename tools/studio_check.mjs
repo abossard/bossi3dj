@@ -719,7 +719,31 @@ async function checkMachines() {
 }
 
 try {
-  if(process.argv.includes("--flight")&&liveMachines){
+  if(process.argv.includes("--native")){
+    await open("three");
+    await action("native");
+    await shot("01-native",1280,800);
+    if(process.argv.includes("--build")){
+      await submit("prepareNative");
+      await waitDone();
+    }
+    await page.locator('dialog[open] [data-do="openNative"]').waitFor();
+    await shot("02-ready",1280,800);
+    const event=page.waitForEvent("download");
+    await page.locator(".nativeZip").click();
+    const zip=await event;
+    assert.equal(zip.suggestedFilename(),"Three Live.zip");
+    await zip.saveAs(out+"/Three Live.zip");
+    execFileSync("unzip",["-tq",out+"/Three Live.zip"]);
+    await shot("03-phone",390,844);
+    await page.setViewportSize({width:1440,height:960});
+    await page.goto(url+"films/");
+    await page.locator("#native").waitFor();
+    await shot("04-films");
+    await page.locator("#native").click();
+    await page.locator('dialog[open] [data-do="openNative"]').waitFor();
+    assert.deepEqual(errors,[]);
+  }else if(process.argv.includes("--flight")&&liveMachines){
     await checkFlight();
   }else if(process.argv.includes("--set")){
     await checkSet();

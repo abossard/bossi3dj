@@ -5,6 +5,7 @@ const movie=$("movie"), seek=$("seek");
 const canvases=[$("first"),$("reference")].map(el=>el.getContext("2d",{alpha:false}));
 const modes=document.querySelectorAll("[data-view]");
 const [entries,library]=await Promise.all([fetch("entries.json").then(r=>r.json()),fetch("/api/library").then(r=>r.json())]);
+$("native").hidden=!library.native;
 $("liveSet").hidden=!library.groups.some(g=>g.variants.some(v=>v.id==="carrier-swarm"));
 const all={id:"all",title:"All four"};
 const grid={id:"swarm-grid",title:"Swarm"};

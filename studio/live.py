@@ -87,7 +87,7 @@ def analysis_js():
 
 def input_project(native_rows=None):
     native = native_rows is not None
-    b = mp.Builder(audio_device="BlackHole 2ch", osc_in=11111 if native else 19380,
+    b = mp.Builder(audio_device="BlackHole 2ch", osc_in=magic.OSC_IN_PORT if native else 19380,
                    syphon="MAGIC_OUT" if native else "STUDIO_INPUT")
     for name, src, value, ops in globals_for_input():
         if src and src[0] == "audio":

@@ -18,9 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from osc.lab import encode_message
 
-UDP = 19492
+MAGIC = "--soundcheck" in sys.argv
+UDP = 19377 if MAGIC else 19492
 PAGE = 19493
-SERVER = "THREE_TEST_NATIVE"
+SERVER = "STUDIO_TEST_0" if MAGIC else "THREE_TEST_NATIVE"
 OUT = ROOT/"studio/local/native/check"
 PROBE = ROOT/"three/tests/dist/syphon_probe"
 
@@ -81,7 +82,8 @@ def launch():
         app = Path(temp)/"Three Live/Three Live.app"
         subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
         start = time.monotonic()
-        player = subprocess.Popen([app/"Contents/MacOS/Three Live", "--test"], cwd=temp,
+        flag = "--test-soundcheck" if MAGIC else "--test"
+        player = subprocess.Popen([app/"Contents/MacOS/Three Live", flag], cwd=temp,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         try:
             line = response(player).split()
@@ -123,12 +125,13 @@ def window_grab(player, filename):
         print(filename, source.size, np.asarray(source.convert("RGB")).mean().round(2), flush=True)
 
 
-def grab(name):
+def grab(name, server=SERVER, app="three-host"):
     png = OUT/(name+".png")
-    subprocess.run([PROBE, "grab", "--server", SERVER, "--app", "three-host",
+    subprocess.run([PROBE, "grab", "--server", server, "--app", app,
                     "--timeout", "4", "--out", png], check=True, stdout=subprocess.DEVNULL)
     with Image.open(png) as source:
-        assert source.size == (1920,1080)
+        if app == "three-host":
+            assert source.size == (1920,1080)
         image = np.asarray(source.convert("RGB").resize((480,270)), dtype=np.float32)
     assert np.mean(image.max(axis=2)>24) > .005 and image.std() > 3, name
     print(name, round(float(image.mean()), 2), round(float(image.std()), 2), flush=True)
@@ -231,7 +234,35 @@ def check_controls(player):
     return final
 
 
-if __name__ == "__main__":
+def check_magic():
+    from studio.projects import mp
+    project = OUT.parents[1]/"check/Crossing soundcheck.magic"
+    root = mp.read(project)
+    inputs = [p["value"] for n in mp.node_table(root) if n["plugin"] == "SyphonClient"
+              for p in n["params"] if p["name"] == "Server"]
+    assert not mp.check(root) and inputs[0] == SERVER+" - three-host"
+    subprocess.run(["lsof", "-a", "-nP", "-c", "Magic", "-iUDP:19381"], check=True)
+    images = []
+    with launch() as (player, _):
+        initial = state()["osc"]["messages"]
+        for i in (0, 3, 4, 12, 1):
+            command(player, i)
+            wait_for(lambda d:d["kit"]["values"]["/vj/scene"]["value"] == i)
+            time.sleep(.8)
+            a, b = f"host-{i}", f"magic-{i}"
+            grab(a)
+            grab(b, "STUDIO_TEST_CROSSING", "Magic")
+            images.extend([a,b])
+        final = state()
+        assert final["osc"]["messages"] > initial + 30
+        assert final["osc"]["messages_dropped"] == final["osc"]["queue_dropped"] == 0
+        print(final["osc"])
+    sheet("soundcheck", images, 2)
+
+
+if __name__ == "__main__" and MAGIC:
+    check_magic()
+elif __name__ == "__main__":
     with launch() as (player, window):
         changes = check_views(player)
         if "--fullscreen" in sys.argv:
