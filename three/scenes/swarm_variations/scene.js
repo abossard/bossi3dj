@@ -19,7 +19,7 @@ export default {
   name:"swarm_variations",
 
   async init(ctx){
-    const which=new URLSearchParams(globalThis.location?.search).get("formation");
+    const which=ctx.formation??new URLSearchParams(globalThis.location?.search).get("formation");
     const names=Object.hasOwn(directions,which)?[which]:Object.keys(directions);
     const scene=this.scene=new T.Scene();
     const camera=new T.PerspectiveCamera(36,ctx.width/ctx.height,.07,140);

@@ -196,6 +196,11 @@ export function liveFrame(){
 
 export function bindInput(kit){
   const apply=kit.controls.apply;
+  const extra=Object.hasOwn(kit.controls.c,"sun_angle")?[
+    {op:"set",addr:"/vj/orbit",value:.35,hold:true},
+    {op:"set",addr:"/vj/sun_angle",value:.4,hold:true}
+  ]:[];
+  const batch=[...controls,...extra];
   kit.controls.apply=(messages,now)=>{
     const automatic=source&&follow;
     const build=automatic?(performance.now()<released?0:values.build):manual;
@@ -206,8 +211,12 @@ export function bindInput(kit){
       const key=keys[i];
       controls[i].value=key==="build"?build:key==="energy"?energy:key==="cam"?+$("camera").value:values[key];
     }
-    if(messages.length||events.length)apply([...messages,...controls,...events],now);
-    else apply(controls,now);
+    if(extra.length){
+      extra[0].value=$("orbit").value/100;
+      extra[1].value=$("sunAngle").value/100;
+    }
+    if(messages.length||events.length)apply([...messages,...batch,...events],now);
+    else apply(batch,now);
     events.length=0;
   };
 }

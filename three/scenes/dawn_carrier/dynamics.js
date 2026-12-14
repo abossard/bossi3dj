@@ -50,10 +50,10 @@ export function dynamics(random,solo=false,count=orbitCount){
   }
   for(let i=0;i<count;i++)seed(i);
 
-  function emit(id,power,landing){
+  function emit(id,power,landing,pad){
     const i=cursor;
     cursor=(i+1)%motes;
-    const p=4*(count+i),anchor=emitters[id];
+    const p=4*(count+i),anchor=landing?pad:emitters[id];
     const a=TAU*random(),r=random()**.59;
     const vx=delta[id].x,vy=delta[id].y,vz=delta[id].z;
     const jitter=landing?1.19:.224;
@@ -61,12 +61,12 @@ export function dynamics(random,solo=false,count=orbitCount){
     positions[p]=anchor.x+jitter*r*cos(a);
     positions[p+1]=anchor.y+(landing?.14:.21*(random()-.5));
     positions[p+2]=anchor.z+jitter*r*sin(a);
-    positions[p+3]=.026+.086*random()**3;
-    velocities[p]=vx*(landing?0:.33)+speed*r*cos(a);
-    velocities[p+1]=landing?1.97+random()*6.34:vy*.21+speed*(random()-.56);
-    velocities[p+2]=vz*(landing?0:.33)+speed*r*sin(a);
+    positions[p+3]=.013+.056*random()**3;
+    velocities[p]=vx*(landing?0:.043)+speed*r*cos(a);
+    velocities[p+1]=landing?.944+random()*2.177:vy*.068+speed*(random()-.56);
+    velocities[p+2]=vz*(landing?0:.043)+speed*r*sin(a);
     velocities[p+3]=1;
-    lasts[i]=fade[i]=.511+random()*1.761;
+    lasts[i]=fade[i]=landing?.28+random()*.945:.511+random()*1.286;
     stats.emitted++;
   }
 
@@ -156,7 +156,7 @@ export function dynamics(random,solo=false,count=orbitCount){
   }
 
   let strike=0;
-  function update(dt,anchors,power,landing,beat){
+  function update(dt,anchors,power,landing,beat,pad){
     accumulator+=dt;
     strike=max(strike,beat);
     if(!solo){
@@ -177,11 +177,11 @@ export function dynamics(random,solo=false,count=orbitCount){
     for(let k=1;k<=frames;k++){
       if(!solo){
         for(let i=0;i<5;i++)emitters[i].lerpVectors(previous[i],current[i],k/frames);
-        carry+=step*(power*2760+landing*5010);
+        carry+=step*(power*1792+landing*2156);
         while(carry>=1){
-          const lift=random()*(power+1.82*landing)<power;
+          const lift=random()*(power+1.2*landing)<power;
           const id=lift?1+floor(random()*4):0;
-          emit(id,lift?power:landing,!lift);
+          emit(id,lift?power:landing,!lift,pad);
           carry--;
         }
       }

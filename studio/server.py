@@ -59,7 +59,7 @@ def master(film):
 
 
 def live_scene(scene):
-    if scene not in {m["id"] for m in MACHINES} | {"dawn_carrier", "swarm_variations"}:
+    if scene not in {m["id"] for m in MACHINES} | {"dawn_carrier", "swarm_variations", "swarm"}:
         return None
     source = THREE/"scenes"/scene
     builds = [source/"dist", *(LOCAL/"build").glob(f"*/Scenes/{scene}")]
@@ -68,7 +68,7 @@ def live_scene(scene):
                 all((base/"scene"/p.name).is_file() and stamp(base/"scene"/p.name) == stamp(p)
                     for p in source.glob("*.js"))):
             return base
-    if (source/"scene.js").is_file():
+    if scene != "swarm" and (source/"scene.js").is_file():
         return source
 
 
@@ -83,7 +83,7 @@ def library():
         if previews:
             groups[group]["art"] = previews[0]["poster"]
     return dict(groups=list(groups.values()), tools=[[*row, (ROOT/row[2]).exists()] for row in MAP],
-                live=[m["id"] for m in MACHINES if live_scene(m["id"])])
+                live=[m["id"] for m in MACHINES if live_scene(m["id"])], swarm=bool(live_scene("swarm")))
 
 
 def previews(p, show, current):
@@ -463,7 +463,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.stream(WEB/path[1:])
             live = re.fullmatch(r"/machines/live/([a-z_]+)/(index\.html|(?:kit|scene|vendor)/[\w./-]+\.js)", path)
             if live and (base := live_scene(live[1])):
-                if base == THREE/"scenes"/live[1]:
+                if (live[1] == "swarm_variations" and live[2] == "index.html"
+                        and parse_qs(url.query).get("formation") == ["all"]):
+                    asset = WEB/"machines/player.html"
+                elif base == THREE/"scenes"/live[1]:
                     asset = WEB/"machines/player.html" if live[2] == "index.html" else None
                     if re.fullmatch(r"scene/\w+\.js", live[2]):
                         asset = base/live[2][6:]

@@ -4,16 +4,25 @@ const $=id=>document.getElementById(id);
 const movie=$("movie"), seek=$("seek");
 const canvases=[$("first"),$("reference")].map(el=>el.getContext("2d",{alpha:false}));
 const modes=document.querySelectorAll("[data-view]");
-const entries=await fetch("entries.json").then(r=>r.json());
-fetch("/api/library").then(r=>r.json()).then(({groups})=>{
-  $("liveSet").hidden=!groups.some(g=>g.variants.some(v=>v.id==="carrier-swarm"));
-}).catch(()=>{});
+const [entries,library]=await Promise.all([fetch("entries.json").then(r=>r.json()),fetch("/api/library").then(r=>r.json())]);
+$("liveSet").hidden=!library.groups.some(g=>g.variants.some(v=>v.id==="carrier-swarm"));
 const all={id:"all",title:"All four"};
 const grid={id:"swarm-grid",title:"Swarm"};
-const choose=id=>entries.find(item=>item.id===id);
-const feature=entry=>entry.id==="dawn_carrier";
+const feature=entry=>entry.id==="dawn_carrier"||entry.id==="crossing";
 const variants=entries.filter(item=>!feature(item));
-$("swarm").previousElementSibling.hidden=!variants.length;
+const specials=[
+  {id:"kepler",title:"Orbital Swarm",label:"Rings"},
+  {id:"all",title:"Swarm · All four",label:"All four"}
+];
+if(library.swarm)specials.unshift({id:"swarm",title:"Swarm",label:"Original"});
+if(!entries.some(item=>item.id==="crossing"))specials.unshift({id:"crossing",title:"The Crossing",label:"Flight"});
+const choose=id=>entries.find(item=>item.id===id)||specials.find(item=>item.id===id)||
+  (id==="swarm"?specials.find(item=>item.id==="kepler"):null);
+const angles={
+  crossing:["Director","Escort","Chase","Worlds","Detail"],
+  kepler:["Director","Shadow","Skim","Polar","Eclipse","Dive"],
+  swarm:["Director","Skim","Survey","Crescent","Shadow","Below"]
+};
 $("all").hidden=variants.length!==4;
 for(const entry of variants){
   const label=document.createElement("span");
@@ -25,6 +34,7 @@ const previews=entry=>"media/"+entry.id;
 const beats=[[0,"Orbit"],[5.7,"Build"],[7.5,"Drop"],[8.85,"Spread"],[12.5,"Return"]];
 let active,other,stage,starting,timer,view="film",playing=true,ticket=0;
 let previous=0,requested=0,loading=false,lastFrame=-1;
+let automatic=true;
 
 function address(){
   const query=new URLSearchParams({scene:active.id});
@@ -44,14 +54,22 @@ function paint(){
   $("comparison").hidden=!side;
   $("screens").classList.toggle("compare",side);
   $("screens").classList.toggle("grid",side&&other===all);
-  $("labels").hidden=!side||other!==all;
+  $("labels").hidden=!(side&&other===all||live&&active.id==="all");
   $("first").hidden=$("other").hidden=!side||other===all;
   $("primary").dataset.title=active.title;
   $("other").dataset.title=other?.title||"";
   $("sound").hidden=$("live").hidden=!live;
   $("playback").hidden=movie.hidden=live;
+  $("journey").hidden=!live||active.id!=="crossing";
+  $("orbitControls").hidden=!live||active.id!=="swarm";
+  $("drop").textContent=active.id==="crossing"?"Launch":"Drop";
+  const shots=angles[active.id]||["Director","Wide","Close","Orbit"];
+  const index=+$("camera").value;
+  $("camera").replaceChildren(...shots.map((name,i)=>new Option(name,i,false,i===index)));
   for(const el of modes){
-    el.hidden=el.dataset.view==="compare"&&(feature(active)||variants.length<2);
+    el.hidden=(el.dataset.view==="compare"&&(feature(active)||variants.length<2))||
+      (!active.seconds&&el.dataset.view!=="live"&&active.id!=="all")||
+      (active.id==="all"&&el.dataset.view==="film");
     el.setAttribute("aria-pressed",String(el.dataset.view===view));
   }
   for(const link of document.querySelectorAll("#library a")){
@@ -60,8 +78,8 @@ function paint(){
   const choices=variants.filter(x=>x!==active);
   if(variants.length===4)choices.unshift(all);
   $("second").replaceChildren(...choices.map(x=>new Option(x.title,x.id,false,x===other)));
-  $("duration").value=clock(active.seconds);
-  seek.max=active.seconds-1/60;
+  $("duration").value=clock(active.seconds||0);
+  seek.max=(active.seconds||15)-1/60;
   $("cues").replaceChildren();
   if(!live){
     for(const [t,label] of active.cues||beats){
@@ -72,11 +90,20 @@ function paint(){
       $("cues").append(cue);
     }
   }
-  $("description").textContent=live?"Choose an input or use Build and Drop. Switch scenes without stopping the music. Audio stays on this device.":
+  $("description").textContent=live&&active.id==="crossing"?
+    "Auto flight takes the bird between both worlds. Turn it off to wait for a Drop. In flight, Drop sends a pulse through the dust.":
+    live?"Choose an input or use Build and Drop. Switch scenes without stopping the music. Audio stays on this device.":
     side?"All views share the playhead. Select Film to see "+active.title+" on its own.":active.description;
   $("details").textContent=live?"WebGPU · Local preview":
     "1080p · 60 fps · "+(feature(active)?32:8)+" bars at 128 BPM";
   const file=side&&other===all?grid:active;
+  $("download").hidden=!active.seconds&&active.id!=="all";
+  if(active.id==="all"){
+    $("download").href=previews(grid)+".mp4";
+    $("download").download="Swarm 1080p.mp4";
+    $("download").querySelector("span").textContent="Download film grid";
+    return;
+  }
   $("download").href=file.master?"master/"+file.id+".mp4":previews(file)+".mp4";
   $("download").download=file.title+(file.master?" 4K":" 1080p")+".mp4";
   $("download").querySelector("span").textContent="Download "+(side?file.title+" ":"")+(file.master?"4K":"1080p");
@@ -108,6 +135,15 @@ function pair(){
 }
 function sync(){
   if(view==="live")liveFrame();
+  const flight=view==="live"&&active.id==="crossing"&&stage?.contentWindow?.__kit?.post?.flight;
+  if(flight){
+    flight.auto=automatic;
+    $("distance").value=flight.progress;
+    const travel=flight.phase==="Ready"?"Launch":"Pulse";
+    if($("drop").textContent!==travel)$("drop").textContent=travel;
+    if($("phase").value!==flight.phase)$("phase").value=flight.phase;
+    if($("destination").textContent!==flight.destination)$("destination").textContent=flight.destination;
+  }
   if(!loading&&view!=="live"&&movie.readyState>=2){
     position(movie.currentTime);
     if(lastFrame!==movie.currentTime)pair();
@@ -120,7 +156,7 @@ function startLive(){
   $("build").disabled=$("drop").disabled=$("camera").disabled=true;
   starting=document.createElement("iframe");
   starting.title=active.title+" live preview";
-  const source=feature(active)?active.id:"swarm_variations";
+  const source=active.id==="swarm"?"swarm":feature(active)||active.id==="kepler"?"dawn_carrier":"swarm_variations";
   starting.src="/machines/live/"+source+"/index.html?seed=9&live=1&formation="+active.id;
   $("primary").prepend(starting);
   const start=performance.now();
@@ -165,7 +201,8 @@ function load(el,item){
 async function select(item,mode="film",partner,record=true){
   const request=++ticket;
   if(view!=="live")previous=loading?requested:movie.currentTime;
-  requested=active&&active.seconds===item.seconds?Math.min(previous,item.seconds-1/60):0;
+  requested=active&&item.seconds&&active.seconds===item.seconds?Math.min(previous,item.seconds-1/60):0;
+  if(!item.seconds)mode="live";
   clearInterval(timer);
   starting?.remove();
   starting=null;
@@ -198,19 +235,31 @@ async function select(item,mode="film",partner,record=true){
   }
 }
 
-for(const item of entries){
+for(const item of [...entries,...specials]){
   const link=document.createElement("a");
-  link.href="?scene="+item.id;
+  link.href="?scene="+item.id+(item.seconds?"":"&live=1");
   link.dataset.id=item.id;
-  link.innerHTML=`<img src="${previews(item)}.jpg" alt=""><span><strong>${item.title}</strong><small>${clock(item.seconds)}</small></span>`;
+  if(!item.seconds){
+    link.textContent=item.label;
+    link.title=item.title+" live";
+    link.setAttribute("aria-label",link.title);
+  }else link.innerHTML=`<img src="${previews(item)}.jpg" alt=""><span><strong>${item.title}</strong><small>${clock(item.seconds)}</small></span>`;
   link.onclick=e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     e.preventDefault();
     select(item,view==="compare"&&other===all?"film":view,item===other?active:other);
   };
-  $(feature(item)?"feature":"swarm").append(link);
+  $(item.seconds?(feature(item)?"feature":"swarm"):"liveViews").append(link);
 }
-for(const el of modes)el.onclick=()=>{if(el.dataset.view!==view)select(active,el.dataset.view,other);};
+for(const el of modes)el.onclick=()=>{
+  if(el.dataset.view===view)return;
+  if(active.id==="all")select(variants[0],"compare",all);
+  else select(active,el.dataset.view,other);
+};
+$("shuttle").onclick=()=>{
+  automatic=!automatic;
+  $("shuttle").setAttribute("aria-pressed",String(automatic));
+};
 $("all").onclick=()=>select(feature(active)?variants[0]:active,"compare",all);
 $("second").onchange=()=>select(active,"compare",$("second").value==="all"?all:choose($("second").value));
 $("play").onclick=()=>playback(!playing);

@@ -224,8 +224,9 @@ code{overflow-wrap:anywhere}section{min-width:0}a{color:inherit}@media(max-width
 async function checkFilms() {
   await page.goto(url);
   await action("films");
-  await page.locator("#feature a").waitFor();
-  const entries=await (await fetch(url+"films/entries.json")).json();
+  await page.locator("#feature a").first().waitFor();
+  const films=await (await fetch(url+"films/entries.json")).json();
+  const entries=films.filter(item=>item.id!=="crossing");
   assert.equal(entries[0].id,"dawn_carrier");
   const movie=page.locator("#movie");
   const waitFilm=async item=>{
@@ -240,6 +241,13 @@ async function checkFilms() {
     assert.equal(bytes.status,206);
     assert.equal((await bytes.arrayBuffer()).byteLength,1024);
   };
+  if(films[0].id==="crossing"){
+    await waitFilm(films[0]);
+    await page.locator("#cues button").nth(2).click();
+    await waitFilm(films[0]);
+    await shot("00-crossing");
+    await page.locator('[data-id="dawn_carrier"]').click();
+  }
   await waitFilm(entries[0]);
   await page.waitForFunction(()=>document.querySelector("#movie").currentTime>.12);
   await page.locator("#play").click();
@@ -325,7 +333,71 @@ async function checkFilms() {
     await page.locator('[data-view="film"]').click();
   }
   assert.deepEqual(errors,[]);
-  console.log("Film playback, seeking, step, full screen and downloads passed",entries.map(e=>e.id));
+  console.log("Film playback, seeking, step, full screen and downloads passed",films.map(e=>e.id));
+}
+
+async function checkFlight(){
+  page.on("console",m=>{if(m.type()==="error"||m.type()==="warning")console.log("Browser",m.text().slice(0,344));});
+  await page.goto(url+"films/?scene=all&live=1");
+  const original=await page.locator('[data-id="swarm"]').count();
+  for(const [i,id] of ["all","kepler",...(original?["swarm"]:[]),"crossing"].entries()){
+    if(i)await page.locator('[data-id="'+id+'"]').click();
+    if(id==="crossing")await page.locator("#shuttle").click();
+    await page.locator("#drop:enabled").waitFor({timeout:48000});
+    const stage=page.frames().find(f=>f.url().includes("/machines/live/"));
+    await stage.waitForFunction(()=>window.__kit?.frames>7);
+    const metrics=()=>stage.evaluate(()=>{
+      const {controls,backend,frames,error,post}=window.__kit;
+      return {frames,error,backend,drops:controls.hitsTotal.drop,build:controls.c.build,
+        phase:post?.flight?.phase,progress:post?.flight?.progress};
+    });
+    const before=await metrics();
+    console.log(id,before);
+    assert.equal(before.backend,"webgpu");
+    assert.equal(before.error,null);
+    await shot(i+"0-"+id);
+    if(id==="swarm"){
+      await page.locator("#orbit").fill("75");
+      await page.locator("#sunAngle").fill("64");
+      await stage.waitForFunction(()=>window.__kit.controls.c.orbit===.75&&window.__kit.controls.c.sun_angle===.64);
+    }
+    if(id==="crossing")await shot("80-phone",390,844);
+    await page.setViewportSize({width:1440,height:960});
+    await page.locator("#build").fill("100");
+    await stage.waitForFunction(n=>window.__kit.controls.c.build===1&&window.__kit.frames>=n+42,before.frames);
+    await shot(i+"1-"+id);
+    if(id==="crossing")assert.equal((await metrics()).phase,"Ready");
+    await page.locator("#drop").click();
+    await stage.waitForFunction(()=>window.__kit.controls.hitsTotal.drop===1);
+    if(id==="crossing"){
+      await stage.waitForFunction(()=>window.__kit.post.flight.phase==="Climb");
+      await shot("81-takeoff");
+      await page.locator("#camera").selectOption("2");
+      await stage.waitForFunction(()=>window.__kit.post.flight.phase==="Coast");
+      await shot("82-chase");
+      const time=(await metrics()).progress;
+      await page.locator("#drop").click();
+      await stage.waitForFunction(()=>window.__kit.controls.hitsTotal.drop===2);
+      assert.ok((await metrics()).progress>=time);
+      await page.locator("#camera").selectOption("0");
+      await stage.waitForFunction(()=>window.__kit.post.flight.phase==="In the rings",null,{timeout:60000});
+      await shot("83-impact");
+      await stage.waitForFunction(()=>window.__kit.post.flight.phase==="Landed",null,{timeout:60000});
+      await shot("84-landing");
+      await stage.waitForFunction(()=>window.__kit.post.flight.destination==="Dawn");
+    }else{
+      const start=(await metrics()).frames;
+      await stage.waitForFunction(n=>window.__kit.frames>=n+36,start);
+      await shot(i+"2-"+id);
+      await page.locator("#camera").selectOption(id==="all"?"2":"4");
+      await stage.waitForFunction(n=>window.__kit.controls.c.cam===n,id==="all"?2:4);
+      await shot(i+"3-"+id);
+      await page.locator("#camera").selectOption("0");
+    }
+    console.log(id,await metrics());
+    assert.equal(await page.locator("iframe").count(),1);
+  }
+  assert.deepEqual(errors,[]);
 }
 
 async function checkSet() {
@@ -614,7 +686,9 @@ async function checkMachines() {
 }
 
 try {
-  if(process.argv.includes("--set")){
+  if(process.argv.includes("--flight")&&liveMachines){
+    await checkFlight();
+  }else if(process.argv.includes("--set")){
     await checkSet();
   }else if(sound||magic){
     await checkInput();

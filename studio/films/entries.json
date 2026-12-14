@@ -1,5 +1,13 @@
 [
   {
+    "id": "crossing",
+    "title": "The Crossing",
+    "poster": 19.5,
+    "description": "Dawn Carrier launches from the cloud deck, strikes the orbital stream and lands on the black world.",
+    "seconds": 60,
+    "cues": [[3.75,"Launch"],[13,"Coast"],[19.1,"Impact"],[27.75,"Landing"],[42.5,"Return"]]
+  },
+  {
     "id": "dawn_carrier",
     "title": "Dawn Carrier",
     "poster": 47.67,
