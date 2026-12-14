@@ -108,7 +108,10 @@ export function surfaces(random) {
       .add(u.lamp.mul(pow(max(0.0,dot(r,s)),min(focus,d2.mul(1.7).add(1)))).div(d2.add(2)).mul(34))
       .add(u.lamp.mul(u.pulse).mul(wave).mul(fresnel.add(.25)).mul(1.79));
     const edge = mix(vec3(0.075,0.17,0.23),vec3(0.41,0.20,0.064),clamp(n.x.mul(1.5)));
-    return diffuse.mul(base).add(specular.mul(spec)).mul(cool).mul(floor).add(edge.mul(fresnel))
+    const low=float(1).sub(smoothstep(.54,4.63,positionWorld.y)).mul(float(1).sub(u.day.mul(.872)));
+    const back=pow(clamp(n.y.mul(.42).sub(n.x.mul(.85))),2).add(fresnel);
+    const ankle=vec3(.021,.153,.374).mul(back).mul(low).mul(floor);
+    return diffuse.mul(base).add(specular.mul(spec)).mul(cool).mul(floor).add(edge.mul(fresnel)).add(ankle)
       .add(tint.mul(finish.z).mul(u.heat).mul(float(1).sub(u.eclipse.mul(.243))));
   })();
 
