@@ -2,6 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 import shutil
+import signal
 import subprocess
 import sys
 
@@ -15,17 +16,21 @@ SAMPLE = "mocap_uppercut_jab__front"
 
 
 def check_motion(path):
-    raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", path, "-vf", "fps=6,scale=64:36",
+    raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", path, "-vf", "scale=64:36",
                                    "-f", "rawvideo", "-pix_fmt", "gray", "-"])
     size = 64 * 36
     frames = [raw[i:i+size] for i in range(0, len(raw), size)]
     lit = [sum(p > 18 for p in frame) for frame in frames]
-    changes = [sum(abs(a-b) for a, b in zip(before, after)) / size for before, after in zip(frames, frames[1:])]
+    blank = [i for i, count in enumerate(lit) if count < 8]
+    if blank:
+        raise ValueError(f"{len(blank)} black frames. The first is frame {blank[0] + 1}.")
+    samples = frames[::5]
+    changes = [sum(abs(a-b) for a, b in zip(before, after)) / size for before, after in zip(samples, samples[1:])]
     moved = sum(d > 0.25 for d in changes)
-    if len(frames) < 3 or max(lit) < 8 or moved < 2:
+    if len(samples) < 3 or moved < 2:
         raise ValueError("Black or static picture. Check the source and render again.")
-    print(f"{len(frames)} samples, {moved} changes, up to {max(lit)} lit cells of {size}", flush=True)
-    return dict(samples=len(frames), changes=moved, lit=max(lit))
+    print(f"{len(frames)} frames, no black frames, {moved} of {len(changes)} sample pairs changed", flush=True)
+    return dict(frames=len(frames), samples=len(samples), changes=moved, lit=max(lit))
 
 
 def scene_signature(show, scene):
@@ -164,6 +169,7 @@ def render(clip, plate):
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("Render stopped."))
     action, project, selected, plate = sys.argv[1:]
     p = PROJECTS[project]
     if p["group"] == "three" and action == "preview":

@@ -21,8 +21,8 @@ const ready = async id=>{
   await page.waitForFunction(()=>Array.from(document.querySelectorAll("img:not([loading=lazy])")).every(i=>i.complete));
 };
 const open = async (id)=>{
+  await page.goto("about:blank");
   await page.goto(url+"#"+id);
-  await page.reload();
   await ready(id);
 };
 const shot = async (name,width=1440,height=960)=>{
@@ -60,16 +60,31 @@ const submit = async button=>{
   await page.locator("#banner").waitFor({state:"visible"});
 };
 try {
+  if (process.argv.includes("--capture")) {
+    await open("synthetic");
+    await action("program");
+    await submit("capture");
+    await waitDone();
+    await page.locator("#programFilm").waitFor();
+  }
   await open("three");
   await shot("01-ready");
+  if(await page.locator('[data-do="program"]').count()) {
+    await action("program");
+    await page.locator("#programFilm").evaluate(video=>video.play());
+    await page.waitForFunction(()=>document.getElementById("programFilm").currentTime>0.5);
+    await page.locator("#programFilm").evaluate(video=>video.pause());
+    await shot("20-magic");
+    await action("close");
+  }
   await shot("02-laptop",1280,800);
   await shot("03-phone",390,844);
   await shot("04-small",320,740);
   await shot("05-tablet",900,900);
   await page.setViewportSize({width:1440,height:960});
   await action("play");
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll("video")).length===2 &&
-    Array.from(document.querySelectorAll("video")).every(v=>v.currentTime>.45 && v.videoWidth===1280));
+  await page.waitForFunction(()=>document.querySelectorAll("#screen video").length===2 &&
+    Array.from(document.querySelectorAll("#screen video")).every(v=>v.currentTime>.45 && v.videoWidth===1280));
   await action("play");
   await page.locator('[data-do="tile"][data-i="1"]').click();
   assert.equal(await page.locator("#layer1").evaluate(el=>el.style.opacity),"1");
@@ -139,6 +154,14 @@ try {
     assert.equal(await page.locator("#banner").isVisible(),false);
     await shot(`${10+n}-${key}`);
     if(id==="robot" || id==="orchard7" || id==="swift"){
+      if (id==="robot" && await page.locator('[data-do="compare"]').count()) {
+        await action("compare");
+        await action("play");
+        await page.waitForFunction(()=>Array.from(document.querySelectorAll("#screen video")).every(v=>v.currentTime>1));
+        await action("play");
+        await shot("21-compare");
+        await action("compare");
+      }
       await action("browse");
       await page.locator("#filter").fill(id==="robot"?"uppercut":id==="orchard7"?"dune":"groovy");
       await page.locator('.shotGrid button:visible').first().click();

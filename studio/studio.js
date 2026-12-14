@@ -32,11 +32,11 @@ const btn = (act, label, sym="", cls="", attr="") => `<button data-do="${act}" c
 const time = n => [Math.floor(n/60),Math.floor(n%60)].map(v=>String(v).padStart(2,"0")).join(":");
 const date = t => new Date(t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let library, show, folders = [], active = 0, mix = 0, plate = 0, comparing = false, tab = "components";
-let pending = 0, job = {}, lastJob = 0, toastTimer, playing = false, openDialog = "", requestID = 0;
+let job = {}, lastJob = 0, toastTimer, playing = false, openDialog = "", requestID = 0;
 const slot = () => show.shots[active];
 const editable = () => show.group === "three";
 const modified = () => editable() && mix !== (show.build.mix || 0);
-const busy = () => job.state === "running" || pending > 0;
+const busy = () => job.state === "running";
 
 async function api(path, data) {
   const res = await fetch("/api/" + path, data ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {});
@@ -115,11 +115,12 @@ function playerText() {
   const blend = editable() && mix>0 && mix<100 && !comparing;
   const videos = document.querySelectorAll("#screen video");
   const valid = blend ? show.shots.every(shot=>shot.matched) : s?.matched;
-  const source = comparing ? "Before / After" : blend ? "Mix preview · OSC replay" : s?.source || "Audio analysis";
+  const source = comparing ? "Before / After" : blend ? "Mix preview · OSC replay" : s?.source || (show.group==="edm"?"Audio analysis":"Unavailable");
   $("source").innerHTML = `<span class="tag">${icon("video")}${esc(source)}</span>` +
     (s?.versions.length && !valid && !comparing ? '<span class="tag warn">Reference only</span>' : "");
   $("caption").textContent = comparing ? "Previous / Current" : blend ? "Swarm + Gravity Lattice" : s?.name || show.title;
-  $("detail").textContent = blend ? "SceneMix " + (mix/100).toFixed(2) : s?.detail || "";
+  $("detail").textContent = blend ? "SceneMix " + (mix/100).toFixed(2) :
+    [s?.detail, show.group==="robot" && s?.versions[0]?.name].filter(Boolean).join(" · ");
   if (editable() && !comparing) {
     const b = $("layer1");
     if (b) b.style.opacity=mix/100;
@@ -253,10 +254,13 @@ function paintChecks() {
     synth:["Blender",p.variant+" · CAM_OUT"],godot:["Godot","Colossus Scene"]
   };
   const output=info.syphon?.on ? info.syphon.name : "Syphon output off";
-  let list=check("Magic project",[info.scenes?.length+" scenes",info.osc_senders?info.osc_senders+" OSC senders":output].join(" · "),p.current&&!modified());
+  let list=check("Magic project",info.scenes?[info.scenes.length+" scenes",info.osc_senders?info.osc_senders+" OSC senders":output].join(" · "):"No saved project",p.current&&!modified());
   if (editable()) {
     list+=check("Scene host","Swarm + Gravity Lattice",p.current);
     list+=check("Preview captures",p.shots.length && p.shots.every(s=>s.matched)?"Both scenes · Test signal":"Render current scenes to review",p.shots.length===2 && p.shots.every(s=>s.matched));
+    if (p.program || (p.id==="synthetic" && p.current)) {
+      list+=btn("program",p.program?"Watch Magic recording":"Test mix in Magic","video","programButton");
+    }
   } else if (titles[p.group]) {
     list+=check(...titles[p.group],p.current && !p.limit);
   }
@@ -279,7 +283,7 @@ function paintRows() {
   const graph=p.graph || [];
   $("tabs").innerHTML=[["components","Components",rows.length],["changes","Changes",delta.length+p.issueCount+graph.length]].map(([id,label,n])=>
     `<button class="link ${tab===id?"active":""}" data-do="tab" data-tab="${id}">${label} <span class="count">${n}</span></button>`).join("");
-  const canPreview=editable() || p.id==="robot" || p.id.startsWith("orchard7");
+  const canPreview=p.recipe && (editable() || p.id==="robot" || p.id.startsWith("orchard7"));
   $("preview").hidden=!s || !canPreview;
   $("preview").disabled=busy() || (editable() && !p.current);
   $("preview").innerHTML=icon("video")+(editable()?"Render previews":"Render preview");
@@ -302,7 +306,7 @@ function paintRows() {
     const plateChanged=s.versions.length && s.versions[0].name!=="Backdrop "+(plate+1);
     html+=`<div class="item" style="padding:14px 18px"><div><strong>${esc(s.name)} · ${esc(s.detail)}</strong>
       <small>${s.frames} frames · ${s.quality} quality · ${plateChanged?"Render preview for Backdrop "+(plate+1):s.solo?"Solo Move":"Exchange · Blender only"}</small></div>` +
-      (s.solo?btn("render","Rerender Clip","rebuild","",busy()?"disabled":""):"")+"</div>";
+      (s.solo && p.recipe?btn("render","Rerender Clip","rebuild","",busy()?"disabled":""):"")+"</div>";
   }
   if (s?.versions.length>1) html+=`<div class="item" style="padding:12px 18px"><div>${esc(s.name)}
        <small>Previous and current renders</small></div>${btn("compare",comparing?"Close comparison":"Compare","compare")}</div>`;
@@ -347,6 +351,7 @@ async function archiveDialog() {
       <small>${esc(date(f.created))} · ${esc(f.version)} · ${f.files.toLocaleString()} files</small>
       <small class="${tested?"good":tested===false?"bad":"dim"}">${tested?"Verified "+date(f.report.when):tested===false?esc(f.report.reason):"Checked at preparation"}</small></div>
       ${btn("folder","Reveal","folder","",attrs)}${btn("verify","Verify","","",attrs+(busy()?" disabled":""))}
+      ${btn("start","Open show","","",attrs+(busy()||tested===false?" disabled":""))}
       ${btn("rehearse","Log rehearsal","","",attrs+(busy()||tested===false?" disabled":""))}</div>`;
   }).join("");
   modal("archive","Show folders",`<p>Copy the entire folder to the show Mac. Open <strong>Start Show.app</strong> there. Keep the previous folder until the rehearsal passes.</p>
@@ -378,7 +383,25 @@ function browse() {
   });
   $("filter").focus();
 }
-const actionNames = {build:"Build project",prepare:"Prepare show",verify:"Verify files",rehearse:"Log rehearsal",preview:"Render preview",render:"Rerender Clip"};
+function programDialog() {
+  const proof=show.program;
+  const trial=show.id==="synthetic";
+  const canRecord=trial && show.current && !modified() && mix>1 && mix<99 && !busy();
+  if (playing) play();
+  const note=proof?`<video id="programFilm" src="${proof.video}" poster="${proof.poster}" controls muted playsinline></video>
+    <div class="item"><div><strong>Synthetic audio · ${100-proof.mix}% Swarm · ${proof.mix}% Gravity Lattice</strong>
+    <small>Recorded from Magic on test ports · Build ${esc(proof.version)}</small></div></div>
+    <p>${proof.messages[0].toLocaleString()} OSC messages to Swarm and ${proof.messages[1].toLocaleString()} to Gravity Lattice.
+    The picture changed in ${proof.changes} of ${proof.samples-1} sample pairs.</p>
+    ${proof.frames?`<p>Warm-up check: ${proof.warmup} s. All ${proof.frames} frames passed the brightness check.</p>`:""}`:"";
+  const next=trial ? (canRecord?"Record 12 seconds with a test copy. Close any other Magic project first. The host stops after the check. Magic stays open.":
+    "Build the synthetic project with both scenes in the opening mix to record a new test.") :
+    "This recording uses the synthetic project. Check the live audio input separately.";
+  modal("program","Magic output",note+`<div class="note">${next}</div>`,
+    btn("close","Close")+(trial?btn("capture","Record test mix","video","primary",canRecord?"":"disabled"):
+    btn("trial","Synthetic project","right")),true);
+}
+const actionNames = {build:"Build project",prepare:"Prepare show",verify:"Verify files",rehearse:"Log rehearsal",preview:"Render preview",render:"Rerender Clip",capture:"Check Magic output"};
 function activity() {
   modal("activity","Activity",`<div id="logHead"></div><pre id="log"></pre>`,"",true);
   paintJob();
@@ -429,6 +452,7 @@ async function poll() {
       if (openDialog==="activity") paintJob();
       else error(new Error(job.result));
     } else if (["prepare","verify","rehearse"].includes(job.action)) await archiveDialog();
+    else if (job.action==="capture" && show.id===job.id) programDialog();
     else toast(actionNames[job.action]+" complete.");
   } catch(e) {error(e);}
 }
@@ -456,6 +480,9 @@ document.addEventListener("click",async e=>{
       case "archive": await archiveDialog(); break;
       case "map": mapDialog(); break;
       case "activity": activity(); break;
+      case "program": programDialog();break;
+      case "trial": $("dialog").close(); await select("synthetic");break;
+      case "capture": await post("capture",{version:show.build.version});break;
       case "tab": tab=b.dataset.tab;paintRows();break;
       case "component": showComponent(b.dataset.label);break;
       case "close": $("dialog").close();break;
@@ -475,7 +502,7 @@ document.addEventListener("click",async e=>{
           btn("close","Cancel")+btn("renderNow","Rerender Clip","rebuild","primary"));break;
       case "renderNow": await post("render",{selected:slot().id,plate});break;
       case "tool": await post("tool",{index:i});break;
-      case "verify": case "folder": await post(act,{id:f.id,name:f.name}); break;
+      case "verify": case "folder": case "start": await post(act,{id:f.id,name:f.name}); break;
       case "rehearse":
         modal("rehearse","Confirm rehearsal",`<strong>${esc(f.title)} · ${esc(f.version)}</strong><p>Only confirm if you tested this folder on the show Mac with music, checked the final output in Magic and rehearsed recovery.</p>`,
               btn("close","Cancel")+btn("confirm","I verified playback","check","primary",`data-i="${i}"`));break;
@@ -487,7 +514,13 @@ document.addEventListener("click",async e=>{
   } catch (err) {error(err);}
 });
 $("shade").onclick=()=>{$("rail").classList.remove("open");$("shade").hidden=true;};
-$("dialog").onclose=()=>{openDialog="";};
+$("dialog").onclose=()=>{
+  $("programFilm")?.pause();
+  if (!$("dialog").open) {
+    $("body").replaceChildren();
+    openDialog="";
+  }
+};
 document.addEventListener("keydown",e=>{
   if (e.key==="Escape") $("shade").click();
   if (e.code==="Space" && !$("dialog").open && e.target===document.body) {e.preventDefault(); play();}

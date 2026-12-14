@@ -169,6 +169,12 @@ def details(key):
     shots = previews(p, show, current)
     problems.extend("Render " + shot["id"] + " again" for shot in shots if shot.get("stale"))
     rehearsal = read(LOCAL/"rehearsed"/(key + ".json"))
+    program = None
+    if p["group"] == "three":
+        movie = LOCAL/"check/magic-program.mp4"
+        report = read(movie.with_suffix(".json"))
+        if report and movie.exists() and report.get("sha256") == stamp(movie):
+            program = dict(report, video=media(movie), poster=media(movie.with_suffix(".png")))
     delta = []
     if rehearsal:
         delta = [name for name, row in rows.items() if rehearsal["sources"].get(name) != row]
@@ -181,7 +187,7 @@ def details(key):
                 components=rows, changed=changed, graph=graph, problems=problems[:6], issueCount=len(problems), shots=shots,
                 current=current and not problems, rehearsal=rehearsal, delta=delta,
                 build={k: show[k] for k in ("version", "created", "mix", "project") if k in show},
-                fileCount=len(show.get("files", {})), art=media(p["art"]))
+                fileCount=len(show.get("files", {})), art=media(p["art"]), program=program)
 
 
 def read_seal(folder):
@@ -236,7 +242,7 @@ def launch(body):
     selected = body.get("selected", "")
     plate = int(body.get("plate", 0))
     archive = None
-    if action in ("verify", "rehearse", "folder"):
+    if action in ("verify", "rehearse", "folder", "start"):
         archive = archive_path(body["name"])
         if read(archive/"show.json")["id"] != key:
             raise ValueError("The show selection changed.")
@@ -252,6 +258,10 @@ def launch(body):
         if not target.exists():
             raise ValueError("The selected file is missing.")
         subprocess.run(["open", "-R", target], check=True)
+        return {"opened": True}
+    if action == "start":
+        subprocess.run(["codesign", "--verify", "--strict", archive/"Start Show.app"], check=True)
+        subprocess.run(["open", archive/"Start Show.app"], check=True)
         return {"opened": True}
     if action == "cancel":
         with LOCK:
@@ -273,6 +283,12 @@ def launch(body):
         cmd += ["prepare", key]
     elif action in ("verify", "rehearse"):
         cmd += ["verify", str(archive)]
+    elif action == "capture" and key == "synthetic":
+        folder = LOCAL/"build"/key
+        if not read(folder/"show.json", {}).get("version") == body.get("version") or not details(key)["current"]:
+            raise ValueError("Rebuild the synthetic project before checking the mix.")
+        cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "studio", "--no-wait", "--",
+               sys.executable, "-u", "tools/studio_check.py", str(folder), "--magic"]
     elif action == "preview" or (action == "render" and key == "robot"):
         if p["group"] != "three" and key != "robot" and not key.startswith("orchard7"):
             raise ValueError("No renderer for this project.")

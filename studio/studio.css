@@ -128,6 +128,8 @@ button.tile{padding:7px 10px 7px 7px;box-shadow:none;display:flex;gap:12px;justi
 #checks{border-block:1px solid var(--edge);padding-block:16px;display:flex;flex-direction:column;gap:14px;flex:1;justify-content:center}
 .check{display:flex;gap:11px;align-items:flex-start}
 .check svg{width:17px;height:17px;margin:2px 0}
+.programButton{font-size:13px;background:transparent;min-height:34px}
+#programFilm{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;background:#070708}
 .check small,.fileRow small,.item small{margin-top:3px;overflow-wrap:anywhere}
 #rehearsal{padding-block:16px}
 #rehearsal .link{margin-top:6px}

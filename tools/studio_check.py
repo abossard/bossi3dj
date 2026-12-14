@@ -7,11 +7,12 @@ import socket
 import struct
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from studio.build import LAUNCHER, run, validate_magic, check_blend
-from studio.projects import LOCAL, PROJECTS, mp, read, save
+from studio.build import LAUNCHER, run, validate_magic, check_blend, check_movie
+from studio.projects import LOCAL, PROJECTS, mp, read, save, sha
 
 
 def magic_output(folder, show, port):
@@ -30,24 +31,52 @@ def magic_output(folder, show, port):
         root = mp.edit_param(root, node["scene"], node["id"], "Server", value=f"STUDIO_TEST_{i} - three-host")
     assert not mp.check(root)
     path = LOCAL/"check/Studio soundcheck.magic"
-    mp.write(path, root)
-    if subprocess.run(["pgrep", "-x", "Magic"], stdout=subprocess.DEVNULL).returncode != 1:
-        raise ValueError("Magic is already open. No project was replaced.")
+    running = subprocess.run(["pgrep", "-x", "Magic"], stdout=subprocess.DEVNULL).returncode != 1
+    if running:
+        listening = subprocess.run(["lsof", "-a", "-nP", "-c", "Magic", "-iUDP:19380"], stdout=subprocess.DEVNULL)
+        if listening.returncode or not path.exists() or path.read_bytes() != mp.encode(mp.serialize(root)):
+            raise ValueError("Close Magic before this test. No project was replaced.")
+    else:
+        mp.write(path, root)
+    started = time.monotonic()
+    if not running:
+        print("Opening the test project in Magic", flush=True)
+        mp.load(str(path), timeout=0)
+    print("Waiting for a moving picture from Magic", flush=True)
+    previous = None
+    while time.monotonic() - started < 24:
+        probe = subprocess.run([three_host.PROBE_BIN, "grab", "--app", "Magic", "--server", output,
+                                "--timeout", "2"], capture_output=True, text=True)
+        if probe.returncode:
+            continue
+        data = json.loads(probe.stdout)
+        if data["full_mean_luma"] <= 0.001:
+            previous = None
+            continue
+        if previous is not None and data["luma_grid_16x9"] != previous:
+            break
+        previous = data["luma_grid_16x9"]
+    else:
+        raise ValueError("Magic has no changing picture. Check the test inputs.")
+    warmup = round(time.monotonic()-started, 2)
     before = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
-    print("Opening the test project in Magic", flush=True)
-    opened, _ = mp.load(str(path))
-    print("Magic editor title confirmed:", opened)
-    movie = LOCAL/"check/magic-program.mp4"
+    print("Recording the final mix through Syphon", flush=True)
+    movie = folder/"recording.mp4"
     run("python3.13", "tools/syphon_record.py", "--app", "Magic", "--server", output,
         "--wall-clock", "--seconds", "12", "--size", "1280x720", "--fps", "30",
         "--hardware-h264", "--hardware-bitrate", "14M", "--vflip", "--out", movie)
-    run(sys.executable, "magic/magicproj.py", "grab", "--server", output, "--out", movie.with_suffix(".png"))
     after = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
     deltas = [x-y for x, y in zip(after, before)]
-    report = dict(version=show["version"], mix=show["mix"], messages=deltas, **check_motion(movie))
-    print(report)
+    report = dict(version=show["version"], mix=show["mix"], messages=deltas,
+                  sha256=sha(movie), warmup=warmup, **check_motion(movie))
     assert min(deltas) > 0
-    save(movie.with_suffix(".json"), report)
+    check_movie(movie, 360, [1280, 720], 30)
+    run("ffmpeg", "-loglevel", "error", "-ss", 1, "-i", movie, "-frames:v", 1, movie.with_suffix(".png"))
+    final = LOCAL/"check/magic-program.mp4"
+    movie.replace(final)
+    movie.with_suffix(".png").replace(final.with_suffix(".png"))
+    save(final.with_suffix(".json"), report)
+    print(report)
 
 
 def check_slots(folder, sandbox, show):
