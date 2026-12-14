@@ -1,5 +1,7 @@
 # bossi3dj
 
+Run `make studio` and open [Show Studio](http://127.0.0.1:8770/) to preview a project, rebuild it and prepare a show folder. See [soundcheck and handover](docs/studio.md).
+
 Live visuals for music. A 3D scene reacts to the sound, and you mix its picture on a projector or screen. To run a show, read the [handbook](docs/handbook.md).
 
 How it works, in four steps:
