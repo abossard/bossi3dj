@@ -65,6 +65,51 @@ def publish(movie, report):
     preview.replace(target.with_suffix(".mp4"))
 
 
+def compare_swarm():
+    folder = Path("studio/films/media")
+    films = json.loads(Path("studio/films/entries.json").read_text())
+    paths = [folder/(film["id"]+".mp4") for film in films if film["id"] != "dawn_carrier"]
+    if len(paths) != 4:
+        raise ValueError("Expected four Swarm films")
+    work = Path("studio/local/films/compare")
+    work.mkdir(parents=True, exist_ok=True)
+    target = work/"swarm-grid.mp4"
+    sources = []
+    filters = []
+    for i, path in enumerate(paths):
+        sources.extend(["-threads", "2", "-i", path])
+        filters.append(f"[{i}:v]setpts=N/(60*TB),scale=960:540:flags=lanczos[t{i}]")
+    filters.append("[t0][t1][t2][t3]xstack=inputs=4:layout=0_0|960_0|0_540|960_540:shortest=1[grid]")
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", *sources, "-filter_complex_threads", "4",
+        "-filter_complex", ";".join(filters), "-map", "[grid]", "-c:v", "libx264", "-threads", "5",
+        "-preset", "slow", "-crf", "15", "-g", "60", "-maxrate", "22M", "-bufsize", "22M",
+        "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+        "-movflags", "+faststart", target], check=True)
+    report = measure(target)
+    if report["frames"] != 900 or report["fps"] != 60:
+        raise ValueError("Unexpected Swarm comparison duration")
+
+    def pixels(path, factor):
+        w, h = 128*factor, 72*factor
+        raw = subprocess.check_output(["ffmpeg", "-v", "error", "-threads", "3", "-i", path,
+                                       "-vf", f"scale={w}:{h}:flags=area", "-pix_fmt", "gray", "-f", "rawvideo", "-"])
+        return np.frombuffer(raw, np.uint8).reshape(900, h, w)
+
+    frames = pixels(target, 2)
+    for i, path in enumerate(paths):
+        x, y = (i % 2)*128, (i//2)*72
+        tile = frames[:, y:y+72, x:x+128].astype(np.int16)
+        source = pixels(path, 1)
+        errors = [float(np.abs(tile-np.roll(source, shift, axis=0)).mean()) for shift in (-1, 0, 1)]
+        print(path.stem, "mean pixel error at offsets -1, 0, +1", np.round(errors, 3), flush=True)
+        if errors[1] >= min(errors[0], errors[2]):
+            raise ValueError(f"{path.stem} does not line up with its source")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "7.79", "-i", target, "-frames:v", "1",
+                    "-q:v", "2", folder/"swarm-grid.jpg"], check=True)
+    target.replace(folder/target.name)
+
+
 def check_host():
     import three_host as host
     from PIL import Image
@@ -132,6 +177,9 @@ def check_host():
                     "-background", "#18191b", "-quality", "97", output/"sheet.jpg"], check=True)
 
 
+if sys.argv[1:] == ["--grid"]:
+    compare_swarm()
+    sys.exit()
 if sys.argv[1:] == ["--host"]:
     check_host()
     sys.exit()
