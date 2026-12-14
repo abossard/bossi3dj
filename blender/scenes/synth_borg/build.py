@@ -11,7 +11,7 @@ import numpy as np
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from synth_borg.architecture import Batch,avenues,build_block,corner,districts,platforms,old_quarter
-from synth_borg.exchange import exchange
+from synth_borg.exchange import commuter,exchange
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
 from synth_borg.materials import LAMP,SHELL,data_textures,material,sky
@@ -80,9 +80,9 @@ def far_city(collection,mats):
     right/=np.linalg.norm(right,axis=1,keepdims=True)
     across=np.cross(normal,right)
     count=len(normal)
-    right*=rng.uniform(27,117,(count,1))
-    across*=rng.uniform(26,134,(count,1))
-    height=21+193*rng.random((count,1))**2.85
+    right*=rng.uniform(15,54,(count,1))
+    across*=rng.uniform(14,61,(count,1))
+    height=9+85*rng.random((count,1))**2.85
     points=np.empty((count,8,3))
     for i,(a,b) in enumerate(((-1,-1),(1,-1),(1,1),(-1,1))):
         points[:,i,:]=normal*(RADIUS-20)+a*right+b*across
@@ -160,9 +160,11 @@ def make(width=4096):
     print("Creating orbital surface",flush=True)
     tex=data_textures(width)
     sky(scene,tex)
-    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","rain","dust")}
+    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","rain","dust","relay","ember")}
     sphere(items["Planet"],"Night",RADIUS-7,mats["planet"])
     sphere(items["Planet"],"Air",RADIUS+158,mats["atmosphere"],192)
+    sphere(items["Planet"],"Relay",5870,mats["relay"],180)
+    sphere(items["Planet"],"Ember",2790,mats["ember"],128)
     far_city(items["Planet"],mats)
     print("Constructing district plates",flush=True)
     batches=defaultdict(Batch)
@@ -178,6 +180,22 @@ def make(width=4096):
     b.mesh(*exchange())
     landmark=add(items["Stations"],"Night Exchange",data("Exchange",b,mats))
     landmark["entity"]="landmark:exchange"
+    for i in range(7):
+        b=Batch()
+        b.mesh(*commuter(i))
+        add(items["Stations"],"Traveller.%d"%i,data("Traveller.%d"%i,b,mats,False))
+    b=Batch()
+    b.box("iron",0,0,-.1,3.8,2.8,.21)
+    b.box("bay",0,1.29,.01,2.41,.16,2.78)
+    for x in (-1.29,1.29):
+        b.box("amber",x,.34,.07,.09,1.94,.1)
+        b.box("brass",x,1.29,.02,.17,.26,2.96)
+    add(items["Stations"],"Boarding",data("Boarding",b,mats,False))
+    b=Batch()
+    b.box("hull",0,0,0,1.21,.08,2.87)
+    b.box("glass",0,-.05,1.36,.93,.09,1.13)
+    b.box("cyan",0,-.08,.8,.91,.09,.09)
+    for i in (-1,1):add(items["Stations"],"Shutter.%d"%i,data("Door.%d"%i,b,mats,False))
     for kind in ("car","ground","transit","freight"):
         for level in range(3):
             b=Batch()

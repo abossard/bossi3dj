@@ -361,3 +361,8 @@ def exchange():
     _plant(model)
     _platform(model)
     return model.vertices, model.faces, model.materials
+
+def commuter(index):
+    model=_Exchange()
+    _waiting(model,0,0,0,1.66+.052*(index%4),("iron","hull","brass","panel","black")[index%5])
+    return [(x,y,z-75.75) for x,y,z in model.vertices],model.faces,model.materials

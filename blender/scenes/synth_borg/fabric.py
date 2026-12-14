@@ -164,7 +164,7 @@ class Fabric:
                     t=1
             group[0:3]=p,q,t
             self.wake[i,self.head]=((p[0]+(q[0]-p[0])*t)*BLOCK,(p[1]+(q[1]-p[1])*t)*BLOCK,
-                                    112+17*math.sin(offset+self.time*.69)+5*(i%3))
+                                    (384 if i<3 else 112)+17*math.sin(offset+self.time*.69)+5*(i%3))
 
     def _cloud(self,energy):
         phase=self.phase+self.noise[:,:,1]*math.tau
@@ -174,6 +174,9 @@ class Fabric:
         self.swarm[:,:,0]+=radial*np.cos(phase*1.17)
         self.swarm[:,:,1]+=radial*np.sin(phase*.86)
         self.swarm[:,:,2]+=radial*np.sin(phase+self.noise[:,:,0]*8)*.61
+        halves=np.where(self.noise[:3,:,1]>.5,1,-1)
+        self.swarm[:3,:,2]+=halves*18*self.scatter
+        self.swarm[:3,:,0]+=halves*13*self.scatter
 
     def advance(self,dt,c):
         self.rest+=dt

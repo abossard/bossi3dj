@@ -76,3 +76,9 @@
 - [2] The live Blender session recorded 1,272 frames. Five capture slots repeated. No frame was black. The private test route received 17,869 packets and emitted 52 arrivals, 57 light waves and 25 route changes. In another live sample, a passenger service reached Night Exchange, with its load changing from 53 to 86 during dwell.
 - [3] The preview is separate from the live renderer. Runtime, city geometry, material data, vehicle assets and the Magic project are in the ZIP. Studio checks its recording against the build version and content hashes.
 - [2] Review identified a brief direction reversal in the approach, silhouettes too coarse on the orbital limb, an empty platform in the timed preview and a swarm that can disappear against windows. Address these in the next edition.
+
+### Ride and arrival
+
+- [1] Studio downloaded edition `7a2807067de4` and verified its extracted copy in a different folder. The browser exercised 25 controls, selected a vehicle, followed it, sent Signal and Disrupt, and restored the defaults. The test used private ports.
+- [2] A second silent 53 s rehearsal received the same 17,869 packets. It showed 72 arrivals, 60 waves and 15 route changes. The Syphon recording has 1,272 frames at 1920 × 1080. At Night Exchange the rider loaded 86 people and departed. The first rehearsal had 52 arrivals and 25 route changes.
+- [2] The descent now keeps its direction. The latest motion review still shows square marks on the limb. The swarm can disappear in the sky and sparks can obscure the platform. Inspect the same views after changing the drawing distance, framing and sparks. Check the full range of light colours against the dark structures.

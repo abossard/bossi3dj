@@ -175,6 +175,17 @@ def material(key,images):
     time,flash,beat=g.band(2)
     homes,glow,rain=g.band(3)
     hue,charge,arrival=g.band(4)
+    if key in ("relay","ember"):
+        uv=g.node("TexCoord").outputs["UV"]
+        grain=g.split(g.tex("noise",uv))[1]
+        r,b,_=g.split(g.tex("network",uv))
+        light=g.sat(g.vec("DOT_PRODUCT",normal,(-.17,-.63,.77)))
+        rim=g.power(g.sat(g.add(1,g.mul(-1,g.vec("DOT_PRODUCT",normal,view)))),4.5)
+        hue=(.091,.227,.493) if key=="relay" else (.64,.188,.053)
+        glow=g.scale(hue,g.add(g.mul(rim,.74),g.mul(grain,light,.55)))
+        city=g.sum(g.scale((1,.211,.034),r,r,2.5),g.scale((.094,.63,1),b,b,16))
+        g.glow(g.sum((.004,.008,.017),glow,city))
+        return m
     if key=="planet":
         normal=g.vec("ADD",pos,(0,0,RADIUS))
         normal=g.scale(normal,1/RADIUS)

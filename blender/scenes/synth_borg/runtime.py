@@ -20,6 +20,7 @@ HERE=Path(__file__).resolve().parent
 REGISTRY="synth_borg"
 for path in (HERE.parent,HERE.parent.parent):
     if str(path) not in sys.path:sys.path.insert(0,str(path))
+from star_system import rot,AXIS
 
 
 def controls():
@@ -52,9 +53,13 @@ class Display:
         self.director=Director(self.fabric.seed)
         self.c=controls()
         self.camera=scene.camera
+        self.companions=[scene.objects["Borg.Relay"],scene.objects["Borg.Ember"]]
         self.field=bpy.data.images["Borg.Field"]
         self.pixels=np.ones((18,18,4),np.float32)
         self.fleet=[scene.objects["Borg.Craft.%03d"%i] for i in range(len(self.fabric.traffic.vehicles))]
+        self.people=[scene.objects["Borg.Traveller.%d"%i] for i in range(7)]
+        self.dock=scene.objects["Borg.Boarding"]
+        self.doors=[scene.objects["Borg.Shutter.%d"%i] for i in (-1,1)]
         self.meshes={(v.kind,d):scene.objects[f"Borg.{v.kind}.{d}"].data for v in self.fabric.traffic.vehicles for d in range(3)}
         self.streaks={k:scene.objects["Borg."+k] for k in ("rain","spark","swarm","cyan")}
         self.fibres=np.zeros((160,4,4,3),np.float32)
@@ -67,10 +72,34 @@ class Display:
         self.finish=False
         self.t=time.monotonic()
 
+    def boarding(self):
+        f=self.fabric
+        train=next((v for v in f.traffic.vehicles if v.destination==EXCHANGE and v.state=="dwell"),None)
+        age=f.time-f.last_arrival.get(EXCHANGE,-100)
+        remaining=(train.departure_at-f.traffic.time) if train else 0
+        opening=ease((age-.13)/.8)*ease(remaining/.84)
+        self.dock.location=project(126.7,-31.56,75.8)
+        self.dock.hide_render=self.dock.hide_viewport=not train
+        for i,door in enumerate(self.doors):
+            door.location=project(126.7+(2*i-1)*(.605+1.18*opening),-30.45,75.8)
+            door.hide_render=door.hide_viewport=not train
+        for i,person in enumerate(self.people):
+            step=ease((age-.53-.53*i)/2.38) if train else 0
+            side=i%2-.5
+            x=127.1+(i-3)*1.31*(1-step)+side*.46
+            y=-38.5-(i%4)*1.24+step*(8.44+(i%4)*1.24)
+            person.location=project(x,y,75.75+.096*step+.06*math.sin(13*age+i)*math.sin(step*math.pi))
+            person.hide_render=person.hide_viewport=step>.963
+
     def frame(self,dt):
         c=self.c
         f=self.fabric
         f.advance(dt,c)
+        self.boarding()
+        for body,orbit,rate in zip(self.companions,((56300,12345,29400),(-41000,-6380,31500)),(.00041,-.00066)):
+            p=rot(AXIS,f.time*rate,orbit)
+            body.location=(p[0],p[1],p[2]-RADIUS)
+            body.rotation_euler.z=f.time*rate*4
         pos,aim,lens,roll=self.director.frame(dt,f,c)
         cam=self.camera
         cam.location=pos
