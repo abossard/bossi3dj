@@ -10,7 +10,11 @@ const { chromium } = require("playwright");
 const url = process.env.STUDIO_URL || "http://127.0.0.1:8770/";
 const out = resolve("studio/local/check", process.argv[2] || "review");
 mkdirSync(out,{recursive:true});
-const browser = await chromium.launch({ channel: "chrome", headless:true, args:["--disable-gpu"] });
+const liveMachines=process.argv.includes("--live-machines");
+if(liveMachines) assert.ok(process.env.BOSSI3DJ_GPU_LOCK_HELD,"Use tools/gpu_lock.py");
+const browser = liveMachines ?
+  await chromium.connectOverCDP(JSON.parse(execFileSync("python3",["tools/chrome_shared.py","start"])).ws) :
+  await chromium.launch({ channel: "chrome", headless:true, args:["--disable-gpu"] });
 const page = await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"});
 const errors=[];
 page.on("pageerror",e=>errors.push(e.message));
@@ -31,7 +35,7 @@ const shot = async (name,width=1440,height=960)=>{
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.waitForFunction(()=>Array.from(document.querySelectorAll("img:not([loading=lazy])")).every(i=>i.complete));
   const metrics=await page.evaluate(()=>{
-    const ids=["title","prepare","player","readiness","mix","components"];
+    const ids=["title","prepare","player","readiness","mix","components","theatre","entries","notes"];
     const boxes={};
     for(const id of ids){
       const elem=document.getElementById(id);
@@ -205,8 +209,125 @@ code{overflow-wrap:anywhere}section{min-width:0}a{color:inherit}@media(max-width
     await shot("22-guide",1440,1024);
   }
 }
+async function checkLiveMachines() {
+  page.on("console",msg=>{if(msg.type()==="error")console.log("Browser",msg.text().slice(0,500));});
+  await page.goto(url+"machines/");
+  await page.locator("#live:visible").click();
+  for(const [i,key] of ["dawn","inertia","tide"].entries()){
+    if(i)await page.locator('[data-key="'+key+'"]').click();
+    await page.locator("#drop:enabled").waitFor();
+    const stage=page.frames().find(f=>f.url().includes("/machines/live/"));
+    assert.ok(stage);
+    await stage.waitForFunction(()=>window.__kit.ready && window.__kit.frames>=6);
+    const state=()=>stage.evaluate(()=>{
+      const {backend,frames,controls,error}=window.__kit;
+      return {backend,frames,cam:controls.c.cam,charge:controls.c.build,drops:controls.hitsTotal.drop,error};
+    });
+    const start=await state();
+    assert.equal(start.backend,"webgpu");
+    assert.equal(start.drops,0);
+    await page.locator("#build").press("End");
+    await stage.waitForFunction(n=>window.__kit.controls.c.build===1 && window.__kit.frames>=n+55,start.frames);
+    await shot(i+"1-loaded");
+    const loaded=await state();
+    await page.locator("#drop").click();
+    await stage.waitForFunction(n=>window.__kit.controls.hitsTotal.drop===1 && window.__kit.frames>=n+22,loaded.frames);
+    await shot(i+"2-drop");
+    await page.locator('[data-view="close"]').click();
+    await stage.waitForFunction(()=>window.__kit.controls.c.cam===1);
+    await shot(i+"3-close");
+    const end=await state();
+    assert.equal(end.error,null);
+    assert.equal(end.charge,0);
+    assert.equal(end.drops,1);
+    console.log(key,{start,loaded,end});
+    await page.locator('[data-view="wide"]').click();
+  }
+  await page.locator("#live").click();
+  assert.equal(await page.locator("iframe").count(),0);
+  assert.deepEqual(errors,[]);
+}
+
+async function checkMachines() {
+  await page.goto(url);
+  await page.locator('[data-do="machines"]').click();
+  await page.locator(".entry").first().waitFor();
+  const deck=page.locator("#left");
+  const button=selector=>page.locator(selector).click();
+  const paused=()=>page.waitForFunction(()=>Array.from(document.querySelectorAll(".screen:not([hidden]) video"))
+    .every(v=>v.readyState>=2 && !v.seeking && v.paused && v.videoWidth===1280));
+  await paused();
+  await shot("01-overview",1440,960);
+  for (const [name,w,h] of [["02-laptop",1280,800],["03-phone",390,844],["04-small",320,760]]) await shot(name,w,h);
+  await page.setViewportSize({width:1440,height:960});
+  for(const key of ["dawn","inertia","tide"]){
+    await button('[data-key="'+key+'"]');
+    for(const round of [1,2]){
+      await button('[data-round="'+round+'"]');
+      for(const view of ["wide","close"]){
+        await button('[data-view="'+view+'"]');
+        await paused();
+        const file=await deck.getAttribute("src");
+        assert.ok(file.endsWith("-"+round+"-"+view+".mp4"),file);
+        await button('[data-time="6"]');
+        await paused();
+        await button("#play");
+        await page.waitForFunction(()=>document.querySelector("#left").currentTime>6.25);
+        await button("#play");
+        assert.equal(await deck.evaluate(v=>v.duration),12);
+      }
+    }
+    await button("#instant");
+    await paused();
+    await shot("05-"+key);
+  }
+  await button("#ratings");
+  await shot("06-scores");
+  await button("#dismiss");
+  await button("#pick");
+  await page.selectOption("#sort","pick");
+  assert.equal(await page.locator(".entry").first().getAttribute("data-key"),"tide");
+  await button("#before");
+  await paused();
+  await shot("07-rounds");
+  await button('[data-time="2"]');
+  await button("#play");
+  await page.waitForFunction(()=>document.querySelector("#left").currentTime>2.65);
+  await button("#play");
+  await paused();
+  const diff=await page.evaluate(()=>Math.abs(document.querySelector("#left").currentTime-document.querySelector("#right").currentTime));
+  assert.ok(diff<1/30);
+  await page.selectOption("#rightSelect","dawn/2");
+  await button('[data-time="6"]');
+  await paused();
+  await shot("08-pair");
+  await shot("09-pair-phone",390,844);
+  await page.reload();
+  await page.locator("#second:not([hidden])").waitFor();
+  await paused();
+  assert.equal(await page.locator("#rightSelect").inputValue(),"dawn/2");
+  assert.equal(await page.locator(".entry .saved").count(),1);
+  await page.setViewportSize({width:1440,height:960});
+  if(await page.locator("#load").isVisible()){
+    await button("#load");
+    await ready("tide-dawn");
+    await shot("10-duo");
+    assert.match(await page.locator("#checks").innerText(), /The Sea Lock \+ Dawn Carrier/);
+    assert.equal(await page.locator("#caption").innerText(),"The Sea Lock");
+    await page.selectOption("#variant","inertia-tide");
+    await ready("inertia-tide");
+    assert.match(await page.locator("#checks").innerText(), /Inertia Keeper \+ The Sea Lock/);
+  }
+  assert.deepEqual(errors,[]);
+  console.log("All 12 films played. Paused difference in seconds",diff);
+}
+
 try {
-  if(process.argv.includes("--clips")){
+  if(liveMachines){
+    await checkLiveMachines();
+  } else if(process.argv.includes("--machines")){
+    await checkMachines();
+  } else if(process.argv.includes("--clips")){
     await open("robot");
     await action("browse");
     if(await page.locator('[data-do="missing"]').count()) {

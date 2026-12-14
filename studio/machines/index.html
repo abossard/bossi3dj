@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<base href="/machines/">
+<title>Planet-scale robots · Three Show</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="review.css">
+<script defer src="review.js"></script>
+</head>
+<body>
+<header>
+  <a href="/#three" class="brand"><img src="/logo.svg" width="25" height="25" alt="">Three Show</a>
+  <span class="crumb">Motion studies</span>
+  <a href="/#three" class="back"><i data-icon="back"></i> Show Studio</a>
+</header>
+<main>
+  <div class="heading">
+    <h1>Planet-scale robots</h1>
+    <div class="tools">
+      <button id="live" hidden><i data-icon="signal"></i>Live test</button>
+      <div class="switch" aria-label="Round">
+        <button data-round="1">First sketch</button><button data-round="2">Rematch</button>
+      </div>
+      <button id="compare"><i data-icon="two"></i>Compare</button>
+    </div>
+  </div>
+  <section id="desk" aria-label="Study viewer">
+    <div id="theatre">
+      <div id="screens">
+        <div class="screen">
+          <div class="compareHead"><label for="leftSelect">A</label><select id="leftSelect" aria-label="Left study"></select></div>
+          <div class="frame"><video id="left" muted playsinline preload="auto" loop></video></div>
+        </div>
+        <div class="screen" id="second" hidden>
+          <div class="compareHead"><label for="rightSelect">B</label><select id="rightSelect" aria-label="Right study"></select></div>
+          <div class="frame"><video id="right" muted playsinline preload="none" loop></video></div>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="icon" id="play" aria-label="Play"><i data-icon="play"></i></button>
+        <div id="liveControls" hidden>
+          <label for="build">Build</label>
+          <input type="range" id="build" min="0" max="100" value="0">
+          <output for="build" id="charge">0%</output>
+          <button id="drop">Drop</button>
+        </div>
+        <output for="timeline" id="clock">0.00</output>
+        <div class="track">
+          <input type="range" id="timeline" min="0" max="11.96667" step="0.033333333" value="0" aria-label="Seconds">
+          <div class="ticks"><button data-time="0">Rest</button><button data-time="2">Build</button><button data-time="6">Drop</button><button data-time="10">Release</button></div>
+        </div>
+        <span id="duration">12s</span>
+        <div class="switch" aria-label="Camera">
+          <button data-view="wide">Wide</button><button data-view="close">Close</button>
+        </div>
+        <button class="icon" id="expand" aria-label="Full screen"><i data-icon="expand"></i></button>
+      </div>
+    </div>
+    <aside id="notes">
+      <div id="labelLine"><span class="eyebrow" id="label"></span><button class="icon" id="pick" aria-label="Save this study"><i data-icon="star"></i></button></div>
+      <h2 id="name">Loading studies…</h2>
+      <p id="pitch"></p>
+      <div id="moment">
+        <button id="instant" class="text"><i data-icon="target"></i><span></span></button>
+        <p id="watch"></p>
+      </div>
+      <div class="noteActions">
+        <button class="text" id="before"><i data-icon="two"></i>Compare rounds</button>
+        <button class="text" id="ratings"><i data-icon="bars"></i>Scores</button>
+      </div>
+    </aside>
+    <div class="duo">
+      <p id="difference"></p>
+      <a class="launch" id="load" hidden>Open pair in Studio <i data-icon="next"></i></a>
+    </div>
+  </section>
+  <section id="lineup">
+    <div class="sectionTitle">
+      <h3>All entries <span id="count">03</span></h3>
+      <label>Sort by
+        <select id="sort" aria-label="Sort entries">
+          <option value="total">Review rank</option><option value="1">Scale</option><option value="2">Weight</option><option value="3">Drop</option><option value="4">Mix</option><option value="pick">My picks</option>
+        </select>
+      </label>
+    </div>
+    <div id="entries"></div>
+  </section>
+  <footer>
+    <span>WebGPU studies · 12 seconds per camera · Synthetic OSC</span>
+    <button class="text" id="copy"><i data-icon="link"></i>Copy view</button>
+  </footer>
+</main>
+<dialog id="review" aria-labelledby="scoreTitle">
+  <div class="sectionTitle">
+    <h3 id="scoreTitle">Visual review</h3>
+    <button class="icon" id="dismiss" aria-label="Close"><i data-icon="close"></i></button>
+  </div>
+  <div id="ratingTable"></div>
+  <p>Each criterion scores 0 to 4. A tie goes to weight, then scale. Your stars only affect My picks.</p>
+  <p id="risk"></p>
+</dialog>
+<div role="status" id="status" hidden></div>
+</body>
+</html>

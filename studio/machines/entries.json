@@ -1,0 +1,65 @@
+[
+  {
+    "id": "worldwalker",
+    "key": "dawn",
+    "title": "Dawn Carrier",
+    "action": "Footfall",
+    "pitch": "A walking observatory carries a sun over a planet. Each step pushes the cloud deck out from under its feet.",
+    "first": {
+      "scores": [4, 3, 3, 2, 3],
+      "time": 6.13,
+      "shot": "wide",
+      "watch": "The body drops onto bent legs and the captive sun flares above the beak.",
+      "limit": "The heaviest step looks too much like an ordinary stride."
+    },
+    "second": {
+      "scores": [4, 4, 4, 4, 3],
+      "time": 6.55,
+      "shot": "close",
+      "watch": "The bird shuts out the sun and balances on one foot. The foot lands first. The body folds, the sun opens and a wave runs across the horizon.",
+      "limit": "The bright cloud front briefly hides the planted foot."
+    }
+  },
+  {
+    "id": "orbital_machine",
+    "key": "inertia",
+    "title": "Inertia Keeper",
+    "action": "Flywheel",
+    "pitch": "A robot winds a moon inside its chest. A magenta sector shows how far the ring turns after the hands let go.",
+    "first": {
+      "scores": [4, 1, 1, 2, 3],
+      "time": 6.13,
+      "shot": "wide",
+      "watch": "The shoulders tilt against the green sphere as the crank turns.",
+      "limit": "With no ground beneath the feet, the moon can look like a ball."
+    },
+    "second": {
+      "scores": [3, 3, 3, 3, 3],
+      "time": 6.13,
+      "shot": "wide",
+      "watch": "Both feet clamp to an orbital rail. The bright sector pulls free of the hands. The torso recoils and the planet below carries the shock away.",
+      "limit": "The raised arm passes in front of the visor on the close camera."
+    }
+  },
+  {
+    "id": "tidal_engine",
+    "key": "tide",
+    "title": "The Sea Lock",
+    "action": "Water lift",
+    "pitch": "A giant braces against an island chain and draws the ocean through a split ring. The water keeps rising after the machine stops.",
+    "first": {
+      "scores": [4, 2, 3, 3, 2],
+      "time": 6.55,
+      "shot": "wide",
+      "watch": "The ring splits and a wall of water rises between the hands.",
+      "limit": "The crest covers the grips just as the mechanism releases."
+    },
+    "second": {
+      "scores": [4, 2, 3, 3, 3],
+      "time": 8.5,
+      "shot": "wide",
+      "watch": "The shoulders compress over a whirlpool. The arms tear the ring open, then a hollow crown of water rises between the grips. Foam trails towards the coast.",
+      "limit": "The angular crest can read as ice. The horizon is clearer in the wide shot."
+    }
+  }
+]

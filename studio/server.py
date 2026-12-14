@@ -1,8 +1,11 @@
 """Local show preparation. Run with make studio."""
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 import argparse
+import base64
+import hashlib
 import json
 import mimetypes
 import os
@@ -15,8 +18,8 @@ import time
 
 from .build import LAUNCHER
 from .preview import PREVIEWS, SAMPLE, robot_signature, scene_signature
-from .projects import (ROOT, LOCAL, ARCHIVE, MAGIC, ROBOT, PROJECTS, MAP, ORCHARD, DECKS, SLOTS,
-                       SWARM, GRAVITY, digest, inside, mp, read, render_inputs, save, snapshot, stamp)
+from .projects import (ROOT, LOCAL, ARCHIVE, MAGIC, ROBOT, PROJECTS, MAP, ORCHARD, MACHINES, THREE, decks,
+                       digest, inside, mp, read, render_inputs, save, snapshot, stamp)
 
 MEDIA = {}
 LOCK = threading.Lock()
@@ -47,6 +50,17 @@ def history(name):
     return entries
 
 
+def live_scene(scene):
+    if scene not in {m["id"] for m in MACHINES}:
+        return None
+    source = THREE/"scenes"/scene
+    builds = [source/"dist", *(LOCAL/"build").glob(f"*/Scenes/{scene}")]
+    for base in builds:
+        if ((base/"index.html").is_file() and (base/"scene/scene.js").is_file() and
+                (source/"scene.js").is_file() and stamp(base/"scene/scene.js") == stamp(source/"scene.js")):
+            return base
+
+
 def library():
     groups = {}
     for p in PROJECTS.values():
@@ -57,19 +71,24 @@ def library():
         previews = history(source)
         if previews:
             groups[group]["art"] = previews[0]["poster"]
-    return dict(groups=list(groups.values()), tools=[[*row, (ROOT/row[2]).exists()] for row in MAP])
+    return dict(groups=list(groups.values()), tools=[[*row, (ROOT/row[2]).exists()] for row in MAP],
+                live=[m["id"] for m in MACHINES if live_scene(m["id"])])
 
 
 def previews(p, show, current):
     group = p["group"]
     if group == "three":
         shots = []
-        for slot, label, art in zip(SLOTS, DECKS, [SWARM, GRAVITY]):
+        for slot in decks(p):
             scene = slot["scene"]
             versions = history(scene)
             matched = bool(current and versions and scene_signature(show, scene) == versions[0]["inputs"])
-            shots.append(dict(id=scene, name=label, art=media(art), versions=versions, matched=matched,
-                              detail=slot["syphon_name"], source="Syphon · OSC replay" if versions else "Reference frame"))
+            source = "Syphon · OSC replay" if versions else "Reference frame"
+            if not versions and "machines" in p:
+                source = "Motion study"
+                versions = [dict(video=media(Path(slot["art"]).with_suffix(".mp4")), poster=media(slot["art"]))]
+            shots.append(dict(id=scene, name=slot["label"], art=media(slot["art"]), versions=versions,
+                              matched=matched, detail=slot["syphon_name"], source=source))
         return shots
     if group == "robot":
         data = read(ROBOT/"manifest.json", {"clips": []})
@@ -169,7 +188,7 @@ def details(key):
     problems.extend("Render " + shot["id"] + " again" for shot in shots if shot.get("stale"))
     rehearsal = read(LOCAL/"rehearsed"/(key + ".json"))
     program = None
-    if p["group"] == "three":
+    if p["group"] == "three" and "machines" not in p:
         movie = LOCAL/"check/magic-program.mp4"
         report = read(movie.with_suffix(".json"))
         if report and movie.exists() and report.get("sha256") == stamp(movie):
@@ -253,7 +272,7 @@ def launch(body):
         elif action == "buildFolder":
             target = LOCAL/"build"/key
         else:
-            target = ROOT/p["file"]
+            target = ROOT/(p["recipe"][0] if "machines" in p else p["file"])
         if not target.exists():
             raise ValueError("The selected file is missing.")
         subprocess.run(["open", "-R", target], check=True)
@@ -323,14 +342,18 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-    def headers_for(self, status, kind, length):
+    def headers_for(self, status, kind, length, import_map=None):
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
-        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'")
+        rules = "frame-ancestors 'none'"
+        if import_map:
+            key = base64.b64encode(hashlib.sha256(import_map).digest()).decode()
+            rules = f"frame-ancestors 'self'; script-src 'self' 'sha256-{key}'"
+        self.send_header("Content-Security-Policy", f"default-src 'self'; {rules}; object-src 'none'; style-src 'self' 'unsafe-inline'")
         if kind.startswith("video/"):
             self.send_header("Accept-Ranges", "bytes")
 
@@ -341,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(encoded)
 
-    def stream(self, path):
+    def stream(self, path, import_map=None):
         size = path.stat().st_size
         first, last = 0, size-1
         requested = self.headers.get("Range")
@@ -352,7 +375,7 @@ class Handler(BaseHTTPRequestHandler):
             first, last = int(parts[1]), min(last, int(parts[2] or last))
             if first > last:
                 return self.reply({"error": "Invalid range"}, 416)
-        self.headers_for(206 if requested else 200, mimetypes.guess_type(path)[0], last-first+1)
+        self.headers_for(206 if requested else 200, mimetypes.guess_type(path)[0], last-first+1, import_map)
         if requested:
             self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
         self.end_headers()
@@ -384,6 +407,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(archives())
             if path == "/api/job":
                 return self.reply(progress())
+            if path in ("/machines", "/machines/"):
+                return self.stream(WEB/"machines/index.html")
+            live = re.fullmatch(r"/machines/live/([a-z_]+)/(index\.html|(?:kit|scene|vendor)/[\w./-]+\.js)", path)
+            if live and (base := live_scene(live[1])):
+                asset = inside(base, live[2])
+                if asset.is_file():
+                    import_map = None
+                    if live[2] == "index.html":
+                        import_map = re.search(rb'<script type="importmap">(.*?)</script>', asset.read_bytes(), re.S)[1]
+                    return self.stream(asset, import_map)
+            if path in ("/machines/review.css", "/machines/review.js", "/machines/entries.json") or re.fullmatch(
+                    r"/machines/media/[a-z_]+-[12]-(wide|close)\.(jpg|mp4)", path):
+                return self.stream(inside(WEB, path[1:]))
             if path == "/":
                 path = "/index.html"
             if path in ("/index.html", "/studio.css", "/studio.js", "/logo.svg"):
