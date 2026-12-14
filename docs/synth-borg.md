@@ -47,3 +47,10 @@
 - [2] The 25-row map, QLC+ files and Magic generator passed validation. The default 144 vehicles reached 4.829 m minimum projected clearance in a 180-second run. The 384-vehicle stress run had two vehicles still on their first trip after 300 seconds. Keep 144 for the show.
 - [2] The four vehicle classes and three levels of detail passed mesh checks. The Night Exchange boarding platform clears the transit vehicle. The catalog resolved all links and exposed 6,589 interaction surfaces. The web controls passed a simulated input check.
 - [3] Next checkpoint. Assemble the Blender geometry and materials, connect the live runtime, check actual frames and prepare a relocated Studio bundle. The live output and prepared show are unverified at this point.
+
+### Live scene checkpoint
+
+- [2] The Blender Lab MCP server built an independent Blender 5.3.1 scene. The first study produced 255 objects and 419,236 faces. A shader input error hid the city lights. Supplying explicit texture coordinates restored them.
+- [2] Live Syphon capture succeeded for all nine held cameras through the private `BORG_TEST` output. UDP 19472 and page 19473 were isolated from the show. Initial frames are in `studio/local/synth-borg/real1.jpg`. The orbit and rider read clearly. The skyline and overhead network need lower haze, more contrast and better focal points. This is an intermediate build.
+- [2] `.venv/bin/python -B blender/review/borg_traffic.py --server --count 144` checks all 25 controls, bundle parsing, the visual hooks and the page. The live page must use the running session, not a fixed recording.
+- [3] Next checkpoint. Review architectural layers, swarm direction, surface reflections and power propagation. Validate a packed file after reopening. Exercise the Studio workflow and deliver the actual live edition.
