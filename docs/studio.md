@@ -1,5 +1,26 @@
 # Show preparation
 
+Run `make studio` at the project root. Open [Show Studio](http://127.0.0.1:8770/). Leave the terminal open during preparation. Use **Island** for a first check when the checkout has no Three Show sources or external star maps.
+
+## Prepare one show
+
+1. Select a project and an edition. Use **Project map** to locate its sources. A missing project remains visible.
+2. Check the picture label. A reference can come from a previous rehearsal. **Render previews** takes new pictures from the selected scene build. **Watch Magic recording** plays the last isolated test mix.
+3. Select **Build project**. After a change, select **Rebuild project**. The working copy is in `studio/local/build/`. **Changes** lists changed inputs and differences between the generated Magic graph and the saved project.
+4. Select **PREPARE SHOW**, check the listed requirements, then select **Create folder**. The studio checks the copy before it appears in **Show folders**.
+5. Select **Reveal** and copy the complete folder to the show Mac. Keep the last rehearsed folder. Open **Start Show.app** in the new folder. It checks the files and asks before it opens the project in Magic. Close an existing Magic project yourself after saving any edits.
+6. Rehearse on the show Mac. Select **Log rehearsal** for that exact folder only after the checks below pass. This records your confirmation. It does not measure the venue equipment.
+
+If preparation fails, open **Activity** for the first error. Restore missing inputs at the indicated paths and check the files again. Rebuild a damaged working copy. If a copied show fails verification, recopy it or use the previous verified folder.
+
+### Artist workflow
+
+- **Three Show**. Scene A is Swarm. Scene B is Gravity Lattice. The opening mix sets Magic's `SceneMix` when you rebuild. The preview fader blends two independent Syphon recordings. Select **Synthetic audio**, set the mix between 2% and 98%, rebuild and use **Record test mix** to inspect Magic's own output. This opens an isolated project if Magic is closed. The test host stops after the check. Magic stays open on the test project.
+- **Robot Scene**. Use **Clips** to select a Move and Angle or render all missing previews. Select a Backdrop, then **Render preview** to inspect the composite. **Rerender Clip** uses vork for one solo Clip. It writes the Passes and Clip Data to a separate folder. **Compare** plays the previous and current composites with a movable split. Rebuild to use the new Clip in the next show. The source Render Package stays in place.
+- **Night Orchard**. Select an edition and controller. Edition VII has motion previews by scene. Select **Render preview** to render a fresh view. The other editions use reference recordings. Audio Bridge editions need a separate audio process and are local builds.
+- **Swift Shader Library**. Browse the shader and mask references. The MIDImix project can travel with its shaders. The library must be present in the checkout.
+- **Synthwave**. Select **Island** or **Planet**. A Planet build starts from a private copy of the island. The builder needs the external star maps. The control page and bridge travel with the scene. The preview is a reference.
+
 ## Soundcheck
 
 The VJ selects a project. The largest area shows its picture. The artist can change the view without sending a command to Magic. The VJ checks what is in the show before taking it to the stage.
@@ -18,9 +39,9 @@ The VJ selects a project. The largest area shows its picture. The artist can cha
 
 | Project | Inputs and dependencies | Boundary |
 |---|---|---|
-| Three Show | [Swarm and Gravity Lattice](../magic/three_show_magic.py), [kit](../three/kit/build.mjs), [OSC rows](../osc/contract.json), compiled [Tauri host](../three/host/src/main.rs) and Syphon.framework | [3] Magic sends OSC on 9201. The host feeds PLANET_OUT and COLOSSUS_OUT back to Magic. These slot names do not identify the original Blender and Godot scenes. |
-| Robot Scene | [Render Package](../robot/package/v1/manifest.json), [vork](../robot/vork/NOTES.md), [Clip Graph and Magic generator](../robot/magic/robot_magic.py) | [3] Magic reads beauty, Shadow Pass and Backdrop files. The Depth Pass is a render input for other work. A Live World requires a separate process. |
-| Night Orchard | [Editions and controls](../magic/night_orchard.py), ISF shaders and imported textures | [2] The VII MIDImix file references shaders in II, VI and VII. Copying only the VII folder loses inputs. |
+| Three Show | Swarm and Gravity Lattice in `three/scenes`, `three/kit/build.mjs`, [OSC rows](../osc/contract.json), `magic/three_show_magic.py`, compiled Tauri host and Syphon.framework | [3] Magic sends OSC on 9201. The host feeds PLANET_OUT and COLOSSUS_OUT back to Magic. These slot names do not identify the original Blender and Godot scenes. |
+| Robot Scene | [Render Package](../robot/package/v1/manifest.json), `robot/vork`, [Clip Graph and Magic generator](../robot/magic/robot_magic.py) | [3] Magic reads beauty, Shadow Pass and Backdrop files. The Depth Pass is a render input for other work. A Live World requires a separate process. |
+| Night Orchard | `magic/night_orchard.py`, ISF shaders and imported textures | [2] The VII MIDImix file references shaders in II, VI and VII. Copying only the VII folder loses inputs. |
 | Swift Shader Library | [Local library](../magic/README.md), shader catalog, effects and MIDImix mappings | [3] Direct ISF paths must resolve at the destination. The library may be absent in another checkout. |
 | Planet and island | [Blender scenes](../blender/GUIDELINES.md), external data, bridge, [Magic generator](../magic/synthwave_magic.py), optional [Art-Net](artnet-qlc.md) | [3] These require Blender with its add-ons and data. Only one scene owns the port. |
 | Colossus | [Godot project](../godot/colossus/docs/GUIDELINES.md), models, [combined Magic project](../magic/show_magic.py) | [3] The original scene is parked. The model fallback can conceal absent assets. |
@@ -35,6 +56,39 @@ The VJ selects a project. The largest area shows its picture. The artist can cha
 | Take the show offline | [3] Leave the service on the preparation Mac. Take the compiled runtime and checked media. | [3] Shipping a second control app adds a dependency when the VJ only needs Magic and the scene runtime. |
 
 Use a loopback service for preparation and keep the existing Tauri renderer for performance. Revisit the choice if an independent VJ needs to build at the venue without an installed development environment. Keep music analysis and the final mix in Magic.
+
+## The folder on the show Mac
+
+- [3] Each folder has one `.magic` project, `Start Show.app`, `show.json` and the files for that project. The manifest records source groups, the project, the opening mix, runtime arguments, device requirements and file hashes. The signed launcher stores the expected manifest hash. It stops if a file is missing or has changed.
+- [3] The Three Show folder contains the compiled host, Syphon framework, licences, OSC contract and two built scenes. The host uses the framework in the folder. Keep the host running until the performance ends.
+- [3] The Robot Scene folder contains the beauty and Shadow Passes and Backdrop plates that the Magic graph reads. The optional Blender Live World, source rigs, working EXRs and Depth Passes stay outside this playback folder.
+- [3] The shader projects include imported textures. On each start, the launcher resolves the ISF paths for the new location in a temporary project. Keep the original project in the folder.
+- [3] A Synthwave folder contains the selected Blender scene, its external textures, Python files and controls. The launcher waits for advancing Syphon frames before opening Magic. Close Blender yourself after the show.
+- [3] Use a Mac with the same processor architecture. Install Magic 3 separately. The live editions use BlackHole 2ch. MIDImix editions use MIDI Mix. Synthwave requires Blender 5.3, syphon-python and PyObjC. The launcher has an ad hoc signature. Test the actual transfer and first launch before the performance.
+
+## Independent rehearsal
+
+Use a second Mac with the listed prerequisites and no checkout. Disconnect the network. Give another VJ the two folders, the controller and a known song with a quiet section, a build and a drop. Keep the projector off air during the failure checks.
+
+| Test | Evidence to keep | Pass condition |
+|---|---|---|
+| Move | New folder path, build ID and launcher result | A folder with spaces in its name starts offline. No files are taken from the preparation Mac. |
+| Soundcheck | Final output capture, song times, input level and controller changes | The project opens on the selected picture. Both scene selections and the mix match. The VJ identifies the intended change on the music. |
+| Motion | Capture across a transition and the quiet section | The picture remains upright and changes. There are no blank intervals, frozen cuts or controls in the audience picture. Check a Robot Scene Cut Point and an Idle Clip seam in motion. |
+| Performance | Frame intervals and dropped frames for the entire song | Measure against the agreed show target on an idle machine. A loaded development Mac cannot establish the venue budget. |
+| Failure | Remove one asset in a duplicate. Repeat with a damaged asset. | The launcher names the file before opening Magic. The original folder still launches. |
+| Recovery | Stop a scene during the rehearsal and record the return to the previous version | The VJ can return to the last rehearsed folder without rebuilding, downloading or using a terminal. |
+
+Keep the performance off air if a test fails. A successful synthetic mix does not confirm the real input, MIDI routing, display mapping or a particular venue's frame budget.
+
+## Repeat the local checks
+
+- [3] The preparation Mac needs Python 3.11 or later and the Xcode command line tools. Video work needs FFmpeg and ffprobe. Three Show needs the kit sources, the locked Node dependencies, the Rust toolchain with its cached crates, and Syphon for Python 3.13. The Robot Scene needs the local Render Package. Its preview uses NumPy in `.venv`. Its 3D render also needs the vork SDK, glTF export and Clip Data.
+- [3] On a fresh checkout, generate the ignored test movies with `python3 robot/magic/fixture.py --media`. Run `make godot-import` before the first `make test`. Do this in a separate checkout if the Godot editor has local changes.
+- [2] Run `python3 tools/studio_check.py SHOW_FOLDER` on a prepared island or shader project. For Three Show, use `python3 tools/gpu_lock.py run --owner studio -- python3 tools/studio_check.py SHOW_FOLDER`. This tests a moved copy with source access restricted. It removes and damages one file in that copy. The original stays in place.
+- [2] With Chrome, Playwright for Node and ImageMagick available, run `node tools/studio_check.mjs review` against the local studio after building Three Show and rendering both previews. Use `--capture` to repeat the synthetic Magic check and `--clips` to check the Robot Scene gallery. The browser checks write to `studio/local/check/`.
+- [2] To repeat the preparation failure, start a separate test service with `BOSSI3DJ_STUDIO_TEST=1 python3 -m studio.server --port 18770`. Build Three Show there and render both previews. Run `STUDIO_URL=http://127.0.0.1:18770/ node tools/studio_check.mjs soundcheck --build`. Open `studio/local/check/soundcheck/index.html` for the annotated screens. The script changes only the isolated build.
+- [2] In the checkout without Three Show sources and star maps, run `python3 -m studio.server --port 18771`. Use `STUDIO_URL=http://127.0.0.1:18771/ node tools/studio_check.mjs release --island` to build the island, prepare it and switch to the blocked Planet.
 
 ## Review criteria
 
