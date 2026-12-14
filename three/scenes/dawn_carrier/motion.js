@@ -19,15 +19,15 @@ function smooth(x) {
   return x*x*x*(10+x*(6*x-15));
 }
 
-function stride(leg,steps,height,shift,load,foot,lift){
+function stride(leg,steps,height,shift,load,foot,lift,support){
   const {s,sole,lower,upper}=leg;
   const p=(steps+(s<0?1:0)+2)%2;
   const swing=max(0,(p-1.1)/.9);
   const angle=(.55-p+2*smooth(swing))*stepAngle;
   const hold=load*ramp((swing-.23)/.56)*(1-ramp((swing-1+grip/(.9*scale))/(grip/(.9*scale))));
-  const rise=1.27*sin(PI*swing)**2+hold*2.24;
+  const rise=(1.27*sin(PI*swing)**2+hold*2.24)*support;
   const x=base*sin(angle),y=base*cos(angle)-radius,z=s*1.08;
-  const tilt=-angle-.356*sin(TAU*swing)+hold*.246;
+  const tilt=-angle+(-.356*sin(TAU*swing)+hold*.246)*support;
   foot.value.set(x,y,z);
   lift.value=rise;
   sole.position.set(x,y+rise,z);
@@ -74,7 +74,7 @@ function spread(wing,phase,age,load,energy,engine){
 export function drive(bird,world,u,post){
   const live=Boolean(globalThis.__TAURI__?.core?.invoke)||new URLSearchParams(globalThis.location?.search).has("live");
   let age=32,tension=0,kick=0,charge=0,previousLoad=0;
-  let side=1,stance=0;
+  let side=1,stance=0,contact=0;
   const {hull,skull,frame,jaw,feathers,wings,legs,hub,cradle,gear,shutter,ball,halo,orbit}=bird;
   return (f,camera)=>{
     const {dt,c,hits}=f;
@@ -92,22 +92,30 @@ export function drive(bird,world,u,post){
       const landing=t/scale;
       side=floor(landing)%2===0?1:-1;
       stance=landing-floor(landing);
-    }else age+=dt;
+    }else{
+      if(engine&&age<grip&&age+dt>=grip){
+        contact=engine.gait;
+        side=floor((contact-grip)/scale)%2===0?1:-1;
+        stance=(contact-grip)/scale-floor((contact-grip)/scale);
+      }
+      age+=dt;
+    }
     kick=hits.hit ? 1 : hits.shock&&!hits.drop ? .52*(f.peak?.shock??1) : kick*exp(-6*dt);
     tension+=((c.build??0)-tension)*(1-exp(-6.7*dt));
     const load=max(tension,previousLoad*(1-ramp((age-grip)/1.41)));
-    const eclipse=max(ramp((tension-.18)/.749),previousLoad*(1-ramp((age-.101)/.51)));
+    const eclipse=max(engine?.shutter??0,ramp((tension-.18)/.749),previousLoad*(1-ramp((age-.101)/.51)));
     const release=max(0,age-grip);
     const glow=ramp(release/.115)*exp(-1.24*release);
     const bounce=ramp(release/.441)*(1-ramp((release-.514)/1.453));
     const pressure=sin((steps-floor(steps))*TAU)*exp(-(steps-floor(steps))*5.05);
     const roll=sin(phase-.395);
-    const height=5.254-.155*cos(phase*2)-.472*load-.604*pressure-.872*bounce;
+    const support=engine?ramp(engine.pressure/.12):1;
+    const height=5.254-.155*cos(phase*2)-.472*load-.604*pressure-.872*bounce-.34*(1-support);
     const shift=-.185*sin(2*phase)-.29*load+1.02*bounce;
     const pitch=ramp((release-.085)/.43)*(1-ramp((release-.59)/1.081));
     const gust=ramp((age-.47)/2.61)*(1-ramp((age-5.71)/4.05))*(.37+.63*charge);
-    stride(legs[0],steps,height,shift,load,u.footA,u.liftA);
-    stride(legs[1],steps,height,shift,load,u.footB,u.liftB);
+    stride(legs[0],steps,height,shift,load,u.footA,u.liftA,support);
+    stride(legs[1],steps,height,shift,load,u.footB,u.liftB,support);
     u.ageA.value=(steps+3)%2*scale;
     u.ageB.value=(steps+2)%2*scale;
     frame.position.set(shift,height,0);
@@ -131,7 +139,7 @@ export function drive(bird,world,u,post){
         +.242*sin(max(0,5.81*release-.591*i))*exp(-1.036*release)+.091*gust;
     }
     for(let i=0;i<2;i++)spread(wings[i],phase,age,load,charge,engine);
-    const impact=(.55-stance-release/scale)*stepAngle;
+    const impact=(.55-stance-(engine?engine.gait-contact:release)/scale)*stepAngle;
     u.impact.value.set(base*sin(impact),base*cos(impact),1.08*side).normalize();
     u.distance.value=age>grip+.034?(.771+release*(5.24+1.12*charge)):-10;
     u.arc.value=ramp((release-.07)/.61)*(1-ramp((release-3.63)/3.62));

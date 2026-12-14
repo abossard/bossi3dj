@@ -2,7 +2,7 @@ const {min,max,exp,sqrt,sin,PI}=Math;
 const clamp=x=>max(0,min(1,x));
 
 export function engine(){
-  const s={wheel:.78,pressure:.72,heat:.14,stroke:1,spread:0,bank:0,head:0,beat:0,
+  const s={wheel:.78,pressure:.72,heat:.14,stroke:1,spread:0,bank:0,head:0,beat:0,shutter:0,
     gait:0,phase:0,flow:0,breathing:0,breath:0,flash:0,tail:0,rotor:0,
     captured:0,work:0,vented:0,radiated:0,burst:0};
   s.advance=(dt,c,hits,load,braking,sun)=>{
@@ -19,6 +19,7 @@ export function engine(){
     }
     for(let i=0;i<n;i++){
       const air=clamp(load);
+      s.shutter+=(clamp(1-c.collector/.72)-s.shutter)*(1-exp(-h*3.62));
       const intake=min(1-s.wheel,h*(.25*c.collector*(.35+.65*sun)+.056*braking));
       s.wheel+=intake;
       s.captured+=intake;
@@ -28,7 +29,7 @@ export function engine(){
       s.wheel-=pump;
       s.pressure+=.81*pump;
       const torque=sqrt(s.pressure)*limit;
-      const out=min(s.pressure,h*torque*(.028+.066*c.throttle+.18*air*(.35+c.stroke)
+      const out=min(s.pressure,h*torque*(.028+.066*c.throttle+.18*air*(.35+c.stroke)*(.71+.58*c.cadence)
         +.045*s.flash+.027*(.5+.5*s.breath)));
       s.pressure-=out;
       s.work+=out*.76;
@@ -40,7 +41,7 @@ export function engine(){
       s.tail*=exp(-h/(.16+2.34*c.afterglow));
       s.rotor+=h*rpm*1.86;
       s.phase+=h*(.54+1.37*c.cadence)*(.38+.76*torque)*2*PI/2.688;
-      s.gait+=h*(.44+1.16*c.stride)*(.48+.61*torque);
+      s.gait+=h*(.44+1.16*c.stride)*1.18*torque;
       s.breathing+=h*(.42+1.67*c.respiration)*(.57+.63*torque)*2*PI/3.67;
       s.breath=sin(s.breathing)*(.26+.74*torque);
       s.beat=(.5+.5*sin(s.breathing*2.0-.48))**4*torque;

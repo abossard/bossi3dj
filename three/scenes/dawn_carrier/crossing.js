@@ -104,7 +104,7 @@ function pose(bird,body,frame,maps,route,elapsed,returning,controls,accent){
   jaw.rotation.z=-.048*beat-.073*accent-.36*(engine?.flash??0);
   hub.rotation.z=-.084*sin(cycle*2)+.019*a.x;
   cradle.rotation.z=.108*sin(cycle*2-1.22)-.063*a.x*(returning?-1:1)+.136*lift*sin(beatPhase-.916);
-  const eclipse=max(0,min(1,.971*brace+.156*recoil+.163*brake));
+  const eclipse=max(engine?.shutter??0,min(1,.971*brace+.156*recoil+.163*brake));
   shutter.rotation.z=.578*eclipse+.044*sin(cycle);
   for(let i=0;i<12;i++)shutter.children[i].rotation.z=i*tau/12-(1-eclipse)*1.149;
   gear.rotation.z=(engine?.rotor??cycle*.75)+1.19*eclipse;
