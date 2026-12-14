@@ -1,0 +1,307 @@
+from datetime import datetime, timezone
+from fractions import Fraction
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import os
+import platform
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+
+from .projects import (ARCHIVE, DECKS, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
+                       digest, files, inside, mp, read, robot_source, save, sha, shader_files,
+                       shader_path, snapshot, stamp)
+
+APP = "Start Show.app"
+LAUNCHER = APP + "/Contents/MacOS/Start Show"
+
+
+def run(*args, cwd=ROOT):
+    subprocess.run(list(map(str, args)), check=True, cwd=cwd)
+
+
+def copy(src, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if src.stat().st_size > 1024 * 1024 and sys.platform == "darwin":
+        run("/bin/cp", "-c", src, dest)
+    else:
+        shutil.copy2(src, dest)
+
+
+def stage_host(out, work):
+    print("Building the scene host", flush=True)
+    host = THREE/"host"
+    if not (THREE/"scenes/proof/dist/index.html").is_file():
+        run("node", THREE/"scenes/proof/build.mjs")
+    cargo = ["cargo", "build", "--manifest-path", host/"Cargo.toml", "--release", "--locked", "--offline"]
+    cache = LOCAL/"cargo"
+    if (cache/"registry").is_dir():
+        subprocess.run(cargo, cwd="/", env=dict(os.environ, CARGO_HOME=str(cache), RUSTUP_TOOLCHAIN="stable"), check=True)
+    else:
+        run(*cargo)
+    exe = out/"Runtime/MacOS/three-host"
+    copy(host/"target/release/three-host", exe)
+    framework = host/"frameworks"
+    lib = "Syphon.framework"
+    shutil.copytree(framework/lib, out/"Runtime/Frameworks"/lib)
+    copy(framework/(lib + ".LICENSE"), out/"Runtime"/(lib + ".LICENSE"))
+    run("install_name_tool", "-delete_rpath", framework, exe)
+    run("codesign", "--force", "--sign", "-", exe)
+    run("codesign", "--verify", "--strict", exe)
+    load = subprocess.check_output(["otool", "-l", exe], text=True)
+    if re.findall(r"cmd LC_RPATH\s+cmdsize \d+\s+path (.*?) \(offset", load) != ["@executable_path/../Frameworks"]:
+        raise ValueError("The host still needs a framework from the checkout.")
+    copy(ROOT/"osc/contract.json", out/"osc/contract.json")
+    copy(THREE/"node_modules/three/LICENSE", out/"Runtime/three.LICENSE")
+    slots = []
+    for i, slot in enumerate(SLOTS):
+        scene = slot["scene"]
+        print(f"Building {DECKS[i]}", flush=True)
+        base = work/scene
+        for source in (THREE/"scenes"/scene).glob("*.js"):
+            copy(source, base/source.name)
+        run("node", THREE/"kit/build.mjs", base)
+        folder = out/"Scenes"/scene
+        folder.parent.mkdir(exist_ok=True)
+        (base/"dist").rename(folder)
+        for rel in ("index.html", "kit/rows.js", "scene/scene.js", "vendor/three.webgpu.js"):
+            if not (folder/rel).is_file():
+                raise ValueError(f"{scene} has no {rel}")
+        slots.append(f"{slot['name']}=Scenes/{scene},{slot['syphon_name']},{9210 + i}")
+    return slots
+
+
+def stage_launcher(out):
+    print("Compiling the show launcher", flush=True)
+    source = ROOT/"studio/Show.swift"
+    binary = LOCAL/"bin"/(platform.machine() + "-" + sha(source))
+    if not binary.exists():
+        binary.parent.mkdir(parents=True, exist_ok=True)
+        run("swiftc", "-O", source, "-o", binary.with_suffix(".tmp"))
+        binary.with_suffix(".tmp").replace(binary)
+    copy(binary, out/LAUNCHER)
+    info = dict(CFBundleExecutable="Start Show", CFBundleIdentifier="com.bossi3dj.show",
+                CFBundleName="Start Show", CFBundlePackageType="APPL", CFBundleVersion="1",
+                CFBundleShortVersionString="1.0", NSHighResolutionCapable=True)
+    contents = out/APP/"Contents"
+    (contents/"Info.plist").write_bytes(plistlib.dumps(info))
+    (contents/"Resources").mkdir()
+    (contents/"Resources/sha256").write_text(sha(out/"show.json"))
+    run("codesign", "--force", "--sign", "-", out/APP)
+
+
+def check_movie(path, frames, size, fps):
+    data = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                    "stream=width,height,nb_frames,avg_frame_rate", "-of", "json", path])
+    stream = json.loads(data)["streams"][0]
+    if (int(stream["nb_frames"]) != frames or [stream["width"], stream["height"]] != size
+            or Fraction(stream["avg_frame_rate"]) != fps):
+        raise ValueError(f"Wrong frame count, size or rate in {path.name}: {stream}")
+
+
+def stage_robot(out, work):
+    data = read(ROBOT/"manifest.json")
+    for i, clip in enumerate(data["clips"]):
+        if i % 10 == 0:
+            print(f"Checking Clip {i + 1} of {len(data['clips'])}", flush=True)
+        overlay = LOCAL/"renders"/clip["id"]/"render.json"
+        if overlay.exists():
+            from .preview import render_inputs
+            if read(overlay)["inputs"] != render_inputs(clip):
+                raise ValueError(f"Render {clip['id']} again. Its source changed.")
+            clip["quality"] = "high"
+        for rel in [clip["clip_data"], clip["camera_track"], *clip["passes"].values()]:
+            if (work/rel).is_symlink():
+                continue
+            target = inside(work, rel)
+            source = robot_source(rel)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.symlink_to(source)
+            if rel in (clip["passes"]["beauty"], clip["passes"]["shadow"]):
+                check_movie(source, clip["frames"], data["size"], data["fps"])
+                copy(source, out/rel)
+    for bd in data["backdrops"]:
+        for rel in bd["angles"].values():
+            target = inside(work, rel)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source = robot_source(rel)
+            target.symlink_to(source)
+            check_movie(source, bd["frames"], data["size"], data["fps"])
+            copy(source, out/rel)
+    save(work/"manifest.json", data)
+    run(sys.executable, "robot/magic/robot_magic.py", work/"manifest.json")
+    return mp.read(work/"robot.magic")
+
+
+def generate(p, out, work, mix):
+    dest = out/Path(p["file"]).name
+    if p["group"] == "robot":
+        root = stage_robot(out, work)
+    elif p["group"] == "swift":
+        import swift_shader_magic as swift
+        catalog = read(swift.LIB/"catalog.json")
+        perf = swift.performance(catalog)
+        root = swift.build(catalog, perf, bridge_port=swift.BRIDGE_PORT if "--bridge" in p["recipe"] else None)
+        swift.verify(root, catalog, perf)
+    else:
+        run(sys.executable, *p["recipe"], "--out", dest)
+        root = mp.read(dest)
+    if p["group"] == "three":
+        root = mp.edit_global(root, "SceneMix", value=mix / 100)
+    for node in root.iter("Node"):
+        if node.get("isfFilename"):
+            path = shader_path(node.get("isfFilename"))
+            for source in shader_files(path):
+                copy(source, out/"Shaders"/source.relative_to(MAGIC))
+            node.set("isfFilename", str(Path("Shaders")/path.relative_to(MAGIC)))
+    for iv in root.iter("InputValue"):
+        iv.attrib.pop("absoluteFilename", None)
+    mp.write(dest, root)
+    return dest
+
+
+def validate_magic(path, group):
+    root = mp.read(path)
+    if root.get("actualVersion") != "3":
+        raise ValueError("The show needs a Magic 3 project.")
+    problems = [msg for level, msg in mp.check(root, path.parent)
+                if not (level == "warn" and group == "synth" and msg.startswith("Syphon output is off"))]
+    if problems:
+        raise ValueError("\n".join(problems[:8]))
+    for node in root.iter():
+        if node.get("absoluteFilename"):
+            raise ValueError("The project contains an absolute media path.")
+        asset = node.get("isfFilename") or (node.get("value") if node.get("name") in ("File", "Folder") else "")
+        if asset:
+            source = inside(path.parent, asset)
+            if Path(asset).is_absolute() or not source.is_file():
+                raise ValueError(f"Missing or nonportable file: {asset}")
+            if node.get("isfFilename"):
+                for texture in shader_files(source, path.parent/"Shaders"):
+                    if not texture.is_file():
+                        raise ValueError(f"Missing shader asset: {texture.name}")
+    if group == "three":
+        servers = [v["value"] for n in mp.node_table(root) if n["plugin"] == "SyphonClient"
+                   for v in n["params"] if v["name"] == "Server"]
+        targets = {(n["ip"], n["port"]) for n in mp.osc_senders(root)}
+        if servers != [s["syphon_server"] for s in SLOTS] or targets != {("127.0.0.1", "9201")}:
+            raise ValueError("The Magic routes do not match the scene host.")
+    return mp.summary(root)
+
+
+def verify(folder):
+    show = read(folder/"show.json")
+    if not show:
+        raise ValueError("Missing show.json")
+    if (folder/APP).is_dir():
+        run("codesign", "--verify", "--strict", folder/APP)
+        seal = folder/APP/"Contents/Resources/sha256"
+        if seal.read_text() != sha(folder/"show.json"):
+            raise ValueError("The show manifest changed.")
+    elif show.get("portable"):
+        raise ValueError(f"Missing {APP}")
+    errors = []
+    for rel, expected in show["files"].items():
+        path = inside(folder, rel)
+        if not path.is_file():
+            errors.append("Missing file: " + rel)
+        elif stamp(path) != expected:
+            errors.append("Changed file: " + rel)
+    if errors:
+        raise ValueError(f"{len(errors)} file checks failed. " + "\n".join(errors[:6]))
+    validate_magic(inside(folder, show["project"]), PROJECTS[show["id"]]["group"])
+    if show["portable"]:
+        run(folder/LAUNCHER, "--verify", cwd=folder)
+    return show
+
+
+def replace_work(src, dest):
+    previous = dest.with_suffix(".previous")
+    if previous.exists():
+        shutil.rmtree(previous)
+    if dest.exists():
+        dest.rename(previous)
+    try:
+        src.rename(dest)
+    except OSError:
+        if previous.exists():
+            previous.rename(dest)
+        raise
+    if previous.exists():
+        shutil.rmtree(previous)
+
+
+def build(p, mix):
+    if not p["recipe"]:
+        raise ValueError(p["limit"])
+    print("Checking source files", flush=True)
+    rows, missing = snapshot(p)
+    if missing:
+        raise ValueError("Missing file: " + missing[0])
+    base = LOCAL/"build"
+    base.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=base) as tmp:
+        work = Path(tmp)
+        out = work/"show"
+        out.mkdir()
+        slots = stage_host(out, work) if p["group"] == "three" else []
+        print("Generating the Magic project", flush=True)
+        project = generate(p, out, work, mix)
+        metadata = validate_magic(project, p["group"])
+        sums = {str(path.relative_to(out)): sha(path) for path in files(out)}
+        needs = [*p["needs"], f"{platform.machine()} Mac"]
+        info = dict(id=p["id"], title=p["title"], variant=p["variant"], portable=not p["limit"],
+                    project=project.name, slots=slots, needs=needs, files=sums, sources=rows,
+                    created=datetime.now(timezone.utc).isoformat(), mix=mix,
+                    version=digest([rows, sums, mix])[:12], render=metadata["render"],
+                    xmlSize=len(mp.decode(project.read_bytes())) if (out/"Shaders").is_dir() else 0)
+        save(out/"show.json", info)
+        if not p["limit"]:
+            stage_launcher(out)
+        verify(out)
+        if snapshot(p) != (rows, []):
+            raise ValueError("The source changed during the build. Rebuild the project.")
+        replace_work(out, base/p["id"])
+        print("Built", info["version"], project.name, flush=True)
+
+
+def prepare(p):
+    if p["limit"]:
+        raise ValueError(p["limit"])
+    folder = LOCAL/"build"/p["id"]
+    print("Checking the selected build", flush=True)
+    show = verify(folder)
+    if snapshot(p) != (show["sources"], []):
+        raise ValueError("Inputs have changed. Rebuild before preparing this show.")
+    if not show["portable"] or show["id"] != p["id"]:
+        raise ValueError("The build does not match this project.")
+    ARCHIVE.mkdir(parents=True, exist_ok=True)
+    name = p["id"] + "-" + datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + show["version"]
+    with TemporaryDirectory(dir=LOCAL) as tmp:
+        out = Path(tmp)/name
+        print("Copying the project and assets", flush=True)
+        run("/bin/cp", "-cR", folder, out)
+        print("Verifying the new copy", flush=True)
+        verify(out)
+        if snapshot(p) != (show["sources"], []):
+            raise ValueError("Inputs changed during preparation. Rebuild before retrying.")
+        out.rename(ARCHIVE/name)
+    print(f"Prepared {ARCHIVE/name}", flush=True)
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["build", "prepare", "verify"])
+    parser.add_argument("project")
+    parser.add_argument("--mix", type=int, default=0, choices=range(101))
+    args = parser.parse_args()
+    if args.action == "verify":
+        verify(Path(args.project).resolve())
+    elif args.action == "build":
+        build(PROJECTS[args.project], args.mix)
+    else:
+        prepare(PROJECTS[args.project])
