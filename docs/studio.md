@@ -37,6 +37,7 @@ If preparation fails, open **Activity** for the first error. Restore missing inp
 - [3] Save your work and close Magic before opening **Start Show.app**. The launcher checks the files before it opens `carrier-swarm.magic`. Keep the launcher open during playback. Check the audio route and projector at soundcheck.
 - [2] Magic sends OSC to the native host on UDP 9201. Scene A is The Crossing on `PLANET_OUT`. The bird and rings share one 3D scene. Scene B starts with Armillary on `COLOSSUS_OUT`. Each Drop advances B to Magnetar, Roche, Superbloom and back to Armillary. Use **SceneMix** in Magic to crossfade from A at 0 to B at 1. The browser and its OSC receiver are unnecessary on the show Mac.
 - [2] The [scene A](http://127.0.0.1:9210/) and [scene B](http://127.0.0.1:9211/) control pages are available while the native show runs. Use the Drop control on scene B to change the formation manually. A Studio soundcheck recording uses its own mix. The player labels a recording that differs from the saved opening.
+- [1] To record The Crossing in Magic, close other Magic projects first. Stop the browser's Magic OSC input. Select **Test mix in Magic**, then **Record test mix**. The test uses a copy of the saved mix with synthetic audio bands. It sends controls to UDP 19377 and uses test Syphon names. The recording lasts one minute. The test host stops afterwards. Close **Crossing soundcheck.magic** and quit Magic before starting the show.
 
 ### Three Show films
 
@@ -137,6 +138,9 @@ Use a second Mac with the listed prerequisites and no checkout. Disconnect the n
 Keep the performance off air if a test fails. A successful synthetic mix does not confirm the real input, MIDI routing, display mapping or a particular venue's frame budget.
 
 ## Repeat the local checks
+
+- [1] Run `node three/scenes/dawn_carrier/review/physics.mjs --soak` to check the two transfers, ring energy, collisions and ten minutes of simulated music cues. Run `node three/scenes/dawn_carrier/review/motion.mjs` to measure surface contact, joint gaps, eye visibility and camera framing.
+- [1] With Studio running, use `python3 tools/gpu_lock.py run --owner flight -- node tools/studio_check.mjs flight --films --live-machines --flight --gravity` for the live grid, ring interaction, camera cuts, launch, landing and return. Use `--films --sound --flight` for the virtual input and a local test track.
 
 - [1] With Studio running, use `python3 tools/gpu_lock.py run --owner input -- node tools/studio_check.mjs input --films --sound` to check a virtual audio device, a local WAV file, manual takeover and silence. This check uses a muted test browser. It does not request access to a physical microphone.
 - [1] With the Studio soundcheck open in Magic and no other receiver on UDP 19377, use `python3 tools/gpu_lock.py run --owner input -- node tools/studio_check.mjs osc-input --films --magic-input` to check the OSC signal in all five scenes.

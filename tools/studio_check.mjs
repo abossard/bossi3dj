@@ -546,6 +546,13 @@ async function checkInput() {
     await page.waitForFunction(()=>document.querySelector("audio")?.currentTime>1);
     await frame().waitForFunction(()=>window.__kit.controls.c.beat>.4);
     await shot("03-track");
+    if(flight){
+      await shot("03-track-laptop",1280,800);
+      const bottom=await page.locator("#track audio").evaluate(el=>el.getBoundingClientRect().bottom);
+      console.log("Audio transport bottom",bottom);
+      assert.ok(bottom<=800);
+      await page.setViewportSize({width:1440,height:960});
+    }
     await frame().waitForFunction(()=>window.__kit.controls.c.build>.55);
     if(flight)assert.equal(await frame().evaluate(()=>window.__kit.post.flight.phase),"Ready");
     await shot("04-rise");

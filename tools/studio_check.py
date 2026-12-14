@@ -19,27 +19,34 @@ def magic_output(folder, show, port):
     from studio.preview import check_motion
 
     pair = "machines" in PROJECTS[show["id"]]
-    driver = read(LOCAL/"build/synthetic/show.json") if pair else show
-    if not driver or driver["id"] != "synthetic" or not 1 < driver["mix"] < 99:
+    flight = show["id"] == "carrier-swarm"
+    driver = read(LOCAL/"build/synthetic/show.json") if pair and not flight else show
+    if not flight and (not driver or driver["id"] != "synthetic" or not 1 < driver["mix"] < 99):
         raise ValueError("Use a synthetic build with both scenes in the opening mix.")
-    project = (LOCAL/"build/synthetic" if pair else folder)/driver["project"]
+    project = (LOCAL/"build/synthetic" if pair and not flight else folder)/driver["project"]
     if sha(project) != driver["files"][driver["project"]]:
         raise ValueError("The test project changed. Rebuild the synthetic edition.")
     root = mp.read(project)
-    root = mp.set_osc_in(mp.set_osc_target(root, "127.0.0.1", 19377), 19380)
-    output = "STUDIO_TEST_MIX"
+    if flight:
+        import synthwave_magic
+        for band, expression in synthwave_magic.SYNTHETIC.items():
+            root = mp.edit_global(root, band, source="calc", mods=[
+                ("Expression", expression), ("Random", .02), ("Expression", "x*Gain*4")])
+    input_port = 19381 if flight else 19380
+    root = mp.set_osc_in(mp.set_osc_target(root, "127.0.0.1", 19377), input_port)
+    output = "STUDIO_TEST_CROSSING" if flight else "STUDIO_TEST_MIX"
     root = mp.set_syphon(root, name=output)
     nodes = [node for node in mp.node_table(root) if node["plugin"] == "SyphonClient"]
     assert len(nodes) == 2
     for i, node in enumerate(nodes):
         root = mp.edit_param(root, node["scene"], node["id"], "Server", value=f"STUDIO_TEST_{i} - three-host")
     assert not mp.check(root)
-    path = LOCAL/"check/Studio soundcheck.magic"
+    path = LOCAL/"check"/("Crossing soundcheck.magic" if flight else "Studio soundcheck.magic")
     running = subprocess.run(["pgrep", "-x", "Magic"], stdout=subprocess.DEVNULL).returncode != 1
-    if pair and not running:
+    if pair and not flight and not running:
         raise ValueError("Open the isolated Studio soundcheck project first.")
     if running:
-        listening = subprocess.run(["lsof", "-a", "-nP", "-c", "Magic", "-iUDP:19380"], stdout=subprocess.DEVNULL)
+        listening = subprocess.run(["lsof", "-a", "-nP", "-c", "Magic", f"-iUDP:{input_port}"], stdout=subprocess.DEVNULL)
         if listening.returncode or not path.exists() or path.read_bytes() != mp.encode(mp.serialize(root)):
             raise ValueError("Close Magic before this test. No project was replaced.")
     else:
@@ -68,16 +75,17 @@ def magic_output(folder, show, port):
     before = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
     print("Recording the final mix through Syphon", flush=True)
     movie = folder/"recording.mp4"
+    seconds = 60 if flight else 12
     run("env", f"PYTHONPATH={mp.SYPHON_PATH}", mp.SYPHON_PYTHON, "tools/syphon_record.py",
         "--app", "Magic", "--server", output,
-        "--wall-clock", "--seconds", "12", "--size", "1280x720", "--fps", "30",
+        "--wall-clock", "--seconds", str(seconds), "--size", "1280x720", "--fps", "30",
         "--hardware-h264", "--hardware-bitrate", "14M", "--vflip", "--out", movie)
     after = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
     deltas = [x-y for x, y in zip(after, before)]
     report = dict(version=show["version"], driver=driver["version"], mix=driver["mix"], messages=deltas,
                   sha256=sha(movie), warmup=warmup, **check_motion(movie))
     assert min(deltas) > 0
-    check_movie(movie, 360, [1280, 720], 30)
+    check_movie(movie, seconds * 30, [1280, 720], 30)
     run("ffmpeg", "-loglevel", "error", "-ss", 1, "-i", movie, "-frames:v", 1, movie.with_suffix(".png"))
     final = LOCAL/"check"/(f"{show['id']}-program.mp4" if pair else "magic-program.mp4")
     movie.replace(final)
@@ -89,7 +97,7 @@ def magic_output(folder, show, port):
 def check_slots(folder, sandbox, show):
     import three_host
     port = 19378
-    args = [folder/"Runtime/MacOS/three-host", "--osc-port", "19377", "--duration-s", "120"]
+    args = [folder/"Runtime/MacOS/three-host", "--osc-port", "19377", "--duration-s", "180"]
     for i, slot in enumerate(show["slots"]):
         args += ["--slot", f"{slot.split(',')[0]},STUDIO_TEST_{i},{port+i}"]
     with subprocess.Popen(sandbox + args, cwd=folder) as host:

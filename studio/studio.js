@@ -410,7 +410,8 @@ function programDialog() {
     The picture changed in ${proof.changes} of ${proof.samples-1} sample pairs.</p>
     ${proof.frames?`<p>The warm-up check took ${proof.warmup} s. All ${proof.frames} frames passed the brightness check.</p>`:""}`:"";
   const stale=proof && (trial || show.pair) && (proof.version!==show.build.version || proof.mix!==mix || modified() || !show.current);
-  const next=show.pair ? "This test uses the mix in Studio soundcheck.magic. Run the Synthetic audio test first and leave its project open. Your live opening mix stays unchanged." :
+  const next=show.id==="carrier-swarm"?"This records one minute at the saved mix with a synthetic test signal. Close any other Magic project first. The test host stops after the check. Magic stays open on the test project.":
+    show.pair ? "This test uses the mix in Studio soundcheck.magic. Run the Synthetic audio test first and leave its project open. Your live opening mix stays unchanged." :
     trial ? (canRecord?"Record 12 seconds with a test copy. Close any other Magic project first. The host stops after the check. Magic stays open.":
     "Build the synthetic project with both scenes in the opening mix to record a new test.") :
     "This recording uses the synthetic project. Check the live audio input separately.";
