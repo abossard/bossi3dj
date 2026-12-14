@@ -900,6 +900,34 @@ try {
   } else if(process.argv.includes("--guide")){
     await page.goto(pathToFileURL(resolve(out,"index.html")).href);
     await shot("22-guide",1440,1024);
+  } else if(process.argv.includes("--borg-live")){
+    const local="http://127.0.0.1:19473/";
+    const snapshot=async()=>await (await fetch(local+"api/state")).json();
+    const before=await snapshot();
+    assert.equal(before.scene,"SYNTH-BORG");
+    assert.equal(before.osc.port,19472);
+    await page.goto(local);
+    await page.waitForFunction(()=>document.querySelector("#preview").naturalWidth>0);
+    assert.equal(await page.locator("#camera-bank button").count(),10);
+    await page.locator("#camera-bank button").nth(3).click();
+    await page.waitForFunction(()=>document.querySelector("#camera-name").textContent==="Night Exchange");
+    await shot("01-exchange");
+    await page.locator("#rider-input").fill("5");
+    await page.locator("#follow").click();
+    await page.waitForFunction(()=>document.querySelector("#camera-name").textContent==="Ride");
+    await page.locator("#main-pads button").first().click();
+    await page.locator("#main-pads button").last().click();
+    await page.waitForFunction(()=>+document.querySelector("#disruption-meter").value>0);
+    const now=await snapshot();
+    assert.equal(now.values.vj_rider,5);
+    assert.ok(now.city.closures>0);
+    assert.ok(now.syphon.frames>before.syphon.frames);
+    assert.ok(now.city.totals.signal>before.city.totals.signal);
+    await shot("02-ride");
+    await shot("03-phone",390,844);
+    await page.evaluate(async()=>fetch("/api/defaults",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}));
+    console.log("Live map, Rider, Signal, Disrupt, Syphon and mobile passed");
+    assert.deepEqual(errors,[]);
   } else if(process.argv.includes("--borg")){
     await checkBorg();
   } else if(process.argv.includes("--island")){

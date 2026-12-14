@@ -36,11 +36,11 @@ def shot(which,t,fabric,c):
     if which==5:
         return project(-178+53*sin(u*.79),-23.8-2.6*sin(u),3.5+1.25*cos(u)),project(10,-8,22+7*sin(u*.64)),24,-.019
     if which==6:
-        return project(164+5*cos(u),-15.1+4.1*sin(u),81.8+1.7*cos(u*.83)),project(110,-34,79.4),34,.023*cos(u)
+        return project(144+3.2*cos(u),-39.6+1.8*sin(u),78.14+.25*cos(u*.83)),project(123,-30.8,77.84),29,.013*cos(u)
     if which==7:
         a,b,h=fabric.wake[0,(fabric.head-23)%100]
         target=fabric.wake[0,fabric.head]
-        return project(a,b,h+17),project(*target),26,.061*sin(u)
+        return project(a,b,h-13),project(*target),27,.061*sin(u)
     if which==8:
         return project(-871+128*cos(u),-18+11*sin(u),289+41*cos(u*.54)),project(610,6,341),33,.025
     return project(21+310*cos(u*.54),-295,1000+205*cos(u*.57)),project(116,-24,0),34,.18*sin(u*.2)
@@ -104,10 +104,16 @@ class Director:
             self.which=mode or 3
             self.age=0.
             self.mode=mode
+            if mode==2:self.height=c.get("height",.3)
             self.length=self.rng.uniform(7,12)
         if not mode and self.age>=self.length:
             old=self.which
-            self.which=2 if old==1 else self.rng.choice([i for i in (1,3,4,4,5,6,8,9) if i!=old])
+            rider=fabric.traffic.vehicles[0]
+            if old==1:self.which=2
+            elif rider.destination=="stop:night_exchange" and rider.state in ("approach","dwell") and old!=6:self.which=6
+            elif old==3 and rider.destination=="stop:night_exchange":self.which=4
+            elif fabric.tear>.38 and old!=7:self.which=7
+            else:self.which=self.rng.choice([i for i in (1,3,4,4,5,7,8,9) if i!=old])
             self.length=23 if self.which==2 else self.rng.uniform(6,12)
             self.age=0
         self.name=SHOTS[self.which]

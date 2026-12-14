@@ -90,6 +90,7 @@ def capture(folder):
             def send(key,v):
                 sock.sendto(encode_message(key,[v]),("127.0.0.1",PORT))
             send("/vj/city_view",1)
+            send("/vj/height",1.)
             seconds=53
             ready=path/"ready"
             movie=path/"rehearsal.mp4"
