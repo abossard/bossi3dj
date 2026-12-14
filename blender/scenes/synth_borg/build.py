@@ -70,6 +70,32 @@ def roads():
     return b
 
 
+def far_city(collection,mats):
+    rng=np.random.default_rng(WORLD)
+    count=28700
+    normal=rng.normal(size=(count,3))
+    normal/=np.linalg.norm(normal,axis=1,keepdims=True)
+    normal=normal[normal[:,2]<.961]
+    right=np.cross(normal,(0,1,0))
+    right/=np.linalg.norm(right,axis=1,keepdims=True)
+    across=np.cross(normal,right)
+    count=len(normal)
+    right*=rng.uniform(27,117,(count,1))
+    across*=rng.uniform(26,134,(count,1))
+    height=21+193*rng.random((count,1))**2.85
+    points=np.empty((count,8,3))
+    for i,(a,b) in enumerate(((-1,-1),(1,-1),(1,1),(-1,1))):
+        points[:,i,:]=normal*(RADIUS-20)+a*right+b*across
+        points[:,i+4,:]=normal*(RADIUS+height)+.8*(a*right+b*across)
+    points[:,:,2]-=RADIUS
+    faces=np.array(((0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7)))
+    mesh=bpy.data.meshes.new("Borg.Periphery")
+    mesh.from_pydata(points.reshape(-1,3),[],(faces+np.arange(count)[:,None,None]*8).reshape(-1,4).tolist())
+    mesh.materials.append(mats["industrial"])
+    mesh.update()
+    add(collection,"Periphery",mesh)
+
+
 def ribbon(collection,key,n,m):
     b=Batch()
     for i in range(n):b.quad(key,(0,0,0),(1,0,0),(1,1,0),(0,1,0))
@@ -137,6 +163,7 @@ def make(width=4096):
     mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","rain","dust")}
     sphere(items["Planet"],"Night",RADIUS-7,mats["planet"])
     sphere(items["Planet"],"Air",RADIUS+158,mats["atmosphere"],192)
+    far_city(items["Planet"],mats)
     print("Constructing district plates",flush=True)
     batches=defaultdict(Batch)
     for lot in districts():
@@ -161,6 +188,7 @@ def make(width=4096):
         obj=add(items["Traffic"],"Craft.%03d"%i,items["Library"].objects["Borg.car.0"].data)
         obj["entity"]=f"vehicle:{i:04d}"
     gliders(items["Pulse"],mats)
+    ribbon(items["Pulse"],"cyan",160*4,mats)
     for key,n in (("rain",1300),("spark",512)):
         ribbon(items["Pulse"],key,n,mats)
     cam=add(scene.collection,"On Air",bpy.data.cameras.new("Borg.Optics"))

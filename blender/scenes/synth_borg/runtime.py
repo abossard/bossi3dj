@@ -56,7 +56,8 @@ class Display:
         self.pixels=np.ones((18,18,4),np.float32)
         self.fleet=[scene.objects["Borg.Craft.%03d"%i] for i in range(len(self.fabric.traffic.vehicles))]
         self.meshes={(v.kind,d):scene.objects[f"Borg.{v.kind}.{d}"].data for v in self.fabric.traffic.vehicles for d in range(3)}
-        self.streaks={k:scene.objects["Borg."+k] for k in ("rain","spark","swarm")}
+        self.streaks={k:scene.objects["Borg."+k] for k in ("rain","spark","swarm","cyan")}
+        self.fibres=np.zeros((160,4,4,3),np.float32)
         rng=np.random.default_rng(self.fabric.seed)
         self.rain=rng.random((1300,4))
         self.spark=rng.normal(size=(512,3))
@@ -105,6 +106,24 @@ class Display:
             basis=Matrix((right,up.cross(right),up)).transposed()
             obj.matrix_world=Matrix.Translation(pt)@(basis@Euler((v.pitch,v.bank,0)).to_matrix()).to_4x4()
         right,up,direction=(np.array(q@Vector(v)) for v in ((1,0,0),(0,1,0),(0,0,-1)))
+        pulse=self.streaks["cyan"]
+        pulse.hide_render=pulse.hide_viewport=not f.transfers or altitude>9500
+        if not pulse.hide_render:
+            self.fibres.fill(0)
+            for i,(source,dest,when,delay,energy) in enumerate(f.transfers):
+                dx,dy=dest[0]-source[0],dest[1]-source[1]
+                progress=(f.time-when)/delay
+                for j in range(4):
+                    a=max(0,min(1,progress-j*.074))
+                    b=max(0,min(1,progress-(j+1)*.074))
+                    if a<=b:continue
+                    strength=(1-j*.21)*energy
+                    lateral=22.2
+                    for n,(t,s) in enumerate(((a,1),(a,-1),(b,-1),(b,1))):
+                        side=lateral+s*strength*3.93
+                        self.fibres[i,j,n]=((source[0]+dx*t)*240+dy*side,(source[1]+dy*t)*240-dx*side,.73+.36*strength)
+            pulse.data.vertices.foreach_set("co",lift(self.fibres.reshape(-1,3)).ravel())
+            pulse.data.update()
         obj=self.streaks["rain"]
         obj.hide_render=obj.hide_viewport=altitude>800 or c["rain"]<.01
         if not obj.hide_render:

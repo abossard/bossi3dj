@@ -54,6 +54,7 @@ class Fabric:
         self.subscribers = defaultdict(list)
         self.totals = defaultdict(int)
         self.wavefront = []
+        self.transfers = deque(maxlen=160)
         self.last_arrival = {}
         self.neighbours = {p:list(exits) for p,exits in NODES.items()}
         self.impedance = {(p,q):self.rng.uniform(.75,1.24) for p in self.neighbours for q in self.neighbours[p]}
@@ -138,6 +139,7 @@ class Fabric:
                 r=self.impedance[p,q]
                 delay=(.49-.27*resonance)*r*(.69 if p[1]==q[1]==0 else 1.)
                 energy=strength*(.618+.319*resonance)*min(1.08,1.13-.15*r)
+                self.transfers.append((p,q,when,delay,energy))
                 heappush(self.queue,(when+delay,ident,q,energy,hops+1))
         if len(self.sources)>32:
             active={event[1] for event in self.queue}
@@ -208,12 +210,13 @@ class Fabric:
             self.phase+=STEP*(1.04+self.charge+self.flash*.61)
             self._flock(STEP,energy+self.flash*.57)
         self.effects=[e for e in self.effects if self.time-e[0]<3.8]
+        while self.transfers and self.time-self.transfers[0][2]>.68:self.transfers.popleft()
         self._cloud(self.charge)
 
     def summary(self,rider=0):
         v=self.traffic.vehicles[rider%len(self.traffic.vehicles)]
         return dict(seed=self.seed,seconds=round(self.time,3),rider=asdict(v) if hasattr(v,"__dataclass_fields__") else
-                    {key:getattr(v,key) for key in ("id","kind","x","y","h","heading","speed","origin","destination","load","capacity","route","state")},
+                    {key:getattr(v,key) for key in ("id","kind","x","y","h","heading","speed","origin","destination","load","capacity","route","state","empty_kg","payload_kg","mass_kg","acceleration","bank","jerk")},
                     target=self.traffic.stops[v.destination].name,vehicles=len(self.traffic.vehicles),stops=len(self.traffic.stops),
                     charge=round(self.charge,3),lit=int((self.field[:,:,0]>.1).sum()),memory=round(float(self.field[:,:,1].mean()),4),
                     disturbance=round(self.tear,3),closures=len(self.traffic.closed),totals=dict(self.totals))

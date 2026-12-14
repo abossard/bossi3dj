@@ -70,6 +70,8 @@ class Server:
         self._triggers = {a for a, r in self.rows.items() if r["kind"] == "trigger"}
         self._cameras = {s["wire"]: s["name"] for s in self.rows["/vj/city_view"]["stops"]}
         self.c = {a[4:]: value for a, value in self._defaults.items()}
+        manifest=HERE.parents[2]/"show.json"
+        self.version=json.loads(manifest.read_text())["version"] if manifest.is_file() else None
         self.camera = self.playing = None
         self.takeover = bridge.Takeover()
         self.clock = time.monotonic
@@ -300,7 +302,7 @@ class Server:
         holds = self.takeover.state(now, self._pause())
         field = self.fabric.field
         fleet = self.fabric.traffic.vehicles
-        return dict(scene="SYNTH-BORG", camera=self.camera or self._cameras.get(self.c["city_view"]),
+        return dict(scene="SYNTH-BORG", version=self.version, camera=self.camera or self._cameras.get(self.c["city_view"]),
                     fps=fps, playing=playing, syphon=dict(frames=frames, failed=bool(sender and sender.failed)),
                     controls=self.controls, values={"vj_" + k: v for k, v in self.c.items()},
                     holds=holds, osc=dict(self.osc, hold=sorted(holds)), city=self.fabric.summary(self.c["rider"]),

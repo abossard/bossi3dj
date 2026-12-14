@@ -69,3 +69,10 @@
 - [2] On the same detour, an empty passenger service docked at 53.5 s and a full one at 64.0 s. Assumptions are 85 kg per person and 1,250 kg per freight unit. After moving freight stop lines, the 384-vehicle stress check passed with 1.206 m minimum projected hull clearance. The standard 144-vehicle run matched at 30, 60 and 120 updates per second.
 - [2] Profiling the slow run located the main cost in Blender interface notifications. The live workspace now hides the status bar. Keep the 1920 × 1080 Syphon output and bloom.
 - [2] Show Studio staged the reviewed file, generated Magic and signed the launcher. Version `dc46a894174d` verified 22 files. Next check the relocated package and live controls against this version. The final recording must refer to the exact build. No audience review is required.
+
+### First prepared show
+
+- [1] Studio built edition `b3fd75c85fb1`. The browser selected SYNTH-BORG, played the correct rehearsal, opened PREPARE SHOW, created a ZIP and downloaded it. The extracted copy verified from a different path, including its launcher seal. The verified archive remains available as a fallback.
+- [2] The live Blender session recorded 1,272 frames. Five capture slots repeated. No frame was black. The private test route received 17,869 packets and emitted 52 arrivals, 57 light waves and 25 route changes. In another live sample, a passenger service reached Night Exchange, with its load changing from 53 to 86 during dwell.
+- [3] The preview is separate from the live renderer. Runtime, city geometry, material data, vehicle assets and the Magic project are in the ZIP. Studio checks its recording against the build version and content hashes.
+- [2] Review identified a brief direction reversal in the approach, silhouettes too coarse on the orbital limb, an empty platform in the timed preview and a swarm that can disappear against windows. Address these in the next edition.
