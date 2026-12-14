@@ -17,6 +17,8 @@ const sources=[
 function grid(ctx,tiles){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera();
   const plane=new T.PlaneGeometry(2,2);
+  const uv=plane.getAttribute("uv");
+  for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i));
   const targets=tiles.map((_,i)=>{
     const target=new T.RenderTarget(ctx.width/2,ctx.height/2,{type:T.HalfFloatType});
     const material=new T.MeshBasicNodeMaterial({map:target.texture,depthTest:false,depthWrite:false});
