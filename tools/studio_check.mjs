@@ -258,6 +258,12 @@ async function checkMachines() {
     .every(v=>v.readyState>=2 && !v.seeking && v.paused && v.videoWidth===1280));
   await paused();
   await shot("01-overview",1440,960);
+  await button("#feature");
+  await page.waitForFunction(()=>document.querySelector("#mix").currentTime>.5);
+  await page.locator("#mix").evaluate(v=>v.pause());
+  assert.match(await page.locator("#mixInfo").innerText(),/60% The Sea Lock · 40% Inertia Keeper/);
+  await shot("11-featured");
+  await button("#closeProgram");
   for (const [name,w,h] of [["02-laptop",1280,800],["03-phone",390,844],["04-small",320,760]]) await shot(name,w,h);
   await page.setViewportSize({width:1440,height:960});
   for(const key of ["dawn","inertia","tide"]){
@@ -314,10 +320,20 @@ async function checkMachines() {
     await shot("10-duo");
     assert.match(await page.locator("#checks").innerText(), /The Sea Lock \+ Dawn Carrier/);
     assert.equal(await page.locator("#caption").innerText(),"The Sea Lock");
+    if(await page.locator('[data-do="program"]').count()){
+      await action("program");
+      assert.match(await page.locator("#body").innerText(),/60% The Sea Lock · 40% Dawn Carrier/);
+      await action("close");
+    }
     await page.selectOption("#variant","inertia-tide");
     await ready("inertia-tide");
     assert.match(await page.locator("#checks").innerText(), /Inertia Keeper \+ The Sea Lock/);
   }
+  await page.goto(url+"machines/?entry=tide&with=inertia%2F2&mix=1");
+  await page.locator("#program[open]").waitFor();
+  await button("#closeProgram");
+  await button("#recorded");
+  await page.locator("#program[open]").waitFor();
   assert.deepEqual(errors,[]);
   console.log("All 12 films played. Paused difference in seconds",diff);
 }

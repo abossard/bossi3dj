@@ -264,7 +264,7 @@ function paintChecks() {
   if (editable()) {
     list+=check("Scene host",p.shots.map(x=>x.name).join(" + ") || "Sources unavailable",p.current);
     list+=check("Preview captures",p.shots.length && p.shots.every(s=>s.matched)?"Both scenes · Test signal":"Render current scenes to review",p.shots.length===2 && p.shots.every(s=>s.matched));
-    if (p.program || (p.id==="synthetic" && p.current)) {
+    if (p.program || ((p.id==="synthetic" || p.pair) && p.current)) {
       list+=btn("program",p.program?"Watch Magic recording":"Test mix in Magic","video","programButton");
     }
   } else if (titles[p.group]) {
@@ -395,20 +395,22 @@ function browse() {
 function programDialog() {
   const proof=show.program;
   const trial=show.id==="synthetic";
-  const canRecord=trial && show.current && !modified() && mix>1 && mix<99 && !busy();
+  const canRecord=show.current && !modified() && (show.pair || (trial && mix>1 && mix<99)) && !busy();
+  const [a,b]=show.shots.map(shot=>esc(shot.name));
   if (playing) play();
   const note=proof?`<video id="programFilm" src="${proof.video}" poster="${proof.poster}" controls muted playsinline></video>
-    <div class="item"><div><strong>Synthetic audio · ${100-proof.mix}% Swarm · ${proof.mix}% Gravity Lattice</strong>
+    <div class="item"><div><strong>Synthetic audio · ${100-proof.mix}% ${a} · ${proof.mix}% ${b}</strong>
     <small>Recorded from Magic on test ports · Build ${esc(proof.version)}</small></div></div>
-    <p>${proof.messages[0].toLocaleString()} OSC messages to Swarm and ${proof.messages[1].toLocaleString()} to Gravity Lattice.
+    <p>${proof.messages[0].toLocaleString()} OSC messages to ${a} and ${proof.messages[1].toLocaleString()} to ${b}.
     The picture changed in ${proof.changes} of ${proof.samples-1} sample pairs.</p>
     ${proof.frames?`<p>The warm-up check took ${proof.warmup} s. All ${proof.frames} frames passed the brightness check.</p>`:""}`:"";
-  const stale=proof && trial && (proof.version!==show.build.version || modified() || !show.current);
-  const next=trial ? (canRecord?"Record 12 seconds with a test copy. Close any other Magic project first. The host stops after the check. Magic stays open.":
+  const stale=proof && (trial || show.pair) && (proof.version!==show.build.version || modified() || !show.current);
+  const next=show.pair ? "This test uses the mix in Studio soundcheck.magic. Run the Synthetic audio test first and leave its project open. Your live opening mix stays unchanged." :
+    trial ? (canRecord?"Record 12 seconds with a test copy. Close any other Magic project first. The host stops after the check. Magic stays open.":
     "Build the synthetic project with both scenes in the opening mix to record a new test.") :
     "This recording uses the synthetic project. Check the live audio input separately.";
   modal("program","Magic output",note+`<div class="note">${stale?'<p class="warn">Reference only. This recording is from a different build or mix.</p>':""}<p>${next}</p></div>`,
-    btn("close","Close")+(trial?btn("capture","Record test mix","video","primary",canRecord?"":"disabled"):
+    btn("close","Close")+((trial || show.pair)?btn("capture","Record test mix","video","primary",canRecord?"":"disabled"):
     btn("trial","Synthetic project","right")),true);
 }
 const actionNames = {build:"Build project",prepare:"Prepare show",verify:"Verify files",rehearse:"Log rehearsal",preview:"Render preview",render:"Rerender Clip",capture:"Check Magic output"};

@@ -190,8 +190,8 @@ def details(key):
     problems.extend("Render " + shot["id"] + " again" for shot in shots if shot.get("stale"))
     rehearsal = read(LOCAL/"rehearsed"/(key + ".json"))
     program = None
-    if p["group"] == "three" and "machines" not in p:
-        movie = LOCAL/"check/magic-program.mp4"
+    if p["group"] == "three":
+        movie = LOCAL/"check"/(f"{key}-program.mp4" if "machines" in p else "magic-program.mp4")
         report = read(movie.with_suffix(".json"))
         if report and movie.exists() and report.get("sha256") == stamp(movie):
             program = dict(report, video=media(movie), poster=media(movie.with_suffix(".png")))
@@ -207,7 +207,7 @@ def details(key):
                 components=rows, changed=changed, graph=graph, problems=problems[:6], issueCount=len(problems), shots=shots,
                 current=current and not problems, rehearsal=rehearsal, delta=delta,
                 build={k: show[k] for k in ("version", "created", "mix", "project") if k in show},
-                fileCount=len(show.get("files", {})), art=media(p["art"]), program=program)
+                fileCount=len(show.get("files", {})), art=media(p["art"]), program=program, pair="machines" in p)
 
 
 def read_seal(folder):
@@ -303,10 +303,10 @@ def launch(body):
         cmd += ["prepare", key]
     elif action in ("verify", "rehearse"):
         cmd += ["verify", str(archive)]
-    elif action == "capture" and key == "synthetic":
+    elif action == "capture" and (key == "synthetic" or "machines" in p):
         folder = LOCAL/"build"/key
         if not read(folder/"show.json", {}).get("version") == body.get("version") or not details(key)["current"]:
-            raise ValueError("Rebuild the synthetic project before checking the mix.")
+            raise ValueError("Rebuild the selected project before checking the mix.")
         cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "studio", "--no-wait", "--",
                sys.executable, "-u", "tools/studio_check.py", str(folder), "--magic"]
     elif action == "preview" or (action == "render" and key == "robot"):
@@ -428,7 +428,8 @@ class Handler(BaseHTTPRequestHandler):
                     if live[2] == "index.html":
                         import_map = re.search(rb'<script type="importmap">(.*?)</script>', asset.read_bytes(), re.S)[1]
                     return self.stream(asset, import_map)
-            if path in ("/machines/review.css", "/machines/review.js", "/machines/entries.json") or re.fullmatch(
+            if path in ("/machines/review.css", "/machines/review.js", "/machines/entries.json",
+                        "/machines/media/tide-inertia.jpg", "/machines/media/tide-inertia.mp4") or re.fullmatch(
                     r"/machines/media/[a-z_]+-[12]-(wide|close)\.(jpg|mp4)", path):
                 return self.stream(inside(WEB, path[1:]))
             if path == "/":
