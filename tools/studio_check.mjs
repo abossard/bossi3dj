@@ -254,11 +254,29 @@ async function checkFilms() {
   if(entries.length>=3){
     await page.locator('[data-view="compare"]').click();
     await page.locator("#play").click();
-    await page.waitForFunction(()=>document.querySelector("#reference").currentTime>9.24);
+    await page.waitForFunction(()=>document.querySelector("#movie").currentTime>9.24);
     await page.locator("#play").click();
     await page.locator("#cues button").nth(1).click();
     await page.waitForFunction(()=>Array.from(document.querySelectorAll(".frame:not([hidden]) video"))
       .every(v=>v.readyState>=2&&v.paused&&!v.seeking&&Math.abs(v.currentTime-5.7)<.018));
+    const diffs=await page.evaluate(()=>{
+      const m=document.querySelector("#movie");
+      const ids=[...document.querySelectorAll("#swarm a")].map(a=>a.dataset.id);
+      const active=document.querySelector("#swarm a[aria-current=true]").dataset.id;
+      const partner=document.querySelector("#second").value;
+      const sample=document.createElement("canvas");
+      sample.width=960;sample.height=540;
+      const ctx=sample.getContext("2d",{alpha:false});
+      return [active,partner].map((id,i)=>{
+        const n=ids.indexOf(id);
+        ctx.drawImage(m,n%2*960,Math.floor(n/2)*540,960,540,0,0,960,540);
+        const a=ctx.getImageData(0,0,960,540).data;
+        const b=document.querySelector(i?"#reference":"#first").getContext("2d").getImageData(0,0,960,540).data;
+        return a.reduce((sum,v,j)=>sum+Math.abs(v-b[j]),0)/a.length;
+      });
+    });
+    console.log("Pair pixel differences",diffs);
+    assert.ok(diffs.every(delta=>delta<.1));
     await shot("20-compare");
     await shot("21-small",320,740);
     await page.setViewportSize({width:1440,height:960});
@@ -272,13 +290,26 @@ async function checkFilms() {
       await page.setViewportSize({width:1440,height:960});
       await page.locator("#play").click();
       await page.waitForFunction(()=>document.querySelector("#movie").currentTime>9.6);
-      const times=await page.locator("video").evaluateAll(els=>els.map(el=>el.currentTime));
-      console.log("Four film clocks",times);
-      assert.ok(Math.max(...times)-Math.min(...times)<.09);
+      assert.equal(await page.locator("video").count(),1);
+      assert.equal(await page.locator("#labels span:visible").count(),4);
+      assert.match(await movie.evaluate(m=>m.currentSrc),/swarm-grid\.mp4$/);
+      assert.match(await page.locator("#download").getAttribute("href"),/swarm-grid\.mp4$/);
       await page.locator("#play").click();
       await page.locator("#second").selectOption(entries[2].id);
       await page.locator("#screens:not(.grid)").waitFor();
       assert.equal(await page.locator(".frame:visible").count(),2);
+      await page.goto(url+"films/?scene=armillary&compare=all");
+      await page.waitForFunction(()=>{
+        const v=document.querySelector("#movie");
+        return v.currentSrc.endsWith("/swarm-grid.mp4")&&!v.paused&&v.currentTime>.1&&v.readyState>=2;
+      });
+      await page.locator("#seek").fill("14.4");
+      await page.waitForFunction(()=>document.querySelector("#movie").currentTime>14.3);
+      await page.waitForFunction(()=>{
+        const v=document.querySelector("#movie");
+        return !v.paused&&!v.seeking&&v.currentTime>.35&&v.currentTime<2;
+      });
+      console.log("Four-film comparison looped on one video clock.");
     }
     await page.locator('[data-view="film"]').click();
   }
@@ -309,6 +340,9 @@ async function checkLiveMachines() {
     await shot(i+"1-loaded");
     if(films&&!i){
       await shot("00-live-phone",320,740);
+      const phone=await page.evaluate(()=>["build","camera"].map(id=>document.getElementById(id).clientWidth));
+      assert.ok(phone[0]>=120&&phone[1]>=100,JSON.stringify(phone));
+      console.log("Phone slider and camera widths",phone);
       await page.setViewportSize({width:1440,height:960});
     }
     const loaded=await state();

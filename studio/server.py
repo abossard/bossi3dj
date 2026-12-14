@@ -424,7 +424,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/films/entries.json":
                 return self.reply([dict(item, master=bool(master(item))) for key, item in FILMS.items()
                                    if (WEB/"films/media"/(key+".mp4")).is_file()])
-            if path in ("/films/films.css", "/films/films.js"):
+            if path in ("/films/films.css", "/films/films.js", "/films/media/swarm-grid.mp4",
+                        "/films/media/swarm-grid.jpg"):
                 return self.stream(WEB/path[1:])
             film = re.fullmatch(r"/films/(media|master)/([a-z_]+)\.(mp4|jpg)", path)
             if film and film[2] in FILMS:

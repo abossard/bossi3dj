@@ -31,13 +31,13 @@
       <div id="screens">
         <div class="frame" id="primary">
           <video id="movie" preload="auto" muted playsinline loop></video>
+          <canvas id="first" width="960" height="540" hidden></canvas>
+          <div id="labels" hidden></div>
           <div id="status" role="status" hidden></div>
         </div>
         <div class="frame" id="other" hidden>
-          <video id="reference" preload="auto" muted playsinline loop></video>
+          <canvas id="reference" width="960" height="540"></canvas>
         </div>
-        <div class="frame" hidden><video preload="auto" muted playsinline loop></video></div>
-        <div class="frame" hidden><video preload="auto" muted playsinline loop></video></div>
       </div>
       <div class="transport">
         <div id="playback">
