@@ -20,25 +20,36 @@ export default {
 
   async init(ctx){
     const which=new URLSearchParams(globalThis.location?.search).get("formation");
-    const name=Object.hasOwn(directions,which)?which:"armillary";
+    const names=Object.hasOwn(directions,which)?[which]:Object.keys(directions);
     const scene=this.scene=new T.Scene();
     const camera=new T.PerspectiveCamera(36,ctx.width/ctx.height,.07,140);
-    const look=lighting(name,ctx.random);
-    const {u}=look;
-    this.noise=look.noise;
-    const stars=sky(scene,look);
-    const primary=world(scene,look);
-    const moon=name==="roche"?world(scene,look,true):null;
-    particles(scene,look,ctx.random);
+    const layers=this.layers=names.map(name=>{
+      const group=new T.Group();
+      group.name=name;
+      scene.add(group);
+      const look=lighting(name,ctx.random);
+      const stars=sky(group,look);
+      const primary=world(group,look);
+      const moon=name==="roche"?world(group,look,true):null;
+      particles(group,look,ctx.random);
+      return {group,stars,primary,moon,name,u:look.u,noise:look.noise};
+    });
+    if(layers.length>1)await ctx.renderer.compileAsync(scene,camera);
+    for(const layer of layers)layer.group.visible=layer===layers[0];
     const post=ctx.post;
     post.bloom.threshold=.874;
     post.bloom.strength=.367;
     post.bloom.radius=.421;
-    const [distance,pull,elevation,angle,tx,ty,power]=directions[name];
-    let age=24,tension=0,kick=0;
+    let age=24,tension=0,kick=0,index=0;
     this.animate=({t,dt,c,hits,peak})=>{
-      if(hits.drop)age=0;
-      else age+=dt;
+      if(hits.drop){
+        age=0;
+        layers[index].group.visible=false;
+        index=(index+hits.drop)%layers.length;
+        layers[index].group.visible=true;
+      }else age+=dt;
+      const {name,u,primary,stars,moon}=layers[index];
+      const [distance,pull,elevation,angle,tx,ty,power]=directions[name];
       kick=hits.hit ? 1 : hits.shock&&!hits.drop ? .57*(peak?.shock??1) : kick*exp(-8.59*dt);
       tension+=((c.build??0)-tension)*(1-exp(-7.3*dt));
       const cycle=TAU*(t%15)/15;
@@ -94,7 +105,7 @@ export default {
       if(o.geometry)o.geometry.dispose();
       if(o.material)o.material.dispose();
     });
-    this.noise.dispose();
-    this.scene=this.noise=this.animate=null;
+    for(const layer of this.layers)layer.noise.dispose();
+    this.scene=this.layers=this.animate=null;
   }
 };

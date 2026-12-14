@@ -328,6 +328,59 @@ async function checkFilms() {
   console.log("Film playback, seeking, step, full screen and downloads passed",entries.map(e=>e.id));
 }
 
+async function checkSet() {
+  await page.goto(url+"films/");
+  await page.locator("#liveSet").click();
+  await ready("carrier-swarm");
+  await page.waitForFunction(()=>document.querySelectorAll("#screen video").length===2&&
+    [...document.querySelectorAll("#screen video")].every(v=>v.duration===12));
+  assert.equal(await page.locator("#prepare").isEnabled(),true);
+  const original=await page.locator("#mix").inputValue();
+  await shot("01-studio");
+  for(const mix of [40,20]){
+    await page.locator("#mix").fill(String(mix));
+    for(const [i,value] of [62,275,503,710,886].entries()){
+      await page.locator("#seek").fill(String(value));
+      await page.waitForFunction(t=>[...document.querySelectorAll("#screen video")].every(
+        v=>v.readyState>=2&&!v.seeking&&Math.abs(v.currentTime-t)<.024),value*12/1000);
+      await page.locator("#screen").screenshot({path:out+"/mix-"+mix+"-"+i+".png"});
+    }
+  }
+  await page.locator("#mix").fill(original);
+  execFileSync("magick",["montage",...[40,20].flatMap(mix=>[0,1,2,3,4].map(i=>out+"/mix-"+mix+"-"+i+".png")),
+    "-tile","5x2","-geometry","480x270+2+2","-background","#171a20","-quality","97",out+"/mix.jpg"]);
+  if(process.argv.includes("--pack-set")&&original!=="20"){
+    await page.locator("#mix").fill("20");
+    await submit("build");
+    await waitDone();
+    await page.locator("#prepare:enabled").waitFor();
+    assert.equal(await page.locator("#mix").inputValue(),"20");
+  }
+  if(await page.locator('[data-do="program"]').count()&&
+      (await page.locator('[data-do="program"]').innerText()).includes("Watch")){
+    await action("program");
+    await page.locator("#programFilm").evaluate(video=>video.play());
+    await page.waitForFunction(()=>document.querySelector("#programFilm")?.currentTime>.2);
+    await shot("02-recording");
+    await action("close");
+  }
+  await action("prepare");
+  await page.locator('[data-do="pack"]').waitFor();
+  await shot("03-package");
+  if(process.argv.includes("--pack-set")){
+    await submit("pack");
+    await waitDone();
+    await page.locator('dialog[open] [data-do="verify"]').first().waitFor();
+    await submit("verify");
+    await waitDone();
+    await shot("04-verified");
+  }
+  await action("close");
+  await action("visuals");
+  await page.locator("#sound:not([hidden])").waitFor();
+  assert.deepEqual(errors,[]);
+}
+
 async function checkInput() {
   page.on("console",m=>{if(m.type()==="error")console.log("Browser",m.text().slice(0,300));});
   const uploaded=[];
@@ -556,7 +609,9 @@ async function checkMachines() {
 }
 
 try {
-  if(sound||magic){
+  if(process.argv.includes("--set")){
+    await checkSet();
+  }else if(sound||magic){
     await checkInput();
   }else if(liveMachines){
     await checkLiveMachines();

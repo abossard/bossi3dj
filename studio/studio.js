@@ -118,7 +118,8 @@ function playerText() {
   const blend = editable() && mix>0 && mix<100 && !comparing;
   const videos = document.querySelectorAll("#screen video");
   const valid = blend ? show.shots.every(shot=>shot.matched) : s?.matched;
-  const source = comparing ? "Before / After" : blend ? "Mix preview · OSC replay" : s?.source || (show.group==="edm"?"Audio analysis":"Unavailable");
+  const blendSource=show.shots.some(x=>x.source==="Film")?"Mix preview · Films":"Mix preview · OSC replay";
+  const source = comparing ? "Before / After" : blend ? blendSource : s?.source || (show.group==="edm"?"Audio analysis":"Unavailable");
   $("source").innerHTML = `<span class="tag">${icon("video")}${esc(source)}</span>` +
     (s?.versions.length && !valid && !comparing ? '<span class="tag warn">Reference only</span>' : "");
   $("caption").textContent = comparing ? "Previous / Current" : blend ? show.shots.map(x=>x.name).join(" + ") : s?.name || show.title;
@@ -162,7 +163,7 @@ function paintPreview() {
       $("seek").value=1000*t/master.duration;
       $("seek").style.setProperty("--pos",t*100/master.duration+"%");
       for (const v of videos.slice(1)) {
-        if (playing && v.duration && Math.abs(v.currentTime - t)>0.12) v.currentTime = t % v.duration;
+        if (playing && v.duration && Math.abs(v.currentTime - t%v.duration)>0.12) v.currentTime = t % v.duration;
       }
     };
     master.onerror=()=>{if(master.isConnected)toast("Cannot play the file. Render this preview again.");};
@@ -262,6 +263,10 @@ function paintChecks() {
   const output=info.syphon?.on ? info.syphon.name : "Syphon output off";
   let list=check("Magic project",info.scenes?[info.scenes.length+" scenes",info.osc_senders?info.osc_senders+" OSC senders":output].join(" · "):"No saved project",p.current&&!modified());
   if (editable()) {
+    if(p.id==="carrier-swarm"){
+      list+=`<div class="check">${icon("layers","dim")}<div><strong>Live set</strong><small>Scene A stays on Dawn Carrier. Scene B starts with Armillary and changes on each Drop.</small></div></div>`;
+      list+=btn("visuals","Open live visuals","play","programButton");
+    }
     list+=check("Scene host",p.shots.map(x=>x.name).join(" + ") || "Sources unavailable",p.current);
     list+=check("Preview captures",p.shots.length && p.shots.every(s=>s.matched)?"Both scenes · Test signal":"Render current scenes to review",p.shots.length===2 && p.shots.every(s=>s.matched));
     if (p.program || ((p.id==="synthetic" || p.pair) && p.current)) {
@@ -404,7 +409,7 @@ function programDialog() {
     <p>${proof.messages[0].toLocaleString()} OSC messages to ${a} and ${proof.messages[1].toLocaleString()} to ${b}.
     The picture changed in ${proof.changes} of ${proof.samples-1} sample pairs.</p>
     ${proof.frames?`<p>The warm-up check took ${proof.warmup} s. All ${proof.frames} frames passed the brightness check.</p>`:""}`:"";
-  const stale=proof && (trial || show.pair) && (proof.version!==show.build.version || modified() || !show.current);
+  const stale=proof && (trial || show.pair) && (proof.version!==show.build.version || proof.mix!==mix || modified() || !show.current);
   const next=show.pair ? "This test uses the mix in Studio soundcheck.magic. Run the Synthetic audio test first and leave its project open. Your live opening mix stays unchanged." :
     trial ? (canRecord?"Record 12 seconds with a test copy. Close any other Magic project first. The host stops after the check. Magic stays open.":
     "Build the synthetic project with both scenes in the opening mix to record a new test.") :
@@ -494,6 +499,7 @@ document.addEventListener("click",async e=>{
       case "archive": await archiveDialog(); break;
       case "map": mapDialog(); break;
       case "films": location.href="/films/";break;
+      case "visuals": location.href="/films/?scene=dawn_carrier&live=1";break;
       case "machines": location.href="/machines/";break;
       case "activity": activity(); break;
       case "program": programDialog();break;

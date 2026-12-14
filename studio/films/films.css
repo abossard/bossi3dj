@@ -82,6 +82,8 @@ nav a[aria-current=true] strong{color:var(--accent)}
 nav img{display:block;width:45%;height:auto;aspect-ratio:16/9;object-fit:cover;flex:none;border-radius:6px;background:#090a0c}
 nav a>span{display:flex;flex-direction:column;gap:6px}
 nav strong{font-size:clamp(14px,1.12vw,18px);font-weight:620;letter-spacing:-.023em}
+#liveSet{display:flex;grid-column:1/-1;justify-content:space-between;color:var(--accent);padding:12px 14px;
+  margin:15px 0 0;border-color:var(--edge);font-size:14px;gap:6px}
 @media(max-width:1040px){
   body{padding-inline:3vw}
   main{grid-template-columns:minmax(0,1fr) 210px}
