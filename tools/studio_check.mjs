@@ -141,6 +141,8 @@ async function checkBorg() {
   const assets=entries.filter(path=>!path.endsWith("/") && !path.startsWith(archive.name+"/Start Show.app/"));
   assert.deepEqual(assets.sort(),[...Object.keys(packageInfo.files),"show.json"].map(p=>archive.name+"/"+p).sort());
   execFileSync("codesign",["--verify","--strict",resolve(folder,"Start Show.app")]);
+  assert.ok(packageInfo.files["Runtime/MacOS/borg-meter"]);
+  execFileSync("codesign",["--verify","--strict",resolve(folder,"Runtime/MacOS/borg-meter")]);
   assert.ok(packageInfo.files["blender/scenes/synth_borg/control.html"]);
   assert.ok(!Object.keys(packageInfo.files).some(p=>p.includes("synthwave_pyramids.blend")));
   execFileSync("python3",["-m","studio.build","verify",folder]);

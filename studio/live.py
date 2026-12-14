@@ -94,7 +94,11 @@ def input_project(native_rows=None, *, city=False):
             src = f"audio:Source 0:{src[1]}:{src[2]}"
         elif src and src[0] in ("global", "osc"):
             src = f"{src[0]}:{src[1]}"
-        b.glob(name, value, src, [(kind, expr if kind == "Expression" else param) for kind, param, expr in ops])
+        modifiers = [(kind, expr if kind == "Expression" else param) for kind, param, expr in ops]
+        if city and src and src.startswith("audio:"):
+            b.glob("Meter" + name, 0, "osc:/borg/input/" + name)
+            modifiers.insert(0, ("Expression", "max(x,Meter" + name + ")"))
+        b.glob(name, value, src, modifiers)
     scene = b.scene("SYNTH-BORG" if city else "Three Live" if native else "Studio input")
     nodes = []
     rows = native_rows if native else [{"address": "/vj/" + key, "max": 1.5 if key == "shock" else 1}

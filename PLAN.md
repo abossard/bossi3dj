@@ -4,7 +4,8 @@
 
 ## Current production
 
-- [4] [SYNTH-BORG / The inhabited night](docs/synth-borg.md) covers the first city Planet, autonomous vehicles, interaction hooks, music, visual review and the complete route to a prepared show.
+- [1] [SYNTH-BORG / The inhabited night](docs/synth-borg.md) is live in Blender and Magic. [Show Studio](http://127.0.0.1:8770/#borg) prepared edition `7d295e5d7b95`. The downloaded ZIP passed the file, signature and relocation checks. The BlackHole soundcheck passed.
+- [2] The live test used the existing Blender window to preserve its unsaved scene. Test a cold start with **Start Show.app** and the venue audio path on the show Mac before a performance.
 
 ## Work in order
 

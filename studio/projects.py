@@ -269,6 +269,7 @@ def sources(p):
     if p["id"] == "borg":
         inputs["Magic project"] += [ROOT/"studio/live.py", ROOT/"osc/lab.py", ROOT/"osc/contract.py"]
         inputs["Blender scene"] = [*borg_files(), ROOT/"tools/blend_paths.py"]
+        inputs["BlackHole meter"] = [ROOT/"studio/BorgMeter.swift"]
     elif group == "synth":
         base = BLENDER/"scenes"
         inputs["Blender scene"] = [base/"synthwave_pyramids.blend", base/"synthwave_control.html",
