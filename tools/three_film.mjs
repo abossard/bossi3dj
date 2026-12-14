@@ -9,13 +9,11 @@ import {gunzipSync} from "node:zlib";
 
 const {chromium}=createRequire(import.meta.url)("playwright");
 const [take="dawn_carrier",label="review",mode="sheet",times=""]=process.argv.slice(2);
-const titles={
-  dawn_carrier:"Dawn Carrier",armillary:"Armillary",magnetar:"Magnetar",roche:"Roche",superbloom:"Superbloom"
-};
-if(!Object.hasOwn(titles,take)||!/^[a-z0-9_-]+$/i.test(label))throw Error("Invalid render name");
+const entry=JSON.parse(readFileSync("studio/films/entries.json","utf8")).find(v=>v.id===take);
+if(!entry||!/^[a-z0-9_-]+$/i.test(label))throw Error("Invalid render name");
 if(!["sheet","detail","draft","proof","master"].includes(mode))throw Error("Unknown render mode");
 if(existsSync("tools/gpu_lock.py")&&!process.env.BOSSI3DJ_GPU_LOCK_HELD)throw Error("Run under tools/gpu_lock.py");
-const dawn=take==="dawn_carrier",duration=dawn?60:15;
+const dawn=take==="dawn_carrier",duration=entry.seconds;
 const dir=resolve("three/scenes",dawn?take:"swarm_variations");
 const kit=existsSync("three/kit/build.mjs")&&!process.env.THREE_PORTABLE;
 const output=resolve("studio/local/films",take,label);
@@ -101,7 +99,7 @@ function asset(path){
   }
 }
 
-const movie=join(output,titles[take]+(large?" 4K":"")+".mp4");
+const movie=join(output,entry.title+(large?" 4K":"")+".mp4");
 let encoder,received=0;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,"http://127.0.0.1");

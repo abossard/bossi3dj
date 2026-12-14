@@ -27,6 +27,7 @@ TASK = {}
 RUNNING = None
 WEB = ROOT/"studio"
 LOG = LOCAL/"job.log"
+FILMS = {item["id"]: item for item in read(WEB/"films/entries.json", [])}
 
 
 def media(name):
@@ -50,14 +51,21 @@ def history(name):
     return entries
 
 
+def master(film):
+    path = LOCAL/"films"/film["id"]/"master"/(film["title"] + " 4K.mp4")
+    if path.is_file() and path.with_suffix(".check.json").is_file():
+        return path
+
+
 def live_scene(scene):
-    if scene not in {m["id"] for m in MACHINES}:
+    if scene not in {m["id"] for m in MACHINES} | {"dawn_carrier", "swarm_variations"}:
         return None
     source = THREE/"scenes"/scene
     builds = [source/"dist", *(LOCAL/"build").glob(f"*/Scenes/{scene}")]
     for base in builds:
-        if ((base/"index.html").is_file() and (base/"scene/scene.js").is_file() and
-                (source/"scene.js").is_file() and stamp(base/"scene/scene.js") == stamp(source/"scene.js")):
+        if ((base/"index.html").is_file() and (source/"scene.js").is_file() and
+                all((base/"scene"/p.name).is_file() and stamp(base/"scene"/p.name) == stamp(p)
+                    for p in source.glob("*.js"))):
             return base
     if (source/"scene.js").is_file():
         return source
@@ -411,6 +419,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(archives())
             if path == "/api/job":
                 return self.reply(progress())
+            if path in ("/films", "/films/"):
+                return self.stream(WEB/"films/index.html")
+            if path == "/films/entries.json":
+                return self.reply([dict(item, master=bool(master(item))) for key, item in FILMS.items()
+                                   if (WEB/"films/media"/(key+".mp4")).is_file()])
+            if path in ("/films/films.css", "/films/films.js"):
+                return self.stream(WEB/path[1:])
+            film = re.fullmatch(r"/films/(media|master)/([a-z_]+)\.(mp4|jpg)", path)
+            if film and film[2] in FILMS:
+                if film[1] == "media":
+                    return self.stream(WEB/path[1:])
+                if film[3] == "mp4" and (movie := master(FILMS[film[2]])):
+                    return self.stream(movie)
             if path in ("/machines", "/machines/"):
                 return self.stream(WEB/"machines/index.html")
             if path == "/machines/three.js":
@@ -420,7 +441,9 @@ class Handler(BaseHTTPRequestHandler):
             live = re.fullmatch(r"/machines/live/([a-z_]+)/(index\.html|(?:kit|scene|vendor)/[\w./-]+\.js)", path)
             if live and (base := live_scene(live[1])):
                 if base == THREE/"scenes"/live[1]:
-                    asset = {"index.html": WEB/"machines/player.html", "scene/scene.js": base/"scene.js"}.get(live[2])
+                    asset = WEB/"machines/player.html" if live[2] == "index.html" else None
+                    if re.fullmatch(r"scene/\w+\.js", live[2]):
+                        asset = base/live[2][6:]
                 else:
                     asset = inside(base, live[2])
                 if asset and asset.is_file():

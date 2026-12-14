@@ -11,6 +11,7 @@ const url = process.env.STUDIO_URL || "http://127.0.0.1:8770/";
 const out = resolve("studio/local/check", process.argv[2] || "review");
 mkdirSync(out,{recursive:true});
 const liveMachines=process.argv.includes("--live-machines");
+const films=process.argv.includes("--films");
 if(liveMachines) assert.ok(process.env.BOSSI3DJ_GPU_LOCK_HELD,"Use tools/gpu_lock.py");
 const browser = liveMachines ?
   await chromium.connectOverCDP(JSON.parse(execFileSync("python3",["tools/chrome_shared.py","start"])).ws) :
@@ -209,12 +210,71 @@ code{overflow-wrap:anywhere}section{min-width:0}a{color:inherit}@media(max-width
     await shot("22-guide",1440,1024);
   }
 }
+async function checkFilms() {
+  await page.goto(url);
+  await action("films");
+  await page.locator("#feature a").waitFor();
+  const entries=await (await fetch(url+"films/entries.json")).json();
+  assert.equal(entries[0].id,"dawn_carrier");
+  const movie=page.locator("#movie");
+  const waitFilm=async item=>{
+    await page.waitForFunction(({id,seconds})=>{
+      const m=document.querySelector("#movie");
+      return m.currentSrc.endsWith("/"+id+".mp4")&&m.duration===seconds&&m.readyState>=2&&
+        m.videoWidth===1920&&m.videoHeight===1080&&!m.seeking;
+    },item);
+    const link=await page.locator("#download").evaluate(el=>el.href);
+    assert.equal(link.endsWith((item.master?"master/":"media/")+item.id+".mp4"),true);
+    const bytes=await fetch(link,{headers:{Range:"bytes=1024-2047"}});
+    assert.equal(bytes.status,206);
+    assert.equal((await bytes.arrayBuffer()).byteLength,1024);
+  };
+  await waitFilm(entries[0]);
+  await page.waitForFunction(()=>document.querySelector("#movie").currentTime>.12);
+  await page.locator("#play").click();
+  await page.locator("#cues button").last().click();
+  await waitFilm(entries[0]);
+  assert.ok(Math.abs(await movie.evaluate(m=>m.currentTime)-47.67)<.017);
+  await shot("01-dawn");
+  await page.keyboard.press("ArrowRight");
+  assert.ok(Math.abs(await movie.evaluate(m=>m.currentTime)-47.67-1/60)<.01);
+  await shot("02-phone",390,844);
+  await page.setViewportSize({width:1440,height:960});
+  await page.locator("#full").click();
+  await page.waitForFunction(()=>document.fullscreenElement?.id==="screens");
+  await page.evaluate(()=>document.exitFullscreen());
+  for(const [i,item] of entries.slice(1).entries()){
+    await page.locator('[data-id="'+item.id+'"]').click();
+    await waitFilm(item);
+    if(!i)await page.locator("#cues button").nth(3).click();
+    await waitFilm(item);
+    assert.ok(Math.abs(await movie.evaluate(m=>m.currentTime)-8.85)<.018);
+    await shot("1"+i+"-"+item.id);
+  }
+  if(entries.length>=3){
+    await page.locator('[data-view="compare"]').click();
+    await page.locator("#play").click();
+    await page.waitForFunction(()=>document.querySelector("#reference").currentTime>9.24);
+    await page.locator("#play").click();
+    await page.locator("#cues button").nth(1).click();
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll("video"))
+      .every(v=>v.readyState>=2&&v.paused&&!v.seeking&&Math.abs(v.currentTime-5.7)<.018));
+    await shot("20-compare");
+    await shot("21-small",320,740);
+    await page.setViewportSize({width:1440,height:960});
+    await page.locator('[data-view="film"]').click();
+  }
+  assert.deepEqual(errors,[]);
+  console.log("Film playback, seeking, step, full screen and downloads passed",entries.map(e=>e.id));
+}
+
 async function checkLiveMachines() {
   page.on("console",msg=>{if(msg.type()==="error")console.log("Browser",msg.text().slice(0,500));});
-  await page.goto(url+"machines/");
-  await page.locator("#live:visible").click();
-  for(const [i,key] of ["dawn","inertia","tide"].entries()){
-    if(i)await page.locator('[data-key="'+key+'"]').click();
+  const keys=films?(await (await fetch(url+"films/entries.json")).json()).map(m=>m.id):["dawn","inertia","tide"];
+  await page.goto(url+(films?"films/":"machines/"));
+  await page.locator(films?'[data-view="live"]':"#live:visible").click();
+  for(const [i,key] of keys.entries()){
+    if(i)await page.locator((films?'[data-id="':'[data-key="')+key+'"]').click();
     await page.locator("#drop:enabled").waitFor();
     const stage=page.frames().find(f=>f.url().includes("/machines/live/"));
     assert.ok(stage);
@@ -233,17 +293,19 @@ async function checkLiveMachines() {
     await page.locator("#drop").click();
     await stage.waitForFunction(n=>window.__kit.controls.hitsTotal.drop===1 && window.__kit.frames>=n+22,loaded.frames);
     await shot(i+"2-drop");
-    await page.locator('[data-view="close"]').click();
-    await stage.waitForFunction(()=>window.__kit.controls.c.cam===1);
+    if(films)await page.locator("#camera").selectOption("2");
+    else await page.locator('[data-view="close"]').click();
+    await stage.waitForFunction(cam=>window.__kit.controls.c.cam===cam,films?2:1);
     await shot(i+"3-close");
     const end=await state();
     assert.equal(end.error,null);
     assert.equal(end.charge,0);
     assert.equal(end.drops,1);
     console.log(key,{start,loaded,end});
-    await page.locator('[data-view="wide"]').click();
+    if(films)await page.locator("#camera").selectOption("1");
+    else await page.locator('[data-view="wide"]').click();
   }
-  await page.locator("#live").click();
+  await page.locator(films?'[data-view="film"]':"#live").click();
   assert.equal(await page.locator("iframe").count(),0);
   assert.deepEqual(errors,[]);
 }
@@ -341,6 +403,8 @@ async function checkMachines() {
 try {
   if(liveMachines){
     await checkLiveMachines();
+  } else if(films){
+    await checkFilms();
   } else if(process.argv.includes("--machines")){
     await checkMachines();
   } else if(process.argv.includes("--clips")){

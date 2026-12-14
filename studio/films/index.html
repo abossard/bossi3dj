@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<base href="/films/">
+<title>Films · Three Show</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="films.css">
+<script type="module" src="films.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/#three"><img src="/logo.svg" width="25" height="25" alt="">Three Show</a>
+  <span class="crumb">Films</span>
+  <a class="studies" href="/machines/">Motion studies</a>
+  <a href="/#three"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Show Studio</a>
+</header>
+<main>
+  <section aria-labelledby="name">
+    <div class="heading">
+      <h1 id="name">Three Show</h1>
+      <div id="modes" aria-label="View">
+        <button data-view="film" aria-pressed="true">Film</button>
+        <button data-view="compare" hidden>Compare</button>
+        <button data-view="live">Live</button>
+      </div>
+    </div>
+    <div id="player">
+      <div id="screens">
+        <div class="frame" id="primary">
+          <video id="movie" preload="auto" muted playsinline loop></video>
+          <div id="status" role="status" hidden></div>
+        </div>
+        <div class="frame" id="other" hidden>
+          <video id="reference" preload="auto" muted playsinline loop></video>
+        </div>
+      </div>
+      <div class="transport">
+        <div id="playback">
+          <button id="play" class="icon" aria-label="Play"><svg viewBox="0 0 24 24"><path id="symbol" d="M6 3v18l15-9z"/></svg></button>
+          <output id="clock" for="seek">00:00</output>
+          <input type="range" id="seek" aria-label="Position in seconds" step="any" min="0" max="60" value="0">
+          <output id="duration">01:00</output>
+        </div>
+        <div id="live" hidden>
+          <label for="build">Build</label>
+          <input type="range" id="build" min="0" max="100" value="0">
+          <output id="amount" for="build">0%</output>
+          <button id="drop" class="accent">Drop</button>
+          <select id="camera" aria-label="Camera">
+            <option value="0">Director</option><option value="1">Wide</option>
+            <option value="2">Close</option><option value="3">Orbit</option>
+          </select>
+        </div>
+        <button id="full" class="icon" aria-label="Full screen" title="Full screen">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="notes">
+      <div id="cues"></div>
+      <div id="comparison" hidden><span>Compare with</span><select id="second" aria-label="Second Swarm version"></select></div>
+    </div>
+    <p id="description"></p>
+    <footer><span id="details"></span>
+      <a id="download" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Download</span></a>
+    </footer>
+  </section>
+  <nav id="library" aria-label="Films">
+    <h2>Full scene</h2><div id="feature"></div>
+    <h2>Swarm variations</h2><div id="swarm"></div>
+  </nav>
+</main>
+</body>
+</html>
