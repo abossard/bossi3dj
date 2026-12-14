@@ -148,7 +148,9 @@ def details(key):
         rows, missing = snapshot(p)
         problems.extend("Missing " + name for name in missing)
         path = ROOT/p["file"]
-        if path.exists():
+        if show and (base/show["project"]).is_file():
+            summary = mp.summary(mp.read(base/show["project"]))
+        elif path.exists():
             summary = mp.summary(mp.read(path))
         for name, expected in show.get("files", {}).items():
             source = inside(base, name)
@@ -161,7 +163,7 @@ def details(key):
         problems.append(str(exc))
     changed = [name for name, row in rows.items() if show and show["sources"].get(name) != row]
     graph = []
-    if show and not problems:
+    if show and not problems and (ROOT/p["file"]).is_file():
         graph = [field for field, _, _ in mp.diff(mp.read(ROOT/p["file"]), mp.read(base/show["project"]))]
     current = bool(show and not problems and not changed)
     shots = previews(p, show, current)
@@ -175,7 +177,7 @@ def details(key):
         if show and rehearsal["version"] != show["version"] and not delta:
             delta.append("Build files")
     return dict(id=key, title=p["title"], group=p["group"], variant=p["variant"], file=p["file"],
-                recipe=bool(p["recipe"]), needs=p["needs"], limit=p["limit"], summary=summary,
+                recipe=bool(p["recipe"] and (ROOT/p["recipe"][0]).is_file()), needs=p["needs"], limit=p["limit"], summary=summary,
                 components=rows, changed=changed, graph=graph, problems=problems[:6], issueCount=len(problems), shots=shots,
                 current=current and not problems, rehearsal=rehearsal, delta=delta,
                 build={k: show[k] for k in ("version", "created", "mix", "project") if k in show},

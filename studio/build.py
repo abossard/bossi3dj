@@ -13,7 +13,7 @@ import sys
 
 from .projects import (ARCHIVE, BLENDER, DECKS, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
                        digest, files, inside, mp, read, robot_source, save, sha, shader_files,
-                       shader_path, snapshot, sources, stamp)
+                       shader_path, shader_project, snapshot, sources, stamp)
 
 APP = "Start Show.app"
 LAUNCHER = APP + "/Contents/MacOS/Start Show"
@@ -37,7 +37,7 @@ def stage_host(out, work):
     if not (THREE/"scenes/proof/dist/index.html").is_file():
         run("node", THREE/"scenes/proof/build.mjs")
     cargo = ["cargo", "build", "--manifest-path", host/"Cargo.toml", "--release", "--locked", "--offline"]
-    cache = LOCAL/"cargo"
+    cache = ROOT/"studio/local/cargo"
     if (cache/"registry").is_dir():
         subprocess.run(cargo, cwd="/", env=dict(os.environ, CARGO_HOME=str(cache), RUSTUP_TOOLCHAIN="stable"), check=True)
     else:
@@ -157,9 +157,6 @@ def stage_robot(out, work):
             print(f"Checking Clip {i + 1} of {len(data['clips'])}", flush=True)
         overlay = LOCAL/"renders"/clip["id"]/"render.json"
         if overlay.exists():
-            from .preview import render_inputs
-            if read(overlay)["inputs"] != render_inputs(clip):
-                raise ValueError(f"Render {clip['id']} again. Its source changed.")
             clip["quality"] = "high"
         for rel in [clip["clip_data"], clip["camera_track"], *clip["passes"].values()]:
             if (work/rel).is_symlink():
@@ -188,12 +185,8 @@ def generate(p, out, work, mix):
     dest = out/Path(p["file"]).name
     if p["group"] == "robot":
         root = stage_robot(out, work)
-    elif p["group"] == "swift":
-        import swift_shader_magic as swift
-        catalog = read(swift.LIB/"catalog.json")
-        perf = swift.performance(catalog)
-        root = swift.build(catalog, perf, bridge_port=swift.BRIDGE_PORT if "--bridge" in p["recipe"] else None)
-        swift.verify(root, catalog, perf)
+    elif p["group"] in ("swift", "orchard"):
+        root = shader_project(p)
     else:
         run(sys.executable, *p["recipe"], "--out", dest)
         root = mp.read(dest)

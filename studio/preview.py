@@ -6,8 +6,8 @@ import subprocess
 import sys
 
 from .build import check_movie, replace_work, run, verify
-from .projects import (DECKS, LOCAL, ORCHARD, PROJECTS, ROBOT, ROOT, SLOTS, digest, files, inside, read,
-                       robot_source, save, sha, snapshot, stamp)
+from .projects import (DECKS, LOCAL, ORCHARD, PROJECTS, ROBOT, ROOT, SLOTS, digest, inside, read,
+                       render_inputs, robot_source, save, sha, snapshot, stamp)
 
 REPLAY = "docs/port/osc/three_show__synthetic_sim.jsonl.gz"
 PREVIEWS = LOCAL/"previews"
@@ -93,13 +93,6 @@ def scenes(p, selected):
 def clip_by_id(name):
     clips = read(ROBOT/"manifest.json")["clips"]
     return next(c for c in clips if c["id"] == name)
-
-
-def render_inputs(clip):
-    paths = [ROOT/"robot/build/gltf/android.glb", ROOT/"robot/build/gltf/cameras.json",
-             ROOT/"robot/build/probe/gltf/pkg"/clip["clip_data"]]
-    paths += files(ROOT/"robot/vork/textures") + list((ROOT/"robot/vork").glob("*.py"))
-    return digest([clip["id"], clip["frames"], {str(p.relative_to(ROOT)): stamp(p) for p in paths}])
 
 
 def movie_sources(clip, plate):
