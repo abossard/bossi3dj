@@ -39,3 +39,11 @@
 - [2 target] Review full-resolution crops and moving samples. Reject flat carpets of windows, repeated skylines, visible patch borders, flashing detail, fog walls, clipping, unreadable traffic or a uniform global brightness pulse.
 - [1 target] The landmark and the vehicle remain recognisable without labels. A muted sequence still shows a working city. On a quiet input the pulse remains visible in small details. A stronger input travels through connected places and leaves a measurable trace. Check that distant places peak later and that two runs do not produce the same picture. Do not infer an audience response from these measurements.
 - [3] Keep review scripts in the repository. Keep raw captures, private references, diagnostics and temporary builds out of Git. A process exit, frame count or artist opinion alone does not establish a pass.
+
+## Production log
+
+- [2] 2026-12-14. Blender is the live renderer. The simulation is independent of Blender. Each start has a new history. The local Blender Lab MCP 1.0.3 server returned the open Blender 5.3.1 scene through the loopback bridge. Preserve the unsaved scene. Do not publish the source photographs.
+- [2] Reviewed all 11 mood references. Chose a broken freight drum, a suspended passenger platform, blue rain and isolated warm rooms. The first orbital study looked disconnected. The second connects the copper trunk across the Planet. The atlas passed 2,048 trunk samples. The final material and live camera still need checking.
+- [2] The 25-row map, QLC+ files and Magic generator passed validation. The default 144 vehicles reached 4.829 m minimum projected clearance in a 180-second run. The 384-vehicle stress run had two vehicles still on their first trip after 300 seconds. Keep 144 for the show.
+- [2] The four vehicle classes and three levels of detail passed mesh checks. The Night Exchange boarding platform clears the transit vehicle. The catalog resolved all links and exposed 6,589 interaction surfaces. The web controls passed a simulated input check.
+- [3] Next checkpoint. Assemble the Blender geometry and materials, connect the live runtime, check actual frames and prepare a relocated Studio bundle. The live output and prepared show are unverified at this point.
