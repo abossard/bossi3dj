@@ -59,6 +59,8 @@ def live_scene(scene):
         if ((base/"index.html").is_file() and (base/"scene/scene.js").is_file() and
                 (source/"scene.js").is_file() and stamp(base/"scene/scene.js") == stamp(source/"scene.js")):
             return base
+    if (source/"scene.js").is_file():
+        return source
 
 
 def library():
@@ -375,7 +377,9 @@ class Handler(BaseHTTPRequestHandler):
             first, last = int(parts[1]), min(last, int(parts[2] or last))
             if first > last:
                 return self.reply({"error": "Invalid range"}, 416)
-        self.headers_for(206 if requested else 200, mimetypes.guess_type(path)[0], last-first+1, import_map)
+        self.headers_for(206 if requested else 200, mimetypes.guess_type(path)[0] or "text/plain", last-first+1, import_map)
+        if path.suffix == ".gz":
+            self.send_header("Content-Encoding", "gzip")
         if requested:
             self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
         self.end_headers()
@@ -409,10 +413,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(progress())
             if path in ("/machines", "/machines/"):
                 return self.stream(WEB/"machines/index.html")
+            if path == "/machines/three.js":
+                return self.stream(WEB/"machines/three.js.gz")
+            if path in ("/machines/player.js", "/machines/three.LICENSE"):
+                return self.stream(WEB/path[1:])
             live = re.fullmatch(r"/machines/live/([a-z_]+)/(index\.html|(?:kit|scene|vendor)/[\w./-]+\.js)", path)
             if live and (base := live_scene(live[1])):
-                asset = inside(base, live[2])
-                if asset.is_file():
+                if base == THREE/"scenes"/live[1]:
+                    asset = {"index.html": WEB/"machines/player.html", "scene/scene.js": base/"scene.js"}.get(live[2])
+                else:
+                    asset = inside(base, live[2])
+                if asset and asset.is_file():
                     import_map = None
                     if live[2] == "index.html":
                         import_map = re.search(rb'<script type="importmap">(.*?)</script>', asset.read_bytes(), re.S)[1]
