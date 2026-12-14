@@ -48,7 +48,9 @@ def stage(work, resources):
     for name in SCENES:
         for source in (THREE/"scenes"/name).glob("*.js"):
             copy(source, base/name/source.name)
-    copy(THREE/"scenes/native_set/scene.js", base/"switch/scene.js")
+    for source in (THREE/"scenes/native_set").glob("*.js"):
+        if source.name != "controls.js":
+            copy(source, base/"switch"/source.name)
     (base/"scene.js").write_text('export {default} from "./switch/scene.js";\n')
     run("node", THREE/"kit/build.mjs", base)
     kit = base/"dist/kit"

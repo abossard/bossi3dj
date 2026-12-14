@@ -37,7 +37,7 @@ function landingGear(part,height,radius,fold,brake,step){
   sole.rotation.z=toe;
 }
 
-function airfoil(wing,clock,phase,travel,air,brace,brake,turn,power,bank){
+function airfoil(wing,clock,phase,travel,air,brace,brake,turn,power,bank,spread){
   const {shoulder,upper,lower,wrist:hand,leaves,s}=wing;
   const delay=s===1?.192:0;
   const t=clock-delay,open=ramp((t+1.76)/1.716)*(1-ramp((t-duration-.18)/1.956));
@@ -48,7 +48,7 @@ function airfoil(wing,clock,phase,travel,air,brace,brake,turn,power,bank){
   const haste=brake*.274;
   const roll=drive+.361*(1-air)+.186*turn+.095*s*bank;
   shoulder.rotation.x=-s*open*roll;
-  upper.rotation.set(.104*s*(1-open)+.098*s*open*sin(kick),s*(.156+open*(1.345-.206*fold)),
+  upper.rotation.set(.104*s*(1-open)+.098*s*open*sin(kick),s*(.156+open*(1.345-.206*fold+spread*.57)),
     .061-.183*brace+open*(-.273-.126*cos(kick)+.218*air));
   lower.rotation.set(s*.092,s*(2.63-2.512*open+.261*open*sin(kick-.471)*power),
     -.082+.142*open+.188*power*open*sin(kick-.33));
@@ -59,7 +59,7 @@ function airfoil(wing,clock,phase,travel,air,brace,brake,turn,power,bank){
     const lag=.221+.082*(11-i);
     const fan=ramp((t+1.684-.066*(11-i))/1.611)*(1-ramp((t-24-.125-.038*(11-i))/1.851));
     const flex=amplitude*cos(kick-lag)-drive;
-    const sweep=2.004-1.83*k-.37*fold+.134*turn*s-.15*bank*s;
+    const sweep=2.004-1.83*k-.37*fold+.134*turn*s-.15*bank*s+spread*(.9-1.4*k);
     const rise=blend(-.621+1.245*k,-.132+.308*k,air)+flex*(.48+.51*(1-k))+haste*(k-.712);
     leaf.position.set(wrist.x,wrist.y+.261-.52*k,wrist.z+s*(.49-k)*.89);
     leaf.rotation.set(s*(.156+.214*k)+s*fan*(.22+power*.247*sin(kick-lag)-.291*brake),
@@ -71,7 +71,7 @@ function pose(bird,body,frame,maps,route,elapsed,returning,controls,accent){
   const {position:p,velocity:v,accel:a,anchors}=frame;
   const {u}=maps;
   const {hull,skull,jaw,hub,cradle,gear,shutter,ball,halo,orbit}=bird;
-  const {t,beat,build,level,bass,hue}=controls;
+  const {t,beat,build,level,bass,hue,engine}=controls;
   route.sample(elapsed,p,v,a);
   const arriving=elapsed>12;
   const there=arriving!==returning;
@@ -88,10 +88,11 @@ function pose(bird,body,frame,maps,route,elapsed,returning,controls,accent){
   const recoil=ramp(touchdown/.41)*(1-ramp((touchdown-.517)/1.59));
   const brake=ramp((elapsed-18.32)/2.761)*(1-ramp((elapsed-23.48)/1.33));
   const load=1.456*brace+1.275*recoil;
-  const beatPhase=elapsed*tau/2.688+.312;
-  const power=wings*min(1,.099+.962*peak(elapsed-1.42,3.318)+.831*brake+.273*bass+.343*accent);
+  const beatPhase=engine?engine.phase:elapsed*tau/2.688+.312;
+  const demand=.099+.962*peak(elapsed-1.42,3.318)+.831*brake+.273*bass+.343*accent;
+  const power=wings*min(engine?1.37:1,demand*(engine?.stroke??1)+(engine?.flash??0)*.48);
   const height=5.164+.06*cos(cycle*2)-load+.348*release+.21*power*lift*cos(beatPhase-1.017);
-  const bank=lift*(.427*sin((elapsed-4.12)*.542)+.118*sin(elapsed*1.27)-.292*brake);
+  const bank=lift*(.427*sin((elapsed-4.12)*.542)+.118*sin(elapsed*1.27)-.292*brake+(engine?.bank??0));
   const yaw=(returning?PI:0)+PI*transfer+lift*(.237+.181*sin((elapsed-3.731)*.427));
   const pitch=lift*(.467*atan2(v.y,Math.hypot(v.x,v.z))+.128*brake-.112);
   body.position.copy(p);
@@ -99,21 +100,22 @@ function pose(bird,body,frame,maps,route,elapsed,returning,controls,accent){
   body.rotation.set(bank,yaw,pitch,"YZX");
   hull.rotation.set(.036*sin(cycle),.069*cos(cycle),.084*brace-.219*lift+.042*sin(beatPhase)*wings-.223*recoil);
   skull.rotation.set(.072*sin(cycle),-.18+.138*sin(cycle*.5)-.26*brake,.074+.124*lift-.17*brace-.156*recoil+.047*sin(cycle*2));
-  jaw.rotation.z=-.048*beat-.073*accent;
+  skull.rotation.z+=(engine?.head??0)+.043*(engine?.breath??0);
+  jaw.rotation.z=-.048*beat-.073*accent-.36*(engine?.flash??0);
   hub.rotation.z=-.084*sin(cycle*2)+.019*a.x;
   cradle.rotation.z=.108*sin(cycle*2-1.22)-.063*a.x*(returning?-1:1)+.136*lift*sin(beatPhase-.916);
   const eclipse=max(0,min(1,.971*brace+.156*recoil+.163*brake));
   shutter.rotation.z=.578*eclipse+.044*sin(cycle);
   for(let i=0;i<12;i++)shutter.children[i].rotation.z=i*tau/12-(1-eclipse)*1.149;
-  gear.rotation.z=cycle*.75+1.19*eclipse;
+  gear.rotation.z=(engine?.rotor??cycle*.75)+1.19*eclipse;
   orbit.rotation.set(.97+.247*cos(cycle),.376+.241*sin(clock*3),cycle*1.25+.828*eclipse);
-  ball.scale.setScalar(1-.36*eclipse+.102*accent+.035*bass);
+  ball.scale.setScalar(1-.36*eclipse+.102*accent+.035*bass+.09*(engine?.beat??0));
   ball.rotation.set(.133*sin(cycle),clock*3,clock*2);
   for(let i=0;i<3;i++)bird.feathers[i].rotation.z=.026-.2*brace+.057*sin(cycle*2-i*.527)+
     i*(.19+.124*brace-.144*lift+.164*brake)+.103*power*sin(beatPhase-.57*i);
   for(let i=0;i<2;i++){
     landingGear(bird.legs[i],height,there?42:30,fold,brake,sin(beatPhase-.357*i));
-    airfoil(bird.wings[i],elapsed,beatPhase,airborne,lift,brace,brake,Math.sin(PI*transfer),power,bank);
+    airfoil(bird.wings[i],elapsed,beatPhase,airborne,lift,brace,brake,Math.sin(PI*transfer),power,bank,engine?.spread??0);
   }
   body.updateMatrixWorld(true);
   ball.getWorldPosition(u.sun.value);
@@ -248,7 +250,7 @@ export function crossing(scene,camera,maps,ctx){
   const u=field.u;
   const frame={position:new T.Vector3(),velocity:new T.Vector3(),accel:new T.Vector3(),
     anchors:Array.from({length:5},()=>new T.Vector3())};
-  const settings={t:0,beat:0,bass:0,build:0,level:.5,hue:0};
+  const settings={t:0,beat:0,bass:0,build:0,level:.5,hue:0,engine:ctx.post.engine};
   const origin=new T.Vector3();
   const state=ctx.post.flight={auto:true,phase:"Ready",destination:"Swarm",progress:0};
   let launch=3.75,returning=false,accent=0,tension=0,age=20;
@@ -277,6 +279,10 @@ export function crossing(scene,camera,maps,ctx){
     tension+=(c.build-tension)*(1-exp(-dt*6));
     settings.t=t;settings.beat=c.beat;settings.bass=c.bass;settings.hue=c.hue;
     settings.level=c.level;settings.build=tension;
+    const braking=ramp((elapsed-18)/2)*(1-ramp((elapsed-23)/1.2));
+    const daylight=smooth((elapsed-4.213)/15.63);
+    settings.engine?.advance(dt,c,hits,.24+.46*(frame.space??0)+.34*braking+.47*tension,braking,
+      blend(returning?.25:1,returning?1:.25,daylight));
     pose(bird,body,frame,maps,route,elapsed,returning,settings,accent);
     const fieldShot=c.cam>=5&&c.cam<=10;
     const cameraTime=live&&elapsed<0 ? max(-3.75,elapsed-2*smooth(-elapsed/windup)) : elapsed;

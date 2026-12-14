@@ -22,7 +22,7 @@ MAGIC = "--soundcheck" in sys.argv
 UDP = 19377 if MAGIC else 19492
 PAGE = 19493
 SERVER = "STUDIO_TEST_0" if MAGIC else "THREE_TEST_NATIVE"
-OUT = ROOT/"studio/local/native/check"
+OUT = ROOT/("studio/local/check/work" if os.environ.get("BOSSI3DJ_STUDIO_TEST")=="1" else "studio/local")/"native/check"
 PROBE = ROOT/"three/tests/dist/syphon_probe"
 
 
@@ -87,7 +87,7 @@ def launch(load=False):
         assert any(track.get("deviceName") == "BlackHole 2ch" for track in root.iter("Track"))
         nodes = mp.node_table(root)
         senders = [{p["name"]:p["value"] for p in n["params"]} for n in nodes if n["plugin"]=="OSCSender"]
-        assert len(senders)==82 and all(row["IP Addr."]=="127.0.0.1" and row["Port"]=="9201" for row in senders)
+        assert len(senders)==83 and all(row["IP Addr."]=="127.0.0.1" and row["Port"]=="9201" for row in senders)
         assert [p["value"] for n in nodes if n["plugin"]=="SyphonClient"
                 for p in n["params"] if p["name"]=="Server"] == ["THREE_LIVE - three-host"]
         start = time.monotonic()
@@ -117,7 +117,7 @@ def launch(load=False):
                     time.sleep(.01)
             data = wait_for(lambda d: d["frames"] > 8, 65)
             assert data["backend"] == "webgpu" and data["host"]["pid"] == host
-            assert {s["Message"] for s in senders} == set(data["kit"]["values"])
+            assert {s["Message"] for s in senders} == {k for k in data["kit"]["values"] if k.startswith("/vj/")}
             print("Ready", round(time.monotonic()-start, 2), "s", data["syphon_uuid"], data["osc"], flush=True)
             if load:
                 assert data["osc"]["messages"] == count
@@ -186,7 +186,7 @@ def sheet(name, files, columns, tile=(480,270)):
 def check_views(player):
     tiles, changes = [], []
     rows = state()["kit"]["controls"]
-    assert len(rows) == 82
+    assert len(rows) == 83
     for index in range(13):
         data = cut(index)
         values = data["kit"]["values"]
@@ -283,9 +283,47 @@ def check_controls(player):
     return final
 
 
+def look(name, **settings):
+    send(*settings.items())
+    data = wait_for(lambda d:all(abs(d["kit"]["values"]["/vj/"+k]["value"]-v)<.001 for k,v in settings.items()))
+    wait_for(lambda d:d["frames"] > data["frames"]+4)
+    grab(name)
+    with Image.open(OUT/(name+".png")) as source:
+        luma = np.asarray(source.convert("L"), float)
+    detail = np.abs(np.diff(luma,axis=1))
+    print(name, "edge", round(detail.mean(),3), "top", round(float(np.percentile(detail,99)),2),
+          "white", round(float(np.mean(luma>250)),5),
+          "focus",round(data["kit"]["values"]["engine.focus"]["value"],2),flush=True)
+    return luma
+
+
+def check_optics():
+    with launch():
+        cut(0)
+        base=look("sharp", time_scale=0, grain=0, aperture=0, cam=11)
+        tracking=look("track",aperture=.91,autofocus=1)
+        near=look("near",focus=.32,autofocus=0)
+        far=look("far",focus=.85)
+        print("Focus deltas", np.mean(abs(base-tracking)),np.mean(abs(near-far)))
+        look("body",autofocus=1,cam=0,aperture=.3)
+        look("ghosts",flare=.88,streak=.91,diffusion=.44)
+        look("mist",mist=.6,flare=.23,streak=.24,diffusion=.13)
+        look("raw",post=0)
+        look("bloom",post=1,mist=.085,bloom=1,bloom_radius=.86,threshold=.19)
+        sheet("lens",["sharp","track","near","far","body","ghosts","mist","raw","bloom"],3)
+        look("colour",cam=1,bloom=.42,bloom_radius=.44,threshold=.43)
+        for i in range(8):
+            look("stock-"+str(i),grade=i,grade_mix=1)
+        sheet("stocks",["stock-"+str(i) for i in range(8)],2)
+        for i in [2,3,4,9,10,11,12]:
+            look("plain-"+str(i),scene=i,cam=0,post=0)
+            look("stage-"+str(i),post=1,grade_mix=.6,grade=1,aperture=.29)
+        sheet("stage",[p+str(i) for i in [2,3,4,9,10,11,12] for p in ("plain-","stage-")],2)
+
+
 def check_magic():
     from studio.projects import mp
-    project = OUT.parents[1]/"check/Crossing soundcheck.magic"
+    project = ROOT/"studio/local/check/Crossing soundcheck.magic"
     root = mp.read(project)
     inputs = [p["value"] for n in mp.node_table(root) if n["plugin"] == "SyphonClient"
               for p in n["params"] if p["name"] == "Server"]
@@ -314,6 +352,8 @@ def check_magic():
 
 if __name__ == "__main__" and MAGIC:
     check_magic()
+elif __name__ == "__main__" and "--optics" in sys.argv:
+    check_optics()
 elif __name__ == "__main__":
     with launch() as player:
         changes = check_views(player)

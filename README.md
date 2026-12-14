@@ -315,10 +315,11 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
-<summary><b>Drive</b> (10)</summary>
+<summary><b>Drive</b> (11)</summary>
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
+| `/vj/time_scale` | Sets scene speed. Zero holds motion, 0.5 gives normal speed and 1 gives double speed. | 0..1, default 0.5 | three.js native_set |  |
 | `/vj/collector` | Opens the collector that charges the flywheel. | 0..1, default 0.72 | three.js native_set |  |
 | `/vj/throttle` | Draws power from the flywheel to raise fluid pressure. | 0..1, default 0.58 | three.js native_set |  |
 | `/vj/cooling` | Increases heat loss through the wings. | 0..1, default 0.67 | three.js native_set |  |
