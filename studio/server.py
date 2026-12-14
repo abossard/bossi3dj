@@ -1,5 +1,6 @@
 """Local show preparation. Run with make studio."""
 from datetime import datetime, timezone
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -16,7 +17,7 @@ import sys
 import threading
 import time
 
-from .build import LAUNCHER
+from .build import LAUNCHER, borg_authoring
 from .live import analysis_js, input_project, stream_osc
 from .native import build as native
 from .preview import PREVIEWS, SAMPLE, robot_signature, scene_signature
@@ -30,6 +31,7 @@ RUNNING = None
 WEB = ROOT/"studio"
 LOG = LOCAL/"job.log"
 FILMS = {item["id"]: item for item in read(WEB/"films/entries.json", [])}
+BORG_PAGE = "http://127.0.0.1:9210"
 
 
 def media(name):
@@ -86,6 +88,55 @@ def library():
     return dict(groups=list(groups.values()), tools=[[*row, (ROOT/row[2]).exists()] for row in MAP],
                 native=native.status(),
                 live=[m["id"] for m in MACHINES if live_scene(m["id"])], swarm=bool(live_scene("swarm")))
+
+
+def borg_review(show, current):
+    folder = LOCAL/"borg"
+
+    def checked(asset, suffixes):
+        name = asset["file"]
+        if Path(name).name != name or Path(name).suffix.lower() not in suffixes:
+            return ""
+        path = inside(folder, name)
+        return media(path) if path.is_file() and stamp(path) == asset["sha256"] else ""
+
+    try:
+        review = read(folder/"review.json", {})
+        if review.get("schema") != 1 or review.get("passed") is not True:
+            return None
+        version = review["version"]
+        if not re.fullmatch(r"[0-9a-f]{12}", version):
+            return None
+        video = checked(review["video"], {".mp4"})
+        posters = [dict(view=shot["view"], url=checked(shot, {".jpg", ".jpeg", ".png", ".webp"}))
+                   for shot in review["posters"]]
+        stats = review.get("stats", {})
+        frames = stats.get("frames", 0)
+        if not video or not posters or any(not shot["url"] for shot in posters) or type(frames) is not int or frames < 2:
+            return None
+        return dict(version=version, video=video, posters=posters, stats=stats,
+                    captured=review.get("captured", ""), matched=bool(current and version == show.get("version")))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def borg_page():
+    if os.environ.get("BOSSI3DJ_STUDIO_TEST") == "1":
+        return ""
+    connection = HTTPConnection("127.0.0.1", 9210, timeout=0.25)
+    try:
+        connection.request("GET", "/api/state")
+        response = connection.getresponse()
+        if response.status != 200:
+            return ""
+        state = json.loads(response.read(1024 * 1024))
+        if state.get("scene") == "SYNTH-BORG" and state.get("playing") is True:
+            return BORG_PAGE + "/"
+    except (OSError, ValueError, AttributeError, HTTPException):
+        pass
+    finally:
+        connection.close()
+    return ""
 
 
 def previews(p, show, current):
@@ -165,7 +216,9 @@ def archives():
             report = read(LOCAL/"reports"/(path.parent.name + ".json"), {})
             result.append(dict(name=path.parent.name, id=data["id"], title=data["title"], variant=data["variant"],
                                version=data["version"], created=datetime.fromtimestamp(path.parent.stat().st_mtime,
-                               timezone.utc).isoformat(), files=len(data["files"]), report=report))
+                               timezone.utc).isoformat(), files=len(data["files"]), report=report,
+                               download=(f"/shows/{path.parent.name}.zip" if data["id"] == "borg" and
+                                         path.parent.with_suffix(".zip").is_file() else "")))
         except (OSError, KeyError, ValueError):
             continue
     return sorted(result, key=lambda x: x["created"], reverse=True)
@@ -200,7 +253,20 @@ def details(key):
     if show and not problems and (ROOT/p["file"]).is_file():
         graph = [field for field, _, _ in mp.diff(mp.read(ROOT/p["file"]), mp.read(base/show["project"]))]
     current = bool(show and not problems and not changed)
-    shots = previews(p, show, current)
+    review = borg_review(show, current) if key == "borg" else None
+    if key == "borg":
+        portraits = review["posters"] if review else []
+        art = portraits[0]["url"] if portraits else ""
+        matched = bool(review and review["matched"])
+        shots = [dict(id="borg-rehearsal", name="Live rehearsal", detail="Blender · CAM_OUT",
+                      art=art, matched=matched, source="Syphon recording" if review else "Live Blender scene",
+                      versions=[dict(video=review["video"], poster=art)] if review else [])]
+        shots += [dict(id=f"borg-frame-{i}", name=shot["view"], detail="Syphon frame", art=shot["url"],
+                       matched=matched, source="Syphon frame", versions=[dict(poster=shot["url"])])
+                  for i, shot in enumerate(portraits)]
+    else:
+        art = media(p["art"])
+        shots = previews(p, show, current)
     problems.extend("Render " + shot["id"] + " again" for shot in shots if shot.get("stale"))
     rehearsal = read(LOCAL/"rehearsed"/(key + ".json"))
     program = None
@@ -221,7 +287,8 @@ def details(key):
                 components=rows, changed=changed, graph=graph, problems=problems[:6], issueCount=len(problems), shots=shots,
                 current=current and not problems, rehearsal=rehearsal, delta=delta,
                 build={k: show[k] for k in ("version", "created", "mix", "project") if k in show},
-                fileCount=len(show.get("files", {})), art=media(p["art"]), program=program, pair="machines" in p)
+                fileCount=len(show.get("files", {})), art=art, program=program, pair="machines" in p,
+                review=review, cityPage=borg_page() if key == "borg" else "")
 
 
 def read_seal(folder):
@@ -294,7 +361,8 @@ def launch(body):
         elif action == "buildFolder":
             target = LOCAL/"build"/key
         else:
-            target = ROOT/(p["recipe"][0] if "machines" in p else p["file"])
+            target = ROOT/(p["recipe"][0] if "machines" in p or (key == "borg" and not (ROOT/p["file"]).is_file())
+                           else p["file"])
         if not target.exists():
             raise ValueError("The selected file is missing.")
         subprocess.run(["open", "-R", target], check=True)
@@ -317,7 +385,9 @@ def launch(body):
         if mix not in range(101):
             raise ValueError("Opening mix must be between 0 and 100.")
         cmd += ["build", key, "--mix", str(mix)]
-        if p["group"] == "synth" and (ROOT/"tools/gpu_lock.py").is_file():
+        if key == "borg" and borg_authoring(snapshot(p)[0]):
+            cmd.append("--authoring-only")
+        elif p["group"] == "synth" and (ROOT/"tools/gpu_lock.py").is_file():
             cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "studio", "--no-wait", "--", *cmd]
     elif action == "prepare" and not p["limit"]:
         if read(LOCAL/"build"/key/"show.json", {}).get("version") != body.get("version"):
@@ -331,6 +401,13 @@ def launch(body):
             raise ValueError("Rebuild the selected project before checking the mix.")
         cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "studio", "--no-wait", "--",
                sys.executable, "-u", "tools/studio_check.py", str(folder), "--magic"]
+    elif action == "preview" and key == "borg":
+        folder = LOCAL/"build"/key
+        show = details(key)
+        if not show["current"] or show["build"].get("version") != body.get("version"):
+            raise ValueError("Rebuild SYNTH-BORG before recording a preview.")
+        cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "borg", "--no-wait", "--",
+               str(ROOT/".venv/bin/python"), "tools/borg_check.py", "--capture", str(folder)]
     elif action == "preview" or (action == "render" and key == "robot"):
         if p["group"] != "three" and key != "robot" and not key.startswith("orchard7"):
             raise ValueError("No renderer for this project.")
@@ -390,7 +467,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(encoded)
 
-    def stream(self, path, import_map=None):
+    def stream(self, path, import_map=None, attachment=None):
         size = path.stat().st_size
         first, last = 0, size-1
         requested = self.headers.get("Range")
@@ -405,7 +482,9 @@ class Handler(BaseHTTPRequestHandler):
         if path.suffix == ".gz":
             self.send_header("Content-Encoding", "gzip")
         if path == native.ZIP:
-            self.send_header("Content-Disposition", 'attachment; filename="Three Live.zip"')
+            attachment = "Three Live.zip"
+        if attachment:
+            self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
         if requested:
             self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
         self.end_headers()
@@ -447,8 +526,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(details(parse_qs(url.query)["id"][0]))
             if path == "/api/shows":
                 return self.reply(archives())
+            if bundle := re.fullmatch(r"/shows/(borg-[a-z0-9-]+)\.zip", path):
+                folder = archive_path(bundle[1])
+                archive = inside(ARCHIVE, bundle[1] + ".zip")
+                if read(folder/"show.json")["id"] == "borg" and archive.is_file():
+                    return self.stream(archive, attachment=archive.name)
             if path == "/api/job":
                 return self.reply(progress())
+            if path == "/api/borg/status":
+                return self.reply(dict(cityPage=borg_page()))
             if path in ("/films", "/films/"):
                 return self.stream(WEB/"films/index.html")
             if path == "/films/osc":

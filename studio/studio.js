@@ -32,7 +32,7 @@ const btn = (act, label, sym="", cls="", attr="") => `<button data-do="${act}" c
 const time = n => [Math.floor(n/60),Math.floor(n%60)].map(v=>String(v).padStart(2,"0")).join(":");
 const date = t => new Date(t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let library, show, folders = [], active = 0, mix = 0, plate = 0, comparing = false, tab = "components";
-let job = {}, lastJob = 0, toastTimer, playing = false, openDialog = "", requestID = 0;
+let job = {}, lastJob = 0, toastTimer, playing = false, openDialog = "", requestID = 0, cityTimer;
 const slot = () => show.shots[active];
 const editable = () => show.group === "three";
 const modified = () => editable() && mix !== (show.build.mix || 0);
@@ -64,14 +64,17 @@ function error(err) {
 }
 function nav() {
   $("native").hidden=!library.native;
-  $("projects").innerHTML = library.groups.map((g,i) =>
-    (i===0 ? '<div class="eyebrow">Projects</div>' : i===6 ? '<div class="eyebrow">Studies</div>' : "") +
-    `<button class="${show?.group===g.id?"selected":""}" data-do="switch" data-group="${g.id}" ${show?.group===g.id?'aria-current="page"':""}>
-      <span class="thumb">${g.art?`<img src="${g.art}" alt="">`:icon(g.id==="edm"?"pulse":"layers")}</span>${esc(g.title)}</button>`).join("");
+  $("projects").innerHTML = library.groups.map((g,i) => {
+    const art=show?.id==="borg" && g.id==="synth" && show.art ? show.art : g.art;
+    return (i===0 ? '<div class="eyebrow">Projects</div>' : i===6 ? '<div class="eyebrow">Studies</div>' : "") +
+      `<button class="${show?.group===g.id?"selected":""}" data-do="switch" data-group="${g.id}" ${show?.group===g.id?'aria-current="page"':""}>
+        <span class="thumb">${art?`<img src="${esc(art)}" alt="">`:icon(g.id==="edm"?"pulse":"layers")}</span>${esc(g.title)}</button>`;
+  }).join("");
   $("folderCount").textContent = folders.length || "";
 }
 async function select(key, keep=false) {
   const here = ++requestID;
+  clearTimeout(cityTimer);
   const prev = keep && show?.id===key;
   if (!prev) {
     clearTimeout(toastTimer);
@@ -92,6 +95,7 @@ async function select(key, keep=false) {
   if (here !== requestID) return;
   show = result;
   if (!prev) { active=0; plate=0; tab="components"; }
+  if (active >= show.shots.length) active=0;
   mix = show.build.mix || 0;
   if (show.group==="three") active=mix>50?1:0;
   comparing = false;
@@ -103,7 +107,10 @@ async function select(key, keep=false) {
   $("title").textContent=show.title;
   document.title = show.title + " · bossi3dj";
   const [size,fps] = (show.summary.render || "").split("@");
-  $("meta").innerHTML = [show.file.split("/").pop(), size?.replace("x"," × "), fps && fps+" fps"].filter(Boolean).map(esc).join('<span class="dot"></span>');
+  $("meta").innerHTML = [show.id==="borg" ? "Live Blender 5.3" : "", show.file.split("/").pop(), size?.replace("x"," × "), fps && fps+" fps"].filter(Boolean).map(esc).join('<span class="dot"></span>');
+  const refresh=document.querySelector('[data-do="refresh"]');
+  refresh.title=show.id==="borg"?"Refresh source files":"Check files again";
+  refresh.setAttribute("aria-label",refresh.title);
   sessionStorage.setItem("project-"+show.group, key);
   window.history.replaceState(null,"","#"+key);
   nav();
@@ -111,8 +118,27 @@ async function select(key, keep=false) {
   paintChecks();
   paintRows();
   paintJob();
+  if (key==="borg") cityTimer=setTimeout(pollCityPage,3000);
 }
 
+function paintCityPage() {
+  const field=$("city-page");
+  if (!field) return;
+  field.innerHTML=show.cityPage ? `<a class="programButton city-controller" href="${esc(show.cityPage)}" target="_blank" rel="noopener">${icon("pulse")}Open live controller${icon("arrow")}</a>` :
+    '<span class="dim city-standby">Controller waits for Blender</span>';
+}
+
+async function pollCityPage() {
+  const here=requestID;
+  try {
+    if (!document.hidden) {
+      const {cityPage}=await api("borg/status");
+      if (here!==requestID || show.id!=="borg") return;
+      if (show.cityPage!==cityPage) {show.cityPage=cityPage;paintCityPage();}
+    }
+  } catch { /* Retry on the next poll. */ }
+  if (here===requestID && show.id==="borg") cityTimer=setTimeout(pollCityPage,3000);
+}
 
 function playerText() {
   const s = slot();
@@ -145,12 +171,15 @@ function paintPreview() {
     const style = comparing && i===1 ? 'style="clip-path:inset(0 0 0 50%)"' : "";
     if (layer.video) return `<video ${id} ${style} src="${layer.video}" poster="${layer.poster||""}" muted playsinline loop preload="metadata"></video>`;
     if (layer.poster) return `<img ${id} ${style} src="${layer.poster}" alt="${esc(s?.name)}">`;
-    return `<div ${id} class="still">${s?.source==="Render a Clip preview" ? "Select Render preview to see this Clip." : "No preview. Rebuild the project and render a preview."}</div>`;
+    const empty=show.id==="borg" ? `${icon("video")}<strong>No live recording</strong><p>${show.current?"Record the current build to review the Syphon output.":"Build SYNTH-BORG to record the Syphon output."}</p>` :
+      s?.source==="Render a Clip preview" ? "Select Render preview to see this Clip." : "No preview. Rebuild the project and render a preview.";
+    return `<div ${id} class="still">${empty}</div>`;
   }).join("") || (show.group==="edm" ?
     `<div class="still">${icon("pulse")}${show.summary.globals||0} Magic Globals · Audio analysis only</div>` :
     '<div class="still">This checkout has no preview for the selected project.</div>');
   const videos=Array.from($("screen").querySelectorAll("video"));
   $("player").classList.toggle("noVideo", !videos.length);
+  $("player").classList.toggle("borg-preview",show.id==="borg");
   $("length").textContent=$("time").textContent="00:00";
   $("seek").value=0;
   $("seek").style.setProperty("--pos","0%");
@@ -191,6 +220,10 @@ function selector() {
     <input id="mix" type="range" min="0" max="100" value="${mix}"><output id="mixValue" for="mix"></output></div>${tile(show.shots[1],1)}</div>`;
     $("mix").oninput=e=>updateMix(+e.target.value);
     mixLabel();
+  } else if (show.id==="borg" && show.shots.length>1) {
+    el.innerHTML=`<div class="borg-gallery" role="group" aria-label="SYNTH-BORG preview views">${show.shots.map((shot,i)=>
+      `<button class="tile" data-do="borgShot" data-i="${i}" data-selected="${i===active}" aria-pressed="${i===active}">
+        <img src="${esc(shot.art)}" alt=""><span>${esc(shot.name)}</span></button>`).join("")}</div>`;
   } else if (show.shots.length>1) {
     const clip=show.group==="robot";
     el.innerHTML=`<div class="options"><div class="picker"><select id="shot" aria-label="Preview selection">${show.shots.map((r,i)=>option(i,r.name+" · "+r.detail,i===active)).join("")}</select>${icon("down")}</div>` +
@@ -276,8 +309,21 @@ function paintChecks() {
   } else if (titles[p.group]) {
     list+=check(...titles[p.group],p.current && !p.limit);
   }
+  if (p.id==="borg") {
+    const review=p.review;
+    list+=check("Syphon recording",review?.matched ? "Verified for this build" : review ? "Reference recording · "+review.version : "Record a preview after building",Boolean(review?.matched));
+    if (review) {
+      const fields=[["frames","Frames"],["seconds","Seconds"],["osc_packets","OSC packets"],["vehicles","Vehicles"],
+        ["arrivals","Arrivals"],["waves","Waves"],["closures","Closures"],["dropped","Dropped frames"]];
+      const stats=fields.filter(([key])=>Number.isFinite(review.stats[key])).map(([key,label])=>
+        `<div><dt>${label}</dt><dd>${review.stats[key].toLocaleString(undefined,{maximumFractionDigits:1})}</dd></div>`);
+      if (stats.length) list+=`<dl class="borg-stats" aria-label="Recording statistics">${stats.join("")}</dl>`;
+    }
+    list+='<div id="city-page"></div>';
+  }
   list+=`<div class="check">${icon("screen","dim")}<div><strong>Show Mac</strong><small>${esc(p.needs.join(" · "))}</small></div></div>`;
   $("checks").innerHTML=list;
+  if (p.id==="borg") paintCityPage();
   const rehearsed=p.rehearsal;
   const matched=rehearsed && ready && !p.delta.length;
   $("rehearsal").innerHTML=`<div class="row" style="gap:8px">${icon(matched?"check":"wait",matched?"good":"warn")}<strong>${matched?"Rehearsal confirmed":rehearsed?"Rehearsal out of date":"No rehearsal saved"}</strong></div>` +
@@ -288,6 +334,7 @@ function paintChecks() {
   $("build").hidden=!p.recipe;
   $("build").innerHTML=icon("rebuild")+(p.build.version?(modified()?"Rebuild with mix":"Rebuild project"):"Build project");
   $("build").disabled=busy();
+  $("build").title=p.id==="borg"?"Create and verify the local show build":"";
 }
 function paintRows() {
   const p=show,s=slot(), rows=Object.entries(p.components);
@@ -295,10 +342,11 @@ function paintRows() {
   const graph=p.graph || [];
   $("tabs").innerHTML=[["components","Components",rows.length],["changes","Changes",delta.length+p.issueCount+graph.length]].map(([id,label,n])=>
     `<button class="link ${tab===id?"active":""}" data-do="tab" data-tab="${id}">${label} <span class="count">${n}</span></button>`).join("");
-  const canPreview=p.recipe && (editable() || p.id==="robot" || p.id.startsWith("orchard7"));
+  const canPreview=p.recipe && (editable() || p.id==="borg" || p.id==="robot" || p.id.startsWith("orchard7"));
   $("preview").hidden=!s || !canPreview;
-  $("preview").disabled=busy() || (editable() && !p.current);
-  $("preview").innerHTML=icon("video")+(editable()?"Render previews":"Render preview");
+  $("preview").disabled=busy() || ((editable() || p.id==="borg") && !p.current);
+  $("preview").innerHTML=icon("video")+(p.id==="borg"?(p.review?"Rerender preview":"Record preview"):editable()?"Render previews":"Render preview");
+  $("preview").title=p.id==="borg"?"Record the Syphon output from this build":"";
   if (tab==="changes") {
     const recent=p.rehearsal?`Compared with rehearsal ${esc(p.rehearsal.version)}.`:"No rehearsal saved. Changes are relative to the last build.";
     $("components").innerHTML=`<div class="notice">${icon("info")}<div><strong>${recent}</strong>
@@ -360,9 +408,10 @@ async function archiveDialog() {
   const list=folders.map((f,i)=>{
     const attrs=`data-i="${i}"`;
     const tested=f.report.passed;
-    return `<div class="item"><div><strong>${esc(f.title)} · ${esc(f.variant)}</strong>
+    return `<div class="item"><div><strong>${esc(f.title===f.variant?f.title:f.title+" · "+f.variant)}</strong>
       <small>${esc(date(f.created))} · ${esc(f.version)} · ${f.files.toLocaleString()} files</small>
       <small class="${tested?"good":tested===false?"bad":"dim"}">${tested?"Verified "+date(f.report.when):tested===false?esc(f.report.reason):"Checked at preparation"}</small></div>
+      ${f.download?`<a class="nativeZip archiveZip" download href="${esc(f.download)}">Download ZIP</a>`:""}
       ${btn("folder","Reveal","folder","",attrs)}${btn("verify","Verify","","",attrs+(busy()?" disabled":""))}
       ${btn("start","Open show","","",attrs+(busy()||tested===false?" disabled":""))}
       ${btn("rehearse","Log rehearsal","","",attrs+(busy()||tested===false?" disabled":""))}</div>`;
@@ -372,7 +421,8 @@ async function archiveDialog() {
 }
 function prepareDialog() {
   const p=show;
-  const links = p.group==="three"?p.shots.map(x=>x.name).join(", ")+", three-host, Syphon and the OSC contract":
+  const links = p.id==="borg"?"Night Exchange, Blender runtime, live controller and OSC contract. Show Studio also saves a ZIP.":
+    p.group==="three"?p.shots.map(x=>x.name).join(", ")+", three-host, Syphon and the OSC contract":
     p.group==="robot"?"Beauty and Shadow Passes with Backdrop plates. The Blender Live World is separate.":
     p.group==="synth"?p.variant+" scene, textures, Blender runtime and OSC controls.":"Shaders and their imported assets";
   modal("prepare","Prepare "+p.title,`<p>Create a new folder for build <code>${esc(p.build.version)}</code>. Existing shows stay in place.</p>
@@ -541,13 +591,14 @@ document.addEventListener("click",async e=>{
       case "play": await play();break;
       case "full": if(document.fullscreenElement)await document.exitFullscreen();else await $("player").requestFullscreen();break;
       case "tile": updateMix(i*100);break;
+      case "borgShot": choose(i);break;
       case "compare": comparing=!comparing;paintPreview();paintRows();break;
       case "browse": browse();break;
       case "choose": $("dialog").close(); choose(i);break;
       case "prepare": prepareDialog();break;
       case "pack": await post("prepare",{version:show.build.version});break;
       case "build": await post("build",{mix});break;
-      case "preview": await post("preview",{selected:editable()?"":slot().id,plate});break;
+      case "preview": await post("preview",show.id==="borg"?{version:show.build.version}:{selected:editable()?"":slot().id,plate});break;
       case "missing": await post("preview",{selected:"all"});break;
       case "render":
         modal("render","Rerender this Clip?",`<p>${esc(slot().name)} · ${esc(slot().detail)} · ${slot().frames} frames</p>

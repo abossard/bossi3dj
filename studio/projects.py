@@ -14,6 +14,8 @@ MAGIC = ROOT / "magic"
 ROBOT = ROOT / "robot/package/v1"
 THREE = ROOT / "three"
 BLENDER = ROOT / "blender"
+BORG = BLENDER / "scenes/synth_borg"
+BORG_BLEND = "blender/scenes/synth_borg.blend"
 ARCHIVE = LOCAL / "shows"
 sys.path.insert(0, str(MAGIC))
 mp = import_module("magicproj")
@@ -82,6 +84,8 @@ for key, label, art in [("synth", "Planet", PLANET), ("island", "Island", "docs/
     project(key, "synth", "Synthwave", label, "magic/projects/synthwave_pyramids.magic",
             art, ["magic/synthwave_magic.py"], RUNTIME + ["Blender 5.3", "syphon-python", "PyObjC"],
             reference="docs/video/full-test-magic.mp4" if key == "synth" else "")
+project("borg", "synth", "SYNTH-BORG", "SYNTH-BORG", "magic/projects/synth_borg.magic", "",
+        ["magic/synth_borg_magic.py"], RUNTIME + ["Blender 5.3", "syphon-python", "PyObjC"])
 project("godot", "godot", "Colossus", "Planet and Colossus", "magic/projects/show.magic", COLOSSUS,
         ["magic/show_magic.py"], RUNTIME + ["Blender or Godot"],
         "The Godot scene is parked. It needs imported models and a separate live renderer.")
@@ -210,6 +214,12 @@ def shader_project(p):
     return root
 
 
+def borg_files():
+    return sorted({BORG/"build.py", BORG/"runtime.py", BORG/"server.py", BORG/"control.html", *BORG.glob("*.py"),
+                   BLENDER/"scenes/syphon_out.py", BLENDER/"scenes/star_system.py",
+                   BLENDER/"blender_osc_bridge.py", BLENDER/"artnet_input.py", ROOT/"osc/contract.json"})
+
+
 def sources(p):
     group = p["group"]
     inputs = {"Magic project": [MAGIC/"magicproj.py", MAGIC/"magic_modules_v3.json"]}
@@ -256,7 +266,10 @@ def sources(p):
                 if node.get("isfFilename"):
                     shader = shader_path(node.get("isfFilename"))
                     inputs["Shader files"].extend(shader_files(shader) if shader.is_file() else [shader])
-    if group == "synth":
+    if p["id"] == "borg":
+        inputs["Magic project"] += [ROOT/"studio/live.py", ROOT/"osc/lab.py", ROOT/"osc/contract.py"]
+        inputs["Blender scene"] = [*borg_files(), ROOT/"tools/blend_paths.py"]
+    elif group == "synth":
         base = BLENDER/"scenes"
         inputs["Blender scene"] = [base/"synthwave_pyramids.blend", base/"synthwave_control.html",
                                  BLENDER/"review/prepare_scene.py", BLENDER/"review/health.py",

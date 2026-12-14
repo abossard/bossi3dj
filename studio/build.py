@@ -11,8 +11,8 @@ import shutil
 import subprocess
 import sys
 
-from .projects import (ARCHIVE, BLENDER, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
-                       decks, digest, files, inside, mp, read, robot_source, save, sha, shader_files,
+from .projects import (ARCHIVE, BLENDER, BORG_BLEND, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
+                       borg_files, decks, digest, files, inside, mp, read, robot_source, save, sha, shader_files,
                        shader_path, shader_project, snapshot, sources, stamp)
 
 APP = "Start Show.app"
@@ -98,8 +98,41 @@ def check_blend(path):
     return {inside(path.parent, r["path"][2:]) for r in refs}
 
 
-def stage_blender(p, out):
+def borg_authoring(rows):
+    try:
+        folder = inside(LOCAL, "borg/authoring")
+        scene = inside(folder, "synth_borg.blend")
+        receipt = read(inside(folder, "scene.json"))
+        if not isinstance(receipt, dict) or not scene.is_file():
+            return None
+        expected = dict(inputs=digest(rows), sha256=stamp(scene), external=[])
+        if receipt == expected:
+            return scene, expected["sha256"]
+    except (OSError, ValueError):
+        pass
+
+
+def stage_blender(p, out, rows=None, authoring_only=False):
     base = out/"blender/scenes"
+    if p["id"] == "borg":
+        for source in borg_files():
+            copy(source, out/source.relative_to(ROOT))
+        scene = out/BORG_BLEND
+        authoring = borg_authoring(rows if rows is not None else snapshot(p)[0])
+        if authoring:
+            print("Staging the verified SYNTH-BORG scene", flush=True)
+            source, expected = authoring
+            copy(source, scene)
+            if stamp(scene) != expected:
+                raise ValueError("The authoring scene changed during the copy.")
+        else:
+            if authoring_only:
+                raise ValueError("The reviewed authoring scene changed. Refresh its receipt or rebuild.")
+            print("Building SYNTH-BORG from factory startup", flush=True)
+            run(*blender_command(), "--python", base/"synth_borg/build.py", "--", "--out", scene,
+                cwd=base/"synth_borg")
+            check_blend(scene)
+        return BORG_BLEND
     for group, paths in sources(p).items():
         if group in ("Blender scene", "Moon textures", "Star maps"):
             for src in paths:
@@ -207,7 +240,7 @@ def generate(p, out, work, mix):
     return dest
 
 
-def validate_magic(path, group):
+def validate_magic(path, group, project_id=None):
     root = mp.read(path)
     if root.get("actualVersion") != "3":
         raise ValueError("The show needs a Magic 3 project.")
@@ -227,12 +260,19 @@ def validate_magic(path, group):
                 for texture in shader_files(source, path.parent/"Shaders"):
                     if not texture.is_file():
                         raise ValueError(f"Missing shader asset: {texture.name}")
-    if group == "three":
+    if group == "three" or project_id == "borg":
         servers = [v["value"] for n in mp.node_table(root) if n["plugin"] == "SyphonClient"
                    for v in n["params"] if v["name"] == "Server"]
-        targets = {(n["ip"], n["port"]) for n in mp.osc_senders(root)}
-        if servers != [s["syphon_server"] for s in SLOTS] or targets != {("127.0.0.1", "9201")}:
+        senders = mp.osc_senders(root)
+        targets = {(n["ip"], n["port"]) for n in senders}
+        expected = ["CAM_OUT - Blender"] if project_id == "borg" else [s["syphon_server"] for s in SLOTS]
+        if servers != expected or targets != {("127.0.0.1", "9201")}:
             raise ValueError("The Magic routes do not match the scene host.")
+        if project_id == "borg":
+            rows = read(path.parent/"osc/contract.json")["controls"]
+            addresses = sorted(r["address"] for r in rows if "borg" in (r["blender"] or {}).get("scenes", []))
+            if sorted(n["message"] or "" for n in senders) != addresses:
+                raise ValueError("The Magic routes do not match the SYNTH-BORG OSC contract.")
     return mp.summary(root)
 
 
@@ -256,7 +296,15 @@ def verify(folder):
             errors.append("Changed file: " + rel)
     if errors:
         raise ValueError(errors[0] if len(errors) == 1 else f"{len(errors)} file checks failed. " + "\n".join(errors[:6]))
-    validate_magic(inside(folder, show["project"]), PROJECTS[show["id"]]["group"])
+    if show["id"] == "borg":
+        required = {BORG_BLEND, "synth_borg.magic", "osc/contract.json", "blender/scenes/syphon_out.py",
+                    "blender/scenes/star_system.py", "blender/blender_osc_bridge.py", "blender/artnet_input.py",
+                    "blender/scenes/synth_borg/build.py", "blender/scenes/synth_borg/runtime.py",
+                    "blender/scenes/synth_borg/server.py", "blender/scenes/synth_borg/control.html"}
+        if (show.get("blend") != BORG_BLEND or show.get("project") != "synth_borg.magic" or
+                not show["portable"] or show["slots"] or not required <= show["files"].keys()):
+            raise ValueError("The SYNTH-BORG folder needs its Blender scene, controls and portable launcher.")
+    validate_magic(inside(folder, show["project"]), PROJECTS[show["id"]]["group"], show["id"])
     if show["portable"]:
         run(folder/LAUNCHER, "--verify", cwd=folder)
     return show
@@ -278,7 +326,7 @@ def replace_work(src, dest):
         shutil.rmtree(previous)
 
 
-def build(p, mix):
+def build(p, mix, authoring_only=False):
     if not p["recipe"]:
         raise ValueError(p["limit"])
     print("Checking source files", flush=True)
@@ -292,10 +340,10 @@ def build(p, mix):
         out = work/"show"
         out.mkdir()
         slots = stage_host(p, out, work) if p["group"] == "three" else []
-        blend = stage_blender(p, out) if p["group"] == "synth" else ""
+        blend = stage_blender(p, out, rows, authoring_only) if p["group"] == "synth" else ""
         print("Generating the Magic project", flush=True)
         project = generate(p, out, work, mix)
-        metadata = validate_magic(project, p["group"])
+        metadata = validate_magic(project, p["group"], p["id"])
         sums = {str(path.relative_to(out)): sha(path) for path in files(out)}
         needs = [*p["needs"], f"{platform.machine()} Mac"]
         info = dict(id=p["id"], title=p["title"], variant=p["variant"], portable=not p["limit"],
@@ -333,7 +381,14 @@ def prepare(p):
         verify(out)
         if snapshot(p) != (show["sources"], []):
             raise ValueError("Inputs changed during preparation. Rebuild before retrying.")
+        zip_path = out.with_suffix(".zip")
+        if p["id"] == "borg":
+            print("Compressing the portable folder", flush=True)
+            run("/usr/bin/ditto", "-c", "-k", "--keepParent", out, zip_path)
+            run("/usr/bin/unzip", "-tq", zip_path)
         out.rename(ARCHIVE/name)
+        if zip_path.is_file():
+            zip_path.rename(ARCHIVE/zip_path.name)
     print(f"Prepared {ARCHIVE/name}", flush=True)
 
 
@@ -343,10 +398,11 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["build", "prepare", "verify"])
     parser.add_argument("project")
     parser.add_argument("--mix", type=int, default=0, choices=range(101))
+    parser.add_argument("--authoring-only", action="store_true")
     args = parser.parse_args()
     if args.action == "verify":
         verify(Path(args.project).resolve())
     elif args.action == "build":
-        build(PROJECTS[args.project], args.mix)
+        build(PROJECTS[args.project], args.mix, args.authoring_only)
     else:
         prepare(PROJECTS[args.project])

@@ -34,6 +34,29 @@ def run(actions):
     sys.path[:0]=[str(ROOT/"blender/scenes"),str(ROOT/"blender")]
     result={}
     for action in actions:
+        if action=="reopen" or action.startswith("load="):
+            path=(ROOT/"studio/local/borg/authoring/synth_borg.blend" if action=="reopen"
+                  else Path(action[5:]).resolve())
+            if not path.is_file() or path.name!="synth_borg.blend":raise ValueError(path)
+            cleanup()
+            old=snapshot()
+            if "borg_original" not in NS:NS["borg_original"]=bpy.context.window.scene
+            with bpy.data.libraries.load(str(path),link=False) as (data,loaded):
+                assert "SYNTH-BORG" in data.scenes and "Borg.start.py" in data.texts
+                loaded.scenes=["SYNTH-BORG"]
+                loaded.texts=["Borg.start.py"]
+            NS["borg_owned"]={o.as_pointer() for k in KINDS for o in getattr(bpy.data,k)
+                              if o.as_pointer() not in old and o.get("borg_review")}
+            if action.startswith("load="):
+                sys.path[:0]=[str(path.parent),str(path.parent.parent)]
+            fresh=[o for o in bpy.data.images if o.as_pointer() not in old and o.name.startswith("Borg.")]
+            result["external"]=[im.filepath for im in fresh if not im.packed_file and im.source!="GENERATED"]
+            result["images"]=[(im.name,im.source,bool(im.packed_file),tuple(im.size)) for im in fresh]
+            result["registered"]=loaded.texts[0].use_module
+            result["loaded"]=len(loaded.scenes[0].objects)
+            assert result["registered"] and len(fresh)>=5 and not result["external"],result
+            assert loaded.scenes[0].camera.name=="Borg.On Air"
+            assert result["loaded"]>=200
         if action in ("clean","build","quick"):
             cleanup()
             if action=="clean":continue
@@ -55,6 +78,29 @@ def run(actions):
         if action=="clean":continue
         scene=bpy.data.scenes.get("SYNTH-BORG")
         if scene is None:raise RuntimeError("No city found")
+        if action in ("stats","trim","low","shade","high","time","output"):
+            live=NS["synth_borg"]
+            view=next(a for a in live.window.screen.areas if a.type=="VIEW_3D")
+            screen=view.spaces.active
+            if action=="trim":
+                scene.render.use_border=True
+                scene.render.border_min_x=scene.render.border_min_y=0
+                scene.render.border_max_x=scene.render.border_max_y=1
+            if action=="low":screen.region_3d.view_camera_zoom=-16
+            if action=="high":screen.region_3d.view_camera_zoom=12
+            if action=="shade":screen.shading.use_compositor="DISABLED"
+            if action=="output":
+                live.window.screen.show_statusbar=False
+                screen.region_3d.view_camera_zoom=12
+                screen.shading.use_compositor="CAMERA"
+            if action=="time":
+                import time
+                start=time.perf_counter()
+                for _ in range(20):live.frame(1/30)
+                result["update_ms"]=(time.perf_counter()-start)*50
+            result.update(area=(view.width,view.height),camera=NS["syphon_out"].rect,
+                          frame=NS["syphon_out"].frames,border=scene.render.use_border,
+                          shading=screen.shading.use_compositor)
         if action.startswith("still"):
             from synth_borg.runtime import Display
             display=Display(scene,seed=19)
@@ -69,10 +115,11 @@ def run(actions):
             scene.render.resolution_percentage=100
             scene.eevee.taa_render_samples=8
             display.close()
-        if action=="live":
+        if action in ("live","show"):
             from synth_borg.runtime import start
             bpy.context.window.scene=scene
-            start(scene,19472,19473,"BORG_TEST")
+            if action=="live":start(scene,19472,19473,"BORG_TEST")
+            else:start(scene)
         if action=="save":
             out=ROOT/"studio/local/borg/authoring/synth_borg.blend"
             out.parent.mkdir(parents=True,exist_ok=True)
