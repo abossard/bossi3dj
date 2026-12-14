@@ -18,6 +18,7 @@ help:
 	@echo "  orchard-handbook  regenerate the offline Night Orchard VI handbook and cached video excerpts"
 	@echo "bossi3dj: Magic -> OSC -> Blender scene + Godot scene -> Syphon -> Magic"
 	@echo ""
+	@echo "  studio            prepare shows, review renders and check bundles on http://127.0.0.1:8770"
 	@echo "  status            what runs now: Blender, bridge, Syphon, Godot, Magic, relay, lock, load"
 	@echo "  lab               optional OSC debug relay and page: udp 9200 -> the scene on 9201, http 8765 (the show sends to 9201 directly)"
 	@echo "  test              magic-test + osc-test + blender-test + robot-test + godot-test + godot-check (no GUI, no GPU)"
@@ -66,6 +67,10 @@ help:
 	@echo "  cache-prune       drop the swiftvj-flight bakes no current .blend reads (blender-open runs it)"
 	@echo "  venv              .venv with numpy and Pillow for the verify scripts"
 	@echo "  verify            pure-model checks of the star system, the Director blends, the energy and the Path Camera (needs venv)"
+
+.PHONY: studio
+studio:
+	python3 -m studio.server
 
 status:
 	@python3 tools/vj_status.py

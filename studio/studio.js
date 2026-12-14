@@ -1,0 +1,498 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const paths = {
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  box: "M12 2 2.5 7v10L12 22l9.5-5V7L12 2Zm0 20V12M2.5 7l9.5 5 9.5-5M7 4.6l9.5 5.1v4.2",
+  pulse: "M2 12h5l3-9 4 18 3-9h5",
+  menu: "M3 6h18M3 12h18M3 18h18",
+  down: "m5 9 7 7 7-7", right: "m10 5 7 7-7 7", arrow:"M4 12h16m-6-6 6 6-6 6",
+  refresh: "M20.5 10A8.6 8.6 0 0 0 6 6L3.5 9M3.5 4v5H9M3.5 14A8.6 8.6 0 0 0 18 18l2.5-3m0 5v-5H15",
+  rebuild: "M21 11a9 9 0 1 1-3.1-5.8L21 8m0-5v5h-5M8 15l4-4 4 4M12 11v7",
+  play: "M6 3.8v16.4L20 12z", pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+  full: "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5",
+  close: "m6 6 12 12M18 6 6 18",
+  check: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-13 0 2.5 2.5L16 9",
+  wait: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
+  alert: "M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3L10 4ZM12 9v4m0 4h.01",
+  video: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm6 4v8l6-4z",
+  screen: "M3 4h18v13H3zM7 21h10m-5-4v4",
+  file: "M5 2h9l5 5v15H5zM14 2v6h5m-10 4h6m-6 4h4",
+  layers: "M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5",
+  chip: "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
+  folder: "M2 6a2 2 0 0 1 2-2h5l2.5 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Z",
+  info: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.2",
+  compare: "M3 4h18v16H3zM12 2v20m-4-12-2 2 2 2m8-4 2 2-2 2",
+  sliders: "M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z",
+};
+const icon = (name, cls="") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}" ${["play","pause"].includes(name)?'style="fill:currentColor"':""}/></svg>`;
+document.querySelectorAll("[data-icon]").forEach(el => el.outerHTML = icon(el.dataset.icon));
+const esc = (str) => String(str ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const option = (id, text, selected) => `<option value="${esc(id)}" ${selected?"selected":""}>${esc(text)}</option>`;
+const btn = (act, label, sym="", cls="", attr="") => `<button data-do="${act}" class="${cls}" ${attr}>${sym ? icon(sym) : ""}${esc(label)}</button>`;
+const time = n => [Math.floor(n/60),Math.floor(n%60)].map(v=>String(v).padStart(2,"0")).join(":");
+const date = t => new Date(t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+let library, show, folders = [], active = 0, mix = 0, plate = 0, comparing = false, tab = "components";
+let pending = 0, job = {}, lastJob = 0, toastTimer, playing = false, openDialog = "", requestID = 0;
+const slot = () => show.shots[active];
+const editable = () => show.group === "three";
+const modified = () => editable() && mix !== (show.build.mix || 0);
+const busy = () => job.state === "running" || pending > 0;
+
+async function api(path, data) {
+  const res = await fetch("/api/" + path, data ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {});
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body;
+}
+function toast(msg) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = msg;
+  $("toast").hidden = false;
+  toastTimer = setTimeout(()=> $("toast").hidden = true, 5000);
+}
+function modal(id, title, content, buttons="", wide=false) {
+  openDialog = id;
+  $("dialogTitle").textContent = title;
+  $("body").innerHTML = content;
+  $("foot").innerHTML = buttons;
+  $("dialog").classList.toggle("wide",wide);
+  if (!$("dialog").open) $("dialog").showModal();
+  $("dialog").scrollTop = 0;
+}
+function error(err) {
+  modal("error","Check failed",`<div class="notice">${icon("alert","warn")}${esc(err.message)}</div>`,btn("close","Close"));
+}
+function nav() {
+  $("projects").innerHTML = library.groups.map((g,i) =>
+    (i===0 ? '<div class="eyebrow">Projects</div>' : i===6 ? '<div class="eyebrow">Studies</div>' : "") +
+    `<button class="${show?.group===g.id?"selected":""}" data-do="switch" data-group="${g.id}" ${show?.group===g.id?'aria-current="page"':""}>
+      <span class="thumb">${g.art?`<img src="${g.art}" alt="">`:icon(g.id==="edm"?"pulse":"layers")}</span>${esc(g.title)}</button>`).join("");
+  $("folderCount").textContent = folders.length || "";
+}
+async function select(key, keep=false) {
+  const here = ++requestID;
+  const prev = keep && show?.id===key;
+  if (!prev) {
+    playing = false;
+    $("screen").innerHTML = "";
+    $("content").hidden = true;
+    $("loading").hidden = false;
+    $("loading").textContent = "Checking the project…";
+    const group = library.groups.find(g=>g.variants.some(v=>v.id===key));
+    if (group) $("title").textContent = group.title;
+    $("variantWrap").hidden = true;
+    $("meta").innerHTML = "";
+    $("prepare").disabled = true;
+  }
+  const result = await api("show?id="+encodeURIComponent(key));
+  if (here !== requestID) return;
+  show = result;
+  if (!prev) { active=0; plate=0; tab="components"; }
+  mix = show.build.mix || 0;
+  comparing = false;
+  $("loading").hidden = true;
+  $("content").hidden = false;
+  const group = library.groups.find(g=>g.id===show.group);
+  $("variant").innerHTML = group.variants.map(v=>option(v.id,v.name,v.id===key)).join("");
+  $("variantWrap").hidden = group.variants.length < 2;
+  $("title").textContent=show.title;
+  document.title = show.title + " · bossi3dj";
+  const [size,fps] = (show.summary.render || "").split("@");
+  $("meta").innerHTML = [show.file.split("/").pop(), size?.replace("x"," × "), fps && fps+" fps"].filter(Boolean).map(esc).join('<span class="dot"></span>');
+  sessionStorage.setItem("project-"+show.group, key);
+  window.history.replaceState(null,"","#"+key);
+  nav();
+  paintPreview();
+  paintChecks();
+  paintRows();
+  paintJob();
+}
+
+
+function playerText() {
+  const s = slot();
+  const blend = editable() && mix>0 && mix<100 && !comparing;
+  const videos = document.querySelectorAll("#screen video");
+  const valid = blend ? show.shots.every(shot=>shot.matched) : s?.matched;
+  const source = comparing ? "Before / After" : blend ? "Mix preview · OSC replay" : s?.source || "Audio analysis";
+  $("source").innerHTML = `<span class="tag">${icon("video")}${esc(source)}</span>` +
+    (s?.versions.length && !valid && !comparing ? '<span class="tag warn">Reference only</span>' : "");
+  $("caption").textContent = comparing ? "Previous / Current" : blend ? "Swarm + Gravity Lattice" : s?.name || show.title;
+  $("detail").textContent = blend ? "SceneMix " + (mix/100).toFixed(2) : s?.detail || "";
+  if (editable() && !comparing) {
+    const b = $("layer1");
+    if (b) b.style.opacity=mix/100;
+    document.querySelectorAll(".tile").forEach((el,i)=>el.dataset.selected=String(i===active));
+  }
+  $("play").disabled = $("seek").disabled = !videos.length;
+  $("play").innerHTML=icon(playing?"pause":"play");
+  $("play").setAttribute("aria-label",playing?"Pause preview":"Play preview");
+}
+function paintPreview() {
+  playing=false;
+  const s=slot();
+  const layers = comparing ? [s.versions[1],s.versions[0]] : (editable()?show.shots:[s]).filter(Boolean).map(shot =>
+      shot.versions[0] || {poster:shot.art});
+  $("screen").innerHTML = layers.map((layer,i) => {
+    const id = `id="layer${i}"`;
+    const style = comparing && i===1 ? 'style="clip-path:inset(0 0 0 50%)"' : "";
+    if (layer.video) return `<video ${id} ${style} src="${layer.video}" poster="${layer.poster||""}" muted playsinline loop preload="metadata"></video>`;
+    if (layer.poster) return `<img ${id} ${style} src="${layer.poster}" alt="${esc(s?.name)}">`;
+    return `<div ${id} class="still">${s?.source==="Render a Clip preview" ? "Select Render preview to see this Clip." : "No preview. Rebuild the project and render a preview."}</div>`;
+  }).join("") || (show.group==="edm" ?
+    `<div class="still">${icon("pulse")}${show.summary.globals||0} Magic Globals · Audio analysis only</div>` :
+    '<div class="still">This checkout has no preview for the selected project.</div>');
+  const videos=Array.from($("screen").querySelectorAll("video"));
+  $("player").classList.toggle("noVideo", !videos.length);
+  $("length").textContent=$("time").textContent="00:00";
+  $("seek").value=0;
+  $("seek").style.setProperty("--pos","0%");
+  if (videos.length) {
+    const master=videos[0];
+    master.onloadedmetadata=()=> {$("length").textContent=time(master.duration);};
+    master.ontimeupdate=()=>{
+      if (!master.duration || !master.isConnected) return;
+      const t=master.currentTime;
+      $("time").textContent=time(t);
+      $("seek").value=1000*t/master.duration;
+      $("seek").style.setProperty("--pos",t*100/master.duration+"%");
+      for (const v of videos.slice(1)) {
+        if (playing && v.duration && Math.abs(v.currentTime - t)>0.12) v.currentTime = t % v.duration;
+      }
+    };
+    master.onerror=()=>{if(master.isConnected)toast("Cannot play the file. Render this preview again.");};
+  }
+  selector();
+  playerText();
+}
+function selector() {
+  const s=slot();
+  const el=$("selector");
+  el.innerHTML="";
+  if (!s) return;
+  if (comparing) {
+    el.innerHTML=`<div class="options">${btn("compare","Close comparison","close")}<label for="wipe">Split</label><input type="range" id="wipe" style="flex:1" value="50" aria-label="Compare versions"></div>`;
+    $("wipe").oninput=e=>{
+      $("layer1").style.clipPath=`inset(0 0 0 ${e.target.value}%)`;
+      e.target.style.setProperty("--pos",e.target.value+"%");
+    };
+  } else if (editable() && show.shots.length===2) {
+    const tile = (shot,i) => `<button class="tile" data-do="tile" data-i="${i}" data-selected="${active===i}">
+      ${(shot.versions[0]?.poster || shot.art)?`<img alt="" src="${shot.versions[0]?.poster || shot.art}">`:icon("layers")}
+      <span><small>Scene ${i?"B":"A"}</small>${esc(shot.name)}</span></button>`;
+    el.innerHTML=`<div class="deckBar">${tile(show.shots[0],0)}<div class="mix"><label for="mix">Opening mix</label>
+    <input id="mix" type="range" min="0" max="100" value="${mix}"><output id="mixValue" for="mix"></output></div>${tile(show.shots[1],1)}</div>`;
+    $("mix").oninput=e=>updateMix(+e.target.value);
+    mixLabel();
+  } else if (show.shots.length>1) {
+    const clip=show.group==="robot";
+    el.innerHTML=`<div class="options"><div class="picker"><select id="shot" aria-label="Preview selection">${show.shots.map((r,i)=>option(i,r.name+" · "+r.detail,i===active)).join("")}</select>${icon("down")}</div>` +
+      (clip?`<div class="picker"><select id="plate" aria-label="Backdrop">${[0,1,2].map(i=>option(i,"Backdrop "+(i+1),plate===i)).join("")}</select>${icon("down")}</div>`:"") +
+      btn("browse",clip?"Clips":"Browse","grid")+"</div>";
+    $("shot").onchange=e=>choose(+e.target.value);
+    if (clip) $("plate").onchange=e=>{plate=+e.target.value;paintRows();};
+  }
+}
+function choose(index) {
+  active=index;
+  comparing=false;
+  if (show.group==="robot") plate=Number(slot()?.versions[0]?.name?.slice(-1) || 1)-1;
+  paintPreview();
+  paintRows();
+}
+function mixLabel() {
+  if (!$("mix")) return;
+  $("mix").value=mix;
+  $("mix").style.setProperty("--pos",mix+"%");
+  $("mixValue").innerHTML=`<span>${100-mix}%</span><span>${mix}%</span>`;
+}
+function updateMix(n) {
+  mix=n;
+  active=n>50?1:0;
+  mixLabel();
+  playerText();
+  paintChecks();
+  paintRows();
+}
+async function play() {
+  const videos=Array.from($("screen").querySelectorAll("video"));
+  if (!videos.length) return;
+  if (playing) {videos.forEach(v=>v.pause()); playing=false;}
+  else {
+    try {await Promise.all(videos.map(v=>v.play())); playing=true;}
+    catch {videos.forEach(v=>v.pause()); toast("Cannot play this preview.");}
+  }
+  playerText();
+}
+$("seek").oninput=e=>{
+  for(const v of $("screen").querySelectorAll("video")) if (v.duration) v.currentTime=v.duration*e.target.value/1000;
+};
+$("screen").onclick=play;
+$("variant").onchange=e=>select(e.target.value).catch(error);
+
+
+function paintChecks() {
+  const p=show;
+  const dirty=modified() || p.changed.length;
+  const ready=p.current && !dirty && !p.limit;
+  const blocked=p.issueCount>0;
+  const reason=blocked ? p.problems[0] : p.limit || (modified() ? "Rebuild to save the new opening mix." :
+      p.changed.length ? "Rebuild changed inputs. See Changes below." : ready ?
+      `${p.fileCount.toLocaleString()} files checked. Verify playback on the show Mac.` : "Build the project to check its files.");
+  const state=blocked?"Blocked":p.limit?"Local only":ready?"Ready to prepare":dirty?"Rebuild needed":"Build needed";
+  const tone=blocked?"bad":ready?"good":"warn";
+  $("readiness").innerHTML=`<div class="row"><span class="eyebrow">Soundcheck</span><span class="version">${p.build.version||""}</span></div>
+    <div class="state">${icon(ready?"check":blocked?"alert":"wait",tone)}<h2>${state}</h2></div><p>${esc(reason)}</p>`;
+  const check=(title,detail,ok)=>`<div class="check">${icon(ok?"check":"wait",ok?"good":"dim")}<div><strong>${title}</strong><small>${esc(detail)}</small></div></div>`;
+  const info=p.summary;
+  const titles = {
+    robot:["Clip Library",p.shots.length+" Clips · "+p.shots.filter(c=>c.quality==="high").length+" at high quality"],
+    orchard:["Shader files",(p.components["Shader files"]?.count||0)+" files including textures"],
+    swift:["Shader files",p.shots.length+" shaders and masks"],
+    synth:["Blender","Planet or island"],godot:["Godot","Colossus Scene"]
+  };
+  const output=info.syphon?.on ? info.syphon.name : "Syphon output off";
+  let list=check("Magic project",[info.scenes?.length+" scenes",info.osc_senders?info.osc_senders+" OSC senders":output].join(" · "),p.current&&!modified());
+  if (editable()) {
+    list+=check("Scene host","Swarm + Gravity Lattice",p.current);
+    list+=check("Preview captures",p.shots.length && p.shots.every(s=>s.matched)?"Both scenes · Test signal":"Render current scenes to review",p.shots.length===2 && p.shots.every(s=>s.matched));
+  } else if (titles[p.group]) {
+    list+=check(...titles[p.group],p.current && !p.limit);
+  }
+  list+=`<div class="check">${icon("screen","dim")}<div><strong>Show Mac</strong><small>${esc(p.needs.join(" · "))}</small></div></div>`;
+  $("checks").innerHTML=list;
+  const rehearsed=p.rehearsal;
+  const matched=rehearsed && ready && !p.delta.length;
+  $("rehearsal").innerHTML=`<div class="row" style="gap:8px">${icon(matched?"check":"wait",matched?"good":"warn")}<strong>${matched?"Rehearsal confirmed":rehearsed?"Rehearsal out of date":"No rehearsal saved"}</strong></div>` +
+    (rehearsed?`<p>${esc(date(rehearsed.when))} · ${esc(rehearsed.version)}</p>`:"")+
+    btn("archive","Show folders","arrow","link");
+  $("prepare").disabled=!ready || busy();
+  $("prepare").title=ready?"Prepare a new folder":reason;
+  $("build").hidden=!p.recipe;
+  $("build").innerHTML=icon("rebuild")+(p.build.version?(modified()?"Rebuild with mix":"Rebuild project"):"Build project");
+  $("build").disabled=busy();
+}
+function paintRows() {
+  const p=show,s=slot(), rows=Object.entries(p.components);
+  const delta = [...new Set([...p.changed,...p.delta,...(modified()?["Opening mix"]:[])])];
+  $("tabs").innerHTML=[["components","Components",rows.length],["changes","Changes",delta.length+p.issueCount]].map(([id,label,n])=>
+    `<button class="link ${tab===id?"active":""}" data-do="tab" data-tab="${id}">${label} <span class="count">${n}</span></button>`).join("");
+  const canPreview=editable() || p.id==="robot" || p.id.startsWith("orchard7");
+  $("preview").hidden=!s || !canPreview;
+  $("preview").disabled=busy() || (editable() && !p.current);
+  $("preview").innerHTML=icon("video")+(editable()?"Render previews":"Render preview");
+  if (tab==="changes") {
+    const recent=p.rehearsal?`Compared with rehearsal ${esc(p.rehearsal.version)}.`:"No rehearsal saved. Changes are relative to the last build.";
+    $("components").innerHTML=`<div class="notice">${icon("info")}<div><strong>${recent}</strong>
+      ${p.problems.map(msg=>`<p class="bad">${esc(msg)}</p>`).join("")}
+      ${delta.map(d=>`<p>${esc(d)} · ${p.changed.includes(d)||d==="Opening mix"&&modified()?"Rebuild needed":"Rehearse this version"}</p>`).join("")}
+      ${!delta.length&&!p.issueCount?`<p>${p.build.version?"No input changes detected.":"Build to save the first comparison."}</p>`:""}</div></div>`;
+    return;
+  }
+  const icons={"Magic project":"file","Scene kit":"layers","Scene host":"chip",Launcher:"box",
+    "Clip Library":"video","Shader files":"layers","Backdrop plates":"layers"};
+  const detail={"Magic project":p.file.split("/").pop(),"Scene kit":"WebGPU · OSC contract","Scene host":"three-host · Syphon",
+                "Swarm":"PLANET_OUT","Gravity Lattice":"COLOSSUS_OUT",Launcher:"Start Show.app","Clip Library":p.shots.length+" Clips"};
+  let html=`<div class="fileRow head eyebrow"><span>Name</span><span class="meta">Source</span><span>Status</span><span></span></div>`;
+  if (p.group==="robot" && s) {
+    const plateChanged=s.versions.length && s.versions[0].name!=="Backdrop "+(plate+1);
+    html+=`<div class="item" style="padding:14px 18px"><div><strong>${esc(s.name)} · ${esc(s.detail)}</strong>
+      <small>${s.frames} frames · ${s.quality} quality · ${plateChanged?"Render preview for Backdrop "+(plate+1):s.solo?"Solo Move":"Exchange · Blender only"}</small></div>` +
+      (s.solo?btn("render","Rerender Clip","rebuild","",busy()?"disabled":""):"")+"</div>";
+  }
+  if (s?.versions.length>1) html+=`<div class="item" style="padding:12px 18px"><div>${esc(s.name)}
+       <small>Previous and current renders</small></div>${btn("compare",comparing?"Close comparison":"Compare","compare")}</div>`;
+  html+=rows.map(([label,row])=>{
+    const changed=p.changed.includes(label) || (label==="Magic project" && modified());
+    const state=changed?"Rebuild":p.current?"Current":p.problems.length?"Check":"Source";
+    return `<div class="fileRow"><div class="label">${icon(icons[label]||"layers")}<strong>${esc(label)}</strong></div>
+      <div class="meta">${esc(detail[label]||row.count+" files")}</div>
+      <span class="status ${state==="Current"?"good":state==="Source"?"dim":"warn"}">${state}</span>
+      ${btn("component","","right","icon",`aria-label="Inspect ${esc(label)}" data-label="${esc(label)}"`)}</div>`;
+  }).join("");
+  $("components").innerHTML=html;
+}
+function showComponent(label) {
+  const row=show.components[label];
+  const mp=label==="Magic project";
+  const msg=mp?show.file:label==="Scene kit"?"three/kit":label==="Scene host"?"three/host":label==="Launcher"?"studio/Show.swift":
+    show.shots.find(s=>s.name===label)?.id||label;
+  const details = mp ? `<div class="note"><strong>Scenes</strong><p>${esc((show.summary.scenes||[]).map(r=>r.name).join(" · "))}</p></div>`:"";
+  modal("component",label,`<p><code>${esc(msg)}</code></p><p>${row.count} source files</p><p><small>Source SHA-256</small><code>${esc(row.hash)}</code></p>${details}`,
+    (mp?btn("project","Show source","folder"):"")+(show.build.version?btn("buildFolder","Show build","folder"):""));
+}
+
+
+function mapDialog() {
+  let last="";
+  const rows=library.tools.map(([group,name,path,desc,exists],i)=>{
+    const sub=last!==group?`<span class="eyebrow">${esc(group)}</span>`:"";
+    last=group;
+    return sub+`<div class="item"><div><strong>${esc(name)}</strong> <code class="dim">${esc(path)}</code><small>${esc(desc)}</small></div>
+      ${exists?btn("tool","","folder","icon",`data-i="${i}" aria-label="Reveal ${esc(name)}"`):"Unavailable"}</div>`;
+  }).join("");
+  modal("map","Project map",rows,"",true);
+}
+async function archiveDialog() {
+  folders = await api("shows");
+  nav();
+  const list=folders.map((f,i)=>{
+    const attrs=`data-i="${i}"`;
+    const tested=f.report.passed;
+    return `<div class="item"><div><strong>${esc(f.title)} · ${esc(f.variant)}</strong>
+      <small>${esc(date(f.created))} · ${esc(f.version)} · ${f.files.toLocaleString()} files</small>
+      <small class="${tested?"good":tested===false?"bad":"dim"}">${tested?"Verified "+date(f.report.when):tested===false?esc(f.report.reason):"Checked at preparation"}</small></div>
+      ${btn("folder","Reveal","folder","",attrs)}${btn("verify","Verify","","",attrs+(busy()?" disabled":""))}
+      ${btn("rehearse","Log rehearsal","","",attrs+(busy()||tested===false?" disabled":""))}</div>`;
+  }).join("");
+  modal("archive","Show folders",`<p>Copy the entire folder to the show Mac. Open <strong>Start Show.app</strong> there. Keep the previous folder until the rehearsal passes.</p>
+    ${list||'<div class="note">No shows prepared yet. Build a project and select PREPARE SHOW.</div>'}`,"",true);
+}
+function prepareDialog() {
+  const p=show;
+  const links = p.group==="three"?"Swarm, Gravity Lattice, three-host, Syphon and the OSC contract":
+    p.group==="robot"?"Beauty and Shadow Passes with Backdrop plates. The Blender Live World is separate.":"Shaders and their imported assets";
+  modal("prepare","Prepare "+p.title,`<p>Create a new folder for build <code>${esc(p.build.version)}</code>. Existing shows stay in place.</p>
+    <div class="note"><div class="row">${icon("file")}<strong>${esc(p.build.project)}</strong></div><p>${esc(links)}</p>
+      <p>Start Show.app · ${p.fileCount.toLocaleString()} files to verify</p></div>
+    <span class="eyebrow">Required on the show Mac</span><p>${esc(p.needs.join(" · "))}</p>
+    <p class="dim">Check the final mix in Magic before you perform.</p>`,
+    btn("close","Cancel")+btn("pack","Create folder","box","primary"));
+}
+function browse() {
+  const clip=show.group==="robot";
+  const entries=show.shots.map((s,i)=>{
+    const art=s.versions[0]?.poster||s.art;
+    return `<button data-do="choose" data-i="${i}">${art?`<img loading="lazy" src="${art}" alt="">`:""}
+      <strong>${esc(s.name)}</strong><small>${esc(s.detail)}${clip?" · "+s.quality:""}</small></button>`;
+  }).join("");
+  modal("browse",show.title,`<input type="search" placeholder="Filter ${show.shots.length} items" aria-label="Filter" id="filter"><div class="shotGrid">${entries}</div>`,"",true);
+  $("filter").oninput=e=>document.querySelectorAll(".shotGrid button").forEach(b=>{
+    b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase());
+  });
+  $("filter").focus();
+}
+const actionNames = {build:"Build project",prepare:"Prepare show",verify:"Verify files",rehearse:"Log rehearsal",preview:"Render preview",render:"Rerender Clip"};
+function activity() {
+  modal("activity","Activity",`<div id="logHead"></div><pre id="log"></pre>`,"",true);
+  paintJob();
+}
+function paintJob() {
+  const running=job.state==="running";
+  const failed=job.state==="failed";
+  const text=job.state?`${actionNames[job.action]} · ${running?"In progress":failed?"Failed":"Complete"}`:"No jobs yet.";
+  $("busyDot").hidden=!running;
+  $("banner").hidden=!running && !failed;
+  const desc=job.frame?`Rendered ${job.frame} frames`:job.log?.trim().split("\n").at(-1)||"";
+  $("banner").innerHTML=running||failed?`${icon(running?"refresh":"alert",running?"spin":"warn")} <strong>${text}</strong>
+    <span class="msg dim">${esc((failed?job.result:desc).slice(0,160))}</span>${btn("activity","Details","right","link")}
+    ${failed?btn("dismiss","","close","icon",'aria-label="Dismiss"'):""}`:"";
+  if (openDialog==="activity" && $("dialog").open) {
+    $("logHead").textContent=text;
+    $("log").textContent=job.log||"No output.";
+    $("foot").innerHTML=running && ["preview","render"].includes(job.action) ?
+      btn("cancel","Stop render","close"):"";
+  }
+}
+async function post(action, extra={}) {
+  const data={action,id:show.id,...extra};
+  const result=await api("action",data);
+  if (result.opened || result.stopping) return;
+  job=result;
+  $("dialog").close();
+  paintJob();
+  paintChecks();
+  paintRows();
+  setTimeout(poll,300);
+}
+async function poll() {
+  try {
+    const state=await api("job");
+    if (state.started && state.started < lastJob) return;
+    job=state;
+    paintJob();
+    if (job.state==="running") {setTimeout(poll,800);return;}
+    if (!job.started || lastJob===job.started) return;
+    lastJob=job.started;
+    const refresh = !["verify","rehearse"].includes(job.action);
+    if (refresh) library=await api("library");
+    folders=await api("shows");
+    if (job.id===show.id && (refresh || job.action==="rehearse")) await select(show.id,true);
+    else {nav();paintChecks();paintRows();}
+    if (job.state==="failed") {
+      if (openDialog==="activity") paintJob();
+      else error(new Error(job.result));
+    } else if (["prepare","verify","rehearse"].includes(job.action)) await archiveDialog();
+    else toast(actionNames[job.action]+" complete.");
+  } catch(e) {error(e);}
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-do]");
+  if (!b || b.disabled) return;
+  const act=b.dataset.do, i=Number(b.dataset.i), f=folders[i];
+  try {
+    switch(act) {
+      case "menu": $("rail").classList.add("open"); $("shade").hidden=false; break;
+      case "switch": {
+        $("shade").click();
+        const group=library.groups.find(g=>g.id===b.dataset.group);
+        await select(sessionStorage.getItem("project-"+group.id)||group.variants[0].id);
+        break;
+      }
+      case "refresh":
+        b.disabled=true; b.querySelector("svg").classList.add("spin");
+        try {
+          library=await api("library");folders=await api("shows");
+          await select(show.id,true);
+          toast("Project files checked.");
+        } finally {b.disabled=false;b.querySelector("svg").classList.remove("spin");}
+        break;
+      case "archive": await archiveDialog(); break;
+      case "map": mapDialog(); break;
+      case "activity": activity(); break;
+      case "tab": tab=b.dataset.tab;paintRows();break;
+      case "component": showComponent(b.dataset.label);break;
+      case "close": $("dialog").close();break;
+      case "play": await play();break;
+      case "full": if(document.fullscreenElement)await document.exitFullscreen();else await $("player").requestFullscreen();break;
+      case "tile": updateMix(i*100);break;
+      case "compare": comparing=!comparing;paintPreview();paintRows();break;
+      case "browse": browse();break;
+      case "choose": $("dialog").close(); choose(i);break;
+      case "prepare": prepareDialog();break;
+      case "pack": await post("prepare",{version:show.build.version});break;
+      case "build": await post("build",{mix});break;
+      case "preview": await post("preview",{selected:editable()?"":slot().id,plate});break;
+      case "render":
+        modal("render","Rerender this Clip?",`<p>${esc(slot().name)} · ${esc(slot().detail)} · ${slot().frames} frames</p>
+          <p>vork will render all Passes at 64 samples. This can take several minutes. The new Clip goes into the next build. Existing show folders stay unchanged.</p>`,
+          btn("close","Cancel")+btn("renderNow","Rerender Clip","rebuild","primary"));break;
+      case "renderNow": await post("render",{selected:slot().id,plate});break;
+      case "tool": await post("tool",{index:i});break;
+      case "verify": case "folder": await post(act,{id:f.id,name:f.name}); break;
+      case "rehearse":
+        modal("rehearse","Confirm rehearsal",`<strong>${esc(f.title)} · ${esc(f.version)}</strong><p>Only confirm if you tested this folder on the show Mac with music, checked the final output in Magic and rehearsed recovery.</p>`,
+              btn("close","Cancel")+btn("confirm","I verified playback","check","primary",`data-i="${i}"`));break;
+      case "confirm": await post("rehearse",{id:f.id,name:f.name});break;
+      case "cancel": await post("cancel",{id:job.id});break;
+      case "project": case "buildFolder": await post(act);break;
+      case "dismiss": $("banner").hidden=true;break;
+    }
+  } catch (err) {error(err);}
+});
+$("shade").onclick=()=>{$("rail").classList.remove("open");$("shade").hidden=true;};
+$("dialog").onclose=()=>{openDialog="";};
+document.addEventListener("keydown",e=>{
+  if (e.key==="Escape") $("shade").click();
+  if (e.code==="Space" && !$("dialog").open && e.target===document.body) {e.preventDefault(); play();}
+});
+async function init() {
+  [library,folders,job]=await Promise.all([api("library"),api("shows"),api("job")]);
+  nav();
+  const key=location.hash.slice(1);
+  const variants=library.groups.flatMap(g=>g.variants);
+  const start=variants.some(v=>v.id===key)?key:variants[0].present===false?"synth":"three";
+  await select(start);
+  if(job.state==="running")poll();
+}
+init().catch(error);
