@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import {positionGeometry,vec4} from "three/tsl";
+import {preloadOSC} from "../../kit/controls.js";
 import carrier from "../dawn_carrier/scene.js";
 import swarm from "../swarm/scene.js";
 import formations from "../swarm_variations/scene.js";
@@ -48,10 +49,12 @@ function grid(ctx,tiles){
 export default {
   name:"native_set",
   async init(ctx){
+    const take=await preloadOSC();
     const root=new T.Scene(),camera=new T.PerspectiveCamera();
     const views=[];
     for(const source of sources){
       if(!source){views.push(null);continue;}
+      await take();
       const [prototype,formation]=source;
       const instance={...prototype};
       const post={exposure:1,bloom:{...ctx.post.bloom},grade:null,
@@ -99,6 +102,7 @@ export default {
     const c=Object.fromEntries(ctx.rows.map(row=>[row.name,row.default]));
     ctx.renderer.setRenderTarget(target);
     for(let i=views.length-1;i>=0;i--){
+      await take();
       c.scene=i;
       this.update({dt:1/60,c,hits:{},peak:{},osc:[]});
       await ctx.renderer.compileAsync(root,camera);
@@ -106,6 +110,7 @@ export default {
     }
     ctx.renderer.setRenderTarget(previous);
     target.dispose();
+    await take();
     this.name="native_set";
     return {scene:root,camera};
   }
