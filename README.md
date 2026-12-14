@@ -247,6 +247,106 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
+<summary><b>Lens</b> (9)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/post` | Switches the lens, light effects and colour grade off or on. | integer 0..1, default 1 | three.js native_set |  |
+| `/vj/zoom` | Changes focal length from 0.71 to 1.41 times the camera lens. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/autofocus` | Tracks the subject or uses the manual focus distance. | integer 0..1, default 1 | three.js native_set |  |
+| `/vj/focus` | Sets manual focus from one quarter to four times the subject distance. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/aperture` | Opens the iris for shallow focus. At zero the whole depth stays sharp. | 0..1, default 0.29 | three.js native_set |  |
+| `/vj/iris` | Sets the shape of out-of-focus highlights. | integer 0..4, default 1 | three.js native_set |  |
+| `/vj/anamorphic` | Stretches out-of-focus highlights along the vertical axis. | 0..1, default 0.21 | three.js native_set |  |
+| `/vj/distortion` | Bends the lens from barrel to pincushion. Centre is neutral. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/fringe` | Separates red and blue at the edge of the lens. | 0..1, default 0.13 | three.js native_set |  |
+
+</details>
+
+<details>
+<summary><b>Light effects</b> (8)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/bloom` | Sets the intensity of the soft glow around bright detail. | 0..1, default 0.42 | three.js native_set |  |
+| `/vj/bloom_radius` | Sets the spread of light across the image. | 0..1, default 0.44 | three.js native_set |  |
+| `/vj/threshold` | Selects which highlights can glow. | 0..1, default 0.43 | three.js native_set |  |
+| `/vj/flare` | Reflects bright light sources across the optical centre. | 0..1, default 0.23 | three.js native_set |  |
+| `/vj/streak` | Draws horizontal streaks from hot light sources. | 0..1, default 0.24 | three.js native_set |  |
+| `/vj/mist` | Scatters light with distance from the camera. | 0..1, default 0.085 | three.js native_set |  |
+| `/vj/diffusion` | Softens highlights near their original position. | 0..1, default 0.13 | three.js native_set |  |
+| `/vj/halation` | Adds a warm fringe to bright edges. | 0..1, default 0.18 | three.js native_set |  |
+
+</details>
+
+<details>
+<summary><b>Colour grade</b> (11)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/grade` | Selects a colour response for shadows, midtones and highlights. | integer 0..7, default 1 | three.js native_set |  |
+| `/vj/grade_mix` | Blends the selected colour response into the image. | 0..1, default 0.6 | three.js native_set |  |
+| `/vj/exposure` | Adjusts the exposure from minus two to plus two stops. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/contrast` | Sets contrast around middle grey. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/saturation` | Changes colour from monochrome to twice the original saturation. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/temperature` | Moves the white balance from cool to warm. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/tint` | Moves the white balance from green to magenta. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/lift` | Raises or lowers the black level. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/shoulder` | Compresses bright peaks before the display transform. | 0..1, default 0.28 | three.js native_set |  |
+| `/vj/vignette` | Darkens the corners of the lens. | 0..1, default 0.24 | three.js native_set |  |
+| `/vj/grain` | Adds fine grain to the midtones. | 0..1, default 0.09 | three.js native_set |  |
+
+</details>
+
+<details>
+<summary><b>Pulse effects</b> (8)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/pulse_power` | Sets the energy requested by one Pulse. | 0..1, default 0.8 | three.js native_set |  |
+| `/vj/sparks` | Sets the strength of hot particles thrown from the emitters. | 0..1, default 0.83 | three.js native_set |  |
+| `/vj/lasers` | Sets the brightness of the stage light beams. | 0..1, default 0.66 | three.js native_set |  |
+| `/vj/beam_spread` | Spreads the beams across a wider angle. | 0..1, default 0.58 | three.js native_set |  |
+| `/vj/fire` | Controls the orange flame in the exhaust. | 0..1, default 0.77 | three.js native_set |  |
+| `/vj/breath` | Sets the density of cool suspended vapour. | 0..1, default 0.76 | three.js native_set |  |
+| `/vj/afterglow` | Extends the light and ember trails after the pulse. | 0..1, default 0.65 | three.js native_set |  |
+| `/vj/pulse_hue` | Changes the colour of the light beams and charged particles. | 0..1, default 0.48 | three.js native_set |  |
+
+</details>
+
+<details>
+<summary><b>Drive</b> (10)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/collector` | Opens the collector that charges the flywheel. | 0..1, default 0.72 | three.js native_set |  |
+| `/vj/throttle` | Draws power from the flywheel to raise fluid pressure. | 0..1, default 0.58 | three.js native_set |  |
+| `/vj/cooling` | Increases heat loss through the wings. | 0..1, default 0.67 | three.js native_set |  |
+| `/vj/cadence` | Sets the rate of the wing cycle in flight. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/stroke` | Sets the travel of each wing under pressure. | 0..1, default 0.58 | three.js native_set |  |
+| `/vj/bank` | Tilts the bird to either side in flight. Centre is neutral. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/wing_spread` | Opens the outer blades during flight or a walking display. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/stride` | Changes the speed of walking and surface rotation together. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/head_tilt` | Raises or lowers the beak. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/respiration` | Adjusts the rate of the return pump and the breathing motion. | 0..1, default 0.5 | three.js native_set |  |
+
+</details>
+
+<details>
+<summary><b>Skin</b> (6)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/tissue` | Reveals moving fluid and broad cells under the plates. | 0..1, default 0.65 | three.js native_set |  |
+| `/vj/wetness` | Sets the strength of reflections on the liquid film. | 0..1, default 0.78 | three.js native_set |  |
+| `/vj/skin_scale` | Changes the size of cells on the surface. | 0..1, default 0.6 | three.js native_set |  |
+| `/vj/flow` | Sets the speed of fluid moving under the skin. | 0..1, default 0.52 | three.js native_set |  |
+| `/vj/veins` | Controls the light in the channels that carry each pressure pulse. | 0..1, default 0.68 | three.js native_set |  |
+| `/vj/iridescence` | Changes the angle-dependent colour of the wet film. | 0..1, default 0.5 | three.js native_set |  |
+
+</details>
+
+<details>
 <summary><b>Robot</b> (4)</summary>
 
 | Address | What you see | Wire | Scene | Picture |
