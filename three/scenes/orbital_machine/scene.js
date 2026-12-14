@@ -6,11 +6,12 @@ const a = new THREE.Vector3();
 const b = new THREE.Vector3();
 const d = new THREE.Vector3();
 const dummy = new THREE.Object3D();
-let scene, camera, body, planet, clouds, inner, outer, head, ship, post;
+let scene, camera, body, planet, clouds, inner, outer, head, ship, post, upperRig, worldClouds;
 let metal, ivory, copper, black, light, warm, air;
-let phase = 0, speed = 0.1, charge = 0, release = 0, reaction = 0;
+let phase = 0, speed = 0.1, charge = 0, release = 0, reaction = 0, grip = 0, shockAge = 100, hipReaction = 0;
 const arms = [];
 const legs = [];
+const waves = [];
 const resources = new Set();
 
 function keep(item) { resources.add(item); return item; }
@@ -112,8 +113,8 @@ function surfaceMap(cloud = false) {
 export default {
   name: 'orbital_machine',
   async init(ctx) {
-    phase = 0; speed = 0.1; charge = 0; release = 0; reaction = 0;
-    arms.length = 0; legs.length = 0;
+    phase = 0; speed = 0.1; charge = 0; release = 0; reaction = 0; grip = 0; shockAge = 100; hipReaction = 0;
+    arms.length = 0; legs.length = 0; waves.length = 0;
     post = ctx.post;
     post.exposure = 1.1;
     post.bloom.strength = 0.34;
@@ -142,7 +143,7 @@ export default {
     warm.emissive.set(0xff308e); warm.emissiveIntensity = 2;
     air = keep(new THREE.MeshBasicMaterial({ color: 0x54dfb4, transparent: true, opacity: 0.12, side: THREE.BackSide, depthWrite: false }));
     body = new THREE.Group(); scene.add(body);
-    body.rotation.z = -0.075;
+    body.rotation.z = 0;
     planet = new THREE.Group(); body.add(planet);
     const earthMat = material(0xffffff, 0.08, 0.82);
     earthMat.map = surfaceMap();
@@ -163,6 +164,16 @@ export default {
     circleParts(inner, ivory, 72, 11.9, 0.85, 0.55, 1.2);
     circleParts(inner, black, 144, 12.55, 0.38, 0.15, 0.9);
     circleParts(inner, warm, 18, 12.05, 0.15, 0.25, 1.28);
+    const sector = mesh(inner, new THREE.TorusGeometry(12.6, 0.85, 8, 64, Math.PI - 0.4), copper, 0, 0, 0.2);
+    sector.rotation.z = 0.2;
+    const sectorEdge = mesh(inner, new THREE.TorusGeometry(13.25, 0.14, 8, 64, Math.PI - 0.4), warm, 0, 0, 0.9);
+    sectorEdge.rotation.z = 0.2;
+    for (let i = 0; i < 13; i++) {
+      const angle = 0.2 + i / 12 * (Math.PI - 0.4);
+      const weight = plate(inner, i % 3 === 0 ? ivory : copper,
+        Math.cos(angle) * 12.6, Math.sin(angle) * 12.6, 0.7, 1.6, 1.6, 2.1, 0.25);
+      weight.rotation.z = angle;
+    }
     torus(outer, metal, 14.1, 0.38, -1);
     torus(outer, copper, 14.1, 0.22, 0.5);
     circleParts(outer, copper, 96, 14.1, 0.46, 0.24, 1.55, -0.25);
@@ -196,6 +207,7 @@ export default {
         elbow: ball(body, metal, 0, 0, 0, 1.3),
         hand: new THREE.Group(),
         gear: new THREE.Group(),
+        fingers: [],
       };
       body.add(arm.hand, arm.gear);
       arm.gear.position.set(side * 12.8, 3.0, 1.5);
@@ -206,7 +218,7 @@ export default {
       ball(arm.gear, warm, 1.5, 0, 0.7, 0.28);
       plate(arm.hand, ivory, 0, 0, 0, 1.75, 1.7, 1.7, 0.25);
       for (let i = 0; i < 3; i++) {
-        box(arm.hand, copper, -0.7 + i * 0.7, -0.8, 0.6, 0.4, 1.4, 0.5);
+        arm.fingers.push(box(arm.hand, copper, -0.7 + i * 0.7, -0.8, 0.6, 0.4, 1.4, 0.5));
         box(arm.hand, black, -0.7 + i * 0.7, -1.3, 0.3, 0.4, 0.5, 1.1);
       }
       arms.push(arm);
@@ -277,6 +289,50 @@ export default {
       ball(ship, light, side * 0.8, 0, -0.87, 0.12);
     }
     ship.position.set(-18, -12, 24); ship.rotation.set(0.05, 0.8, -0.2);
+    const world = new THREE.Group(); world.position.set(0, -91, -51); scene.add(world);
+    const worldMat = material(0xffffff, 0.08, 0.87);
+    worldMat.map = earthMat.map;
+    worldMat.bumpMap = earthMat.map; worldMat.bumpScale = 0.32;
+    mesh(world, new THREE.SphereGeometry(70, 128, 80), worldMat).rotation.z = -0.5;
+    const worldAir = keep(new THREE.MeshBasicMaterial({ color: 0x54dbbb, transparent: true, opacity: 0.22, side: THREE.BackSide, depthWrite: false }));
+    mesh(world, new THREE.SphereGeometry(70.75, 96, 64), worldAir);
+    const worldCloudMat = cloudMat.clone(); keep(worldCloudMat); worldCloudMat.opacity = 0.9;
+    worldClouds = mesh(world, new THREE.SphereGeometry(70.4, 96, 64), worldCloudMat);
+    worldClouds.rotation.z = -0.5;
+    const rail = new THREE.Group(); rail.position.set(0, -25.4, -51); rail.rotation.x = Math.PI / 2; scene.add(rail);
+    torus(rail, metal, 55.7, 0.65);
+    torus(rail, copper, 54.2, 0.3);
+    torus(rail, light, 55.8, 0.075, -0.67);
+    circleParts(rail, ivory, 200, 55.1, 2.8, 0.25, 0.4);
+    circleParts(rail, warm, 100, 55.8, 0.16, 0.12, 0.7);
+    for (let i = 0; i < 15; i++) {
+      const theta = (i - 7) * 0.075;
+      const x = Math.sin(theta) * 55.7;
+      const z = -51 + Math.cos(theta) * 55.7;
+      const bridge = rod(scene, metal, 0.23);
+      link(bridge, x, -25.5, z, x * 0.74, -47, z - 14);
+      const brace = rod(scene, copper, 0.12);
+      link(brace, x, -25.5, z, x * 0.74 + 4, -47, z - 14);
+      const tower = new THREE.Group(); tower.position.set(x, -25, z - 0.8); scene.add(tower);
+      box(tower, metal, 0, 1.0, 0, 0.14, 2, 0.14);
+      box(tower, ivory, 0, 2, 0, 1.3, 0.12, 0.12);
+      box(tower, warm, 0, 2.15, 0, 0.08, 0.15, 0.08);
+    }
+    for (const side of [-1, 1]) {
+      const base = plate(scene, copper, side * 7.9, -24.9, 3.5, 4.4, 0.7, 6.3, 0.4);
+      for (let j = 0; j < 5; j++) box(base, black, -1.6 + j * 0.8, 0.1, 3.2, 0.32, 0.6, 0.2);
+    }
+    for (let i = 0; i < 3; i++) {
+      const waveMat = keep(new THREE.MeshBasicMaterial({ color: i === 0 ? 0xb4ffe4 : 0x4fae99, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      const wave = mesh(scene, new THREE.TorusGeometry(1, 0.016 + i * 0.005, 8, 160), waveMat);
+      wave.rotation.x = Math.PI / 2;
+      waves.push(wave);
+    }
+    upperRig = new THREE.Group();
+    for (const child of [...body.children]) {
+      if (!legs.includes(child) && child.position.y > -10) upperRig.add(child);
+    }
+    body.add(upperRig);
     const starPositions = new Float32Array(900 * 3);
     for (let i = 0; i < 900; i++) {
       starPositions[i * 3] = (ctx.random() - 0.5) * 1000;
@@ -298,65 +354,86 @@ export default {
     charge += (build - charge) * Math.min(1, dt * 2.8);
     if (f.hits.drop) {
       release = Math.max(release, 0.65 + charge * 0.7 + (f.peak.drop || 0) * 0.25);
-      speed += 0.75 + charge * 1.8;
-      reaction += 0.13 + charge * 0.13;
+      speed += 2.4 + charge * 2.9;
+      reaction += 0.22 + charge * 0.15;
+      shockAge = 0;
     }
     if (f.hits.hit || f.hits.shock) {
       speed += 0.16 * (f.peak.hit || f.peak.shock || 0.5);
       reaction += 0.035;
     }
     release *= Math.exp(-dt * 0.65);
+    shockAge += dt;
+    hipReaction += (reaction - hipReaction) * Math.min(1, dt * 3.5);
     const cruise = (0.09 + bass * 0.12 + intensity * 0.07) * (1 - breakdown * 0.6);
-    speed += (cruise * (1 - charge * 0.7) - speed) * Math.min(1, dt * 0.5);
+    speed += (cruise * (1 - charge * 0.7) - speed) * Math.min(1, dt * 0.7);
     phase += speed * dt;
-    reaction *= Math.exp(-dt * 1.9);
-    inner.rotation.z = phase;
+    reaction *= Math.exp(-dt * 1.45);
+    inner.rotation.z = phase - charge * 1.4;
     outer.rotation.z = -phase * 0.55;
     planet.rotation.y = phase * 0.24;
     clouds.rotation.y = f.t * 0.012;
-    body.rotation.z = -0.075 - reaction + Math.sin(f.t * 0.18) * 0.018;
+    const torsoAngle = -reaction + Math.sin(f.t * 0.18) * 0.01;
+    upperRig.rotation.z = torsoAngle;
+    upperRig.position.set(-12 * Math.sin(torsoAngle), -12 + 12 * Math.cos(torsoAngle) - hipReaction * 2, 0);
     head.rotation.y = -0.06 + Math.sin(f.t * 0.13) * 0.07;
     head.rotation.x = charge * 0.12 - release * 0.035;
+    grip += (-charge * 1.4 - grip) * Math.min(1, dt * (release > 0.3 ? 0.75 : 4));
     for (let i = 0; i < arms.length; i++) {
       const arm = arms[i], side = arm.side;
-      const crank = -phase * 3.1 + i * Math.PI;
+      const crank = (side < 0 ? Math.PI - 0.2 : 0.2) + grip;
       arm.gear.rotation.z = crank;
-      const hx = side * 12.8 + Math.cos(crank) * 1.5;
-      const hy = 3 + Math.sin(crank) * 1.5;
-      const hz = 2.8;
-      const ex = side * (17.5 - charge * 1.1);
-      const ey = 7.8 + Math.sin(crank) * 0.7;
-      const ez = 3.5 + charge * 1.2;
+      const hx = Math.cos(crank) * 12.6;
+      const hy = Math.sin(crank) * 12.6;
+      const hz = 2.8 + release * 2.7;
+      const ex = side * (17.2 - charge * 0.9);
+      const ey = 8.5 + (hy - 3) * 0.45;
+      const ez = 3.5 + charge * 1.2 + release * 1.5;
+      arm.gear.position.set(hx, hy, 1.4);
+      arm.gear.scale.setScalar(0.55);
       link(arm.upper, side * 11.1, 12.8, 0, ex, ey, ez);
       link(arm.upperRail, side * 10.6, 12.3, 0.8, ex - side * 0.6, ey, ez + 0.4);
       link(arm.fore, ex, ey, ez, hx, hy, hz);
       link(arm.piston, ex + side * 0.5, ey - 0.4, ez + 0.2, hx + side * 0.45, hy, hz + 0.7);
       arm.elbow.position.set(ex, ey, ez);
       arm.hand.position.set(hx, hy, hz);
-      arm.hand.rotation.z = crank * 0.12;
-      legs[i].rotation.z = side * (0.025 + reaction * 0.42) + Math.sin(f.t * 0.4) * 0.015;
+      arm.hand.rotation.z = crank - Math.PI / 2;
+      for (let j = 0; j < arm.fingers.length; j++) arm.fingers[j].rotation.x = -Math.min(1.5, release) * 0.9;
+      legs[i].rotation.z = 0;
     }
     light.emissiveIntensity = 1.8 + charge * 2 + release * 2.2 + bass * 0.5;
     warm.emissiveIntensity = 1.5 + charge * 2.5;
     light.color.setHSL(0.43 + (f.c.hue || 0) * 0.12, 0.7, 0.65);
-    ship.position.x = -18 + Math.sin(f.t * 0.12) * 2;
-    ship.position.y = -12 + Math.cos(f.t * 0.1) * 0.6;
+    ship.position.x = -15 + Math.sin(f.t * 0.13) * 19;
+    ship.position.y = -6 + Math.cos(f.t * 0.12) * 4;
+    ship.position.z = 20 + Math.sin(f.t * 0.09) * 5;
+    ship.rotation.y = Math.PI * 0.5;
+    ship.scale.setScalar(0.7);
+    worldClouds.rotation.y = f.t * 0.003;
+    for (let i = 0; i < waves.length; i++) {
+      const travel = Math.max(0, shockAge - 0.55 - i * 0.34);
+      const radius = Math.min(69, 21 + travel * 10);
+      const wave = waves[i];
+      wave.position.set(0, -91 + Math.sqrt(70.8 * 70.8 - radius * radius), -51);
+      wave.scale.set(radius, radius, 2.4);
+      wave.material.opacity = shockAge > 0.55 + i * 0.34 && travel < 4.8 ? (1 - travel / 4.8) * 0.65 : 0;
+    }
     post.exposure = 0.94 + (f.c.level ?? 0.5) * 0.3 + (f.c.strobe || 0) * (f.c.beat || 0) * 0.15;
     const energy = f.c.energy ?? 0.3;
     if ((f.c.cam || 0) % 2 === 1) {
-      camera.position.set(-37 + Math.sin(f.t * 0.08) * 1.6, -16, 60 - energy * 2);
-      camera.fov = 46;
-      camera.lookAt(0, -0.5, 0);
+      camera.position.set(-25 + Math.sin(f.t * 0.09) * 5, -25.5 + Math.sin(f.t * 0.08), 29);
+      camera.fov = 75;
+      camera.lookAt(0, 0.5, -1);
     } else {
-      camera.position.set(31 + Math.sin(f.t * 0.075) * 2, 12 + Math.cos(f.t * 0.08), 77 - energy * 3);
-      camera.fov = 43 - energy;
-      camera.lookAt(0, 0, 0);
+      camera.position.set(29 + Math.sin(f.t * 0.075) * 2, 15 + Math.cos(f.t * 0.08), 87 - energy * 3);
+      camera.fov = 44 - energy;
+      camera.lookAt(0, -3, -2);
     }
     camera.updateProjectionMatrix();
   },
   dispose() {
     for (const item of resources) item.dispose();
-    resources.clear(); arms.length = 0; legs.length = 0;
+    resources.clear(); arms.length = 0; legs.length = 0; waves.length = 0;
     scene.clear();
   },
 };
