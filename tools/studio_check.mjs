@@ -407,18 +407,23 @@ async function checkInput() {
     const project=resolve(out,"Studio input.magic");
     writeFileSync(project,await response.body());
     execFileSync("python3",["magic/magicproj.py","check",project],{stdio:"inherit"});
-    await shot("01-magic");
-    const traffic=await frame().evaluate(async()=>{
-      const seen=new Set(),kit=window.__kit;
-      const end=performance.now()+1700;
-      while(performance.now()<end){
-        seen.add(kit.controls.c.level);
-        await new Promise(requestAnimationFrame);
-      }
-      return {levels:seen.size,beat:kit.controls.c.beat,error:kit.error};
-    });
-    console.log("Magic",traffic);
-    assert.ok(traffic.levels>3&&!traffic.error);
+    const selections=await page.locator("#library a[data-id]").evaluateAll(els=>els.map(el=>el.dataset.id));
+    for(const [i,key] of selections.entries()){
+      await page.locator('[data-id="'+key+'"]').click();
+      await ready();
+      const traffic=await frame().evaluate(async()=>{
+        const seen=new Set(),kit=window.__kit;
+        const end=performance.now()+1700;
+        while(performance.now()<end){
+          seen.add(kit.controls.c.level);
+          await new Promise(requestAnimationFrame);
+        }
+        return {levels:seen.size,beat:kit.controls.c.beat,error:kit.error};
+      });
+      console.log("Magic",key,traffic);
+      assert.ok(traffic.levels>3&&!traffic.error);
+      await shot("0"+i+"-magic-"+key);
+    }
     await page.locator("#stopSound").click();
   }else{
     await page.locator("#listen").click();

@@ -223,7 +223,7 @@ $("full").onclick=()=>{
   else if(view==="film")movie.webkitEnterFullscreen?.();
 };
 window.addEventListener("keydown",e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest("select,input")||e.repeat&&e.key===" ")return;
+  if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest("select,input,audio")||e.repeat&&e.key===" ")return;
   if(e.key===" "&&!e.target.closest("button")){
     e.preventDefault();
     if(view==="live")$("drop").click();else playback(!playing);

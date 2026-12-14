@@ -62,6 +62,7 @@ function connect(kind){
 }
 
 export function connectMagic(){
+  if(source?.osc)return;
   const input=connect("osc");
   $("magicInput").hidden=false;
   signal("Waiting for Magic · UDP 19377","wait");
@@ -122,10 +123,12 @@ function analyzer(context,node,play){
 }
 
 async function listen(id){
+  if(!id&&source?.kind==="listen")return;
   const input=connect("listen");
   try{
     const context=input.context=new AudioContext();
-    const resume=context.resume();
+    await context.resume();
+    if(input!==source)return;
     if(!navigator.mediaDevices?.getUserMedia)throw Error("No audio device");
     const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
     if(id)audio.deviceId={exact:id};
@@ -134,8 +137,6 @@ async function listen(id){
     input.stream=stream;
     const [track]=stream.getAudioTracks();
     track.onended=()=>{if(input===source)stopInput("Audio input disconnected. Select another input.");};
-    await resume;
-    if(input!==source)return;
     input.sample=analyzer(context,context.createMediaStreamSource(stream),false);
     const devices=await navigator.mediaDevices.enumerateDevices();
     if(input!==source)return;

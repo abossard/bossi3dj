@@ -78,6 +78,15 @@ for(let i=0;i<=3600;i++){
     if(xExtent>1||yExtent>1)crops.push([t,+xExtent.toFixed(2),+yExtent.toFixed(2)]);
   }
 }
-console.log({meshes,triangles,starts,separation,contact,slip,flight,wideX,wideY,crops});
-if(starts.length!==16||separation>1e-6||slip>1e-7||contact>1e-6)process.exitCode=1;
+let impactError=0;
+for(let i=0;i<450;i++){
+  const t=52.5+i/60;
+  move({t,dt:1/60,c:{build:1},hits:{drop:1}},camera);
+  move({t:t+.2,dt:.2,c:{build:0},hits:{}},camera);
+  point.copy(maps.u.impact.value).multiplyScalar(radius).add(origin);
+  const planted=bird.legs.filter(l=>l.sole.position.distanceTo(origin)<radius+1e-7);
+  impactError=Math.max(impactError,Math.min(...planted.map(l=>point.distanceTo(l.sole.position))));
+}
+console.log({meshes,triangles,starts,separation,contact,slip,flight,wideX,wideY,crops,impactError});
+if(starts.length!==16||separation>1e-6||slip>1e-7||contact>1e-6||impactError>1e-6)process.exitCode=1;
 if(details.length)execFileSync("magick",["montage",...details,"-tile","5x","-background","#171a1d","-geometry","480x270+2+2",folder+"/crops.png"]);

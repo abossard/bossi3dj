@@ -74,7 +74,7 @@ function spread(wing,phase,age,load,energy){
 export function drive(bird,world,u,post){
   const live=Boolean(globalThis.__TAURI__?.core?.invoke)||new URLSearchParams(globalThis.location?.search).has("live");
   let age=32,tension=0,kick=0,charge=0,previousLoad=0;
-  let side=1;
+  let side=1,stance=0;
   const {hull,skull,frame,jaw,feathers,wings,legs,hub,cradle,gear,shutter,ball,halo,orbit}=bird;
   return (f,camera)=>{
     const {dt,c,hits}=f;
@@ -87,7 +87,9 @@ export function drive(bird,world,u,post){
       age=0;
       charge=ramp((max(energy,live?(f.peak?.drop??0):0)-.45)/.46);
       previousLoad=tension;
-      side=floor(steps+.5)%2===0?1:-1;
+      const landing=t/scale;
+      side=floor(landing)%2===0?1:-1;
+      stance=landing-floor(landing);
     }else age+=dt;
     kick=hits.hit ? 1 : hits.shock&&!hits.drop ? .52*(f.peak?.shock??1) : kick*exp(-6*dt);
     tension+=((c.build??0)-tension)*(1-exp(-6.7*dt));
@@ -126,7 +128,7 @@ export function drive(bird,world,u,post){
         +.242*sin(max(0,5.81*release-.591*i))*exp(-1.036*release)+.091*gust;
     }
     for(let i=0;i<2;i++)spread(wings[i],phase,age,load,charge);
-    const impact=(.55-release/scale)*stepAngle;
+    const impact=(.55-stance-release/scale)*stepAngle;
     u.impact.value.set(base*sin(impact),base*cos(impact),1.08*side).normalize();
     u.distance.value=age>grip+.034?(.771+release*(5.24+1.12*charge)):-10;
     u.arc.value=ramp((release-.07)/.61)*(1-ramp((release-3.63)/3.62));

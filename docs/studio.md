@@ -13,11 +13,27 @@ Run `make studio` at the project root. Open [Show Studio](http://127.0.0.1:8770/
 
 If preparation fails, open **Activity** for the first error. Restore missing inputs at the indicated paths and check the files again. Rebuild a damaged working copy. If a copied show fails verification, recopy it or use the previous verified folder.
 
+### Live visuals
+
+- [1] Open [Live](http://127.0.0.1:8770/films/?scene=dawn_carrier&live=1). Choose Dawn Carrier, Armillary, Magnetar, Roche or Superbloom. Change scenes without stopping the music. Full screen shows the picture alone.
+- [1] **Audio input** requests browser permission. Choose a microphone, mixer or virtual audio device. Check the Level, Bass and Beat meters. Studio does not send the input back to the speakers. **Stop** releases the input.
+- [1] **Open track** plays a local audio file. Use the audio controls to pause or seek. Studio analyses the sound on the device. Leaving Live stops playback.
+- [1] **Magic OSC** receives controls on UDP `127.0.0.1:19377`. If Magic is already running the Studio soundcheck, the meters follow its synthetic signal. For live music, save your work in Magic and open [Studio input.magic](http://127.0.0.1:8770/films/Studio-input.magic). Route your player to BlackHole 2ch. The Magic window shows an input meter. Use the browser for the picture. Stop the receiver before you run **Record test mix**. Both use the same test port.
+- [2] Moving **Build** takes manual control. Select **Follow build** to return control to the input. Press **Drop** for an immediate release. Kicks produce short accents. A full Drop opens the wings or releases the particles.
+- [3] The browser feeds five frequency bands into the analysis equations from `magic/synthwave_magic.py`. Sampling and smoothing can differ from Magic. The scenes receive controls only. To use Magic's own analysis, select **Magic OSC**.
+
+#### Native show
+
+- [1] In the checkout with the Three Show host and Magic generator, select [Dawn Carrier + Swarm](http://127.0.0.1:8770/#carrier-swarm). Set the opening mix. Select **Build project**, then **PREPARE SHOW**. Take the whole folder to the show Mac. The show needs Magic 3, BlackHole 2ch, WebGPU and Apple silicon.
+- [3] Save your work and close Magic before opening **Start Show.app**. The launcher checks the files before it opens `carrier-swarm.magic`. Keep the launcher open during playback. Check the audio route and projector at soundcheck.
+- [2] Magic sends OSC to the native host on UDP 9201. Scene A is Dawn Carrier on `PLANET_OUT`. Scene B starts with Armillary on `COLOSSUS_OUT`. Each Drop advances B to Magnetar, Roche, Superbloom and back to Armillary. Use **SceneMix** in Magic to crossfade from A at 0 to B at 1. The browser and its OSC receiver are unnecessary on the show Mac.
+- [2] The [scene A](http://127.0.0.1:9210/) and [scene B](http://127.0.0.1:9211/) control pages are available while the native show runs. Use the Drop control on scene B to change the formation manually. A Studio soundcheck recording uses its own mix. The player labels a recording that differs from the saved opening.
+
 ### Three Show films
 
-- [1] Select **Three Show films** in Show Studio. The [player](http://127.0.0.1:8770/films/) starts with Dawn Carrier. Select **Eclipse** to see the first strike. Select **Wings** to jump to 47.67 s. Use the left and right arrow keys to step through the film one frame at a time.
+- [1] Select **Films & live visuals** in Show Studio. The [player](http://127.0.0.1:8770/films/) starts with Dawn Carrier. Select **Eclipse** to see the first strike. Select **Wings** to jump to 47.67 s. Use the left and right arrow keys to step through the film one frame at a time.
 - [1] Select a Swarm film, then **Compare**. Choose another film or [All four](http://127.0.0.1:8770/films/?scene=armillary&compare=all). The views come from one video. Each panel is 960 × 540. Select **Film** to inspect one version at full size. Select **All four** to download the complete grid at 1080p.
-- [1] Select **Live** to load the 3D scene. Raise **Build** and press **Drop**. Use **Director**, **Wide**, **Close** or **Orbit**. This preview uses local controls. It leaves the current Magic project and prepared shows unchanged.
+- [1] Select **Live** to load the 3D scene. Use **Director**, **Wide**, **Close** or **Orbit**. Preview controls leave the current Magic project and prepared shows unchanged.
 - [2] The silent films run at 60 frames per second. At 128 BPM in 4/4, Dawn Carrier lasts 32 bars. Each Swarm loop lasts 8 bars. Studio plays the 1080p MP4. **Download 4K** appears when the checked master is on this Mac. Other checkouts offer **Download 1080p**.
 
 | Film | What to watch | Render ID |
@@ -111,6 +127,10 @@ Use a second Mac with the listed prerequisites and no checkout. Disconnect the n
 Keep the performance off air if a test fails. A successful synthetic mix does not confirm the real input, MIDI routing, display mapping or a particular venue's frame budget.
 
 ## Repeat the local checks
+
+- [1] With Studio running, use `python3 tools/gpu_lock.py run --owner input -- node tools/studio_check.mjs input --films --sound` to check a virtual audio device, a local WAV file, manual takeover and silence. This check uses a muted test browser. It does not request access to a physical microphone.
+- [1] With the Studio soundcheck open in Magic and no other receiver on UDP 19377, use `python3 tools/gpu_lock.py run --owner input -- node tools/studio_check.mjs osc-input --films --magic-input` to check the OSC signal in all five scenes.
+- [2] To check the compiled show and the four changes on Drop, run `python3 tools/gpu_lock.py run --owner input -- .venv/bin/python tools/three_film_check.py --set SHOW_FOLDER`. This reads the Syphon output on a test channel.
 
 - [3] The preparation Mac needs Python 3.11 or later and the Xcode command line tools. Video work needs FFmpeg and ffprobe. Three Show needs the kit sources, the locked Node dependencies, the Rust toolchain with its cached crates, and Syphon for Python 3.13. The Robot Scene needs the local Render Package. Its preview uses NumPy in `.venv`. Its 3D render also needs the vork SDK, glTF export and Clip Data.
 - [3] On a fresh checkout, generate the ignored test movies with `python3 robot/magic/fixture.py --media`. Run `make godot-import` before the first `make test`. Do this in a separate checkout if the Godot editor has local changes.
