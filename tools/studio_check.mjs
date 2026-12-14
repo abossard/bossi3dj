@@ -766,6 +766,15 @@ try {
     await page.setViewportSize({width:1440,height:960});
     await page.goto(url+"films/");
     await page.locator("#native").waitFor();
+    await page.waitForFunction(()=>{
+      const movie=document.getElementById("movie");
+      if(movie.readyState<2||movie.seeking||movie.currentTime===0)return false;
+      const canvas=document.createElement("canvas");
+      canvas.width=64;canvas.height=36;
+      const context=canvas.getContext("2d");
+      context.drawImage(movie,0,0,64,36);
+      return context.getImageData(0,0,64,36).data.some((n,i)=>i%4!==3&&n>30);
+    });
     await shot("04-films");
     await page.locator("#native").click();
     await page.locator('dialog[open] [data-do="openNative"]').waitFor();
