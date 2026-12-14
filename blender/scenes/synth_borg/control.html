@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SYNTH-BORG Live Control</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101113;
+  --panel: #17191c;
+  --raised: #202226;
+  --edge: #2c2e33;
+  --text: #f4f5f6;
+  --muted: #a2a6b0;
+  --accent: #c0fa71;
+  --ok: #85e1a7;
+  --warn: #f3c079;
+  --bad: #ff978a;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--text); background: var(--bg); }
+h1, h2, h3, p, figure, dl, dd, ol { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button:disabled, input:disabled { cursor: default; opacity: .48; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  min-height: 39px; padding: 0 13px; border-radius: 7px; border: 1px solid #383c42;
+  background: var(--raised); font-weight: 570;
+}
+button:hover:not(:disabled) { border-color: #666b73; background: #282b30; }
+button:active:not(:disabled) { background: #343943; }
+h2 { font-size: 16px; line-height: 1.3; letter-spacing: -.2px; font-weight: 670; }
+.mono, output, kbd { font: 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+header {
+  min-height: 83px; padding: 14px clamp(14px, 2.8vw, 45px);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;
+  border-bottom: 1px solid var(--edge); background: #141518;
+}
+.brand { display: flex; align-items: center; gap: 13px; }
+.mark { width: 31px; height: 31px; border-radius: 6px; border: 1px solid #495735; display: grid; grid-template-columns: repeat(3, 3px); align-items: end; justify-content: center; gap: 3px; background: #202721; padding: 6px; }
+.mark i { border-radius: 1px; background: var(--accent); height: 61%; }
+.mark i:nth-child(2) { height: 92%; }
+.mark i:nth-child(3) { height: 42%; }
+h1 { font-size: clamp(22px, 2.1vw, 34px); line-height: 1.04; letter-spacing: -.055em; font-weight: 735; }
+.brand p { color: var(--muted); margin-top: 4px; font-size: 12px; }
+.header-right { display: flex; align-items: center; flex-wrap: wrap; gap: 11px 18px; }
+.header-right nav { display: flex; gap: 18px; }
+.header-right a { color: var(--muted); font-weight: 550; text-decoration: none; }
+.header-right a:hover { color: var(--accent); }
+.status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status[data-tone="live"] { color: var(--bad); }
+.status[data-tone="wait"] { color: var(--warn); }
+.status[data-tone="live"]::before { box-shadow: 0 0 10px #ff978a77; }
+header .status { border: 1px solid var(--edge); background: #1a1b1e; padding: 9px 11px; border-radius: 6px; }
+main { max-width: 1670px; padding: 21px clamp(12px, 2.8vw, 45px) 38px; margin: auto; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(286px, 28%, 395px); gap: 16px; align-items: start; }
+.card { min-width: 0; border: 1px solid var(--edge); border-radius: 11px; background: var(--panel); }
+.card-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 13px 15px; border-bottom: 1px solid var(--edge); min-height: 49px; }
+.card-head .subhead { color: var(--muted); font-size: 12px; font-weight: 500; }
+.program .card-head { min-height: 61px; }
+.camera-caption { min-width: 0; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.camera-caption h2 { color: var(--muted); font-size: 13px; font-weight: 550; white-space: nowrap; }
+#camera-name { font-size: clamp(17px, 1.8vw, 24px); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.plain-button { background: transparent; min-height: 32px; font-size: 12px; }
+.picture {
+  position: relative; display: grid; place-items: center; aspect-ratio: 16/9;
+  background: #07090c; overflow: hidden;
+}
+.picture:fullscreen { aspect-ratio: auto; width: 100vw; height: 100vh; background: #000; }
+.picture img { position: absolute; display: block; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#preview-empty { max-width: 90%; color: var(--muted); font-size: 13px; text-align: center; }
+.preview-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; color: var(--muted); padding: 7px 12px; font-size: 11px; background: #111316; }
+#preview-status[data-stale="true"] { color: var(--warn); }
+.camera-bank { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 11px; }
+.camera-bank:empty { display: none; }
+.camera-bank button { min-height: 38px; min-width: 0; gap: 7px; justify-content: flex-start; padding: 5px 8px; line-height: 1.2; text-align: left; font-size: 12px; }
+.camera-bank button[aria-pressed="true"] { border-color: #72904a; color: #e2ffbd; background: #252f20; }
+.camera-bank .key { color: var(--muted); flex: none; font: 11px var(--mono); min-width: 10px; }
+.camera-bank [aria-pressed="true"] .key { color: var(--accent); }
+.side { display: grid; gap: 13px; }
+.pad-bank { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 12px 13px 0; }
+.pad-bank:empty { display: none; }
+.pad-bank button { min-height: 43px; justify-content: space-between; padding: 0 10px; }
+.pad-bank .signal { background: var(--accent); border-color: transparent; color: #18210f; font-weight: 720; }
+.pad-bank .signal:hover:not(:disabled) { background: #d6ff9f; border-color: transparent; }
+.pad-bank .disrupt { color: var(--warn); border-color: #614d35; background: #2c241b; }
+.pad-bank .disrupt:hover:not(:disabled) { background: #3a2c20; border-color: #9f7d52; }
+kbd { border: 1px solid currentColor; border-radius: 4px; opacity: .77; padding: 1px 4px; font-size: 10px; }
+.faders { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 14px; padding: 11px 13px; }
+.faders:empty { display: none; }
+.fader { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: 2px 6px; min-width: 0; }
+.fader label { font-size: 12px; overflow-wrap: anywhere; color: #dce0e5; }
+.fader output { color: var(--muted); white-space: nowrap; }
+.fader[data-hold="true"] label::after { display: inline-block; content: ""; border-radius: 50%; width: 5px; height: 5px; background: var(--accent); margin-left: 5px; vertical-align: middle; }
+.fader[data-hold="true"] output { color: var(--accent); }
+input[type=range] {
+  grid-column: 1/-1; display: block; width: 100%; min-width: 0; height: 27px; padding: 0; margin: 0; appearance: none;
+  background: transparent; --fill: 0%; cursor: pointer; touch-action: pan-y;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg,var(--accent) var(--fill),#3c4048 var(--fill)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; margin-top: -4px; border-radius: 50%; background: #eee; }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: #3c4048; }
+input[type=range]::-moz-range-progress { height: 4px; background: var(--accent); }
+input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; border: 0; background: #eee; }
+.metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid var(--edge); }
+.metric { min-width: 0; padding: 9px 8px 9px 13px; }
+.metric + .metric { border-left: 1px solid var(--edge); }
+.metric dt { font-size: 11px; color: var(--muted); }
+.metric dd { margin-top: 2px; color: var(--text); white-space: nowrap; }
+.metric meter { display: block; width: 100%; height: 7px; margin-top: 4px; }
+meter::-webkit-meter-bar { background: #31363b; border: 0; border-radius: 5px; }
+meter::-webkit-meter-optimum-value { background: var(--meter,var(--accent)); border-radius: 5px; }
+meter::-moz-meter-bar { background: var(--meter,var(--accent)); border-radius: 5px; }
+.vehicle-body { display: grid; padding: 12px 13px; gap: 10px; }
+.vehicle-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#vehicle-name { color: #dbe0e8; font: 12px var(--mono); text-transform: uppercase; }
+#vehicle-state { color: var(--ok); font-size: 12px; overflow-wrap: anywhere; }
+.route { position: relative; padding-left: 20px; }
+.route::before { content: ""; background: linear-gradient(#667079,var(--accent)); position: absolute; width: 1px; left: 4px; top: 10px; bottom: 13px; }
+.route p { position: relative; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.route p::before { content: ""; position: absolute; width: 7px; height: 7px; border: 1px solid #77828b; border-radius: 50%; left: -20px; top: 5px; background: var(--panel); }
+.route p:last-child::before { top: 8px; background: var(--accent); border-color: var(--accent); }
+.route strong { display: block; color: var(--text); font-size: clamp(16px, 1.3vw, 21px); line-height: 1.28; font-weight: 655; letter-spacing: -.025em; }
+.vehicle-data { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+.vehicle-data dt { color: var(--muted); font-size: 11px; }
+.vehicle-data dd { white-space: nowrap; }
+.vehicle-picker { display: grid; grid-template-columns: 35px minmax(54px, 1fr) 35px minmax(67px,1.18fr); gap: 6px; align-items: end; }
+.vehicle-picker button { padding: 0 7px; min-height: 38px; font-size: 12px; }
+.vehicle-picker button[aria-pressed="true"] { border-color: #72904a; color: #e2ffbd; background: #252f20; }
+.vehicle-picker label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
+.vehicle-picker input { width: 100%; min-height: 38px; padding: 3px 6px; color: var(--text); border-radius: 6px; border: 1px solid #383c42; background: #121418; }
+.lower { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+.map-wrap { padding: 12px; }
+.map { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 6px; background: #0d1217; cursor: crosshair; }
+.map-footer { display: flex; justify-content: space-between; align-items: center; padding: 0 12px 12px; gap: 8px 14px; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; column-gap: 13px; row-gap: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 9px; height: 9px; border-radius: 50%; background: #9dc7e6; }
+.swatch.stop { background: transparent; border: 1px solid #a9b5b9; border-radius: 2px; }
+.swatch.rider { background: var(--accent); }
+.swatch.closed { background: var(--bad); }
+.swatch.ramp { width: 25px; border-radius: 2px; background: linear-gradient(90deg,#1a323e,#77ad79,#e7fca3); }
+.aux { display: grid; gap: 13px; }
+.bank-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+.bank-group { padding: 11px 13px; border-bottom: 1px solid var(--edge); min-width: 0; }
+.bank-group:nth-child(odd) { border-right: 1px solid var(--edge); }
+.bank-group h3 { font-size: 12px; color: var(--muted); margin-bottom: 8px; font-weight: 650; }
+.bank-group .faders, .bank-group .pad-bank { padding: 0; gap: 5px 12px; }
+.bank-group .pad-bank button { min-height: 35px; font-size: 12px; }
+#events { list-style: none; padding: 0; min-height: 43px; }
+#events li { display: grid; grid-template-columns: 68px minmax(0,1fr); gap: 8px; align-items: baseline; padding: 7px 13px; }
+#events li + li { border-top: 1px solid #24262a; }
+#events .event-description { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1px 9px; overflow-wrap: anywhere; }
+#events .event-description strong { color: #dce0e7; font-weight: 590; }
+#events .event-description small { color: var(--muted); font-size: 11px; }
+.page-foot { display: flex; gap: 10px 18px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin-top: 16px; color: var(--muted); font-size: 11px; }
+#action-status { padding: 5px 13px 9px; color: var(--warn); font-size: 12px; }
+#action-status:empty { display: none; }
+@media (max-width: 1040px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 282px; }
+  .camera-bank { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .bank-group .faders { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 796px) {
+  .workspace { grid-template-columns: 1fr; }
+  .side { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .camera-bank { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .bank-groups { grid-template-columns: 1fr; }
+  .bank-group:nth-child(odd) { border-right: 0; }
+  .bank-group .faders { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .side, .lower { grid-template-columns: 1fr; }
+  .camera-bank { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .camera-bank button { min-height: 43px; }
+  .card-head { padding-inline: 11px; }
+  .program .card-head { gap: 8px; }
+  .camera-caption { align-items: flex-start; flex-direction: column; gap: 2px; }
+  .header-right { gap: 8px 10px; }
+  .header-right nav { gap: 10px; }
+  .header-right a { font-size: 12px; }
+  .map-wrap { padding: 8px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <div><h1>SYNTH-BORG</h1><p>Live control</p></div>
+  </div>
+  <div class="header-right">
+    <nav aria-label="Page sections"><a href="#city-map">City map</a><a href="#controls">Controls</a></nav>
+    <span class="status" id="connection" role="status" data-tone="wait">Connecting</span>
+  </div>
+</header>
+<main>
+  <div class="workspace">
+    <section class="card program" aria-labelledby="camera-title">
+      <div class="card-head">
+        <div class="camera-caption"><h2 id="camera-title">On-Air Camera</h2><strong id="camera-name">Waiting</strong></div>
+        <button class="plain-button" id="fullscreen" type="button" aria-keyshortcuts="F" title="Full screen (F)" disabled>Full screen</button>
+      </div>
+      <figure class="picture" id="picture">
+        <img id="preview" alt="Live Syphon output from the On-Air Camera" hidden>
+        <figcaption id="preview-empty">Waiting for the Syphon feed</figcaption>
+      </figure>
+      <div class="preview-info"><span id="preview-status">Syphon</span><span id="frame-count" class="mono">No frames yet</span></div>
+      <div class="camera-bank" id="camera-bank" role="group" aria-label="Select the On-Air Camera"></div>
+    </section>
+    <aside class="side">
+      <section class="card" aria-labelledby="live-title">
+        <div class="card-head"><h2 id="live-title">City controls</h2><span class="subhead" id="hold-count">Waiting</span></div>
+        <div class="pad-bank" id="main-pads"></div>
+        <div class="faders" id="main-faders"></div>
+        <p id="action-status" role="status"></p>
+        <dl class="metrics" aria-live="off">
+          <div class="metric"><dt>Charge</dt><dd><output id="charge">–</output><meter id="charge-meter" min="0" max="1" value="0" aria-label="Grid charge"></meter></dd></div>
+          <div class="metric"><dt>Stored light</dt><dd><output id="memory">–</output><meter id="memory-meter" min="0" max="1" value="0" aria-label="Stored light" style="--meter:#8dcaae"></meter></dd></div>
+          <div class="metric"><dt>Disruption</dt><dd><output id="disruption">–</output><meter id="disruption-meter" min="0" max="1" value="0" aria-label="Disruption" style="--meter:#f3c079"></meter></dd></div>
+        </dl>
+      </section>
+      <section class="card" aria-labelledby="vehicle-title">
+        <div class="card-head"><h2 id="vehicle-title">Vehicle follow</h2><span class="subhead" id="vehicle-count">–</span></div>
+        <div class="vehicle-body">
+          <div class="vehicle-top"><strong id="vehicle-name">Waiting for vehicle</strong><span id="vehicle-state"></span></div>
+          <div class="route"><p id="vehicle-origin">–</p><p><strong id="vehicle-destination">–</strong></p></div>
+          <dl class="vehicle-data">
+            <div><dt>Speed</dt><dd class="mono" id="vehicle-speed">–</dd></div>
+            <div><dt>Height</dt><dd class="mono" id="vehicle-height">–</dd></div>
+            <div><dt>Load</dt><dd class="mono" id="vehicle-load">–</dd></div>
+          </dl>
+          <form class="vehicle-picker" id="vehicle-picker">
+            <button id="rider-prev" type="button" aria-label="Previous vehicle" disabled>‹</button>
+            <label for="rider-input">Fleet number<input id="rider-input" type="number" inputmode="numeric" required disabled></label>
+            <button id="rider-next" type="button" aria-label="Next vehicle" disabled>›</button>
+            <button id="follow" type="submit" aria-pressed="false" disabled>Follow</button>
+          </form>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <div class="lower">
+    <section class="card" id="city-map" aria-labelledby="map-title">
+      <div class="card-head"><h2 id="map-title">City map</h2><span id="map-summary" class="subhead">Waiting for city data</span></div>
+      <div class="map-wrap">
+        <canvas class="map" id="map" width="500" height="500" role="img" aria-label="North-up map of district light, stations, vehicles and the selected vehicle route. Select a vehicle with the fleet number field."></canvas>
+      </div>
+      <div class="map-footer">
+        <div class="legend">
+          <span><i class="swatch ramp"></i>District light</span><span><i class="swatch"></i>Vehicle</span>
+          <span><i class="swatch stop"></i>Stop</span><span><i class="swatch rider"></i>Selected route</span>
+          <span><i class="swatch closed"></i>Closed link</span>
+        </div>
+        <span class="mono">240 m / cell</span>
+      </div>
+    </section>
+    <div class="aux">
+      <section class="card" id="controls" aria-labelledby="controls-title">
+        <div class="card-head"><h2 id="controls-title">Controls</h2><button class="plain-button" id="defaults" type="button" disabled>Reset controls</button></div>
+        <div class="bank-groups" id="bank-groups"></div>
+      </section>
+      <section class="card" aria-labelledby="events-title">
+        <div class="card-head"><h2 id="events-title">City events</h2><span class="subhead mono" id="clock">–</span></div>
+        <ol id="events"><li><span class="muted">Waiting</span></li></ol>
+      </section>
+    </div>
+  </div>
+  <footer class="page-foot">
+    <span class="mono" id="diagnostics">OSC and Syphon counters</span>
+    <span><kbd>0–9</kbd> Camera <kbd>S</kbd> Signal <kbd>D</kbd> Disrupt <kbd>F</kbd> Full screen</span>
+  </footer>
+</main>
+<script>
+"use strict";
+
+const id = (name) => document.getElementById(name);
+const sceneRows = new Map();
+const faders = new Map();
+const pads = new Map();
+const cameras = new Map();
+const stops = new Map();
+const closures = new Map();
+const optimistic = new Map();
+const number = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+const keyFor = (address) => address.slice(1).replaceAll("/", "_");
+const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+const finite = (value) => typeof value === "number" && Number.isFinite(value);
+const showNumber = (value) => finite(value) ? number.format(value) : "–";
+const clock = (value) => finite(value) ? Math.floor(value / 60) + ":" + String(Math.floor(value % 60)).padStart(2, "0") : "–";
+const fleetNumber = (value) => {
+  const match = String(value ?? "").match(/(?:^|:)(\d+)$/);
+  return match ? Number(match[1]) : undefined;
+};
+const pretty = (value) => {
+  const words = String(value ?? "").replaceAll("_", " ").replaceAll("-", " ").trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : "";
+};
+const kindLabels = { car: "Hover taxi", ground: "Street car", transit: "Transit", freight: "Freight" };
+const keys = { vj_signal: "S", vj_disrupt: "D" };
+let state;
+let ready = false;
+let rowSignature = "";
+let eventSignature;
+let frameCount;
+let frameTime = 0;
+let shownTime = 0;
+let shownFrame;
+let previewURL;
+let pending = {};
+let sendTimer;
+let requests = Promise.resolve();
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function wire(row, value) {
+  const low = Number(row.min);
+  const high = Number(row.max);
+  const n = clamp(Number(value), low, high);
+  return row.kind === "int" ? Math.round(n) : n;
+}
+
+function writeFader(control, value, hold) {
+  control.input.value = value;
+  displayFader(control, hold);
+}
+
+function displayFader(control, hold) {
+  const { input, output, box, row } = control;
+  const value = Number(input.value);
+  const pos = row.max === row.min ? 0 : (value - row.min) / (row.max - row.min);
+  input.style.setProperty("--fill", (100 * pos).toFixed(2) + "%");
+  output.textContent = row.kind === "int" ? String(value) : value.toFixed(2);
+  box.dataset.hold = String(hold > 0);
+  box.title = hold > 0 ? row.plain + " Page hold " + Math.ceil(hold) + " s." : row.plain;
+}
+
+function post(path, body) {
+  requests = requests.then(async () => {
+    try {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(2000),
+      });
+      if (!response.ok) throw new Error("Control request failed");
+      id("action-status").textContent = "";
+    } catch {
+      for (const [key, value] of Object.entries(body)) {
+        if (optimistic.get(key)?.value === value) optimistic.delete(key);
+      }
+      id("action-status").textContent = "Control request failed";
+    }
+  });
+  return requests;
+}
+
+function flush() {
+  clearTimeout(sendTimer);
+  sendTimer = undefined;
+  const data = pending;
+  pending = {};
+  if (Object.keys(data).length) post("/api/set", data);
+}
+
+function edit(values, immediate = false) {
+  if (!ready) return;
+  const deadline = performance.now() + 1400;
+  for (const [key, value] of Object.entries(values)) {
+    const row = sceneRows.get(key);
+    if (!row || !finite(value)) continue;
+    const normalized = wire(row, value);
+    pending[key] = normalized;
+    optimistic.set(key, { value: normalized, deadline });
+  }
+  renderControls();
+  if (immediate) flush();
+  else if (sendTimer === undefined) sendTimer = setTimeout(flush, 60);
+}
+
+function fire(key) {
+  if (!ready || sceneRows.get(key)?.kind !== "trigger") return;
+  flush();
+  post("/api/set", { [key]: 1 });
+}
+
+function makePad(row, parent) {
+  const key = keyFor(row.address);
+  const button = element("button", undefined, key.slice(3));
+  button.type = "button";
+  button.title = row.plain;
+  button.setAttribute("aria-label", row.label);
+  button.append(element("span", row.label));
+  if (keys[key]) {
+    button.append(element("kbd", keys[key]));
+    button.setAttribute("aria-keyshortcuts", keys[key]);
+  }
+  button.addEventListener("click", () => fire(key));
+  parent.append(button);
+  pads.set(key, button);
+}
+
+function makeFader(row, parent) {
+  const key = keyFor(row.address);
+  const box = element("div", undefined, "fader");
+  const label = element("label", row.label);
+  const input = element("input");
+  const output = element("output");
+  input.id = "control-" + key;
+  input.type = "range";
+  input.min = row.min;
+  input.max = row.max;
+  input.step = row.kind === "int" ? 1 : 0.01;
+  label.htmlFor = input.id;
+  output.htmlFor = input.id;
+  output.setAttribute("aria-live", "off");
+  input.setAttribute("aria-description", row.plain);
+  const control = { input, output, box, row };
+  writeFader(control, row.default, 0);
+  input.addEventListener("input", () => edit({ [key]: Number(input.value) }));
+  input.addEventListener("change", flush);
+  box.append(label, output, input);
+  parent.append(box);
+  faders.set(key, control);
+}
+
+function makeCameras(row) {
+  const parent = id("camera-bank");
+  for (const stop of row.stops || []) {
+    if (!finite(stop.wire)) continue;
+    const button = element("button");
+    button.type = "button";
+    button.title = stop.name + " (" + stop.wire + ")";
+    button.setAttribute("aria-keyshortcuts", stop.wire);
+    button.append(element("span", stop.wire, "key"), element("span", stop.name));
+    button.addEventListener("click", () => edit({ vj_city_view: stop.wire }, true));
+    parent.append(button);
+    cameras.set(stop.wire, { button, name: stop.name });
+  }
+}
+
+function buildControls(rows) {
+  const signature = rows.map((row) => row.address + ":" + row.kind).join(",");
+  if (signature === rowSignature) return;
+  rowSignature = signature;
+  sceneRows.clear();
+  faders.clear();
+  pads.clear();
+  cameras.clear();
+  for (const target of ["main-pads", "main-faders", "camera-bank", "bank-groups"]) id(target).replaceChildren();
+  for (const row of rows) sceneRows.set(keyFor(row.address), row);
+  const main = [["vj_signal", "vj_disrupt"], ["vj_traffic", "vj_swarm", "vj_resonance", "vj_memory"]];
+  for (const key of main[0]) if (sceneRows.has(key)) makePad(sceneRows.get(key), id("main-pads"));
+  for (const key of main[1]) if (sceneRows.has(key)) makeFader(sceneRows.get(key), id("main-faders"));
+  if (sceneRows.has("vj_city_view")) makeCameras(sceneRows.get("vj_city_view"));
+  const groups = new Map();
+  for (const [key, row] of sceneRows) {
+    if (key === "vj_rider" || key === "vj_city_view" || main[0].includes(key) || main[1].includes(key)) continue;
+    const group = row.group === "SYNTH-BORG" ? "City light and weather" : row.group;
+    if (!groups.has(group)) {
+      const section = element("div", undefined, "bank-group");
+      const controls = element("div", undefined, row.kind === "trigger" ? "pad-bank" : "faders");
+      section.append(element("h3", group), controls);
+      id("bank-groups").append(section);
+      groups.set(group, controls);
+    }
+    if (row.kind === "trigger") makePad(row, groups.get(group));
+    else makeFader(row, groups.get(group));
+  }
+  const rider = sceneRows.get("vj_rider");
+  if (rider) {
+    id("rider-input").min = rider.min;
+    id("rider-input").max = rider.max;
+    id("rider-input").step = 1;
+    id("rider-input").title = rider.plain;
+  }
+}
+
+function valueFor(key) {
+  const row = sceneRows.get(key);
+  if (!row) return undefined;
+  const current = state?.values?.[key] ?? row.default;
+  const next = optimistic.get(key);
+  if (next && next.deadline > performance.now() && Math.abs(current - next.value) > 0.0001) return next.value;
+  optimistic.delete(key);
+  return current;
+}
+
+function renderControls() {
+  for (const [key, control] of faders) {
+    control.input.disabled = !ready;
+    writeFader(control, valueFor(key), state?.holds?.[control.row.address]);
+  }
+  for (const button of pads.values()) button.disabled = !ready;
+  const camera = valueFor("vj_city_view");
+  for (const [wire, { button }] of cameras) {
+    button.setAttribute("aria-pressed", String(wire === camera));
+    button.disabled = !ready;
+  }
+  const rider = sceneRows.get("vj_rider");
+  const value = valueFor("vj_rider");
+  if (document.activeElement !== id("rider-input") && finite(value)) id("rider-input").value = value;
+  id("rider-input").disabled = !(rider && ready);
+  id("rider-prev").disabled = !(rider && ready && value > rider.min);
+  id("rider-next").disabled = !(rider && ready && value < rider.max);
+  id("follow").disabled = !(rider && ready && cameras.has(4));
+  id("follow").setAttribute("aria-pressed", String(camera === 4));
+  id("defaults").disabled = !ready;
+}
+
+function selectRider() {
+  const rider = id("rider-input").valueAsNumber;
+  if (finite(rider)) edit({ vj_rider: rider }, true);
+}
+id("rider-input").addEventListener("change", selectRider);
+id("rider-prev").addEventListener("click", () => edit({ vj_rider: valueFor("vj_rider") - 1 }, true));
+id("rider-next").addEventListener("click", () => edit({ vj_rider: valueFor("vj_rider") + 1 }, true));
+id("vehicle-picker").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const rider = id("rider-input").valueAsNumber;
+  if (finite(rider)) edit({ vj_rider: rider, vj_city_view: 4 }, true);
+});
+
+id("defaults").addEventListener("click", async () => {
+  if (!ready) return;
+  flush();
+  optimistic.clear();
+  await post("/api/defaults", {});
+});
+
+function renderVehicle(city) {
+  const rider = city?.rider;
+  id("vehicle-count").textContent = finite(city?.vehicles) ? showNumber(city.vehicles) + " vehicles" : "–";
+  if (!rider) return;
+  const label = kindLabels[rider.kind] || pretty(rider.kind);
+  const n = fleetNumber(rider.id);
+  id("vehicle-name").textContent = label + (finite(n) ? " " + String(n).padStart(3, "0") : "");
+  id("vehicle-state").textContent = pretty(rider.state);
+  id("vehicle-origin").textContent = stops.get(rider.origin)?.[1] || "–";
+  id("vehicle-destination").textContent = stops.get(rider.destination)?.[1] || city.target || "–";
+  id("vehicle-speed").textContent = finite(rider.speed) ? showNumber(rider.speed * 3.6) + " km/h" : "–";
+  id("vehicle-height").textContent = finite(rider.h) ? showNumber(rider.h) + " m" : "–";
+  id("vehicle-load").textContent = finite(rider.load) && finite(rider.capacity) ? rider.load + " / " + rider.capacity : "–";
+}
+
+const map = id("map");
+const pen = map.getContext("2d");
+const sideCount = 17;
+const block = 240;
+const halfMap = sideCount * block / 2;
+let plot;
+
+function at(x, y) {
+  return [plot.margin + (x + halfMap) * plot.scale, plot.margin + (halfMap - y) * plot.scale];
+}
+function dot(x, y, radius, color) {
+  pen.beginPath();
+  pen.arc(x, y, radius, 0, Math.PI * 2);
+  pen.fillStyle = color;
+  pen.fill();
+}
+function edgePath(edge) {
+  if (!Array.isArray(edge) || edge.length !== 2 ||
+      !edge.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => finite(n) && Math.abs(n) <= 8))) return;
+  pen.moveTo(...at(edge[0][0] * block, edge[0][1] * block));
+  pen.lineTo(...at(edge[1][0] * block, edge[1][1] * block));
+}
+function mapColor(value) {
+  const raw = clamp(finite(value) ? value : 0);
+  const t = Math.pow(raw, 0.74) * 2;
+  const base = t < 1 ? [19, 28, 35] : [53, 108, 108];
+  const top = t < 1 ? [53, 108, 108] : [225, 248, 157];
+  const a = t < 1 ? t : t - 1;
+  return "rgb(" + base.map((n, i) => Math.round(n + (top[i] - n) * a)).join(",") + ")";
+}
+function drawMap() {
+  const width = Math.round(map.getBoundingClientRect().width);
+  if (!width) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pixels = Math.round(width * dpr);
+  if (map.width !== pixels) map.width = map.height = pixels;
+  pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pen.fillStyle = "#0d1217";
+  pen.fillRect(0, 0, width, width);
+  const margin = width > 390 ? 27 : 19;
+  const size = width - 2 * margin;
+  const cell = size / sideCount;
+  plot = { margin, scale: size / (2 * halfMap) };
+  for (let row = 0; row < sideCount; row++) {
+    for (let col = 0; col < sideCount; col++) {
+      pen.fillStyle = mapColor(state?.grid?.[row * sideCount + col]);
+      pen.fillRect(margin + col * cell + .55, margin + (sideCount - 1 - row) * cell + .55, cell - 1.1, cell - 1.1);
+    }
+  }
+  pen.font = "10px ui-monospace, monospace";
+  pen.fillStyle = "#aebcc1";
+  pen.textAlign = "center";
+  pen.fillText("N", width / 2, margin - 5);
+  pen.fillText("S", width / 2, width - margin + 13);
+  pen.fillText("W", margin / 2, width / 2 + 3);
+  pen.fillText("E", width - margin / 2, width / 2 + 3);
+
+  pen.beginPath();
+  pen.strokeStyle = "#ff978a";
+  pen.lineWidth = 2.4;
+  for (const edge of closures.values()) edgePath(edge);
+  pen.stroke();
+
+  const rider = state?.city?.rider;
+  if (Array.isArray(rider?.route)) {
+    pen.beginPath();
+    pen.strokeStyle = "#c0fa71";
+    pen.lineWidth = 1.45;
+    pen.setLineDash([3.3, 2.55]);
+    for (const edge of rider.route) edgePath(edge);
+    pen.stroke();
+    pen.setLineDash([]);
+  }
+
+  pen.strokeStyle = "#a9b5b9";
+  pen.lineWidth = 1;
+  for (const stop of stops.values()) {
+    if (!finite(stop[2]) || !finite(stop[3])) continue;
+    const [x, y] = at(stop[2], stop[3]);
+    if (stop[0] === rider?.destination) {
+      dot(x, y, 3.6, "#f3c079");
+      pen.strokeStyle = "#f3c079";
+      pen.strokeRect(x - 5, y - 5, 10, 10);
+      pen.strokeStyle = "#a9b5b9";
+    } else {
+      pen.strokeRect(x - 1.6, y - 1.6, 3.2, 3.2);
+    }
+  }
+
+  for (const agent of state?.agents || []) {
+    const [, x, y, , , kind] = agent;
+    if (!finite(x) || !finite(y)) continue;
+    const [px, py] = at(x, y);
+    dot(px, py, kind === "freight" ? 1.9 : 1.35, kind === "transit" ? "#b5ddeb" : "#86a6c3");
+  }
+
+  const now = state?.city?.seconds;
+  for (const event of state?.events || []) {
+    if (!finite(now) || !finite(event.time) || event.kind !== "signal" || !Array.isArray(event.location)) continue;
+    const age = now - event.time;
+    if (age < 0 || age > 1.9 || !event.location.slice(0, 2).every(finite)) continue;
+    const [x, y] = at(event.location[0], event.location[1]);
+    pen.beginPath();
+    pen.arc(x, y, 4 + age * cell * 0.7, 0, Math.PI * 2);
+    pen.strokeStyle = "rgba(239,255,208," + (1 - age / 1.9) + ")";
+    pen.lineWidth = 1.25;
+    pen.stroke();
+  }
+
+  if (finite(rider?.x) && finite(rider?.y)) {
+    const [x, y] = at(rider.x, rider.y);
+    dot(x, y, 5.5, "#101418");
+    dot(x, y, 3.7, "#c0fa71");
+    if (finite(rider.heading)) {
+      pen.beginPath();
+      pen.moveTo(x, y);
+      pen.lineTo(x + 10 * Math.cos(rider.heading), y - 10 * Math.sin(rider.heading));
+      pen.strokeStyle = "#c0fa71";
+      pen.lineWidth = 1.65;
+      pen.stroke();
+    }
+  }
+}
+
+map.addEventListener("click", (event) => {
+  if (!plot || !ready) return;
+  const bounds = map.getBoundingClientRect();
+  let closest;
+  let distance = 14;
+  for (const agent of state?.agents || []) {
+    const [n, x, y] = agent;
+    if (!finite(x) || !finite(y)) continue;
+    const [px, py] = at(x, y);
+    const d = Math.hypot(px + bounds.left - event.clientX, py + bounds.top - event.clientY);
+    if (d < distance) {
+      distance = d;
+      closest = fleetNumber(n);
+    }
+  }
+  if (finite(closest)) edit({ vj_rider: closest }, true);
+});
+new ResizeObserver(drawMap).observe(map);
+
+function readEvents(events) {
+  const retained = events.filter((event) => event.kind === "signal" || event.kind === "arrival" ||
+    event.kind === "closure" || event.kind === "reroute" || event.kind === "departure");
+  const list = retained.slice(-6).reverse();
+  const signature = list.map((e) => [e.kind, e.time, e.source].join(":")).join(",");
+  if (eventSignature === signature) return;
+  eventSignature = signature;
+  const items = list.map((event) => {
+    const payload = event.payload || {};
+    let title = pretty(event.kind);
+    let place = stops.get(payload.stop || payload.destination)?.[1] || "";
+    if (event.kind === "closure") {
+      title = payload.closed ? "Link closed" : "Link open";
+      place = event.source?.replace("road:", "").replace(":", " → ") || "";
+    }
+    if (event.kind === "signal") {
+      title = "Signal";
+      place = pretty(payload.cause);
+    }
+    const item = element("li");
+    const description = element("span", undefined, "event-description");
+    description.append(element("strong", title), element("small", place));
+    item.append(element("span", clock(event.time), "mono muted"), description);
+    return item;
+  });
+  id("events").replaceChildren(...(items.length ? items : [element("li", "No recent events", "muted")]));
+}
+
+function renderStatus() {
+  const now = performance.now();
+  const phase = !ready ? (state ? "Connection lost" : "Connecting")
+    : !state?.playing ? "Standby" : frameCount > 0 && now - frameTime < 3000 ? "On air" : "Waiting for Syphon";
+  const indicator = id("connection");
+  if (indicator.textContent !== phase) indicator.textContent = phase;
+  indicator.dataset.tone = phase === "On air" ? "live" : phase === "Standby" ? "idle" : "wait";
+  const stale = shownTime > 0 && now - shownTime > 2800;
+  id("preview-status").textContent = stale ? "Last Syphon frame" : "Syphon";
+  id("preview-status").dataset.stale = String(stale);
+}
+
+function renderState(next) {
+  if (finite(next.city?.seconds) && next.city.seconds < (state?.city?.seconds ?? 0)) closures.clear();
+  state = next;
+  ready = true;
+  buildControls(next.controls);
+  renderControls();
+  stops.clear();
+  for (const stop of next.stops || []) stops.set(stop[0], stop);
+  const events = next.events || [];
+  for (const event of events) {
+    const payload = event.payload;
+    if (event.kind !== "closure" || !Array.isArray(payload?.edge)) continue;
+    const key = JSON.stringify(payload.edge);
+    if (payload.closed) closures.set(key, payload.edge);
+    else closures.delete(key);
+  }
+  const latestFrame = next.syphon?.frames;
+  if (finite(latestFrame) && latestFrame !== frameCount) {
+    frameCount = latestFrame;
+    frameTime = performance.now();
+  }
+  renderStatus();
+  id("camera-name").textContent = next.camera || "Waiting";
+  id("frame-count").textContent = finite(latestFrame) ? showNumber(latestFrame) + " frames" : "No frames yet";
+  const holds = Object.values(next.holds || {}).filter((time) => time > 0).length;
+  id("hold-count").textContent = holds ? holds + (holds === 1 ? " page hold" : " page holds") : "OSC control";
+  const city = next.city || {};
+  for (const [name, reading] of [["charge", city.charge], ["memory", city.memory], ["disruption", city.disturbance]]) {
+    id(name).textContent = finite(reading) ? showNumber(100 * clamp(reading)) + "%" : "–";
+    id(name + "-meter").value = finite(reading) ? clamp(reading) : 0;
+  }
+  id("map-summary").textContent = finite(city.lit) ?
+    showNumber(city.lit) + " lit · " + showNumber(city.closures) + " closed" : "Waiting for city data";
+  id("clock").textContent = clock(city.seconds);
+  id("diagnostics").textContent = "OSC " + showNumber(next.osc?.port) + " · " + showNumber(next.osc?.received) +
+    " packets · " + showNumber(next.osc?.errors) + " errors · Syphon " + showNumber(next.syphon?.failed) + " dropped";
+  renderVehicle(city);
+  readEvents(events);
+  drawMap();
+}
+
+async function pollState() {
+  if (!document.hidden) {
+    try {
+      const response = await fetch("/api/state", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+      if (!response.ok) throw new Error("State unavailable");
+      const next = await response.json();
+      if (!Array.isArray(next.controls)) throw new Error("Controls unavailable");
+      renderState(next);
+    } catch {
+      ready = false;
+      renderStatus();
+      renderControls();
+    }
+  }
+  setTimeout(pollState, document.hidden ? 1200 : 260);
+}
+
+async function pollPreview() {
+  if (!document.hidden && (shownFrame !== frameCount || !previewURL)) {
+    try {
+      const frame = frameCount;
+      const response = await fetch("/preview.bmp?t=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(1500) });
+      if (response.ok) {
+        const url = URL.createObjectURL(await response.blob());
+        const candidate = new Image();
+        candidate.src = url;
+        try {
+          await candidate.decode();
+          const previous = previewURL;
+          previewURL = url;
+          id("preview").src = url;
+          id("preview").hidden = false;
+          id("preview-empty").hidden = true;
+          id("fullscreen").disabled = !id("picture").requestFullscreen;
+          shownFrame = frame;
+          shownTime = performance.now();
+          if (previous) URL.revokeObjectURL(previous);
+        } catch {
+          URL.revokeObjectURL(url);
+        }
+      }
+    } catch { /* Retry on the next poll. */ }
+  }
+  renderStatus();
+  setTimeout(pollPreview, document.hidden ? 1200 : previewURL ? 180 : 450);
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (!id("fullscreen").disabled) await id("picture").requestFullscreen();
+  } catch {
+    id("action-status").textContent = "Full screen unavailable";
+  }
+}
+id("fullscreen").addEventListener("click", toggleFullscreen);
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
+      event.target.closest?.("input,select,textarea,[contenteditable]")) return;
+  const key = event.key.toLowerCase();
+  if (key === "f") toggleFullscreen();
+  else if (key === "s") fire("vj_signal");
+  else if (key === "d") fire("vj_disrupt");
+  else if (/^[0-9]$/.test(key) && cameras.has(Number(key))) edit({ vj_city_view: Number(key) }, true);
+  else return;
+  event.preventDefault();
+});
+window.addEventListener("pagehide", () => { if (previewURL) URL.revokeObjectURL(previewURL); });
+
+pollState();
+pollPreview();
+</script>
+</body>
+</html>
