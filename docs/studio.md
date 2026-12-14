@@ -13,6 +13,32 @@ Run `make studio` at the project root. Open [Show Studio](http://127.0.0.1:8770/
 
 If preparation fails, open **Activity** for the first error. Restore missing inputs at the indicated paths and check the files again. Rebuild a damaged working copy. If a copied show fails verification, recopy it or use the previous verified folder.
 
+### Three Show films
+
+- [1] Select **Three Show films** in Show Studio. The [player](http://127.0.0.1:8770/films/) starts with Dawn Carrier. Select **Eclipse** to see the first strike. Select **Wings** to jump to 47.67 s. Use the left and right arrow keys to step through the film one frame at a time.
+- [1] Select a Swarm film, then **Compare**. Choose another film or [All four](http://127.0.0.1:8770/films/?scene=armillary&compare=all). The views share one playhead. Select **Film** to inspect one version at full size.
+- [1] Select **Live** to load the 3D scene. Raise **Build** and press **Drop**. Use **Director**, **Wide**, **Close** or **Orbit**. This preview uses local controls. It leaves the current Magic project and prepared shows unchanged.
+- [2] The silent films run at 60 frames per second. At 128 BPM in 4/4, Dawn Carrier lasts 32 bars. Each Swarm loop lasts 8 bars. Studio plays the 1080p MP4. **Download 4K** appears when the checked master is on this Mac. Other checkouts offer **Download 1080p**.
+
+| Film | What to watch | Render ID |
+|---|---|---|
+| [Dawn Carrier](http://127.0.0.1:8770/films/?scene=dawn_carrier) | The sun closes behind the shutter. A footfall sends a wave across the planet. The second release opens both wings. | `dawn_carrier` |
+| [Armillary](http://127.0.0.1:8770/films/?scene=armillary) | Five rings fold into a belt and open on different axes. | `armillary` |
+| [Magnetar](http://127.0.0.1:8770/films/?scene=magnetar) | Blue loops carry particles between the poles. Two jets extend past the crescent. | `magnetar` |
+| [Roche](http://127.0.0.1:8770/films/?scene=roche) | A narrow stream joins the moon to a larger orbit. | `roche` |
+| [Superbloom](http://127.0.0.1:8770/films/?scene=superbloom) | Seven spiral arms open at different times and fold back into the ring. | `superbloom` |
+
+#### Render a film
+
+[2] Run the commands at the project root. Use Node with Playwright, Chrome with WebGPU, FFmpeg, ImageMagick and a Python environment with NumPy. The Three Show checkout uses the kit and the shared GPU lock. In a checkout without the kit, use `node tools/three_film.mjs armillary master` for the first command. The portable renderer uses the Studio lighting pipeline. Its bloom and edges can differ from the kit.
+
+```sh
+python3 tools/gpu_lock.py run --owner armillary -- node tools/three_film.mjs armillary master
+.venv/bin/python tools/three_film_check.py --publish studio/local/films/armillary/master/*" 4K.mp4"
+```
+
+[2] Replace `armillary` in both commands with the render ID. The first command saves a 3840 × 2160 master and a contact sheet in `studio/local/films/<id>/master/`. The second checks the local file and writes the 1080p film and poster to `studio/films/media/`. It does not upload files. Use `node tools/studio_check.mjs films --films` with Studio running to check playback. For the native output check, run `python3 tools/gpu_lock.py run --owner films -- .venv/bin/python tools/three_film_check.py --host` in the Three Show checkout. It uses UDP 19483, page 19484 and the Syphon name `THREE_TEST_FILMS`.
+
 ### Artist workflow
 
 - **Planet-scale robots**. Open the [studies](http://127.0.0.1:8770/machines/). Compare the rounds or select two different rematches. **Live test** lets you set Build, trigger Drop and switch cameras without opening Magic. With the Three Show host and generator installed, **Open pair in Studio** keeps your A and B selections. The default Swarm and Gravity Lattice project stays separate.
