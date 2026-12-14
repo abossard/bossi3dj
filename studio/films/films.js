@@ -1,3 +1,5 @@
+import {bindInput,connectMagic,liveFrame,stopInput} from "./input.js";
+
 const $=id=>document.getElementById(id);
 const movie=$("movie"), seek=$("seek");
 const canvases=[$("first"),$("reference")].map(el=>el.getContext("2d",{alpha:false}));
@@ -18,7 +20,7 @@ for(const entry of variants){
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,"0")).join(":");
 const previews=entry=>"media/"+entry.id;
 const beats=[[0,"Orbit"],[5.7,"Build"],[7.5,"Drop"],[8.85,"Spread"],[12.5,"Return"]];
-let active,other,stage,timer,view="film",playing=true,queue=[],ticket=0;
+let active,other,stage,starting,timer,view="film",playing=true,ticket=0;
 let previous=0,requested=0,loading=false,lastFrame=-1;
 
 function address(){
@@ -43,7 +45,7 @@ function paint(){
   $("first").hidden=$("other").hidden=!side||other===all;
   $("primary").dataset.title=active.title;
   $("other").dataset.title=other?.title||"";
-  $("live").hidden=!live;
+  $("sound").hidden=$("live").hidden=!live;
   $("playback").hidden=movie.hidden=live;
   for(const el of modes){
     el.hidden=el.dataset.view==="compare"&&(feature(active)||variants.length<2);
@@ -67,8 +69,8 @@ function paint(){
       $("cues").append(cue);
     }
   }
-  $("description").textContent=live?"Raise Build. Press Drop to release the "+(feature(active)?"wings.":"swarm.")+
-    " The controls affect this preview only.":side?"All views share the playhead. Select Film to see "+active.title+" on its own.":active.description;
+  $("description").textContent=live?"Choose an input or use Build and Drop. Switch scenes without stopping the music. Audio stays on this device.":
+    side?"All views share the playhead. Select Film to see "+active.title+" on its own.":active.description;
   $("details").textContent=live?"WebGPU · Local preview":
     "1080p · 60 fps · "+(feature(active)?32:8)+" bars at 128 BPM";
   const file=side&&other===all?grid:active;
@@ -102,6 +104,7 @@ function pair(){
   lastFrame=movie.currentTime;
 }
 function sync(){
+  if(view==="live")liveFrame();
   if(!loading&&view!=="live"&&movie.readyState>=2){
     position(movie.currentTime);
     if(lastFrame!==movie.currentTime)pair();
@@ -109,39 +112,29 @@ function sync(){
   requestAnimationFrame(sync);
 }
 
-function control(name,value){
-  queue.push({op:"set",addr:"/vj/"+name,value,hold:true});
-}
-function build(value){
-  $("build").value=value;
-  $("amount").value=value+"%";
-  control("build",value/100);
-  control("energy",.31+.69*value/100);
-}
 function startLive(){
-  announce("Starting live preview…");
+  announce(stage?"":"Starting live preview…");
   $("build").disabled=$("drop").disabled=$("camera").disabled=true;
-  stage=document.createElement("iframe");
-  stage.title=active.title+" live preview";
+  starting=document.createElement("iframe");
+  starting.title=active.title+" live preview";
   const source=feature(active)?active.id:"swarm_variations";
-  stage.src="/machines/live/"+source+"/index.html?seed=9&formation="+active.id;
-  $("primary").prepend(stage);
+  starting.src="/machines/live/"+source+"/index.html?seed=9&formation="+active.id;
+  $("primary").prepend(starting);
   const start=performance.now();
   timer=setInterval(()=>{
-    const kit=stage.contentWindow?.__kit;
+    const kit=starting.contentWindow?.__kit;
     if(kit?.error||performance.now()-start>30000){
       clearInterval(timer);
+      starting.remove();
+      starting=null;
+      stopInput();
       announce("Live preview could not start. Select Film to play the recording.");
     }else if(kit?.ready&&kit.frames>1){
       clearInterval(timer);
-      const apply=kit.controls.apply;
-      kit.controls.apply=(messages,now)=>{
-        if(!queue.length)return apply(messages,now);
-        apply([...messages,...queue],now);
-        queue.length=0;
-      };
-      control("cam",+$("camera").value);
-      build(+$("build").value);
+      stage?.remove();
+      stage=starting;
+      starting=null;
+      bindInput(kit);
       $("build").disabled=$("drop").disabled=$("camera").disabled=false;
       $("details").textContent=kit.backend.toUpperCase()+" · Local preview";
       announce();
@@ -171,9 +164,13 @@ async function select(item,mode="film",partner,record=true){
   if(view!=="live")previous=loading?requested:movie.currentTime;
   requested=active&&active.seconds===item.seconds?Math.min(previous,item.seconds-1/60):0;
   clearInterval(timer);
-  stage?.remove();
-  stage=null;
-  queue.length=0;
+  starting?.remove();
+  starting=null;
+  if(mode!=="live"){
+    stage?.remove();
+    stage=null;
+    if(view==="live")stopInput();
+  }
   movie.pause();
   lastFrame=-1;
   other=partner===all&&variants.length===4?all:
@@ -217,13 +214,6 @@ $("play").onclick=()=>playback(!playing);
 movie.onseeked=pair;
 movie.onclick=$("first").onclick=$("reference").onclick=$("play").onclick;
 seek.oninput=()=>jump(+seek.value);
-$("build").oninput=()=>build(+$("build").value);
-$("camera").onchange=()=>control("cam",+$("camera").value);
-$("drop").onclick=()=>{
-  build(0);
-  control("energy",1);
-  queue.push({op:"fire",addr:"/vj/drop",strength:1});
-};
 $("full").onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
   else if($("screens").requestFullscreen)$("screens").requestFullscreen();
@@ -244,6 +234,7 @@ function restore(){
   const query=new URLSearchParams(location.search);
   const compare=query.get("compare")==="all"?all:choose(query.get("compare"));
   select(choose(query.get("scene"))||entries[0],query.get("live")==="1"?"live":compare?"compare":"film",compare,false);
+  if(view==="live"&&query.get("input")==="magic")connectMagic();
 }
 window.addEventListener("popstate",restore);
 restore();
