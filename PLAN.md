@@ -2,6 +2,10 @@
 
 [Goal](GOAL.md) · [Soundcheck and dependencies](docs/studio.md) · [Project terms](GLOSSARY.md) · [Current decisions](https://github.com/abossard/bossi3dj/issues/33)
 
+## Current production
+
+- [4] [SYNTH-BORG / The inhabited night](docs/synth-borg.md) covers the first city Planet, autonomous vehicles, interaction hooks, music, visual review and the complete route to a prepared show.
+
 ## Work in order
 
 - [x] Design the soundcheck view. Show the picture, selected files, changes since rehearsal, next action and the reason a show can or cannot start.
