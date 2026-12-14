@@ -191,6 +191,7 @@ def start(scene,osc_port=9201,page_port=9210,name="CAM_OUT",seed=None):
     def show():
         for win in bpy.context.window_manager.windows:
             if win.scene!=scene:continue
+            win.screen.show_statusbar=False
             for area in win.screen.areas:
                 if area.type!="VIEW_3D":continue
                 view=area.spaces.active

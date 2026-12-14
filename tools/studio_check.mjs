@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const url = process.env.STUDIO_URL || "http://127.0.0.1:8770/";
-const out = resolve("studio/local/check", process.argv[2] || "review");
+const out = resolve("studio/local/check", process.argv.slice(2).find(a=>!a.startsWith("--")) || "review");
 mkdirSync(out,{recursive:true});
 const liveMachines=process.argv.includes("--live-machines");
 const films=process.argv.includes("--films");
@@ -64,9 +64,9 @@ const shot = async (name,width=1440,height=960)=>{
   assert.deepEqual(metrics.overflow,[]);
   await page.screenshot({path:`${out}/${name}.png`,animations:"disabled"});
 };
-const waitDone = async ()=>{
+const waitDone = async (timeout=120000)=>{
   await page.waitForFunction(()=>document.getElementById("banner").hidden ||
-    document.querySelector("#banner .warn"), null, {timeout:120000});
+    document.querySelector("#banner .warn"), null, {timeout});
   const job=await (await fetch(url+"api/job")).json();
   assert.equal(job.state,"done",job.log);
 };
@@ -76,6 +76,78 @@ const submit = async button=>{
   assert.equal((await result).status(),200);
   await page.locator("#banner").waitFor({state:"visible"});
 };
+
+async function checkBorg() {
+  const state=async()=>await (await fetch(url+"api/show?id=borg")).json();
+  const archives=async()=>await (await fetch(url+"api/shows")).json();
+  await open("borg");
+  await page.locator("#title").filter({hasText:"SYNTH-BORG"}).waitFor();
+  assert.equal(await page.locator("#variant").inputValue(),"borg");
+  assert.match(await page.locator("#meta").innerText(),/Live Blender 5\.3/);
+  if(process.argv.includes("--build")) {
+    await submit("build");
+    await waitDone(300000);
+  }
+  const original=await state();
+  assert.equal(original.current,true,"Build a current SYNTH-BORG edition before this check.");
+  await page.locator("#prepare:enabled").waitFor();
+  const refresh = page.getByRole("button",{name:"Refresh source files"});
+  await refresh.click();
+  await page.locator("#toast").filter({hasText:"Project files checked"}).waitFor();
+  assert.equal((await state()).build.version,original.build.version);
+  assert.equal(await page.locator("#preview").isEnabled(),true);
+  if (original.review) {
+    assert.ok(original.shots.length>1);
+    await page.locator('.borg-gallery [data-do="borgShot"]').nth(1).click();
+    await page.locator("#screen img").waitFor();
+    await page.locator('.borg-gallery [data-do="borgShot"]').first().click();
+    await action("play");
+    await page.waitForFunction(()=>document.querySelector("#screen video")?.currentTime>0.25);
+    await action("play");
+    assert.equal(await page.locator("#source .warn").count(),original.review.matched?0:1);
+  }
+  await shot("01-borg-desktop");
+  await shot("02-borg-phone",390,844);
+  await page.setViewportSize({width:1440,height:960});
+  const before=new Set((await archives()).map(entry=>entry.name));
+  await action("prepare");
+  await page.locator("#body").getByText("synth_borg.magic",{exact:true}).waitFor();
+  await submit("pack");
+  await waitDone(300000);
+  const after=await archives();
+  assert.ok([...before].every(name=>after.some(entry=>entry.name===name)),"Existing show folders changed");
+  const archive=after.find(entry=>entry.id==="borg"&&!before.has(entry.name));
+  assert.ok(archive?.download,"The prepared ZIP is missing.");
+  assert.equal(archive.version,original.build.version);
+  const download=page.locator('dialog[open] a[download][href="'+archive.download+'"]');
+  await download.waitFor();
+  const result=page.waitForEvent("download",{timeout:120000});
+  await download.click();
+  const zip=await result;
+  assert.equal(zip.suggestedFilename(),archive.name+".zip");
+  const zipPath=resolve(out,archive.name+".zip");
+  await zip.saveAs(zipPath);
+  execFileSync("/usr/bin/unzip",["-tq",zipPath]);
+  const relocated=resolve(out,"Relocated SYNTH-BORG");
+  mkdirSync(relocated,{recursive:true});
+  execFileSync("/usr/bin/ditto",["-x","-k",zipPath,relocated]);
+  const folder=resolve(relocated,archive.name);
+  const packageInfo=JSON.parse(readFileSync(resolve(folder,"show.json"),"utf8"));
+  assert.equal(packageInfo.blend,"blender/scenes/synth_borg.blend");
+  assert.equal(packageInfo.project,"synth_borg.magic");
+  assert.equal(packageInfo.portable,true);
+  assert.deepEqual(packageInfo.slots,[]);
+  assert.ok(packageInfo.files["blender/scenes/synth_borg/control.html"]);
+  assert.ok(!Object.keys(packageInfo.files).some(p=>p.includes("synthwave_pyramids.blend")));
+  execFileSync("python3",["-m","studio.build","verify",folder]);
+  const verified=page.waitForResponse(r=>r.url().endsWith("/api/action"));
+  await download.locator("..").locator('[data-do="verify"]').click();
+  assert.equal((await verified).status(),200);
+  await waitDone();
+  assert.equal((await archives()).find(entry=>entry.name===archive.name).report.passed,true);
+  await shot("03-borg-prepared");
+  assert.deepEqual(errors,[]);
+}
 async function checkThree() {
   if (process.argv.includes("--capture")) {
     await open("synthetic");
@@ -828,6 +900,8 @@ try {
   } else if(process.argv.includes("--guide")){
     await page.goto(pathToFileURL(resolve(out,"index.html")).href);
     await shot("22-guide",1440,1024);
+  } else if(process.argv.includes("--borg")){
+    await checkBorg();
   } else if(process.argv.includes("--island")){
     assert.equal(new URL(url).port,"18771","Use a separate release checkout for this check");
     await page.goto(url);

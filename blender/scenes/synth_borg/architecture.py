@@ -349,3 +349,39 @@ def corner():
         b.box("black",x,side*44,h,6,5,32,cut=.13)
         sign(b,x,side*44,h,30,"cyan" if x%3 else "magenta")
     return b
+
+def old_quarter():
+    b=Batch()
+    rng=Random(WORLD+2)
+    for ring,(r,h,begin,end) in enumerate(((176,193,-2.96,.38),(201,211,.61,2.73),(197,193,3.47,5.86))):
+        count=int((end-begin)*r/10)
+        for i in range(count):
+            a=begin+(end-begin)*i/count
+            t=begin+(end-begin)*(i+1)/count
+            for radius,material,z,width in ((r,"hull",h,9),(r-5,"route",h+.32,.65),
+                                           (r+4,"service" if i%5==1 else "panel",h+2,1.25)):
+                pos=lambda theta:(120+radius*cos(theta),-120+radius*sin(theta),z)
+                b.beam(material,pos(a),pos(t),width)
+            if i%7==0:
+                x,y=120+r*cos(a),-120+r*sin(a)
+                b.box("industrial",x,y,h-8,19,11,13,a,cut=.3)
+                b.box("amber",x,y,h+5,3.12,.57,.37,a)
+    for j in range(87):
+        a=rng.uniform(.56,2.18)
+        x=120+94*cos(a)
+        y=-120+94*sin(a)
+        if y>-47 or not 48<x<192:continue
+        h=rng.uniform(8,37)
+        b.drum("iron",x,y,-.3,3.72,h)
+        b.drum("amber",x,y,h-.46,3.82,.32)
+    for i in range(4):
+        last=None
+        for j in range(28):
+            t=j/27
+            point=(-180+117*t,-42-1.83*i+1.4*sin(pi*t),19+1.25*i-5.57*sin(pi*t))
+            if last:b.beam("black",last,point,.13)
+            last=point
+    for n in range(3):
+        z=213+n*1.89
+        b.beam(("iron","amber","panel")[n],(-105,-138,z),(124,113,z),(.91,.42,4)[n])
+    return b

@@ -10,7 +10,7 @@ import numpy as np
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
-from synth_borg.architecture import Batch,avenues,build_block,corner,districts,platforms
+from synth_borg.architecture import Batch,avenues,build_block,corner,districts,platforms,old_quarter
 from synth_borg.exchange import exchange
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
@@ -114,6 +114,7 @@ def make(width=4096):
     scene.render.resolution_x,scene.render.resolution_y=1920,1080
     scene.render.resolution_percentage=100
     scene.render.fps=60
+    scene.render.use_border=True
     scene.frame_end=216000
     scene.sync_mode="FRAME_DROP"
     scene.render.image_settings.file_format="PNG"
@@ -144,7 +145,7 @@ def make(width=4096):
     for key,b in batches.items():
         name="District.%d.%d"%key
         add(items["City"],name,data(name,b,mats))
-    for label,build in (("Street",roads),("Access",avenues),("Platforms",platforms),("Arcade",corner)):
+    for label,build in (("Street",roads),("Access",avenues),("Platforms",platforms),("Arcade",corner),("Freight loop",old_quarter)):
         add(items["Stations"],label,data(label,build(),mats))
     b=Batch()
     b.mesh(*exchange())
@@ -176,12 +177,17 @@ def make(width=4096):
 
 def loader():
     text=bpy.data.texts.new("Borg.start.py")
-    text.from_string("""import sys, bpy
+    text.from_string("""import os, sys, bpy
 from pathlib import Path
 folder = Path(bpy.path.abspath('//'))
 sys.path[:0] = [str(folder), str(folder.parent)]
 from synth_borg.runtime import start
-start(bpy.context.scene)
+scene=next(s for s in bpy.data.scenes if s.get('borg'))
+if bpy.context.window:bpy.context.window.scene=scene
+if os.environ.get("BOSSI3DJ_BORG_TEST")=="1":
+    start(scene,19472,19473,"BORG_TEST")
+else:
+    start(scene)
 """)
     text.use_module=True
     return text

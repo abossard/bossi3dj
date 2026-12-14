@@ -62,3 +62,10 @@
 - [2] Empty mass and payload change thrust response, acceleration, braking and lean. The Ride camera follows with separate position, aim, lens and bank dynamics. The default 144 vehicles passed 180 seconds at a minimum projected hull margin of 2.027 m. A 384-vehicle stress run found an overlap, so its clearance remains under investigation.
 - [2] The fourth Blender study contains 503,776 faces. The terminal has a bright boarding door, wet platforms and ribbed decks. The district shader changes the palette under a common night sky. The swarm has small moving bodies and lamp pairs.
 - [3] Next. Inspect visibility and camera movement on the curved lanes. Test a physical blockage and delayed recovery, then validate the Studio package.
+
+### Reopened city
+
+- [2] The terminal and city have 507,832 faces. Four generated texture files are packed, including the 4096 × 2048 orbital surface. The 18 × 18 field is generated in memory. After loading the saved scene in the current Blender, the camera, 256 objects and registered loader were present. All seven sampled cameras had non-black pictures.
+- [2] On the same detour, an empty passenger service docked at 53.5 s and a full one at 64.0 s. Assumptions are 85 kg per person and 1,250 kg per freight unit. After moving freight stop lines, the 384-vehicle stress check passed with 1.206 m minimum projected hull clearance. The standard 144-vehicle run matched at 30, 60 and 120 updates per second.
+- [2] Profiling the slow run located the main cost in Blender interface notifications. The live workspace now hides the status bar. Keep the 1920 × 1080 Syphon output and bloom.
+- [2] Show Studio staged the reviewed file, generated Magic and signed the launcher. Version `dc46a894174d` verified 22 files. Next check the relocated package and live controls against this version. The final recording must refer to the exact build. No audience review is required.
