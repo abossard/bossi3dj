@@ -91,6 +91,7 @@ class DescribeTests(unittest.TestCase):
     def test_each_scene_shows_the_rows_its_scenes_field_names(self):
         cases = [("planet", {"vj_path", "vj_target", "vj_height"}, {"vj_grid", "vj_grid_speed"}),
                  ("island", {"vj_grid", "vj_grid_speed"}, {"vj_path", "vj_target", "vj_height"}),
+                 ("borg", {"vj_city_view", "vj_rider", "vj_swarm", "vj_signal", "vj_disrupt"}, {"vj_path", "vj_grid", "vj_clip"}),
                  ("robot", {"vj_clip", "vj_clip_frame", "vj_angle"}, {"vj_path", "vj_grid", "vj_live_layer"})]
         self.assertEqual(sorted(s for s, _i, _o in cases), sorted(contract.BLENDER_SCENES))
         for scene, shown, hidden in cases:
