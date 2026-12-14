@@ -435,6 +435,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not (native.status() or {}).get("ready"):
                     return self.reply({"error": "Prepare Three Live again."}, 409)
                 return self.stream(native.ZIP)
+            if path == "/native/rehearsal.mp4" and (native.status() or {}).get("preview"):
+                return self.stream(native.PREVIEW)
+            if path == "/native/drive" and (native.status() or {}).get("ready"):
+                guide = native.APP/"Contents/Resources/Drive.html"
+                code = guide.read_bytes().split(b'<script type="module">',1)[1].split(b"</script>",1)[0]
+                return self.stream(guide, code)
+            if path == "/native/OSC.txt" and (native.status() or {}).get("ready"):
+                return self.stream(native.APP.parent/"OSC.txt")
             if path == "/api/show":
                 return self.reply(details(parse_qs(url.query)["id"][0]))
             if path == "/api/shows":

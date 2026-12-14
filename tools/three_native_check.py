@@ -232,7 +232,27 @@ def check_controls(player):
     command(player, "controls")
     time.sleep(.6)
     window_grab(player,"inspector","inspect")
-    sheet("controls", ["inspector"], 1, (480,600))
+    command(player, "manual")
+    wait_for(lambda d:d["kit"]["values"]["/vj/autofocus"]["value"] == 0 and
+             abs(d["kit"]["values"]["/vj/focus"]["value"]-.43) < .001)
+    command(player, "reset")
+    wait_for(lambda d:d["kit"]["values"]["/vj/autofocus"]["value"] == 1)
+    command(player, "compare")
+    wait_for(lambda d:d["kit"]["values"]["/vj/post"]["value"] == 0)
+    command(player, "compare")
+    wait_for(lambda d:d["kit"]["values"]["/vj/post"]["value"] == 1)
+    groups = ["Lens","Light effects","Colour grade","Pulse effects","Drive","Skin","Live"]
+    for i,group in enumerate(groups):
+        command(player, group)
+        time.sleep(.42)
+        if group == "Colour grade":
+            command(player, "silver")
+            wait_for(lambda d:d["kit"]["values"]["/vj/grade"]["value"] == 5)
+        window_grab(player, f"page-{i}", "inspect")
+        if group == "Colour grade":
+            command(player,"reset")
+            wait_for(lambda d:d["kit"]["values"]["/vj/grade"]["value"] == 1)
+    sheet("controls", [f"page-{i}" for i in range(len(groups))], 4, (480,900))
     command(player, "controls")
     cut(3)
     command(player,"pull")
@@ -264,10 +284,13 @@ def check_controls(player):
     send(*[(r["name"],r["default"]) for r in rows if r["kind"]!="trigger" and r["name"] not in ("scene","flight_auto")])
     command(player,0)
     data=wait_for(lambda d:d["kit"]["scene_name"]=="Ready · Swarm")
+    before=data["kit"]["values"]["engine.pressure"]["value"]
     n=data["kit"]["values"]["/vj/pulse"]["hits_total"]
     command(player,"pulse")
     data=wait_for(lambda d:d["kit"]["values"]["/vj/pulse"]["hits_total"]==n+1)
     assert data["kit"]["scene_name"]=="Ready · Swarm"
+    assert data["kit"]["values"]["engine.fragments"]["value"] > 0
+    assert data["kit"]["values"]["engine.pressure"]["value"] < before
     command(player,"cue")
     for phase in ("Launch","Climb","Coast","In the rings","Braking","Landed"):
         wait_for(lambda d:d["kit"]["scene_name"]==phase+" · Swarm",20)
@@ -302,9 +325,11 @@ def check_optics():
         cut(0)
         base=look("sharp", time_scale=0, grain=0, aperture=0, cam=11)
         tracking=look("track",aperture=.91,autofocus=1)
-        near=look("near",focus=.32,autofocus=0)
-        far=look("far",focus=.85)
+        near=look("near",focus=.445,autofocus=0)
+        far=look("far",focus=.58)
         print("Focus deltas", np.mean(abs(base-tracking)),np.mean(abs(near-far)))
+        assert np.mean(abs(base-tracking))>1 and np.mean(abs(near-far))>1
+        assert np.abs(np.diff(near,axis=1)).mean() > np.abs(np.diff(far,axis=1)).mean()
         look("body",autofocus=1,cam=0,aperture=.3)
         look("ghosts",flare=.88,streak=.91,diffusion=.44)
         look("mist",mist=.6,flare=.23,streak=.24,diffusion=.13)
@@ -312,13 +337,140 @@ def check_optics():
         look("bloom",post=1,mist=.085,bloom=1,bloom_radius=.86,threshold=.19)
         sheet("lens",["sharp","track","near","far","body","ghosts","mist","raw","bloom"],3)
         look("colour",cam=1,bloom=.42,bloom_radius=.44,threshold=.43)
+        prints=[]
         for i in range(8):
-            look("stock-"+str(i),grade=i,grade_mix=1)
+            print_luma=look("stock-"+str(i),grade=i,grade_mix=1)
+            assert np.mean(print_luma>250)<.025
+            assert all(np.mean(abs(other-print_luma))>1 for other in prints)
+            prints.append(print_luma)
         sheet("stocks",["stock-"+str(i) for i in range(8)],2)
         for i in [2,3,4,9,10,11,12]:
-            look("plain-"+str(i),scene=i,cam=0,post=0)
-            look("stage-"+str(i),post=1,grade_mix=.6,grade=1,aperture=.29)
+            raw=look("plain-"+str(i),scene=i,cam=0,post=0)
+            grade=look("stage-"+str(i),post=1,grade_mix=.6,grade=1,aperture=.29)
+            assert np.corrcoef(raw[::4,::4].ravel(),grade[::4,::4].ravel())[0,1]>.72
+            if i in (2,3,4):
+                assert grade.mean() < raw.mean()+6
         sheet("stage",[p+str(i) for i in [2,3,4,9,10,11,12] for p in ("plain-","stage-")],2)
+
+
+def sweep():
+    changes={}
+    with launch() as player:
+        command(player,"controls")
+        command(player,"Drive")
+        time.sleep(.5)
+        window_grab(player,"power")
+        command(player,"model")
+        time.sleep(1.7)
+        window_grab(player,"model","modelShot")
+        sheet("model",["power","model"],1,(480,350))
+        command(player,"controls")
+        defaults={r["name"]:r["default"] for r in state()["kit"]["controls"]}
+        for title,settings,knobs in [
+            ("lens",dict(cam=0,aperture=.4,autofocus=1,mist=.07,bloom=.53,grade=1,grade_mix=.8),
+             dict(post=0,zoom=.65,aperture=.9,distortion=.05,fringe=1,bloom=1,bloom_radius=1,
+                  threshold=.08,flare=1,streak=1,mist=.52,diffusion=1,halation=1,grade=6,grade_mix=0,
+                  exposure=.75,contrast=.82,saturation=0,temperature=.79,tint=.14,lift=.65,shoulder=1,
+                  vignette=1,grain=1)),
+            ("close",dict(cam=11,aperture=.93,focus=.57,autofocus=0,iris=0,anamorphic=.2),
+             dict(autofocus=1,focus=.444,iris=4,anamorphic=1)),
+            ("skin",dict(cam=11,aperture=.06,autofocus=1,tissue=1),
+             dict(tissue=0,wetness=0,veins=0,skin_scale=.08,iridescence=0)),
+            ("burst",dict(cam=1,aperture=.1),dict(sparks=0,lasers=0,fire=0,breath=0,
+                  beam_spread=.06,pulse_hue=.88,afterglow=0))]:
+            if title=="burst":
+                send(("time_scale",.5),("cam",1),("pulse",1),("pulse",0))
+                wait_for(lambda d:d["kit"]["values"]["engine.fragments"]["value"]>0)
+                time.sleep(.19)
+            base=look("base-"+title,time_scale=0,**settings)
+            still=look("repeat-"+title,time_scale=0)
+            noise=np.mean(abs(base-still))
+            print("Held difference",title,noise,flush=True)
+            prev={}
+            for key,value in knobs.items():
+                luma=look("wire-"+key,**(prev|{key:value}))
+                delta=float(np.mean(abs(luma-base)))
+                changes[key]=round(delta,5)
+                prev={key:settings.get(key,defaults[key])}
+            send(*prev.items())
+            print("Response",title,{k:changes[k] for k in knobs},flush=True)
+        assert state()["osc"]["queue_dropped"]==0
+    (OUT/"sweep.json").write_text(json.dumps(changes,indent=2)+"\n")
+    assert min(changes.values())>0, changes
+
+
+def record():
+    from studio.projects import mp,read,save,sha
+    from studio.build import check_movie
+    from studio.preview import check_motion
+    seconds=48
+    movie=OUT/"Three Live.mp4"
+    source=read(OUT.parent/"build.json")["sources"]
+    ready=OUT/"capture.ready"
+    ready.unlink(missing_ok=True)
+    cues=[
+        (2.85,dict(autofocus=1,aperture=.39,pulse=1)),
+        (4,dict(cam=1,aperture=.22,zoom=.54)),
+        (4.8,dict(pulse=1,lasers=.87,beam_spread=.8)),
+        (6,dict(launch=1,wing_spread=.68,stroke=.71,throttle=.71)),
+        (7.9,dict(build=0,cam=0,zoom=.49)),
+        (10.5,dict(pulse=1,pulse_hue=.54,bank=.56)),
+        (13.8,dict(cam=2,grade=2,grade_mix=.67)),
+        (16.1,dict(pulse=1,bank=.43)),
+        (17.3,dict(cam=0,grade=1,bank=.5)),
+        (21.4,dict(cam=1,pulse_hue=.41,pulse=1,wing_spread=.54)),
+        (24.7,dict(cam=0,grade=3,grade_mix=.64)),
+        (29,dict(pulse=1,grade=1,grade_mix=.66)),
+        (32.7,dict(cam=4,grade=6,grade_mix=.59,pulse=1)),
+        (35.1,dict(scene=1,cam=1,grade=1,grade_mix=.71,drop=1,pulse=1)),
+        (38.4,dict(scene=3,cam=0,gravity=1,gravity_x=.31,gravity_y=.43,grade=2,grade_mix=.36)),
+        (40.4,dict(gravity=0,pulse=1)),
+        (42.5,dict(scene=4,cam=0,grade=0,drop=1)),
+        (43.4,dict(pulse=1)),
+        (45.6,dict(scene=0,cam=11,grade=1,aperture=.62,pulse=1,afterglow=.9))
+    ]
+    with launch():
+        send(("cam",11),("autofocus",0),("focus",.44),("aperture",.8),("tissue",.96),
+             ("wetness",.94),("veins",.81),("cooling",.46),("collector",.91))
+        wait_for(lambda d:d["kit"]["values"]["/vj/cam"]["value"]==11)
+        capture=subprocess.Popen([mp.SYPHON_PYTHON,ROOT/"tools/syphon_record.py","--app","three-host",
+            "--server",SERVER,"--wall-clock","--seconds",str(seconds),"--size","1920x1080","--fps","30",
+            "--hardware-h264","--hardware-bitrate","28M","--ready",ready,"--vflip","--out",movie],
+            env=dict(os.environ,PYTHONPATH=mp.SYPHON_PATH))
+        try:
+            start=time.monotonic()
+            while not ready.exists():
+                assert capture.poll() is None and time.monotonic()-start<12
+                time.sleep(.01)
+            start=time.monotonic()
+            for tick in range(seconds*30):
+                target=tick/30
+                time.sleep(max(0,start+target-time.monotonic()))
+                while cues and target>=cues[0][0]:
+                    at,values=cues.pop(0)
+                    send(*values.items(),*((k,0) for k in ("pulse","launch","drop") if k in values))
+                    print(at,values,flush=True)
+                if target<2.8:
+                    send(("focus",.44+.132*target/2.8))
+                elif 4<target<6:
+                    send(("build",.37*(target-4)))
+                elif 38.4<target<40.4:
+                    send(("gravity_x",.31+.177*(target-38.4)),("gravity_y",.43+.09*(target-38.4)))
+            assert capture.wait(timeout=18)==0
+            data=state()
+            print("Recorded cue stream",data["osc"],flush=True)
+            assert data["osc"]["messages_dropped"]==data["osc"]["queue_dropped"]==0
+        finally:
+            if capture.poll() is None:
+                capture.terminate()
+                capture.wait(timeout=6)
+            ready.unlink(missing_ok=True)
+    check_movie(movie,seconds*30,[1920,1080],30)
+    motion=check_motion(movie)
+    print(motion,flush=True)
+    save(movie.with_suffix(".json"),dict(sources=source,sha256=sha(movie),**motion))
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",movie,"-vf",
+                    "fps=0.625,scale=480:270,tile=5x6:padding=3:margin=3","-frames:v","1","-q:v","2",OUT/"record.jpg"],check=True)
 
 
 def check_magic():
@@ -352,6 +504,10 @@ def check_magic():
 
 if __name__ == "__main__" and MAGIC:
     check_magic()
+elif __name__ == "__main__" and "--sweep" in sys.argv:
+    sweep()
+elif __name__ == "__main__" and "--record" in sys.argv:
+    record()
 elif __name__ == "__main__" and "--optics" in sys.argv:
     check_optics()
 elif __name__ == "__main__":

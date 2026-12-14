@@ -2,7 +2,7 @@ import * as T from "three/webgpu";
 import {Fn,abs,attribute,cameraViewMatrix,cameraWorldMatrix,dot,exp,float,
   min,mix,normalize,positionGeometry,pow,smoothstep,texture,uniform,uv,
   varyingProperty,vec2,vec3,vec4} from "three/tsl";
-import {swarm} from "../dawn_carrier/transfer.js";
+import {swarm,tilt} from "../dawn_carrier/transfer.js";
 
 const {PI,sin,cos,sqrt}=Math;
 const V=T.Vector3,capacity=4096,lines=22;
@@ -89,6 +89,7 @@ export function emission(scene,post,index,noise,seed){
   const center=new V(),mouth=new V(),front=new V(),side=new V(),up=new V(),right=new V();
   const source=[new V(),new V()],last=new V(),carry=new V(),delta=new V(),axis=new V();
   const end=new V(),perp=new V(),along=new V(),view=new V();
+  const normal=new V(),radial=new V(),tangent=new V();
   const particles=[];
   let scale=1,age=12,amount=0,clock=0,oldMode=-1;
   const fraction=[0,0,0];
@@ -96,7 +97,7 @@ export function emission(scene,post,index,noise,seed){
   function spawn(kind,amp){
     const speed=random(),roll=random()*PI*2,width=sqrt(random());
     const p=particles[active]??(particles[active]={p:new V(),v:new V()});
-    const fromTip=kind===0&&random()<.68;
+    const fromTip=kind===0&&random()<.38;
     const launch=fromTip?source[random()<.5?0:1]:mouth;
     p.p.copy(launch);
     const r=(fromTip?.24:.14)*scale*width;
@@ -106,7 +107,7 @@ export function emission(scene,post,index,noise,seed){
     if(fromTip)p.v.multiplyScalar(-.42).addScaledVector(up,scale*(random()*10-3));
     const cone=scale*(kind===0?11:kind===1?3.6:4.7)*width;
     p.v.addScaledVector(up,cone*cos(roll)).addScaledVector(side,cone*sin(roll)).addScaledVector(carry,.79);
-    p.size=scale*(kind===0?.015+.033*random():kind===1?.24+.32*random():.39+.61*random());
+    p.size=scale*(kind===0?.015+.033*random():kind===1?.117+.378*random()**2:.39+.61*random());
     p.life=(kind===0?.61+random()*1.46:kind===1?.21+random()*.42:.82+random()*1.26);
     p.kind=kind;p.seed=random();p.age=0;p.amp=amp;p.unit=scale;
     active++;
@@ -118,6 +119,7 @@ export function emission(scene,post,index,noise,seed){
     const field=index===3||index===0&&c.cam>=5&&c.cam<=10;
     const bird=post.bird&&!field?post.bird:null;
     const mode=field?3:index;
+    const planet=field||index===2||index>=5&&index<=8;
     camera.updateMatrixWorld(true);
     if(bird){
       bird.skull.updateWorldMatrix(true,false);
@@ -132,21 +134,54 @@ export function emission(scene,post,index,noise,seed){
         source[i].set(-6.42,.05,0).applyMatrix4(feather.matrixWorld);
       }
       scale=1;
-    }else{
+    }else if(post.study){
+      const {beak,sun}=post.study;
+      beak.updateWorldMatrix(true,false);
+      mouth.set(2.51,-.25,0).applyMatrix4(beak.matrixWorld);
+      front.set(1,-.15,0).transformDirection(beak.matrixWorld);
+      up.set(.15,1,0).transformDirection(beak.matrixWorld);
+      side.crossVectors(front,up).normalize();
+      sun.getWorldPosition(center);
+      for(let i=0;i<2;i++)source[i].copy(center).addScaledVector(side,i?1:-1);
+      scale=1;
+    }else if(planet){
+      center.set(0,0,0);
       if(field)center.copy(swarm);
-      else if(index===9)center.set(-1.4,9.2,0);
-      else if(index===11)center.set(0,23,3);
-      else center.set(0,0,0);
-      const planet=field||index===2||index>=5&&index<=8;
-      const radius=field?42:planet?1:0;
-      scale=field?7.6:planet?.184:index===9?1:index===12?4.1:3.5;
+      const radius=field?42:1;
+      scale=radius*.136;
+      if(field)normal.set(sin(tilt),cos(tilt),0);
+      else if(index===2)normal.set(-.23,1,.33);
+      else if(index===5)normal.set(-.47,.83,.39);
+      else if(index===6)normal.set(.38,.91,.19);
+      else if(index===7)normal.set(0,.831,-.518);
+      else normal.set(-.157,.61,.77);
+      normal.normalize();
+      view.subVectors(camera.position,center).normalize();
+      right.crossVectors(view,normal).normalize();
+      radial.crossVectors(normal,right).normalize().multiplyScalar(.71)
+        .addScaledVector(right,index%2?.69:-.69).normalize();
+      tangent.crossVectors(normal,radial).normalize();
+      if(index===6)radial.copy(normal);
+      mouth.copy(center).addScaledVector(radial,radius*1.06);
+      front.copy(tangent).multiplyScalar(.56).addScaledVector(radial,.73).normalize();
+      if(index===6)front.copy(normal);
+      up.copy(normal);
+      side.copy(tangent);
+      for(let i=0;i<2;i++){
+        source[i].copy(mouth).addScaledVector(tangent,(i?1:-1)*scale*.52);
+        if(index===6&&i===1)source[i].copy(center).addScaledVector(normal,-radius*1.04);
+      }
+    }else{
+      center.set(0,0,0);
+      if(post.lock)center.set(0,post.lock.y,post.lock.z);
+      scale=index===12?3.2:index===11?2.2:2.6;
       view.subVectors(camera.position,center).normalize();
       right.set(1,0,0).applyQuaternion(camera.quaternion);
       side.copy(view);
       up.set(0,1,0).applyQuaternion(camera.quaternion);
       front.copy(right).multiplyScalar(.826).addScaledVector(up,.56).normalize();
-      mouth.copy(center).addScaledVector(up,radius*.63).addScaledVector(right,-.68*radius)
-        .addScaledVector(view,planet?radius*.54:scale*1.2);
+      mouth.copy(center).addScaledVector(view,index===10?9.34:index===11?.61:scale*1.2);
+      if(post.lock)front.copy(up);
       for(let i=0;i<2;i++)source[i].copy(mouth).addScaledVector(right,scale*(i?1:-1)*1.38);
     }
     post.emitter=center;
@@ -174,16 +209,27 @@ export function emission(scene,post,index,noise,seed){
     if(beams.visible){
       for(let i=0;i<lines;i++){
         const j=i*4,k=(i%11)/10-.5,s=i<11?-1:1;
-        const from=source[i<11?0:1];
-        const angle=(.071+c.beam_spread*1.19)*k+.168*sin(age*3.1+s)+.23*s;
-        along.copy(front).multiplyScalar(-cos(angle)).addScaledVector(up,sin(angle)+.11)
-          .addScaledVector(side,s*(.31+.28*cos(age*2+k))).normalize();
-        if(!bird)along.copy(up).multiplyScalar(s*cos(angle)).addScaledVector(right,sin(angle)).normalize();
-        end.copy(from).addScaledVector(along,scale*(18+6*c.beam_spread));
+        const wing=(bird||post.study)&&i%4===0;
+        const from=(bird||post.study)&&!wing?mouth:source[i<11?0:1];
+        const phase=i*31.79+index*2.271;
+        const angle=(.06+c.beam_spread*1.36)*(k+.043*cos(phase))+.114*sin(age*3+s+index);
+        const range=(.79+.19*cos(i*2.366+age)+.07*sin(phase))*(1+.26*c.beam_spread);
+        if(bird||post.study){
+          along.copy(front).multiplyScalar((wing?-1:1)*cos(angle)).addScaledVector(up,sin(angle))
+            .addScaledVector(side,s*(.21+.147*cos(phase+age))).normalize();
+        }else if(planet){
+          along.copy(tangent).multiplyScalar(s*cos(angle)).addScaledVector(normal,sin(angle)*.78)
+            .addScaledVector(radial,.16+.24*sin(phase+age)).normalize();
+          if(index===6)along.copy(normal).multiplyScalar(-s).addScaledVector(tangent,sin(angle)).normalize();
+        }else{
+          const a=index===11?angle+.72*s:angle+.24*s;
+          along.copy(up).multiplyScalar(index===11?.79:s*cos(a)).addScaledVector(right,sin(a)).normalize();
+        }
+        end.copy(from).addScaledVector(along,scale*range*(planet?12.7:wing?6.7:bird||post.study?9.7:12));
         view.subVectors(camera.position,from);
         perp.crossVectors(view,along).normalize();
         for(let l=0;l<4;l++){
-          axis.copy(l<2?from:end).addScaledVector(perp,(l%2?1:-1)*scale*(l<2?.039:.29));
+          axis.copy(l<2?from:end).addScaledVector(perp,(l%2?1:-1)*scale*(wing?.32:.93)*(l<2?.034:.235));
           positions.setXYZ(j+l,axis.x,axis.y,axis.z);
         }
       }
@@ -212,7 +258,7 @@ export function emission(scene,post,index,noise,seed){
       p.v.multiplyScalar(Math.exp(-dt*(kind===0?.81:kind===1?1.19:1.82)));
       p.v.addScaledVector(side,dt*p.unit*sin(wind)*2.92).addScaledVector(up,dt*p.unit*(lift+cos(wind)*2));
       p.p.addScaledVector(p.v,dt);
-      const width=p.size*(kind===0?1-.48*u:kind===1?.41+1.67*u:.44+2.19*u);
+      const width=p.size*(kind===0?1-.48*u:kind===1?.47+1.82*u*(1-u):.44+2.19*u);
       location.setXYZW(i,p.p.x,p.p.y,p.p.z,width);
       velocity.setXYZW(i,p.v.x,p.v.y,p.v.z,kind===0?1:.55);
       const gain=kind===0?c.sparks:kind===1?c.fire:c.breath;

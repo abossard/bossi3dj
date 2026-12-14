@@ -421,18 +421,22 @@ function programDialog() {
     btn("trial","Synthetic project","right")),true);
 }
 function nativeDialog(){
-  const {ready,size,version}=library.native;
+  const {ready,size,version,preview}=library.native;
   const build=btn("prepareNative",ready?"Rebuild":"PREPARE SHOW",ready?"rebuild":"box",
     ready?"":"primary",busy()?"disabled":"");
   modal("native","Three Live for Mac",`
-    <div class="nativeStrip"><img src="/films/media/crossing.jpg" alt="The Crossing">
-      <img src="/films/media/swarm-grid.jpg" alt="Four Swarm views"></div>
-    <div class="item"><div><strong>13 scenes · Apple silicon</strong>
-      <small>Switch scenes and cameras in the Mac app or send OSC. Magic is optional.</small></div>
+    ${preview?`<video id="programFilm" muted playsinline loop controls preload="metadata" poster="/films/media/dawn_carrier.jpg" src="/native/rehearsal.mp4" aria-label="Three Live rehearsal"></video>`:
+      `<div class="nativeStrip"><img src="/films/media/crossing.jpg" alt="The Crossing">
+      <img src="/films/media/swarm-grid.jpg" alt="Four Swarm views"></div>`}
+    <div class="item"><div><strong>13 scenes · 83 controls · Apple silicon</strong>
+      <small>Set the lens and colour grade. Press Pulse to release light and particles.</small></div>
       <span class="status ${ready?"ok":"warn"}">${ready?"Ready":"Build required"}</span></div>
     <div class="item"><div><strong>OSC input</strong><small>Send 0 to 12 to /vj/scene</small></div><code>127.0.0.1 · UDP 9201</code></div>
     <div class="item"><div><strong>Syphon output</strong><small>1920 × 1080 · Full screen</small></div><code>THREE_LIVE - three-host</code></div>
-    <div class="note">The ZIP includes the app, all scenes, the OSC map and a Magic project for BlackHole 2ch.<small>Source version ${esc(version)}</small></div>`,
+    <div class="note">The ZIP includes the app, scenes, drive model, OSC map and a Magic project for BlackHole 2ch.
+    ${ready?`<div class="row"><a class="nativeZip" target="_blank" rel="noopener" href="/native/drive">Inside Dawn Carrier ↗</a>
+      <a class="nativeZip" target="_blank" rel="noopener" href="/native/OSC.txt">OSC map ↗</a></div>`:""}
+    <small>Source version ${esc(version)}</small></div>`,
     build+(ready?`<a class="nativeZip" download href="/native/Three-Live.zip">Download ZIP · ${(size/1048576).toFixed(1)} MB</a>`+
       btn("openNative","Open app","play","primary"):""));
 }

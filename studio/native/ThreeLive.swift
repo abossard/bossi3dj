@@ -1,6 +1,7 @@
 import AppKit
 import MetalKit
 import Syphon
+import WebKit
 
 let soundcheck = CommandLine.arguments.contains("--test-soundcheck")
 let testing = soundcheck || CommandLine.arguments.contains("--test")
@@ -166,7 +167,24 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let bar = Surface()
     let rail = Surface()
     let monitor = Monitor()
-    let inspector = NSPopover()
+    let inspector = Surface()
+    let scroll = NSScrollView()
+    let picker = NSPopUpButton()
+    let sections = ["Lens","Light effects","Colour grade","Pulse effects","Drive","Skin","Live"]
+    var groupKeys: [Key] = []
+    var section = 0
+    var sectionRows: [Object] = []
+    var choices: [String: NSPopUpButton] = [:]
+    let meterNames = ["WHEEL","FLUID","HEAT"].map { label($0, 10, muted, .semibold) }
+    let meterValues = (0..<3).map { _ in label("0%", 13, .white, .semibold, mono: true) }
+    let tracks = (0..<3).map { _ in NSView() }
+    let fills = (0..<3).map { _ in NSView() }
+    let metric = label("", 11, muted, .medium, mono: true)
+    let reset = Key()
+    let bypass = Key()
+    let theory = Key()
+    var driveWindow: NSWindow?
+    var lastCompare = 0.0
     let logo = NSImageView()
     let brand = label("Three Live", 18, .white, .bold)
     let heading = label("SCENES", 11, muted, .bold)
@@ -335,6 +353,10 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         surface.addSubview(monitor)
         surface.addSubview(bar)
         surface.addSubview(rail)
+        surface.addSubview(inspector)
+        inspector.isHidden = true
+        inspector.wantsLayer = true
+        inspector.layer?.backgroundColor = railColor.cgColor
         rail.wantsLayer = true
         rail.layer?.backgroundColor = railColor.cgColor
         for view in [logo,brand,heading,count] as [NSView] { rail.addSubview(view) }
@@ -351,6 +373,43 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         for view in [title,detail,status,signal,feed,address,expand,controls,cameraTitle,camera,
                      buildTitle,build,autoFlight,pulse,drop] as [NSView] { bar.addSubview(view) }
+        picker.addItems(withTitles: scenes.map { String(format: "%02d    %@", $0.tag, $0.title) })
+        picker.target = self
+        picker.action = #selector(pickScene)
+        picker.font = .systemFont(ofSize: 14, weight: .semibold)
+        picker.controlSize = .large
+        picker.setAccessibilityLabel("Live scene")
+        inspector.addSubview(picker)
+        for (i, name) in ["Lens","Light","Grade","Pulse","Drive","Skin","Live"].enumerated() {
+            let button = Key()
+            key(button, name, #selector(pickGroup(_:)))
+            button.tag = i
+            groupKeys.append(button)
+            inspector.addSubview(button)
+        }
+        key(reset, "Reset", #selector(resetGroup))
+        reset.toolTip = "Restore the controls in this group"
+        inspector.addSubview(reset)
+        key(bypass, "Effects on", #selector(compare))
+        bypass.toolTip = "Switch lens, light effects and grade off or on"
+        inspector.addSubview(bypass)
+        key(theory, "Open model", #selector(openModel))
+        inspector.addSubview(theory)
+        scroll.hasVerticalScroller = true
+        scroll.scrollerStyle = .overlay
+        scroll.drawsBackground = false
+        inspector.addSubview(scroll)
+        inspector.addSubview(metric)
+        for i in 0..<3 {
+            bar.addSubview(meterNames[i])
+            bar.addSubview(meterValues[i])
+            bar.addSubview(tracks[i])
+            tracks[i].addSubview(fills[i])
+            tracks[i].wantsLayer = true
+            tracks[i].layer?.backgroundColor = NSColor(white: 0.22, alpha: 1).cgColor
+            fills[i].wantsLayer = true
+            fills[i].layer?.backgroundColor = (i == 2 ? NSColor.systemOrange : lime).cgColor
+        }
         surface.addSubview(notice)
         notice.alignment = .center
         notice.maximumNumberOfLines = 2
@@ -389,8 +448,9 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSApp.activate(ignoringOtherApps: true)
         }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.modifierFlags.intersection([.command,.control,.option]).isEmpty else { return event }
-            if self.inspector.isShown { return event }
+            guard let self, event.window === self.window,
+                  event.modifierFlags.intersection([.command,.control,.option]).isEmpty else { return event }
+            if event.keyCode == 53 && !self.clean && !self.inspector.isHidden { self.showControls(); return nil }
             if event.keyCode == 53 && self.clean { self.full(); return nil }
             switch event.charactersIgnoringModifiers {
             case "f": self.full()
@@ -411,7 +471,7 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func layout() {
         let w = surface.bounds.width, h = surface.bounds.height
-        let railWidth: CGFloat = w < 1120 ? 194 : 218
+        let railWidth: CGFloat = inspector.isHidden ? (w < 1120 ? 194 : 218) : min(412, max(351, w-755))
         let space = clean ? w : w - railWidth - 44
         let height = clean ? h : h - 214
         let width = min(space, height * 16/9)
@@ -420,6 +480,20 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                width: width, height: width*9/16).integral
         notice.frame = NSRect(x: x+20, y: monitor.frame.midY-22, width: space-40, height: 48)
         if clean { return }
+        if !inspector.isHidden {
+            inspector.frame = NSRect(x: 0, y: 0, width: railWidth, height: h)
+            picker.frame = NSRect(x: 14, y: 38, width: railWidth-143, height: 38)
+            bypass.frame = NSRect(x: railWidth-122, y: 39, width: 105, height: 33)
+            let tabWidth = (railWidth-52)/4
+            for (i, b) in (groupKeys+[reset]).enumerated() {
+                b.frame = NSRect(x: 17 + CGFloat(i%4)*(tabWidth+6), y: 87+CGFloat(i/4)*39,
+                                 width: tabWidth, height: 33).integral
+            }
+            metric.frame = NSRect(x: 19, y: h-33, width: railWidth-(section == 4 ? 149 : 32), height: 19)
+            theory.frame = NSRect(x: railWidth-131, y: h-42, width: 112, height: 32)
+            scroll.frame = NSRect(x: 0, y: 173, width: railWidth, height: h-220)
+            if scroll.documentView?.frame.width != railWidth { populateGroup() }
+        }
         rail.frame = NSRect(x: 0, y: 0, width: railWidth, height: h)
         bar.frame = NSRect(x: railWidth, y: 0, width: w-railWidth, height: h)
         logo.frame = NSRect(x: 21, y: 44, width: 26, height: 26)
@@ -430,11 +504,22 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for button in scenes {
             button.frame = NSRect(x: 10, y: 126 + CGFloat(button.tag)*step, width: railWidth-20, height: step-3).integral
         }
-        title.frame = NSRect(x: 22, y: 20, width: space-365, height: 32)
-        detail.frame = NSRect(x: 22, y: 51, width: space-300, height: 22)
+        let machine = active == 0 || active == 1
+        title.frame = NSRect(x: 22, y: 20, width: machine ? 176 : space-313, height: 32)
+        detail.frame = NSRect(x: 22, y: 51, width: machine ? 176 : space-300, height: 22)
+        let cell = min(95, (space-480)/3)
+        for i in 0..<3 {
+            let left = CGFloat(i)*cell+203
+            meterNames[i].frame = NSRect(x: left, y: 21, width: cell-4, height: 16)
+            meterValues[i].frame = NSRect(x: left, y: 37, width: cell-4, height: 18)
+            tracks[i].frame = NSRect(x: left, y: 59, width: cell-12, height: 3)
+            meterNames[i].isHidden = !machine
+            meterValues[i].isHidden = !machine
+            tracks[i].isHidden = !machine
+        }
         controls.frame = NSRect(x: space-228, y: 26, width: 116, height: 36)
         expand.frame = NSRect(x: space-102, y: 26, width: 124, height: 36)
-        status.frame = NSRect(x: space-334, y: 36, width: 100, height: 22)
+        status.frame = NSRect(x: space-304, y: 36, width: 68, height: 22)
         status.alignment = .right
         let top = h-113
         cameraTitle.frame = NSRect(x: 22, y: top, width: 158, height: 18)
@@ -445,7 +530,8 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         pulse.frame = NSRect(x: space-194, y: top+8, width: 92, height: 43)
         drop.frame = NSRect(x: space-92, y: top+8, width: 114, height: 43)
         address.frame = NSRect(x: 22, y: h-34, width: 200, height: 18)
-        feed.frame = NSRect(x: 216, y: h-34, width: 275, height: 18)
+        feed.frame = NSRect(x: 216, y: h-34, width: max(0,space-519), height: 18)
+        feed.isHidden = space < 697
         signal.frame = NSRect(x: space-289, y: h-35, width: 311, height: 20)
         signal.alignment = .right
     }
@@ -459,6 +545,7 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
             button.needsDisplay = true
         }
         title.stringValue = scenes[index].title
+        picker.selectItem(at: index)
         drop.title = index == 0 ? "Launch" : "Drop"
         autoFlight.isHidden = index != 0
         detail.stringValue = index == 3 ? "Drag on the rings. Release to send a wave." :
@@ -472,7 +559,8 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let angles: [String]
         switch index {
-        case 0: angles = ["Director","Escort","Chase","Worlds","Detail","Swarm","Shadow","Skim","Polar","Eclipse","Dive"]
+        case 0: angles = ["Director","Escort","Chase","Worlds","Detail","Swarm","Shadow","Skim","Polar","Eclipse","Dive","Body"]
+        case 1: angles = ["Director","Wide","Close","Orbit","Body"]
         case 2: angles = ["Director","Skim","Survey","Crescent","Shadow","Below"]
         case 3: angles = ["Director","Shadow","Skim","Polar","Eclipse","Dive"]
         case 9,10,11: angles = ["Wide","Close"]
@@ -499,7 +587,12 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func strike() { fire("pulse") }
     @objc func cue() { fire(active == 0 ? "launch" : "drop") }
     @objc func trigger(_ button: NSButton) { fire(button.identifier!.rawValue) }
-    @objc func fader(_ slider: NSSlider) { send([(slider.identifier!.rawValue,slider.doubleValue)]) }
+    @objc func fader(_ slider: NSSlider) {
+        let name = slider.identifier!.rawValue
+        var events = [(name,slider.doubleValue)]
+        if name == "focus" { events.append(("autofocus",0)) }
+        send(events)
+    }
     @objc func full() { if clean || live { window.toggleFullScreen(nil) } }
     func windowWillEnterFullScreen(_ notification: Notification) { setClean(true) }
     func windowDidEnterFullScreen(_ notification: Notification) {
@@ -519,6 +612,7 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for button in [NSWindow.ButtonType.closeButton,.miniaturizeButton,.zoomButton] {
             window.standardWindowButton(button)?.isHidden = value
         }
+        if clean && !inspector.isHidden { showControls() }
         rail.isHidden = clean
         bar.isHidden = clean
         window.backgroundColor = clean ? .black : ink
@@ -526,60 +620,138 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc func showControls() {
-        if inspector.isShown { inspector.close(); return }
-        if inspector.contentViewController == nil {
-            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 520))
-            scroll.appearance = NSAppearance(named: .darkAqua)
-            scroll.hasVerticalScroller = true
-            scroll.drawsBackground = false
-            let document = Surface(frame: NSRect(x: 0, y: 0, width: 400, height: CGFloat(rows.count)*57 + 24))
-            for (i,row) in rows.enumerated() {
-                let address = row["address"] as! String
-                let key = String(address.dropFirst(4))
-                let y = CGFloat(i * 57 + 18)
-                let caption = label(row["label"] as! String, 14)
-                caption.frame = NSRect(x: 18, y: y, width: 159, height: 20)
-                let effects = (row["three"] as? Object)?["effects"] as? [String:String]
-                caption.toolTip = effects?["native_set"] ?? effects?["core"] ?? row["plain"] as? String
-                document.addSubview(caption)
-                let path = label(address, 11, muted, .regular, mono: true)
-                path.frame = NSRect(x: 18, y: y+21, width: 159, height: 18)
-                document.addSubview(path)
-                if row["kind"] as? String == "trigger" {
-                    let button = Key()
-                    self.key(button, "Fire", #selector(trigger(_:)))
-                    button.identifier = .init(key)
-                    button.frame = NSRect(x: 177, y: y+3, width: 90, height: 31)
-                    document.addSubview(button)
-                } else {
-                    let slider = NSSlider(value: 0, minValue: 0, maxValue: row["max"] as! Double,
-                                          target: self, action: #selector(fader(_:)))
-                    slider.isContinuous = true
-                    slider.trackFillColor = lime
-                    slider.identifier = .init(key)
-                    slider.setAccessibilityLabel(caption.stringValue)
-                    slider.frame = NSRect(x: 177, y: y+4, width: 154, height: 28)
-                    if row["kind"] as? String == "int" {
-                        slider.numberOfTickMarks = Int(slider.maxValue)+1
-                        slider.allowsTickMarkValuesOnly = true
-                    }
-                    document.addSubview(slider)
-                    knobs[key] = slider
-                }
-                let reading = label("", 12, lime, .medium, mono: true)
-                reading.alignment = .right
-                reading.frame = NSRect(x: 334, y: y+10, width: 58, height: 18)
-                document.addSubview(reading)
-                readings[key] = reading
-            }
-            scroll.documentView = document
-            let controller = NSViewController()
-            controller.view = scroll
-            inspector.contentViewController = controller
-            inspector.behavior = .transient
-            inspector.contentSize = scroll.frame.size
+        inspector.isHidden.toggle()
+        rail.isHidden = !inspector.isHidden
+        controls.title = inspector.isHidden ? "OSC controls" : "Scenes"
+        controls.setAccessibilityLabel(controls.title)
+        layout()
+    }
+
+    @objc func pickScene() { selectScene(scenes[picker.indexOfSelectedItem]) }
+
+    @objc func pickGroup(_ button: Key) {
+        section = button.tag
+        populateGroup()
+        layout()
+    }
+
+    @objc func openModel() {
+        if driveWindow == nil {
+            let rect = NSRect(x: 0, y: 0, width: 1120, height: 795)
+            let model = NSWindow(contentRect: rect, styleMask: [.titled,.resizable,.closable],
+                                 backing: .buffered, defer: false)
+            model.title = "Inside Dawn Carrier"
+            model.delegate = self
+            model.appearance = NSAppearance(named: .darkAqua)
+            let web = WKWebView(frame: rect)
+            web.underPageBackgroundColor = ink
+            model.contentView = web
+            let file = resources.appendingPathComponent("Drive.html")
+            web.loadFileURL(file, allowingReadAccessTo: file)
+            model.center()
+            model.isReleasedWhenClosed = false
+            driveWindow = model
         }
-        inspector.show(relativeTo: controls.bounds, of: controls, preferredEdge: .maxY)
+        if testing { driveWindow?.orderBack(nil) }
+        else { driveWindow?.makeKeyAndOrderFront(nil) }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if notification.object as? NSWindow === window { driveWindow?.close() }
+        else if notification.object as? NSWindow === driveWindow { driveWindow = nil }
+    }
+
+    @objc func resetGroup() {
+        send(sectionRows.compactMap { row -> (String, Double)? in
+            let address = row["address"] as! String
+            if row["kind"] as? String == "trigger" || address == "/vj/scene" { return nil }
+            return (String(address.dropFirst(4)), row["default"] as! Double)
+        })
+    }
+
+    @objc func compare() {
+        lastCompare = CACurrentMediaTime()
+        bypass.primary.toggle()
+        bypass.title = bypass.primary ? "Effects on" : "Bypassed"
+        send([("post",bypass.primary ? 1 : 0)])
+    }
+
+    @objc func menuValue(_ menu: NSPopUpButton) {
+        let name = menu.identifier!.rawValue
+        if name == "scene" { selectScene(scenes[menu.indexOfSelectedItem]) }
+        else { send([(name,Double(menu.indexOfSelectedItem))]) }
+    }
+
+    func populateGroup() {
+        theory.isHidden = section != 4
+        for button in groupKeys {
+            button.primary = button.tag == section
+            button.needsDisplay = true
+        }
+        sectionRows = rows.filter {
+            let group = $0["group"] as! String
+            return (sections.firstIndex(of: group) ?? (sections.count-1)) == section
+        }
+        choices.removeAll()
+        knobs.removeAll()
+        readings.removeAll()
+        let w = scroll.bounds.width
+        let document = Surface(frame: NSRect(x: 0, y: 0, width: w, height: CGFloat(sectionRows.count)*50+4))
+        for (i,row) in sectionRows.enumerated() {
+            let address = row["address"] as! String
+            let name = String(address.dropFirst(4))
+            let y = CGFloat(i*50+4)
+            let caption = label(row["label"] as! String, 13, .white, .semibold)
+            caption.frame = NSRect(x: 18, y: y, width: 144, height: 18)
+            let effects = (row["three"] as? Object)?["effects"] as? [String:String]
+            caption.toolTip = effects?["native_set"] ?? effects?["core"] ?? row["plain"] as? String
+            document.addSubview(caption)
+            let path = label(address, 10.5, muted, .regular, mono: true)
+            path.frame = NSRect(x: 18, y: y+20, width: 149, height: 17)
+            document.addSubview(path)
+            if let stops = row["stops"] as? [Object] {
+                let popup = NSPopUpButton()
+                popup.addItems(withTitles: stops.map { "\($0["wire"]!)    \($0["name"]!)" })
+                popup.identifier = .init(name)
+                popup.target = self
+                popup.action = #selector(menuValue(_:))
+                popup.toolTip = caption.toolTip
+                popup.setAccessibilityLabel(caption.stringValue)
+                popup.frame = NSRect(x: 165, y: y+3, width: w-182, height: 30)
+                document.addSubview(popup)
+                choices[name] = popup
+                continue
+            } else if row["kind"] as? String == "trigger" {
+                let button = Key()
+                key(button, "Fire", #selector(trigger(_:)))
+                button.identifier = .init(name)
+                button.toolTip = caption.toolTip
+                button.frame = NSRect(x: 168, y: y+1, width: 86, height: 31)
+                document.addSubview(button)
+            } else {
+                let slider = NSSlider(value: row["default"] as! Double, minValue: 0, maxValue: row["max"] as! Double,
+                                      target: self, action: #selector(fader(_:)))
+                slider.isContinuous = true
+                slider.trackFillColor = lime
+                slider.identifier = .init(name)
+                slider.toolTip = caption.toolTip
+                slider.setAccessibilityLabel(caption.stringValue)
+                slider.frame = NSRect(x: 167, y: y+4, width: w-239, height: 28)
+                if row["kind"] as? String == "int" {
+                    slider.numberOfTickMarks = Int(slider.maxValue)+1
+                    slider.allowsTickMarkValuesOnly = true
+                }
+                document.addSubview(slider)
+                knobs[name] = slider
+            }
+            let reading = label("", 12, lime, .medium, mono: true)
+            reading.alignment = .right
+            reading.frame = NSRect(x: w-71, y: y+9, width: 52, height: 18)
+            document.addSubview(reading)
+            readings[name] = reading
+        }
+        scroll.documentView = document
+        document.scroll(.zero)
     }
 
     func fail(_ text: String) {
@@ -643,9 +815,15 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let index = Int(value("scene"))
         choose(index)
         let shot = Int(value("cam"))
-        let cameraIndex = index == 0 && shot == 11 ? 2 :
+        let cameraIndex = index == 1 && shot > 4 ? shot % 4 :
             [2,11,12].contains(index) ? min(shot, camera.numberOfItems-1) : shot % camera.numberOfItems
         if camera.indexOfSelectedItem != cameraIndex { camera.selectItem(at: cameraIndex) }
+        if picker.indexOfSelectedItem != index { picker.selectItem(at: index) }
+        for (i, name) in ["wheel","pressure","heat"].enumerated() {
+            let level = min(1,max(0,values["engine."+name]?["value"] as? Double ?? 0))
+            meterValues[i].stringValue = "\(Int(round(level*100)))%"
+            fills[i].frame = NSRect(x: 0, y: 0, width: tracks[i].bounds.width*level, height: 3)
+        }
         if index == 0, let phase = kit["scene_name"] as? String, phase != "native_set" {
             detail.stringValue = phase
             autoFlight.state = value("flight_auto") > 0 ? .on : .off
@@ -654,11 +832,37 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         buildTitle.stringValue = "BUILD     \(Int(round(value("build")*100)))%"
         let messages = (info["osc"] as? Object)?["messages"] as? Int ?? 0
         signal.stringValue = "Level \(Int(value("level")*100))%   Bass \(Int(value("bass")*100))%   OSC \(messages)"
-        if inspector.isShown {
+        if !inspector.isHidden {
+            let on = value("post") == 1
+            if on == bypass.primary || CACurrentMediaTime()-lastCompare > 0.5 {
+                bypass.title = on ? "Effects on" : "Bypassed"
+                bypass.primary = on
+                bypass.needsDisplay = true
+            }
+            let depth = values["engine.focus"]?["value"] as? Double ?? 0
+            let focal = values["engine.focal"]?["value"] as? Double ?? 0
+            let particles = values["engine.fragments"]?["value"] as? Int ?? 0
+            metric.stringValue = section == 4 ? String(format: "Stroke %d%% · %d particles",
+                Int((values["engine.stroke"]?["value"] as? Double ?? 0)*100), particles)
+                : String(format: "Focus %.2f   ·   %d particles   ·   OSC %d", depth, particles, port)
+            for (name, popup) in choices {
+                let id = Int(value(name))
+                if popup.indexOfSelectedItem != id { popup.selectItem(at: id) }
+            }
             for (key,reading) in readings {
                 if let slider = knobs[key] {
                     if slider.cell?.isHighlighted != true { slider.doubleValue = value(key) }
-                    reading.stringValue = String(format: slider.numberOfTickMarks > 0 ? "%.0f" : "%.2f", value(key))
+                    switch key {
+                    case "zoom": reading.stringValue = String(format: "%.0f mm",focal)
+                    case "focus": reading.stringValue = String(format: "%.1f",depth)
+                    case "aperture":
+                        let opening = value(key)
+                        reading.stringValue = opening < 0.1 ? "Deep" : String(format: "ƒ/%.1f",1/(opening*opening))
+                    case "exposure": reading.stringValue = String(format: "%+.1f EV",4*(value(key)-0.5))
+                    case "time_scale": reading.stringValue = String(format: "%.2f×",2*value(key))
+                    default: reading.stringValue = String(format: slider.numberOfTickMarks > 0 ? "%.0f" : "%.2f", value(key))
+                    }
+                    reading.toolTip = String(format: "/vj/%@   %.3f",key,value(key))
                 } else {
                     reading.stringValue = "\(values["/vj/" + key]?["hits_total"] as? Int ?? 0)"
                 }
@@ -672,6 +876,31 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case "pulse": pulse.performClick(nil)
         case "auto": autoFlight.performClick(nil)
         case "controls": controls.performClick(nil)
+        case "model": theory.performClick(nil)
+        case "modelShot":
+            if let web = driveWindow?.contentView as? WKWebView {
+                web.takeSnapshot(with: nil) { image,_ in
+                    guard let tiff = image?.tiffRepresentation, let rep = NSBitmapImageRep(data:tiff) else { return }
+                    let file = URL(fileURLWithPath: "view.png")
+                    try! rep.representation(using: .png, properties: [:])!.write(to: file)
+                    print("SNAPSHOT " + file.path)
+                    fflush(stdout)
+                    self.driveWindow?.close()
+                }
+            }
+        case "compare": bypass.performClick(nil)
+        case "reset": reset.performClick(nil)
+        case "manual":
+            if let slider = knobs["focus"] {
+                slider.doubleValue = 0.43
+                slider.sendAction(slider.action, to: slider.target)
+            }
+        case "silver":
+            if let menu = choices["grade"] {
+                menu.selectItem(at: 5)
+                menu.sendAction(menu.action, to: menu.target)
+            }
+        case "compact": window.setContentSize(NSSize(width: 1030, height: 675))
         case "camera":
             camera.selectItem(at: 1)
             camera.sendAction(camera.action, to: camera.target)
@@ -689,7 +918,8 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                            context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
             if surface.hitTest(point) === monitor { window.sendEvent(event) }
         case "inspect":
-            if let scroll = inspector.contentViewController?.view, inspector.isShown {
+            if !inspector.isHidden {
+                let scroll = inspector
                 let bitmap = scroll.bitmapImageRepForCachingDisplay(in: scroll.bounds)!
                 scroll.cacheDisplay(in: scroll.bounds, to: bitmap)
                 let file = URL(fileURLWithPath: "view.png")
@@ -718,7 +948,8 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
             print("DESK \(active) \(camera.indexOfSelectedItem) \(monitor.lastFrame) \(status.stringValue) \(detail.stringValue)")
             fflush(stdout)
         default:
-            if let index = Int(command), scenes.indices.contains(index) { scenes[index].performClick(nil) }
+            if let tab = sections.firstIndex(of: command) { groupKeys[tab].performClick(nil) }
+            else if let index = Int(command), scenes.indices.contains(index) { scenes[index].performClick(nil) }
         }
     }
 }

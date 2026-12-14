@@ -764,6 +764,7 @@ export default {
     makeCoasts(scene, ctx.random);
     const builder = model(scene, palette);
     const robot = makeRobot(scene, builder);
+    ctx.post.lock = robot.sides[0].ring.position;
     makeStations(builder);
     builder.finish();
     const tide = makeTide(scene, ctx.random);

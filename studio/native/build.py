@@ -13,6 +13,7 @@ NAME = "Three Live"
 OUT = LOCAL/"native"
 APP = OUT/NAME/(NAME+".app")
 ZIP = OUT/(NAME+".zip")
+PREVIEW = OUT/"check"/(NAME+".mp4")
 SCENES = ("dawn_carrier", "swarm", "swarm_variations", "worldwalker",
           "orbital_machine", "tidal_engine", "gravity_lattice")
 
@@ -24,7 +25,7 @@ def source_key():
     paths = [*runtime["Scene kit"], *runtime["Scene host"], ROOT/"osc/contract.json",
              MAGIC/"magicproj.py", MAGIC/"magic_modules_v3.json", MAGIC/"synthwave_magic.py",
              ROOT/"studio/live.py", ROOT/"studio/build.py", ROOT/"studio/logo.svg",
-             ROOT/"studio/native/ThreeLive.swift", Path(__file__)]
+             ROOT/"studio/native/ThreeLive.swift", ROOT/"studio/native/Drive.html", Path(__file__)]
     for name in (*SCENES,"native_set"):
         base = THREE/"scenes"/name
         paths += [base/"scene.js", *base.glob("*.js")]
@@ -40,7 +41,11 @@ def status():
     report = read(OUT/"build.json", {})
     current = (key == report.get("sources") and APP.is_dir() and ZIP.is_file()
                and stamp(ZIP) == report.get("sha256"))
-    return {"ready": current, "version": key[:10], "size": ZIP.stat().st_size if current else 0}
+    capture = read(PREVIEW.with_suffix(".json"), {})
+    motion = (current and key == capture.get("sources") and PREVIEW.is_file()
+              and stamp(PREVIEW) == capture.get("sha256"))
+    return {"ready": current, "version": key[:10], "size": ZIP.stat().st_size if current else 0,
+            "preview": motion}
 
 
 def stage(work, resources):
@@ -88,6 +93,13 @@ def application(work, folder):
         (framework/name).symlink_to("Versions/Current/" + name)
     run("codesign", "--force", "--sign", "-", framework)
     (work/"osc").rename(resources/"osc")
+    defaults = {row["address"].removeprefix("/vj/"): row["default"]
+                for row in json.loads((resources/"osc/contract.json").read_text())["controls"]
+                if row["group"] in ("Drive","Skin","Pulse effects")}
+    model = (ROOT/"studio/native/Drive.html").read_text()
+    model = model.replace("__ENGINE__", (THREE/"scenes/native_set/engine.js").read_text())
+    (resources/"Drive.html").write_text(model.replace("__DEFAULTS__", json.dumps(defaults)))
+    copy(resources/"Drive.html", folder/"Inside Dawn Carrier.html")
     for license in runtime.glob("*.LICENSE"):
         license.rename(resources/license.name)
     stage(work, resources)
@@ -99,7 +111,7 @@ def application(work, folder):
     info = dict(CFBundleDisplayName=NAME, CFBundleExecutable=NAME, CFBundleName=NAME,
                 CFBundleIdentifier="ch.bossi3dj.ThreeLive", CFBundlePackageType="APPL",
                 CFBundleIconFile="ThreeLive.icns", LSMinimumSystemVersion="26.0",
-                CFBundleShortVersionString="1.0", CFBundleVersion="1",
+                CFBundleShortVersionString="1.1", CFBundleVersion="2",
                 NSHighResolutionCapable=True, NSPrincipalClass="NSApplication",
                 NSAppTransportSecurity={"NSAllowsLocalNetworking": True})
     (contents/"Info.plist").write_bytes(plistlib.dumps(info))
@@ -127,6 +139,10 @@ def build():
             NAME, "", "Open Three Live.app on an Apple silicon Mac. Magic is optional.",
             "Use the up and down arrows to change scenes. Keys 1 to 9 select camera positions.",
             "Press Space for Launch or Drop. P sends a pulse. F opens full screen. Esc returns.",
+            "Select OSC controls to open the mixer. Effects on and Bypassed compare the lens and grade with the source.",
+            "Select Drive and open the model to test the energy system without changing the show.",
+            "The Body camera shows the wet channels. Send camera 11 in The Crossing or 4 in Dawn Carrier.",
+            "Set /vj/time_scale to 0 to hold motion or 0.5 for normal speed. Manual focus uses /vj/autofocus 0.",
             "To use music, send audio to BlackHole 2ch. Open Three Live.magic in Magic.",
             "OSC input    127.0.0.1 UDP 9201",
             "Syphon       THREE_LIVE - three-host",
@@ -137,7 +153,9 @@ def build():
             "For Orbital Swarm, drag on the picture. Release to send a wave.",
             "Use Orbit and Sun Angle in Swarm (2). Use Shear, Collapse, Datum, Glow, Key and Camera Speed in Gravity Lattice (12).",
             "Send 1 then 0 for each trigger. Send integer controls as whole numbers.",
-            *(f"{r['address']:<20} {r['kind']:<8} {r['min']}..{r['max']:<4} {r['plain']}" for r in rows)]
+            *(f"{r['address']:<20} {r['kind']:<8} {r['min']}..{r['max']:<4} default {r['default']:<5} {r['plain']}" +
+              ("\n    " + "   ".join(f"{s['wire']} {s['name']}" for s in r["stops"])
+               if r.get("stops") and r != scene else "") for r in rows)]
         (folder/"OSC.txt").write_text("\n".join(guide) + "\n")
         archive = work/(NAME + ".zip")
         run("ditto", "-c", "-k", "--norsrc", "--keepParent", folder, archive)

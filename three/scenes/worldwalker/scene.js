@@ -506,6 +506,7 @@ export default {
     attach(scene, new T.DirectionalLight(0x5bbcff, 1.5), 1, -4, 1);
     attach(scene, new T.HemisphereLight(0xbbdfff, 0x5276a3, 1.6));
     const post = ctx.post;
+    post.study = {beak, sun};
     post.bloom.strength = 0.34;
     post.bloom.radius = 0.37;
     post.bloom.threshold = 1.1;
