@@ -37,7 +37,14 @@ for(const change of [{},{collector:0},{throttle:0},{collector:1,throttle:1,cooli
   }
   const {wheel,pressure,heat,work,vented}=state;
   console.log("Drive",change,{wheel,pressure,heat,work,vented});
-  if(c.collector===0)assert.ok(wheel<1e-4&&pressure<1e-4);
+  if(c.collector===0){
+    assert.ok(wheel<1e-4&&pressure<1e-4&&state.shutter>.99);
+    const stopped=state.gait;
+    for(let i=0;i<120;i++)state.advance(1/60,c,{},.41,0,.84);
+    assert.equal(state.gait,stopped);
+    for(let i=0;i<120;i++)state.advance(1/60,rest,{},.41,0,.84);
+    assert.ok(state.gait>stopped&&state.shutter<.01);
+  }
   if(c.throttle===0)assert.ok(wheel>.99&&pressure<1e-4);
   if(c.cooling===0)assert.ok(heat>.46);
 }
