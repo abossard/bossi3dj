@@ -108,3 +108,11 @@
 - [2] Seed 1 exposed an abrupt change where the freight camera crossed a junction. A smooth correction on both axes keeps the camera inside the corridor. Its largest step fell from 7.100 m to 2.431 m over the same 102 s at 30 updates per second.
 - [3] Blender can add Python caches to the working copy. Copy the listed files, manifest and app only. Check the entries and the app signature after extracting the new ZIP.
 - [2] Seeds 1, 2, 3 and 1979 passed the extended Ride check with 144 vehicles. Across 64 camera paths, each selected vehicle centre stayed within the frame. The maximum step was 2.796 m. This checks the position and the direction of the camera. An intervening object can still hide the vehicle.
+
+### Release d29d140efca5
+
+- [1] The browser built the ZIP, checked the exact asset list and verified the extracted app signature. The relocated controller passed selection, Ride, Signal, Disrupt, frame and phone checks. The public checkout passed the OSC tests, the Magic project check and the camera, catalog and server checks.
+- [2] All ten camera samples retained 12 hue ranges. In the 53 s rehearsal all 254 sampled pairs changed. Four capture slots repeated. There were no black frames. The 144 vehicles reached 72 destinations and changed route 23 times. The controller received 17,869 packets with no error. The selected service held 86 people and departed Night Exchange.
+- [1] `make test` passed with the new scene in the page contract cases. The test that replaces an open Magic project stayed disabled. The Godot checks reported 430 passes, 22 effects and no errors. Godot logged one leaked object at exit.
+- [2] `make verify` passed the Star System and Flight checks. The earlier Path Camera exceeded the top speed limit, 2.818 rad/s against 0.945. The unmodified files from `a649a22a` reproduced that result with `blender/review/verify_paths.py`. SYNTH-BORG runs its own camera. Leave the previous Planet unchanged.
+- [2] The verified folder is live in the existing Blender window. The handover used the Blender Lab MCP to protect the unsaved scene. Three captures each from `CAM_OUT - Blender` and `MAGIC_OUT - Magic` showed changing, upright pictures. The Magic window title query did not complete. The project sent 15 control packets. The first BlackHole tone produced no bass response. Check the signal path separately.
