@@ -12,7 +12,7 @@ const directions={
   armillary:[7.451,2.372,.077,.256,-.075,.035,1.013],
   magnetar:[7.461,2.428,.069,.129,.025,.012,1.045],
   roche:[6.509,1.917,.26,.226,.841,.081,.891],
-  superbloom:[7.32,2.951,.183,.118,-.132,.056,.953]
+  superbloom:[7.32,4.267,.183,.118,-.132,.036,1.046]
 };
 
 export default {
@@ -65,7 +65,8 @@ export default {
         moon.rotation.y=-2*cycle;
       }
       const cam=(c.cam??0)%4;
-      const range=distance+pull*open+.364*shock+(c.breakdown??0)*.323;
+      const wide=name==="superbloom"?.37*open+.63*ramp(open/.867):open;
+      const range=distance+pull*wide+.364*shock+(c.breakdown??0)*.323;
       const d=range*(cam===1?1.14:cam===2?.719:1)+.163*cos(cycle+.04)-.438*build;
       const az=angle*sin(cycle-.341)+(cam===3?.57:cam===2?-.27:0);
       const el=elevation+.102*cos(cycle+.41)+(cam===3?-.398:cam===2?.146:0);

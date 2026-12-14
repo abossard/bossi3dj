@@ -257,11 +257,29 @@ async function checkFilms() {
     await page.waitForFunction(()=>document.querySelector("#reference").currentTime>9.24);
     await page.locator("#play").click();
     await page.locator("#cues button").nth(1).click();
-    await page.waitForFunction(()=>Array.from(document.querySelectorAll("video"))
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll(".frame:not([hidden]) video"))
       .every(v=>v.readyState>=2&&v.paused&&!v.seeking&&Math.abs(v.currentTime-5.7)<.018));
     await shot("20-compare");
     await shot("21-small",320,740);
     await page.setViewportSize({width:1440,height:960});
+    if(entries.length===5){
+      await page.locator("#all").click();
+      await page.locator("#cues button").nth(3).click();
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll("video"))
+        .every(v=>v.readyState>=2&&v.paused&&!v.seeking&&Math.abs(v.currentTime-8.85)<.018));
+      await shot("22-four");
+      await shot("23-four-phone",390,844);
+      await page.setViewportSize({width:1440,height:960});
+      await page.locator("#play").click();
+      await page.waitForFunction(()=>document.querySelector("#movie").currentTime>9.6);
+      const times=await page.locator("video").evaluateAll(els=>els.map(el=>el.currentTime));
+      console.log("Four film clocks",times);
+      assert.ok(Math.max(...times)-Math.min(...times)<.09);
+      await page.locator("#play").click();
+      await page.locator("#second").selectOption(entries[2].id);
+      await page.locator("#screens:not(.grid)").waitFor();
+      assert.equal(await page.locator(".frame:visible").count(),2);
+    }
     await page.locator('[data-view="film"]').click();
   }
   assert.deepEqual(errors,[]);

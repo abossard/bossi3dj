@@ -153,6 +153,7 @@ export function particles(scene,look,random){
     const grain=pow(c.w,4).mul(1.473).add(.273);
     const flare=gaussian(length(p).sub(u.pulse).mul(6.18)).mul(u.flare).mul(1.14);
     const power=gain.mul(glow).add(emission).mul(grain).mul(focus).add(flare).mul(u.intensity)
+      .div(float(1).add(u.flare.mul(.249).mul(inverse(smoothstep(.77,.981,a.w)))))
       .mul(shadow).mul(visibility).mul(.861);
     const tone=clamp(heat.mul(.784).add(c.w.mul(.254)).add(u.heat));
     const color=mix(mix(smoke,gold,smoothstep(.09,.772,tone)),ice,smoothstep(.728,1.112,tone));
