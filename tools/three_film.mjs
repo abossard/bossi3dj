@@ -1,14 +1,14 @@
 import {execFileSync, spawn} from "node:child_process";
 import {randomUUID} from "node:crypto";
 import {once} from "node:events";
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import {createServer} from "node:http";
 import {createRequire} from "node:module";
 import {join, resolve} from "node:path";
 import {gunzipSync} from "node:zlib";
 
 const {chromium}=createRequire(import.meta.url)("playwright");
-const [take="dawn_carrier",label="review",mode="sheet",times=""]=process.argv.slice(2);
+const [take="dawn_carrier",label="review",mode=label==="master"?"master":"sheet",times=""]=process.argv.slice(2);
 const entry=JSON.parse(readFileSync("studio/films/entries.json","utf8")).find(v=>v.id===take);
 if(!entry||!/^[a-z0-9_-]+$/i.test(label))throw Error("Invalid render name");
 if(!["sheet","detail","draft","proof","master"].includes(mode))throw Error("Unknown render mode");
@@ -100,6 +100,7 @@ function asset(path){
 }
 
 const movie=join(output,entry.title+(large?" 4K":"")+".mp4");
+const pending=join(output,"rendering.mp4");
 let encoder,received=0;
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,"http://127.0.0.1");
@@ -144,7 +145,7 @@ try{
     encoder=spawn("ffmpeg",["-loglevel","error","-y","-f","rawvideo","-pixel_format","rgba","-video_size",width+"x"+height,
       "-framerate",String(fps),"-probesize","64M","-i","pipe:0","-vf","scale=in_range=full:out_range=tv:out_color_matrix=bt709","-c:v","libx264",
       "-threads","6","-preset",large?"slow":"fast","-crf",large?"14":"17","-pix_fmt","yuv420p","-colorspace","bt709",
-      "-color_primaries","bt709","-color_trc","bt709","-g",String(fps),"-movflags","+faststart",movie],
+      "-color_primaries","bt709","-color_trc","bt709","-g",String(fps),"-movflags","+faststart",pending],
       {stdio:["pipe","ignore","inherit"]});
     encoder.stdin.on("error",err=>{errors.push(err.message);});
   }
@@ -165,10 +166,10 @@ try{
     encoder.stdin.end();
     if((await exit)[0]!==0||received!==frames.length)throw Error("Incomplete render");
     const count=execFileSync("ffprobe",["-v","error","-select_streams","v:0","-show_entries","stream=nb_frames",
-      "-of","csv=p=0",movie],{encoding:"utf8"});
+      "-of","csv=p=0",pending],{encoding:"utf8"});
     if(+count!==received)throw Error("Incomplete encode");
     const indices=(mode==="proof"?[0,15,30,45]:cuts).map(n=>Math.min(frames.length-1,Math.floor(n*fps/60)));
-    execFileSync("ffmpeg",["-loglevel","error","-y","-i",movie,"-vf","select="+indices.map(i=>`eq(n\\,${i})`).join("+")+
+    execFileSync("ffmpeg",["-loglevel","error","-y","-i",pending,"-vf","select="+indices.map(i=>`eq(n\\,${i})`).join("+")+
       ",scale=480:270:flags=lanczos","-fps_mode","passthrough","-start_number","0",join(output,"sample-%03d.png")]);
     indices.forEach((_,i)=>stills.push(join(output,`sample-${String(i).padStart(3,"0")}.png`)));
   }
@@ -184,6 +185,10 @@ try{
   writeFileSync(join(output,"report.json"),JSON.stringify({info,samples,received,report,seconds},null,2));
   execFileSync("magick",["montage",...stills,"-tile",stills.length>20?"6x":"4x","-background","#171a1d",
     "-geometry","480x270+2+2","-quality","98",join(output,"sheet.jpg")]);
+  if(film){
+    rmSync(movie.replace(/\.mp4$/,".check.json"),{force:true});
+    renameSync(pending,movie);
+  }
 }finally{
   if(encoder?.exitCode===null)encoder.kill();
   await page.close();
