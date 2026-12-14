@@ -425,7 +425,9 @@ class Handler(BaseHTTPRequestHandler):
             if path in ("/films", "/films/"):
                 return self.stream(WEB/"films/index.html")
             if path == "/films/osc":
-                if self.headers.get("Origin") != "http://" + self.headers["Host"]:
+                origin = self.headers.get("Origin")
+                if (origin != "http://" + self.headers["Host"] if origin
+                        else self.headers.get("Sec-Fetch-Site") != "same-origin"):
                     return self.reply({"error": "Use the local player."}, 403)
                 return stream_osc(self)
             if path in ("/films/analysis.js", "/films/Studio-input.magic"):

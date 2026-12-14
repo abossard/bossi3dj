@@ -12,8 +12,19 @@ const out = resolve("studio/local/check", process.argv[2] || "review");
 mkdirSync(out,{recursive:true});
 const liveMachines=process.argv.includes("--live-machines");
 const films=process.argv.includes("--films");
-if(liveMachines) assert.ok(process.env.BOSSI3DJ_GPU_LOCK_HELD,"Use tools/gpu_lock.py");
-const browser = liveMachines ?
+const sound=process.argv.includes("--sound"), magic=process.argv.includes("--magic-input");
+const wav=resolve(out,"soundcheck.wav");
+if(liveMachines||sound||magic) assert.ok(process.env.BOSSI3DJ_GPU_LOCK_HELD,"Use tools/gpu_lock.py");
+if(sound){
+  execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i",
+    "aevalsrc=if(lt(t\\,4)+between(t\\,12\\,16)\\,.56*sin(2*PI*62*t)*exp(-mod(t\\,.5)*17)\\,"+
+    "if(between(t\\,4\\,12)\\,.06*pow(t-4\\,1.3)*sin(2*PI*2300*t)\\,0)):s=48000:d=20",
+    "-ac","1","-c:a","pcm_s16le",wav]);
+}
+const browser = sound ?
+  await chromium.launch({channel:"chrome",headless:true,args:["--enable-unsafe-webgpu","--enable-gpu","--use-angle=metal",
+    "--mute-audio","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-audio-capture="+wav]}) :
+  liveMachines||magic ?
   await chromium.connectOverCDP(JSON.parse(execFileSync("python3",["tools/chrome_shared.py","start"])).ws) :
   await chromium.launch({ channel: "chrome", headless:true, args:["--disable-gpu"] });
 const page = await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"});
@@ -317,6 +328,94 @@ async function checkFilms() {
   console.log("Film playback, seeking, step, full screen and downloads passed",entries.map(e=>e.id));
 }
 
+async function checkInput() {
+  page.on("console",m=>{if(m.type()==="error")console.log("Browser",m.text().slice(0,300));});
+  const uploaded=[];
+  page.on("request",r=>{if(r.method()==="POST")uploaded.push(r.url());});
+  const frame=()=>page.frames().find(f=>f.url().includes("/machines/live/"));
+  const ready=async()=>{
+    await page.locator("#drop:enabled").waitFor();
+    await frame().waitForFunction(()=>window.__kit.frames>=5);
+    assert.equal(await frame().evaluate(()=>window.__kit.backend),"webgpu");
+  };
+  if(sound)await page.addInitScript(()=>{
+    const devices=navigator.mediaDevices;
+    const open=devices.getUserMedia.bind(devices);
+    devices.getUserMedia=async constraints=>{
+      window.inputStream=await open(constraints);
+      return window.inputStream;
+    };
+  });
+  await page.goto(url+"films/?scene=armillary&live=1"+(magic?"&input=magic":""));
+  await ready();
+  if(magic){
+    await page.locator("#signal[data-state=active]").waitFor();
+    const response=await page.request.get(url+"films/Studio-input.magic");
+    const project=resolve(out,"Studio input.magic");
+    writeFileSync(project,await response.body());
+    execFileSync("python3",["magic/magicproj.py","check",project],{stdio:"inherit"});
+    await shot("01-magic");
+    const traffic=await frame().evaluate(async()=>{
+      const seen=new Set(),kit=window.__kit;
+      const end=performance.now()+1700;
+      while(performance.now()<end){
+        seen.add(kit.controls.c.level);
+        await new Promise(requestAnimationFrame);
+      }
+      return {levels:seen.size,beat:kit.controls.c.beat,error:kit.error};
+    });
+    console.log("Magic",traffic);
+    assert.ok(traffic.levels>3&&!traffic.error);
+    await page.locator("#stopSound").click();
+  }else{
+    await page.locator("#listen").click();
+    await page.locator("#signal[data-state=active]").waitFor();
+    await frame().waitForFunction(()=>window.__kit.controls.c.bass>.32&&window.__kit.controls.c.beat>.18);
+    await shot("01-input");
+    await shot("02-input-phone",390,844);
+    await page.setViewportSize({width:1440,height:960});
+    await page.locator('[data-id="magnetar"]').click();
+    await ready();
+    assert.equal(await page.evaluate(()=>window.inputStream.active),true);
+    await frame().waitForFunction(()=>window.__kit.controls.c.bass>.05);
+    await page.locator("#build").press("End");
+    await frame().waitForFunction(()=>window.__kit.controls.c.build===1);
+    await page.locator("#follow").click();
+    await frame().waitForFunction(()=>window.__kit.controls.c.build<.9);
+    await page.locator("#stopSound").click();
+    assert.equal(await page.evaluate(()=>window.inputStream.active),false);
+    await frame().waitForFunction(()=>window.__kit.controls.c.bass===0&&window.__kit.controls.c.beat===0);
+    await page.locator('[data-id="dawn_carrier"]').click();
+    await ready();
+    await page.locator("#camera").selectOption("1");
+    await page.locator("#file").setInputFiles(wav);
+    await page.waitForFunction(()=>document.querySelector("audio")?.currentTime>1);
+    await frame().waitForFunction(()=>window.__kit.controls.c.beat>.4);
+    await shot("03-track");
+    await frame().waitForFunction(()=>window.__kit.controls.c.build>.55);
+    await shot("04-rise");
+    await frame().waitForFunction(()=>window.__kit.controls.hitsTotal.drop>=1);
+    await page.waitForFunction(()=>document.querySelector("audio").currentTime>15.2);
+    await shot("05-release");
+    const response=await frame().evaluate(()=>({
+      ...window.__kit.controls.hitsTotal,build:window.__kit.controls.c.build,error:window.__kit.error
+    }));
+    console.log("Track response",response);
+    assert.equal(response.drop,1);
+    assert.ok(response.shock>1&&response.build<.15&&!response.error);
+    await page.locator('[data-id="roche"]').click();
+    await ready();
+    await page.waitForFunction(()=>document.querySelector("audio").currentTime>17);
+    await frame().waitForFunction(()=>window.__kit.controls.c.bass<.02);
+    await shot("06-silence");
+    await page.locator('[data-view="film"]').click();
+    assert.equal(await page.locator("audio").count(),0);
+    assert.equal(await page.locator("iframe").count(),0);
+    assert.deepEqual(uploaded,[]);
+  }
+  assert.deepEqual(errors,[]);
+}
+
 async function checkLiveMachines() {
   page.on("console",msg=>{if(msg.type()==="error")console.log("Browser",msg.text().slice(0,500));});
   const keys=films?(await (await fetch(url+"films/entries.json")).json()).map(m=>m.id):["dawn","inertia","tide"];
@@ -457,7 +556,9 @@ async function checkMachines() {
 }
 
 try {
-  if(liveMachines){
+  if(sound||magic){
+    await checkInput();
+  }else if(liveMachines){
     await checkLiveMachines();
   } else if(films){
     await checkFilms();

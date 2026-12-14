@@ -60,6 +60,29 @@
           <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
         </button>
       </div>
+      <div id="sound" hidden>
+        <div class="soundTools">
+          <div id="inputs" role="group" aria-label="Music input">
+            <button id="listen" aria-pressed="false">Audio input</button>
+            <button id="chooseTrack" aria-pressed="false">Open track</button>
+            <input hidden type="file" id="file" accept="audio/*">
+            <button id="osc" aria-pressed="false">Magic OSC</button>
+          </div>
+          <div id="meters">
+            <label>Level<meter id="level" min="0" max="1" value="0"></meter></label>
+            <label>Bass<meter id="bass" min="0" max="1" value="0"></meter></label>
+            <label>Beat<meter id="beat" min="0" max="1" value="0"></meter></label>
+          </div>
+        </div>
+        <div id="inputLine">
+          <span id="signal" role="status">Manual control</span>
+          <select id="device" aria-label="Audio device" hidden></select>
+          <a id="magicInput" href="Studio-input.magic" download hidden>Download Magic input</a>
+          <button id="follow" aria-pressed="true" hidden>Follow build</button>
+          <button id="stopSound" hidden>Stop</button>
+        </div>
+        <div id="track"></div>
+      </div>
     </div>
     <div id="notes">
       <div id="cues"></div>

@@ -144,3 +144,41 @@ nav strong{font-size:clamp(14px,1.12vw,18px);font-weight:620;letter-spacing:-.02
   #drop{min-width:68px}
   #amount,#full{justify-self:end}
 }
+
+#sound{padding:16px 21px 18px;border-top:1px solid var(--edge);background:#15171a}
+.soundTools,#inputLine,#inputs,#meters,#signal{display:flex;align-items:center}
+.soundTools{gap:18px;justify-content:space-between;flex-wrap:wrap}
+#inputs{gap:7px}
+#inputs button,#follow,#stopSound{min-height:34px;padding:0 12px;border-radius:7px;border:1px solid #393c43;white-space:nowrap;font-size:13px}
+#inputs [aria-pressed=true],#follow[aria-pressed=true]{border-color:#647f42;color:var(--accent);background:#242e1d}
+#meters{flex:1;max-width:44%;gap:15px}
+#meters label{font:11px/1.3 var(--mono);color:var(--muted);flex:1}
+#meters meter{appearance:none;background:#393c42;display:block;width:100%;height:6px;min-width:42px;margin-top:5px;border-radius:3px}
+#meters meter::-webkit-meter-bar{height:6px;border:0;background:#393c42}
+#meters meter::-webkit-meter-optimum-value{background:var(--accent)}
+#meters meter::-moz-meter-bar{background:var(--accent)}
+#inputLine{margin-top:12px;gap:10px;flex-wrap:wrap}
+#signal{gap:8px;font-size:13px;line-height:1.35;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+#signal::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#757980}
+#signal[data-state=active]::before{background:var(--accent);box-shadow:0 0 9px #c0fa7144}
+#signal[data-state=error],#signal[data-state=wait]{color:#ffc988}
+#signal[data-state=error]::before,#signal[data-state=wait]::before{background:#ffb669}
+#follow{margin-left:auto}
+#device{max-width:min(100%,250px);font-size:13px}
+#magicInput{color:var(--accent);font-size:13px}
+#track audio{display:block;width:100%;height:34px;margin-top:14px}
+#screens iframe{pointer-events:none}
+@media(max-width:1100px){
+  #meters{max-width:none;flex-basis:100%}
+}
+@media(max-width:620px){
+  #sound{padding:12px}
+  .soundTools{gap:12px}
+  #inputs{width:100%;gap:5px}
+  #inputs button{font-size:12px;padding:0 6px;flex:1}
+  #device{flex:1;min-width:130px;max-width:100%}
+  #signal{width:100%}
+  #inputLine{gap:8px}
+  #follow,#stopSound{font-size:12px;padding:0 8px}
+  #follow{margin-left:0}
+}
