@@ -92,13 +92,16 @@ def previews(p, show, current):
         shots = []
         for slot in decks(p):
             scene = slot["scene"]
+            art = slot["art"]
+            if "films" in p:
+                art = f"studio/films/media/{p['films'][scene]}.jpg"
             versions = history(scene)
             matched = bool(current and versions and scene_signature(show, scene) == versions[0]["inputs"])
             source = "Syphon · OSC replay" if versions else "Reference frame"
             if not versions and "machines" in p:
-                source = "Motion study"
-                versions = [dict(video=media(Path(slot["art"]).with_suffix(".mp4")), poster=media(slot["art"]))]
-            shots.append(dict(id=scene, name=slot["label"], art=media(slot["art"]), versions=versions,
+                source = "Film" if "films" in p else "Motion study"
+                versions = [dict(video=media(Path(art).with_suffix(".mp4")), poster=media(art))]
+            shots.append(dict(id=scene, name=slot["label"], art=media(art), versions=versions,
                               matched=matched, detail=slot["syphon_name"], source=source))
         return shots
     if group == "robot":

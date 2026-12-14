@@ -5,6 +5,9 @@ const movie=$("movie"), seek=$("seek");
 const canvases=[$("first"),$("reference")].map(el=>el.getContext("2d",{alpha:false}));
 const modes=document.querySelectorAll("[data-view]");
 const entries=await fetch("entries.json").then(r=>r.json());
+fetch("/api/library").then(r=>r.json()).then(({groups})=>{
+  $("liveSet").hidden=!groups.some(g=>g.variants.some(v=>v.id==="carrier-swarm"));
+}).catch(()=>{});
 const all={id:"all",title:"All four"};
 const grid={id:"swarm-grid",title:"Swarm"};
 const choose=id=>entries.find(item=>item.id===id);
@@ -118,7 +121,7 @@ function startLive(){
   starting=document.createElement("iframe");
   starting.title=active.title+" live preview";
   const source=feature(active)?active.id:"swarm_variations";
-  starting.src="/machines/live/"+source+"/index.html?seed=9&formation="+active.id;
+  starting.src="/machines/live/"+source+"/index.html?seed=9&live=1&formation="+active.id;
   $("primary").prepend(starting);
   const start=performance.now();
   timer=setInterval(()=>{

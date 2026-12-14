@@ -72,6 +72,7 @@ function spread(wing,phase,age,load,energy){
 }
 
 export function drive(bird,world,u,post){
+  const live=Boolean(globalThis.__TAURI__?.core?.invoke)||new URLSearchParams(globalThis.location?.search).has("live");
   let age=32,tension=0,kick=0,charge=0,previousLoad=0;
   let side=1;
   const {hull,skull,frame,jaw,feathers,wings,legs,hub,cradle,gear,shutter,ball,halo,orbit}=bird;
@@ -84,7 +85,7 @@ export function drive(bird,world,u,post){
     const energy=c.energy??.3,beat=c.beat??0;
     if(hits.drop){
       age=0;
-      charge=ramp((energy-.45)/.46);
+      charge=ramp((max(energy,live?(f.peak?.drop??0):0)-.45)/.46);
       previousLoad=tension;
       side=floor(steps+.5)%2===0?1:-1;
     }else age+=dt;
@@ -148,7 +149,8 @@ export function drive(bird,world,u,post){
     post.exposure=(.754+(c.intensity??.5)*.588+(c.strobe??0)*1.744+.117*glow)
       *(.77+.23*dawn)*(1-.31*eclipse);
     post.bloom.strength=.242+.067*load+.112*glow;
-    direct(camera,t,(c.cam??0)%4,phase,glow,kick,load,bounce,gust,height);
+    const follow=live?max(load,ramp(age/1.52)*(1-ramp((age-6.32)/3.91))):0;
+    direct(camera,t,(c.cam??0)%4,phase,glow,kick,load,bounce,gust,height,follow);
     halo.quaternion.copy(camera.quaternion);
     world(camera,turn,cycle);
   };
@@ -198,12 +200,17 @@ function track(t){
   }
 }
 
-function direct(cam,t,preset,phase,glow,kick,load,bounce,spread,height){
+function direct(cam,t,preset,phase,glow,kick,load,bounce,spread,height,follow){
   track(t%60);
   let d=shot[1],a=shot[2],e=shot[3],x=shot[4],y=shot[5],bank=shot[6];
-  if(preset===1){
-    d=32.2+8.5*spread; a=.236+.101*sin(phase*.25)+.541*spread; e=.143+.122*spread;
-    x=-.32-.84*spread; y=6.1-.32*load-.47*bounce; bank=0;
+  if(preset===1||preset===0&&follow>0){
+    const w=preset===1?1:follow;
+    d+=w*(32.2+9.5*spread-d);
+    a+=w*(.236+.101*sin(phase*.25)+.631*spread-a);
+    e+=w*(.143+.122*spread-e);
+    x+=w*(-.32-.84*spread-x);
+    y+=w*(6.1-.32*load-.47*bounce-y);
+    bank*=1-w;
   }else if(preset===2){
     d=16.115+13.16*max(load,spread); a=.223+.186*sin(phase*.5); e=.027+.1*spread;
     x=.318; y=height+3.76-max(load,spread)*2.37; bank=.026*cos(phase*.5);
