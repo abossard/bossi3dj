@@ -58,6 +58,7 @@ export function surfaces(random) {
     key: uniform(new T.Vector3()), time: uniform(0), drift: uniform(new T.Vector2()),
     footA: uniform(new T.Vector3()), footB: uniform(new T.Vector3()),
     liftA: uniform(0), liftB: uniform(0), arc: uniform(0),
+    ageA: uniform(0), ageB: uniform(0),
   };
 
   const shell = new T.MeshBasicNodeMaterial();
@@ -88,21 +89,27 @@ export function surfaces(random) {
     const env = sky.add(mix(vec3(0.24,0.78,1.4),vec3(1.2,0.58,0.3),side).mul(horizon));
     const rim = pow(max(0.0,dot(n,cobalt)),1.7);
     const direct = max(dot(n,key),0.0);
-    const lampDiffuse = max(0.0,dot(n,s)).div(d2.add(1.4));
-    const base = ambient.mul(u.light)
-      .add(vec3(1.22,0.83,0.52).mul(direct).mul(u.day.mul(1.02).add(0.45)).mul(u.light))
-      .add(vec3(0.13,0.64,1.05).mul(rim))
-      .add(u.lamp.mul(lampDiffuse).mul(6.7));
+    const lampDiffuse = clamp(dot(n,s).add(.233)).div(d2.add(1.4));
+    const near=smoothstep(-1.57,1.068,positionWorld.z);
+    const floor=clamp(positionWorld.y.mul(2.24).add(.287));
+    const cool=mix(vec3(.234,.42,.672),vec3(1),near);
+    const bounce=vec3(.037,.127,.241).mul(clamp(n.y.negate().add(.26)));
+    const base = ambient.mul(u.light).add(bounce)
+      .add(vec3(1.24,.853,.551).mul(direct).mul(u.day.mul(.973).add(.316)).mul(u.light))
+      .add(vec3(.114,.521,1.052).mul(rim))
+      .add(u.lamp.mul(lampDiffuse).mul(10.24));
     const specular = mix(vec3(0.062),tint,metal).add(fresnel.mul(0.45));
     const focus = max(6.0,float(10).add(gloss.mul(76)).add(patina.mul(24)));
     const stripe = pow(max(0.0,dot(r,key)),focus);
+    const wave=exp(abs(toSun.length().sub(float(1).sub(u.pulse).mul(9.5))).mul(-1.1));
     const spec = env.mul(u.light)
-      .add(vec3(1.6,1.15,0.8).mul(stripe).mul(4.8))
+      .add(vec3(1.6,1.15,0.8).mul(stripe).mul(4.8).mul(u.light))
       .add(vec3(0.38,1.35,2.05).mul(pow(max(0.0,dot(r,cobalt)),focus.mul(0.48))).mul(4))
-      .add(u.lamp.mul(pow(max(0.0,dot(r,s)),min(focus,d2.mul(1.7).add(1)))).div(d2.add(2)).mul(34));
+      .add(u.lamp.mul(pow(max(0.0,dot(r,s)),min(focus,d2.mul(1.7).add(1)))).div(d2.add(2)).mul(34))
+      .add(u.lamp.mul(u.pulse).mul(wave).mul(fresnel.add(.25)).mul(1.79));
     const edge = mix(vec3(0.075,0.17,0.23),vec3(0.41,0.20,0.064),clamp(n.x.mul(1.5)));
-    return diffuse.mul(base).add(specular.mul(spec)).add(edge.mul(fresnel))
-      .add(tint.mul(finish.z).mul(u.heat));
+    return diffuse.mul(base).add(specular.mul(spec)).mul(cool).mul(floor).add(edge.mul(fresnel))
+      .add(tint.mul(finish.z).mul(u.heat).mul(float(1).sub(u.eclipse.mul(.243))));
   })();
 
   const sun = new T.MeshBasicNodeMaterial();
