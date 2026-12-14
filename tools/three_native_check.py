@@ -250,6 +250,12 @@ def check_controls(player):
             wait_for(lambda d:d["kit"]["values"]["/vj/grade"]["value"] == 5)
         window_grab(player, f"page-{i}", "inspect")
         if group == "Colour grade":
+            for value in (0,1):
+                send(("exposure",value))
+                wait_for(lambda d:d["kit"]["values"]["/vj/exposure"]["value"] == value)
+                time.sleep(.27)
+                window_grab(player, f"ev-{value}", "inspect")
+            sheet("exposure", ["ev-0",f"page-{i}","ev-1"], 3, (480,900))
             command(player,"reset")
             wait_for(lambda d:d["kit"]["values"]["/vj/grade"]["value"] == 1)
     sheet("controls", [f"page-{i}" for i in range(len(groups))], 4, (480,900))

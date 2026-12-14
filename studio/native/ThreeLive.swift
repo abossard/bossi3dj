@@ -736,7 +736,7 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 slider.identifier = .init(name)
                 slider.toolTip = caption.toolTip
                 slider.setAccessibilityLabel(caption.stringValue)
-                slider.frame = NSRect(x: 167, y: y+4, width: w-239, height: 28)
+                slider.frame = NSRect(x: 167, y: y+4, width: w-258, height: 28)
                 if row["kind"] as? String == "int" {
                     slider.numberOfTickMarks = Int(slider.maxValue)+1
                     slider.allowsTickMarkValuesOnly = true
@@ -746,7 +746,7 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             let reading = label("", 12, lime, .medium, mono: true)
             reading.alignment = .right
-            reading.frame = NSRect(x: w-71, y: y+9, width: 52, height: 18)
+            reading.frame = NSRect(x: w-88, y: y+9, width: 70, height: 18)
             document.addSubview(reading)
             readings[name] = reading
         }
@@ -919,6 +919,10 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if surface.hitTest(point) === monitor { window.sendEvent(event) }
         case "inspect":
             if !inspector.isHidden {
+                for (key, field) in readings {
+                    let needed = field.cell!.cellSize.width
+                    if needed > field.bounds.width { print("CLIPPED \(key) \(needed) \(field.bounds.width)") }
+                }
                 let scroll = inspector
                 let bitmap = scroll.bitmapImageRepForCachingDisplay(in: scroll.bounds)!
                 scroll.cacheDisplay(in: scroll.bounds, to: bitmap)
