@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync, existsSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const url = process.env.STUDIO_URL || "http://127.0.0.1:8770/";
+const out = resolve("studio/local/check", process.argv[2] || "review");
+mkdirSync(out,{recursive:true});
+const browser = await chromium.launch({ channel: "chrome", headless:true, args:["--disable-gpu"] });
+const page = await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"});
+const errors=[];
+page.on("pageerror",e=>errors.push(e.message));
+page.on("response",r=>{if (r.status()>=400) errors.push(`${r.status()} ${r.url()}`);});
+page.setDefaultTimeout(25000);
+const action = key=>page.locator(`[data-do="${key}"]:visible`).first().click();
+const ready = async id=>{
+  await page.waitForFunction(id=>location.hash==="#"+id && !document.getElementById("content").hidden, id);
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll("img:not([loading=lazy])")).every(i=>i.complete));
+};
+const open = async (id)=>{
+  await page.goto(url+"#"+id);
+  await page.reload();
+  await ready(id);
+};
+const shot = async (name,width=1440,height=960)=>{
+  await page.setViewportSize({width,height});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll("img:not([loading=lazy])")).every(i=>i.complete));
+  const metrics=await page.evaluate(()=>{
+    const ids=["title","prepare","player","readiness","mix","components"];
+    const boxes={};
+    for(const id of ids){
+      const elem=document.getElementById(id);
+      if(elem)boxes[id]=["x","y","width","height"].map(k=>Math.round(elem.getBoundingClientRect()[k]));
+    }
+    const broken=Array.from(document.images).filter(im=>im.complete && !im.naturalWidth && im.loading!=="lazy").map(im=>im.src);
+    const overflow=Array.from(document.querySelectorAll("main button,aside button, .fileRow, #selector, #readiness")).filter(
+      el=>el.offsetWidth>0 && el.scrollWidth>el.clientWidth+2).map(el=>el.textContent.trim().slice(0,54));
+    return {boxes,broken,overflow,scroll:document.documentElement.scrollWidth};
+  });
+  console.log(name,JSON.stringify(metrics));
+  assert.equal(metrics.scroll,width);
+  assert.deepEqual(metrics.broken,[]);
+  assert.deepEqual(metrics.overflow,[]);
+  await page.screenshot({path:`${out}/${name}.png`,animations:"disabled"});
+};
+const waitDone = async ()=>{
+  await page.waitForFunction(()=>document.getElementById("banner").hidden ||
+    document.querySelector("#banner .warn"), null, {timeout:120000});
+  const job=await (await fetch(url+"api/job")).json();
+  assert.equal(job.state,"done",job.log);
+};
+try {
+  await open("three");
+  await shot("01-ready");
+  await shot("02-laptop",1280,800);
+  await shot("03-phone",390,844);
+  await shot("04-small",320,740);
+  await shot("05-tablet",900,900);
+  await page.setViewportSize({width:1440,height:960});
+  await action("play");
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll("video")).length===2 &&
+    Array.from(document.querySelectorAll("video")).every(v=>v.currentTime>.45 && v.videoWidth===1280));
+  await action("play");
+  await page.locator('[data-do="tile"][data-i="1"]').click();
+  assert.equal(await page.locator("#layer1").evaluate(el=>el.style.opacity),"1");
+  assert.equal(await page.locator("#prepare").isDisabled(),true);
+  await shot("06-mix");
+  await page.locator("#mix").press("Home");
+  for(let i=0;i<4;i++)await page.locator("#mix").press("PageUp");
+  assert.equal(await page.locator("#mix").inputValue(),"40");
+  await page.locator('[data-tab="changes"]').click();
+  assert.match(await page.locator("#components").innerText(),/Opening mix/);
+  await page.locator('[data-tab="components"]').click();
+  if(process.argv.includes("--build")){
+    assert.equal(new URL(url).port,"18770","Use the isolated check server for write actions");
+    await action("build");
+    await waitDone();
+    await page.locator("#prepare:enabled").waitFor();
+    const built=await (await fetch(url+"api/show?id=three")).json();
+    assert.equal(built.build.mix,40);
+    await action("prepare");
+    await action("pack");
+    await page.locator('dialog[open] [data-do="verify"]').first().waitFor();
+    await waitDone();
+    await action("verify");
+    await waitDone();
+    await page.locator("dialog[open]").waitFor();
+    await action("close");
+  }
+  await open("three");
+  await action("prepare");
+  await shot("07-prepare");
+  await action("close");
+  await action("archive");
+  await shot("08-folders");
+  await action("close");
+  await action("map");
+  await shot("09-map");
+  await action("close");
+  for(const [n,id] of ["robot","orchard7","swift","synth","godot","reel","cinema","edm"].entries()){
+    const key=id==="orchard7"?"orchard":id;
+    await page.locator(`[data-group="${key}"]`).click();
+    await ready(id);
+    await shot(`${10+n}-${key}`);
+    if(id==="robot" || id==="orchard7" || id==="swift"){
+      await action("browse");
+      await page.locator("#filter").fill(id==="robot"?"uppercut":id==="orchard7"?"dune":"groovy");
+      await page.locator('.shotGrid button:visible').first().click();
+      assert.equal(await page.locator("dialog").isVisible(),false);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log("Browser workflow passed.");
+} finally {
+  if(errors.length) console.log("Page errors",errors);
+  await browser.close();
+  const inputs=readdirSync(out).filter(n=>/^\d+.*\.png$/.test(n)).sort().map(n=>resolve(out,n));
+  if(inputs.length) execFileSync("magick",["montage",...inputs,"-geometry","480x480+3+3","-tile","3x","-background","#333333",out+"/sheet.jpg"]);
+}
