@@ -174,9 +174,32 @@ def robot_source(rel):
     return path
 
 
+def render_inputs(clip):
+    paths = [ROOT/"robot/build/gltf/android.glb", ROOT/"robot/build/gltf/cameras.json",
+             ROOT/"robot/build/probe/gltf/pkg"/clip["clip_data"]]
+    paths += files(ROOT/"robot/vork/textures") + list((ROOT/"robot/vork").glob("*.py"))
+    return digest([clip["id"], clip["frames"], {str(p.relative_to(ROOT)): stamp(p) for p in paths}])
+
+
+def shader_project(p):
+    args = p["recipe"]
+    if p["group"] == "orchard":
+        import night_orchard
+        return night_orchard.build(edition=int(args[2]), midimix="MIDI Mix" if "--midimix" in args else None,
+                                   bridge="--bridge" in args)
+    import swift_shader_magic as swift
+    catalog = read(swift.LIB/"catalog.json")
+    perf = swift.performance(catalog)
+    root = swift.build(catalog, perf, bridge_port=swift.BRIDGE_PORT if "--bridge" in args else None)
+    swift.verify(root, catalog, perf)
+    return root
+
+
 def sources(p):
     group = p["group"]
-    inputs = {"Magic project": [MAGIC/"magicproj.py", MAGIC/"magic_modules_v3.json", ROOT/p["file"]]}
+    inputs = {"Magic project": [MAGIC/"magicproj.py", MAGIC/"magic_modules_v3.json"]}
+    if (ROOT/p["file"]).is_file() or not p["recipe"]:
+        inputs["Magic project"].append(ROOT/p["file"])
     if p["recipe"]:
         inputs["Magic project"].append(ROOT/p["recipe"][0])
     if group in ("three", "synth", "godot"):
@@ -187,7 +210,7 @@ def sources(p):
                                THREE/"node_modules/three/package.json"]
         for name, slot in zip(DECKS, SLOTS):
             base = THREE / "scenes" / slot["scene"]
-            inputs[name] = [base/"scene.js", *sorted(base.glob("*.js"))]
+            inputs[name] = [base/"scene.js", *base.glob("*.js")]
         host = THREE/"host"
         inputs["Scene host"] = [host/n for n in ("Cargo.lock", "Cargo.toml", "tauri.conf.json", "build.rs")]
         for folder in (host/"src", host/"native", host/"frameworks", host/"capabilities", THREE/"kit/page"):
@@ -197,6 +220,9 @@ def sources(p):
         inputs["Magic project"] += files(ROOT/"robot/magic", "*.py")
         inputs["Clip Library"] = [ROBOT/"manifest.json"]
         for clip in data["clips"]:
+            receipt = LOCAL/"renders"/clip["id"]/"render.json"
+            if receipt.exists() and read(receipt)["inputs"] != render_inputs(clip):
+                raise ValueError(f"Render {clip['id']} again. Its source changed.")
             for rel in (clip["clip_data"], clip["camera_track"], clip["passes"]["beauty"], clip["passes"]["shadow"]):
                 inputs["Clip Library"].append(robot_source(rel))
         inputs["Backdrop plates"] = [robot_source(rel) for b in data["backdrops"] for rel in b["angles"].values()]
@@ -205,8 +231,8 @@ def sources(p):
         if group == "swift":
             inputs["Magic project"].append(MAGIC/"swift_library/catalog.json")
         inputs["Shader files"] = []
-        if (ROOT/p["file"]).is_file():
-            root = mp.read(ROOT/p["file"])
+        if (ROOT/p["recipe"][0]).is_file():
+            root = shader_project(p)
             for node in root.iter("Node"):
                 if node.get("isfFilename"):
                     shader = shader_path(node.get("isfFilename"))

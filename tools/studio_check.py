@@ -11,13 +11,49 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from studio.build import LAUNCHER, run, validate_magic, check_blend
-from studio.projects import LOCAL, PROJECTS, mp, read
+from studio.projects import LOCAL, PROJECTS, mp, read, save
+
+
+def magic_output(folder, show, port):
+    import three_host
+    from studio.preview import check_motion
+
+    if show["id"] != "synthetic" or not 1 < show["mix"] < 99:
+        raise ValueError("Use a synthetic build with both scenes in the opening mix.")
+    root = mp.read(folder/show["project"])
+    root = mp.set_osc_in(mp.set_osc_target(root, "127.0.0.1", 19377), 19380)
+    output = "STUDIO_TEST_MIX"
+    root = mp.set_syphon(root, name=output)
+    nodes = [node for node in mp.node_table(root) if node["plugin"] == "SyphonClient"]
+    assert len(nodes) == 2
+    for i, node in enumerate(nodes):
+        root = mp.edit_param(root, node["scene"], node["id"], "Server", value=f"STUDIO_TEST_{i} - three-host")
+    assert not mp.check(root)
+    path = LOCAL/"check/Studio soundcheck.magic"
+    mp.write(path, root)
+    if subprocess.run(["pgrep", "-x", "Magic"], stdout=subprocess.DEVNULL).returncode != 1:
+        raise ValueError("Magic is already open. No project was replaced.")
+    before = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
+    print("Opening the test project in Magic", flush=True)
+    opened, _ = mp.load(str(path))
+    print("Magic editor title confirmed:", opened)
+    movie = LOCAL/"check/magic-program.mp4"
+    run("python3.13", "tools/syphon_record.py", "--app", "Magic", "--server", output,
+        "--wall-clock", "--seconds", "12", "--size", "1280x720", "--fps", "30",
+        "--hardware-h264", "--hardware-bitrate", "14M", "--vflip", "--out", movie)
+    run(sys.executable, "magic/magicproj.py", "grab", "--server", output, "--out", movie.with_suffix(".png"))
+    after = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
+    deltas = [x-y for x, y in zip(after, before)]
+    report = dict(version=show["version"], mix=show["mix"], messages=deltas, **check_motion(movie))
+    print(report)
+    assert min(deltas) > 0
+    save(movie.with_suffix(".json"), report)
 
 
 def check_slots(folder, sandbox, show):
     import three_host
     port = 19378
-    args = [folder/"Runtime/MacOS/three-host", "--osc-port", "19377", "--duration-s", "70"]
+    args = [folder/"Runtime/MacOS/three-host", "--osc-port", "19377", "--duration-s", "120"]
     for i, slot in enumerate(show["slots"]):
         args += ["--slot", f"{slot.split(',')[0]},STUDIO_TEST_{i},{port+i}"]
     with subprocess.Popen(sandbox + args, cwd=folder) as host:
@@ -45,6 +81,8 @@ def check_slots(folder, sandbox, show):
                 delta = sum(abs(x-y) for x, y in zip(a, b)) / len(a)
                 print(f"{slot.split(',')[0]}: mean luma change {delta:.5f}")
                 assert delta > 0.0005
+            if "--magic" in sys.argv:
+                magic_output(folder, show, port)
         finally:
             if host.poll() is None:
                 host.terminate()
