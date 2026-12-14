@@ -80,6 +80,58 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/gravity_x` | 0..1, default 0.5 | not used | not used | native_set |
 | `/vj/gravity_y` | 0..1, default 0.5 | not used | not used | native_set |
 | `/vj/gravity` | integer 0..1, default 0 | not used | not used | native_set |
+| `/vj/post` | integer 0..1, default 1 | not used | not used | native_set |
+| `/vj/zoom` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/autofocus` | integer 0..1, default 1 | not used | not used | native_set |
+| `/vj/focus` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/aperture` | 0..1, default 0.29 | not used | not used | native_set |
+| `/vj/iris` | integer 0..4, default 1 | not used | not used | native_set |
+| `/vj/anamorphic` | 0..1, default 0.21 | not used | not used | native_set |
+| `/vj/distortion` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/fringe` | 0..1, default 0.13 | not used | not used | native_set |
+| `/vj/bloom` | 0..1, default 0.42 | not used | not used | native_set |
+| `/vj/bloom_radius` | 0..1, default 0.44 | not used | not used | native_set |
+| `/vj/threshold` | 0..1, default 0.43 | not used | not used | native_set |
+| `/vj/flare` | 0..1, default 0.23 | not used | not used | native_set |
+| `/vj/streak` | 0..1, default 0.24 | not used | not used | native_set |
+| `/vj/mist` | 0..1, default 0.085 | not used | not used | native_set |
+| `/vj/diffusion` | 0..1, default 0.13 | not used | not used | native_set |
+| `/vj/halation` | 0..1, default 0.18 | not used | not used | native_set |
+| `/vj/grade` | integer 0..7, default 1 | not used | not used | native_set |
+| `/vj/grade_mix` | 0..1, default 0.6 | not used | not used | native_set |
+| `/vj/exposure` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/contrast` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/saturation` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/temperature` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/tint` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/lift` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/shoulder` | 0..1, default 0.28 | not used | not used | native_set |
+| `/vj/vignette` | 0..1, default 0.24 | not used | not used | native_set |
+| `/vj/grain` | 0..1, default 0.09 | not used | not used | native_set |
+| `/vj/pulse_power` | 0..1, default 0.8 | not used | not used | native_set |
+| `/vj/sparks` | 0..1, default 0.83 | not used | not used | native_set |
+| `/vj/lasers` | 0..1, default 0.66 | not used | not used | native_set |
+| `/vj/beam_spread` | 0..1, default 0.58 | not used | not used | native_set |
+| `/vj/fire` | 0..1, default 0.77 | not used | not used | native_set |
+| `/vj/breath` | 0..1, default 0.76 | not used | not used | native_set |
+| `/vj/afterglow` | 0..1, default 0.65 | not used | not used | native_set |
+| `/vj/pulse_hue` | 0..1, default 0.48 | not used | not used | native_set |
+| `/vj/collector` | 0..1, default 0.72 | not used | not used | native_set |
+| `/vj/throttle` | 0..1, default 0.58 | not used | not used | native_set |
+| `/vj/cooling` | 0..1, default 0.67 | not used | not used | native_set |
+| `/vj/cadence` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/stroke` | 0..1, default 0.58 | not used | not used | native_set |
+| `/vj/bank` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/wing_spread` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/stride` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/head_tilt` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/respiration` | 0..1, default 0.5 | not used | not used | native_set |
+| `/vj/tissue` | 0..1, default 0.65 | not used | not used | native_set |
+| `/vj/wetness` | 0..1, default 0.78 | not used | not used | native_set |
+| `/vj/skin_scale` | 0..1, default 0.6 | not used | not used | native_set |
+| `/vj/flow` | 0..1, default 0.52 | not used | not used | native_set |
+| `/vj/veins` | 0..1, default 0.68 | not used | not used | native_set |
+| `/vj/iridescence` | 0..1, default 0.5 | not used | not used | native_set |
 | `/vj/clip` | integer 0..255, default 0 | robot scene only: the Clip on air, the index into the Manifest's `clips` list; its Clip Data places the Live Layers; the planet and the island do not read it | not used | not used |
 | `/vj/clip_frame` | integer 0..4095, default 0 | robot scene only: the frame of the Clip on air, counted by Magic from the Clip's start; the Live Layers and the Camera Track follow it; the planet and the island do not read it | not used | not used |
 | `/vj/angle` | integer 0..7, default 0 | robot scene only: the Angle on air, the index into the Manifest's `angles` list; the scene replays that Angle's Camera Track; the planet and the island do not read it | not used | not used |

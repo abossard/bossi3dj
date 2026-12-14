@@ -87,7 +87,7 @@ def launch(load=False):
         assert any(track.get("deviceName") == "BlackHole 2ch" for track in root.iter("Track"))
         nodes = mp.node_table(root)
         senders = [{p["name"]:p["value"] for p in n["params"]} for n in nodes if n["plugin"]=="OSCSender"]
-        assert len(senders)==30 and all(row["IP Addr."]=="127.0.0.1" and row["Port"]=="9201" for row in senders)
+        assert len(senders)==82 and all(row["IP Addr."]=="127.0.0.1" and row["Port"]=="9201" for row in senders)
         assert [p["value"] for n in nodes if n["plugin"]=="SyphonClient"
                 for p in n["params"] if p["name"]=="Server"] == ["THREE_LIVE - three-host"]
         start = time.monotonic()
@@ -186,7 +186,7 @@ def sheet(name, files, columns, tile=(480,270)):
 def check_views(player):
     tiles, changes = [], []
     rows = state()["kit"]["controls"]
-    assert len(rows) == 30
+    assert len(rows) == 82
     for index in range(13):
         data = cut(index)
         values = data["kit"]["values"]
@@ -252,16 +252,16 @@ def check_controls(player):
     grab("release")
     rows = state()["kit"]["controls"]
     numbers = {r["name"]: .66 for r in rows if r["kind"] == "float"}
-    numbers.update(cam=2,scene=2,flight_auto=0,gravity=0)
+    numbers.update(cam=2,scene=2,flight_auto=0,gravity=0,post=0,autofocus=0,iris=4,grade=7)
     send(*numbers.items())
     data = wait_for(lambda d:all(abs(d["kit"]["values"]["/vj/"+k]["value"]-v) < .001 for k,v in numbers.items()))
     triggers = [r["name"] for r in rows if r["kind"]=="trigger"]
     previous = {k:data["kit"]["values"]["/vj/"+k]["hits_total"] for k in triggers}
     send(*[(k,v) for k in triggers for v in (1,1,0)])
     wait_for(lambda d:all(d["kit"]["values"]["/vj/"+k]["hits_total"]==n+1 for k,n in previous.items()))
-    assert len(numbers)+len(triggers)==30
+    assert len(numbers)+len(triggers)==len(rows)
     print(f"Read back {len(numbers)} values and {len(triggers)} trigger edges", flush=True)
-    send(*[(r["name"],r["default"]) for r in rows if r["kind"]=="float"])
+    send(*[(r["name"],r["default"]) for r in rows if r["kind"]!="trigger" and r["name"] not in ("scene","flight_auto")])
     command(player,0)
     data=wait_for(lambda d:d["kit"]["scene_name"]=="Ready · Swarm")
     n=data["kit"]["values"]["/vj/pulse"]["hits_total"]
