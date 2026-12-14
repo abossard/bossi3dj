@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from studio.build import LAUNCHER, run, validate_magic
+from studio.build import LAUNCHER, run, validate_magic, check_blend
 from studio.projects import LOCAL, PROJECTS, mp, read
 
 
@@ -63,6 +63,8 @@ def check(source):
         show = read(folder/"show.json")
         run(*launcher, cwd=folder)
         validate_magic(folder/show["project"], PROJECTS[show["id"]]["group"])
+        if show.get("blend"):
+            check_blend(folder/show["blend"])
         if show["slots"]:
             if not os.environ.get("BOSSI3DJ_GPU_LOCK_HELD"):
                 raise ValueError("Run under tools/gpu_lock.py")
@@ -77,7 +79,7 @@ def check(source):
             resolved.unlink()
             resolved.parent.rmdir()
             print("Shader links resolve in the moved copy. The Magic graph matches.")
-        target = next((name for name in show["files"] if name.endswith((".fs", ".mov", "/scene.js"))), show["project"])
+        target = next((name for name in show["files"] if name.endswith((".fs", ".mov", "/scene.js", ".exr", ".png"))), show["project"])
         path = folder/target
         moved = path.with_suffix(".away")
         path.rename(moved)

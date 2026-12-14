@@ -160,6 +160,9 @@ def details(key):
     except Exception as exc:
         problems.append(str(exc))
     changed = [name for name, row in rows.items() if show and show["sources"].get(name) != row]
+    graph = []
+    if show and not problems:
+        graph = [field for field, _, _ in mp.diff(mp.read(ROOT/p["file"]), mp.read(base/show["project"]))]
     current = bool(show and not problems and not changed)
     shots = previews(p, show, current)
     problems.extend("Render " + shot["id"] + " again" for shot in shots if shot.get("stale"))
@@ -173,7 +176,7 @@ def details(key):
             delta.append("Build files")
     return dict(id=key, title=p["title"], group=p["group"], variant=p["variant"], file=p["file"],
                 recipe=bool(p["recipe"]), needs=p["needs"], limit=p["limit"], summary=summary,
-                components=rows, changed=changed, problems=problems[:6], issueCount=len(problems), shots=shots,
+                components=rows, changed=changed, graph=graph, problems=problems[:6], issueCount=len(problems), shots=shots,
                 current=current and not problems, rehearsal=rehearsal, delta=delta,
                 build={k: show[k] for k in ("version", "created", "mix", "project") if k in show},
                 fileCount=len(show.get("files", {})), art=media(p["art"]))
@@ -260,6 +263,8 @@ def launch(body):
         if mix not in range(101):
             raise ValueError("Opening mix must be between 0 and 100.")
         cmd += ["build", key, "--mix", str(mix)]
+        if p["group"] == "synth" and (ROOT/"tools/gpu_lock.py").is_file():
+            cmd = [sys.executable, "tools/gpu_lock.py", "run", "--owner", "studio", "--no-wait", "--", *cmd]
     elif action == "prepare" and not p["limit"]:
         if read(LOCAL/"build"/key/"show.json", {}).get("version") != body.get("version"):
             raise ValueError("The build changed. Refresh and check the new version.")

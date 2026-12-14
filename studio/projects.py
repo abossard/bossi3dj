@@ -11,6 +11,7 @@ LOCAL = ROOT / ("studio/local/check/work" if os.environ.get("BOSSI3DJ_STUDIO_TES
 MAGIC = ROOT / "magic"
 ROBOT = ROOT / "robot/package/v1"
 THREE = ROOT / "three"
+BLENDER = ROOT / "blender"
 ARCHIVE = LOCAL / "shows"
 sys.path.insert(0, str(MAGIC))
 import magicproj as mp
@@ -70,10 +71,10 @@ for bridge in (False, True):
             "magic/swift_library/handbook/previews/groovyflower.jpg",
             ["magic/swift_shader_magic.py"] + (["--bridge"] if bridge else []), RUNTIME + ["MIDI Mix"],
             "The external audio bridge needs a separate setup. Select MIDImix to prepare a show." if bridge else "")
-project("synth", "synth", "Synthwave Planet", "Planet and island", "magic/projects/synthwave_pyramids.magic",
-        PLANET, ["magic/synthwave_magic.py"], RUNTIME + ["Blender", "CAM_OUT"],
-        "This project needs the Blender scene, its Python packages and external data on the show Mac.",
-        "docs/video/full-test-magic.mp4")
+for key, label, art in [("synth", "Planet", PLANET), ("island", "Island", "docs/images/readme/osc/cam-island-0.jpg")]:
+    project(key, "synth", "Synthwave", label, "magic/projects/synthwave_pyramids.magic",
+            art, ["magic/synthwave_magic.py"], RUNTIME + ["Blender 5.3", "syphon-python", "PyObjC"],
+            reference="docs/video/full-test-magic.mp4" if key == "synth" else "")
 project("godot", "godot", "Colossus", "Planet and Colossus", "magic/projects/show.magic", COLOSSUS,
         ["magic/show_magic.py"], RUNTIME + ["Blender or Godot"],
         "The Godot scene is parked. It needs imported models and a separate live renderer.")
@@ -211,7 +212,17 @@ def sources(p):
                     shader = shader_path(node.get("isfFilename"))
                     inputs["Shader files"].extend(shader_files(shader) if shader.is_file() else [shader])
     if group == "synth":
-        inputs["Blender scenes"] = [ROOT/f"blender/scenes/synthwave_{name}.blend" for name in ("planet", "pyramids")]
+        base = BLENDER/"scenes"
+        inputs["Blender scene"] = [base/"synthwave_pyramids.blend", base/"synthwave_control.html",
+                                 BLENDER/"review/prepare_scene.py", BLENDER/"review/health.py",
+                                 BLENDER/"artnet_input.py", BLENDER/"blender_osc_bridge.py",
+                                 ROOT/"osc/contract.py", ROOT/"tools/blend_paths.py",
+                                 *base.glob("*.py"), *(base/"planet_proto").glob("*.py")]
+        inputs["Moon textures"] = [base/"textures"/name for name in ("moon_lola_ldem_4ppd.png", "moon_lroc_color_8k.jpg")]
+        if p["id"] == "synth":
+            maps = base/"planet_proto/starmaps"
+            inputs["Star maps"] = [maps/"starmap_2020_8k.exr", *maps.glob("starmap_2020_8k_*.exr"),
+                                   *maps.glob("*_filtered_r9*.exr")]
     if group == "godot":
         inputs["Godot scene"] = [ROOT/"godot/colossus/project.godot"]
     if not p["limit"]:

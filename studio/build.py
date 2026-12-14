@@ -11,9 +11,9 @@ import shutil
 import subprocess
 import sys
 
-from .projects import (ARCHIVE, DECKS, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
+from .projects import (ARCHIVE, BLENDER, DECKS, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
                        digest, files, inside, mp, read, robot_source, save, sha, shader_files,
-                       shader_path, snapshot, stamp)
+                       shader_path, snapshot, sources, stamp)
 
 APP = "Start Show.app"
 LAUNCHER = APP + "/Contents/MacOS/Start Show"
@@ -72,6 +72,54 @@ def stage_host(out, work):
                 raise ValueError(f"{scene} has no {rel}")
         slots.append(f"{slot['name']}=Scenes/{scene},{slot['syphon_name']},{9210 + i}")
     return slots
+
+
+def blender_command():
+    status = json.loads(subprocess.check_output([sys.executable, ROOT/"tools/blender_lock.py", "status"]))
+    if status["blender"] or (status["lock"] and not status["expired"]):
+        raise ValueError("Blender is in use. Retry when it is free.")
+    if subprocess.run(["pgrep", "-f", "Godot_mono.app/Contents/MacOS/Godot"], stdout=subprocess.DEVNULL).returncode == 0:
+        raise ValueError("Godot is running. Wait for the GPU to be free.")
+    return [os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender"),
+            "-b", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1"]
+
+
+def check_blend(path):
+    output = subprocess.check_output([*blender_command(), path, "--python", ROOT/"tools/blend_paths.py"], text=True)
+    result = next((line[12:] for line in output.splitlines() if line.startswith("BLEND_PATHS ")), "")
+    if not result:
+        raise ValueError("Blender did not report external paths.")
+    refs = json.loads(result)["rows"]
+    for row in refs:
+        rel = row["path"]
+        if not rel.startswith("//") or not row["exists"] or not inside(path.parent, rel[2:]).is_file():
+            raise ValueError(f"Missing or nonportable Blender file: {rel}")
+    print(f"{path.name}: checked {len(refs)} external paths", flush=True)
+    return {inside(path.parent, r["path"][2:]) for r in refs}
+
+
+def stage_blender(p, out):
+    base = out/"blender/scenes"
+    for group, paths in sources(p).items():
+        if group in ("Blender scene", "Moon textures", "Star maps"):
+            for src in paths:
+                if src.name not in ("blend_paths.py", "prepare_scene.py"):
+                    copy(src, out/src.relative_to(ROOT))
+    copy(ROOT/"osc/contract.json", out/"osc/contract.json")
+    scene = base/"synthwave_pyramids.blend"
+    print("Preparing the island in a private folder", flush=True)
+    run(*blender_command(), scene, "--python", BLENDER/"review/prepare_scene.py")
+    if p["id"] == "synth":
+        print("Rebuilding the Planet", flush=True)
+        run(*blender_command(), scene, "--python", base/"planet_proto/build_planet.py", "--", "--graft",
+            cwd=base/"planet_proto")
+        scene.unlink()
+        scene = base/"synthwave_planet.blend"
+    used = check_blend(scene)
+    for path in [*files(base/"textures"), *files(base/"planet_proto/starmaps"), *base.glob("*.blend1")]:
+        if path not in used:
+            path.unlink()
+    return str(scene.relative_to(out))
 
 
 def stage_launcher(out):
@@ -248,13 +296,14 @@ def build(p, mix):
         out = work/"show"
         out.mkdir()
         slots = stage_host(out, work) if p["group"] == "three" else []
+        blend = stage_blender(p, out) if p["group"] == "synth" else ""
         print("Generating the Magic project", flush=True)
         project = generate(p, out, work, mix)
         metadata = validate_magic(project, p["group"])
         sums = {str(path.relative_to(out)): sha(path) for path in files(out)}
         needs = [*p["needs"], f"{platform.machine()} Mac"]
         info = dict(id=p["id"], title=p["title"], variant=p["variant"], portable=not p["limit"],
-                    project=project.name, slots=slots, needs=needs, files=sums, sources=rows,
+                    project=project.name, slots=slots, blend=blend, needs=needs, files=sums, sources=rows,
                     created=datetime.now(timezone.utc).isoformat(), mix=mix,
                     version=digest([rows, sums, mix])[:12], render=metadata["render"],
                     xmlSize=len(mp.decode(project.read_bytes())) if (out/"Shaders").is_dir() else 0)

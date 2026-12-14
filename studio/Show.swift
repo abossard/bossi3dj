@@ -64,6 +64,33 @@ func localProject(_ url: URL, _ xmlSize: Int) throws -> URL {
     return target
 }
 
+func startBlender(_ scene: String) throws {
+    let blender = URL(fileURLWithPath: "/Applications/Blender.app")
+    guard let bundle = Bundle(url: blender), let exe = bundle.executableURL,
+          let version = bundle.infoDictionary?["CFBundleShortVersionString"] as? String,
+          version.hasPrefix("5.3") else {
+        throw failure("Install Blender 5.3 with syphon-python and PyObjC in Applications.")
+    }
+    let process = Process()
+    process.executableURL = exe
+    process.currentDirectoryURL = folder
+    process.arguments = ["--enable-autoexec", folder.appendingPathComponent(scene).path]
+    try process.run()
+    let deadline = Date().addingTimeInterval(90)
+    var lastFrame: Int?
+    while process.isRunning && Date() < deadline {
+        if let data = try? Data(contentsOf: URL(string: "http://127.0.0.1:9210/api/state")!),
+           let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           state["playing"] as? Bool == true,
+           let sender = state["syphon"] as? [String: Any], let frames = sender["frames"] as? Int {
+            if let previous = lastFrame, frames > previous { return }
+            lastFrame = frames
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+    }
+    throw failure("Blender did not send frames. Check the scene page on port 9210 and the Syphon installation.")
+}
+
 func launch() throws {
     let manifest = folder.appendingPathComponent("show.json")
     let seal = try String(contentsOf: app.appendingPathComponent("Contents/Resources/sha256"), encoding: .utf8)
@@ -102,9 +129,17 @@ func launch() throws {
     guard NSRunningApplication.runningApplications(withBundleIdentifier: identifier).isEmpty else {
         throw failure("Save your work and close Magic first. The project in Magic was left open.")
     }
+    let scene = show["blend"] as? String ?? ""
+    if !scene.isEmpty || !slots.isEmpty {
+        let running = workspace.runningApplications.compactMap { $0.executableURL?.lastPathComponent }
+        if running.contains(where: { ["Blender", "Godot", "three-host"].contains($0) }) {
+            throw failure("Close the other renderer before starting this show.")
+        }
+    }
     guard confirm(title, "Files verified. Check the audio input and display.\n\nRequired: " +
                   needs.joined(separator: ", ") + "\n\nOpen \(project) in Magic?", "Start show") else { return }
     let local = try localProject(folder.appendingPathComponent(project), xmlSize)
+    if !scene.isEmpty { try startBlender(scene) }
     let host = Process()
     defer { if host.isRunning { host.terminate() } }
     if !slots.isEmpty {
