@@ -211,7 +211,7 @@ def verify(folder):
         elif stamp(path) != expected:
             errors.append("Changed file: " + rel)
     if errors:
-        raise ValueError(f"{len(errors)} file checks failed. " + "\n".join(errors[:6]))
+        raise ValueError(errors[0] if len(errors) == 1 else f"{len(errors)} file checks failed. " + "\n".join(errors[:6]))
     validate_magic(inside(folder, show["project"]), PROJECTS[show["id"]]["group"])
     if show["portable"]:
         run(folder/LAUNCHER, "--verify", cwd=folder)

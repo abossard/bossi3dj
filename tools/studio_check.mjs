@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync, existsSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
@@ -53,6 +53,12 @@ const waitDone = async ()=>{
   const job=await (await fetch(url+"api/job")).json();
   assert.equal(job.state,"done",job.log);
 };
+const submit = async button=>{
+  const result = page.waitForResponse(r=>r.url().endsWith("/api/action"));
+  await action(button);
+  assert.equal((await result).status(),200);
+  await page.locator("#banner").waitFor({state:"visible"});
+};
 try {
   await open("three");
   await shot("01-ready");
@@ -77,19 +83,44 @@ try {
   await page.locator('[data-tab="components"]').click();
   if(process.argv.includes("--build")){
     assert.equal(new URL(url).port,"18770","Use the isolated check server for write actions");
-    await action("build");
+    await submit("build");
     await waitDone();
     await page.locator("#prepare:enabled").waitFor();
     const built=await (await fetch(url+"api/show?id=three")).json();
     assert.equal(built.build.mix,40);
     await action("prepare");
-    await action("pack");
+    await submit("pack");
     await page.locator('dialog[open] [data-do="verify"]').first().waitFor();
     await waitDone();
-    await action("verify");
+    await submit("verify");
     await waitDone();
     await page.locator("dialog[open]").waitFor();
     await action("close");
+    const archive=await (await fetch(url+"api/shows")).json();
+    assert.equal(archive[0].report.passed,true);
+    const working="studio/local/check/work/";
+    const folder=working+"shows/"+archive[0].name;
+    const project=JSON.parse(readFileSync(folder+"/show.json","utf8")).project;
+    const globals=execFileSync("python3",["magic/magicproj.py","globals",folder+"/"+project,"--name","^SceneMix$"],{encoding:"utf8"});
+    console.log(globals.trim());
+    assert.match(globals,/SceneMix\s+0\.4\s+manual/);
+    const broken=working+"build/three/Scenes/swarm/scene/scene.js";
+    renameSync(broken,broken+".missing");
+    try {
+      await action("prepare");
+      await action("pack");
+      await page.locator("dialog[open] #dialogTitle").filter({hasText:"Check failed"}).waitFor();
+      assert.match(await page.locator("#body").innerText(),/swarm\/scene\/scene.js/);
+      await action("close");
+      await page.locator("#prepare:disabled").waitFor();
+      assert.equal((await (await fetch(url+"api/shows")).json()).length,archive.length);
+      await shot("18-blocked");
+      await shot("19-blocked-phone",390,844);
+      console.log(execFileSync(folder+"/Start Show.app/Contents/MacOS/Start Show",["--verify"],{encoding:"utf8"}));
+    } finally {
+      renameSync(broken+".missing",broken);
+    }
+    await page.setViewportSize({width:1440,height:960});
   }
   await open("three");
   await action("prepare");
@@ -105,6 +136,7 @@ try {
     const key=id==="orchard7"?"orchard":id;
     await page.locator(`[data-group="${key}"]`).click();
     await ready(id);
+    assert.equal(await page.locator("#banner").isVisible(),false);
     await shot(`${10+n}-${key}`);
     if(id==="robot" || id==="orchard7" || id==="swift"){
       await action("browse");
