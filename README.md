@@ -2,6 +2,8 @@
 
 Run `make studio` and open [Show Studio](http://127.0.0.1:8770/) to preview a project, rebuild it and prepare a show folder. See [soundcheck and handover](docs/studio.md).
 
+[1] In the Three Show checkout, open [Three Live for Mac](http://127.0.0.1:8770/#native) to prepare 13 live views in one app. Send the view number to `/vj/scene` on local UDP 9201. See [Mac controls and bundle](docs/studio.md#three-live-for-mac).
+
 Fly Dawn Carrier through the rings in [The Crossing](http://127.0.0.1:8770/films/?scene=crossing&live=1). Watch [Orbital Swarm](http://127.0.0.1:8770/films/?scene=kepler&live=1) or [all four live Swarm variations](http://127.0.0.1:8770/films/?scene=all&live=1). Select **Audio input**, **Open track** or **Magic OSC**. See [live inputs and the native show](docs/studio.md#live-visuals).
 
 In Three Show, open [Planet-scale robots](http://127.0.0.1:8770/machines/) to compare three machines across two rounds. Try **Live test** to load and release each mechanism. The [review notes](studio/machines/review.md) include both camera views and the scores.

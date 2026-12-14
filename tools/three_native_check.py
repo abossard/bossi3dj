@@ -75,12 +75,21 @@ def response(player):
 
 
 @contextmanager
-def launch():
+def launch(load=False):
+    from studio.projects import mp
     OUT.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(prefix="Three Live ") as temp:
         subprocess.run(["ditto", "-x", "-k", OUT.parent/"Three Live.zip", temp], check=True)
         app = Path(temp)/"Three Live/Three Live.app"
         subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+        root = mp.read(app.parent/"Three Live.magic")
+        assert not mp.check(root) and root.get("videoSharingName") == "MAGIC_OUT"
+        assert any(track.get("deviceName") == "BlackHole 2ch" for track in root.iter("Track"))
+        nodes = mp.node_table(root)
+        senders = [{p["name"]:p["value"] for p in n["params"]} for n in nodes if n["plugin"]=="OSCSender"]
+        assert len(senders)==30 and all(row["IP Addr."]=="127.0.0.1" and row["Port"]=="9201" for row in senders)
+        assert [p["value"] for n in nodes if n["plugin"]=="SyphonClient"
+                for p in n["params"] if p["name"]=="Server"] == ["THREE_LIVE - three-host"]
         start = time.monotonic()
         flag = "--test-soundcheck" if MAGIC else "--test"
         player = subprocess.Popen([app/"Contents/MacOS/Three Live", flag], cwd=temp,
@@ -88,7 +97,7 @@ def launch():
         try:
             line = response(player).split()
             assert line[0] == "WINDOW"
-            window, host = int(line[1]), int(line[3])
+            host = int(line[3])
             while time.monotonic()-start < 10:
                 try:
                     if state()["host"]["pid"] == host:
@@ -96,10 +105,31 @@ def launch():
                 except OSError:
                     time.sleep(.1)
             send(("flight_auto",0))
+            if load:
+                send(("scene",3),("cam",2))
+                count = 3
+                for i in range(360):
+                    pairs = [("level", (i+j)%100/100) for j in range(30)]
+                    if i%15 == 0:
+                        pairs.extend([("pulse",1), ("pulse",1), ("pulse",0)])
+                    send(*pairs)
+                    count += len(pairs)
+                    time.sleep(.01)
             data = wait_for(lambda d: d["frames"] > 8, 65)
             assert data["backend"] == "webgpu" and data["host"]["pid"] == host
-            print("Ready", round(time.monotonic()-start, 2), "s", data["syphon_uuid"], flush=True)
-            yield player, window
+            assert {s["Message"] for s in senders} == set(data["kit"]["values"])
+            print("Ready", round(time.monotonic()-start, 2), "s", data["syphon_uuid"], data["osc"], flush=True)
+            if load:
+                assert data["osc"]["messages"] == count
+                assert data["osc"]["messages_dropped"] == data["osc"]["queue_dropped"] == 0
+                print("First report", data["kit"]["values"]["/vj/level"], flush=True)
+                confirmed = wait_for(lambda d:d["frames"] > data["frames"] + 15)
+                values = confirmed["kit"]["values"]
+                assert values["/vj/scene"]["value"] == 3 and values["/vj/cam"]["value"] == 2
+                assert values["/vj/pulse"]["hits_total"] == 24
+                assert abs(values["/vj/level"]["value"]-.88) < .001, values["/vj/level"]
+                print(f"Kept {count} OSC messages, 24 pulses, scene 3, camera 2 and level 0.88.")
+            yield player
         finally:
             player.stdin.close()
             try:
@@ -115,14 +145,19 @@ def launch():
         raise RuntimeError("The renderer stayed open after Quit")
 
 
-def window_grab(player, filename):
+def window_grab(player, filename, action="snapshot"):
     png = OUT/(filename+".png")
-    command(player, "snapshot")
+    command(player, action)
     data = response(player)
     assert data.startswith("SNAPSHOT ")
     Path(data.removeprefix("SNAPSHOT ")).replace(png)
     with Image.open(png) as source:
-        print(filename, source.size, np.asarray(source.convert("RGB")).mean().round(2), flush=True)
+        image = np.asarray(source.convert("RGB"))
+        print(filename, source.size, image.mean().round(2), flush=True)
+        if filename in ("clean", "fullscreen"):
+            margin = int((source.height - source.width*9/16)/2)-4
+            if margin > 0:
+                assert not image[:margin].any() and not image[-margin:].any()
 
 
 def grab(name, server=SERVER, app="three-host"):
@@ -190,13 +225,27 @@ def check_views(player):
 def check_controls(player):
     command(player, 3)
     wait_for(lambda d:d["kit"]["values"]["/vj/scene"]["value"] == 3)
-    send(("gravity_x",.45),("gravity_y",.54),("gravity",1))
-    wait_for(lambda d:d["kit"]["values"]["/vj/gravity"]["value"] == 1)
+    command(player, "camera")
+    command(player, "build")
+    wait_for(lambda d:d["kit"]["values"]["/vj/cam"]["value"] == 1 and
+             abs(d["kit"]["values"]["/vj/build"]["value"]-.72) < .001)
+    command(player, "controls")
+    time.sleep(.6)
+    window_grab(player,"inspector","inspect")
+    sheet("controls", ["inspector"], 1, (480,600))
+    command(player, "controls")
+    cut(3)
+    command(player,"pull")
+    wait_for(lambda d:d["kit"]["values"]["/vj/gravity"]["value"] == 1 and
+             abs(d["kit"]["values"]["/vj/gravity_x"]["value"]-.45) < .005 and
+             abs(d["kit"]["values"]["/vj/gravity_y"]["value"]-.54) < .005)
     time.sleep(1.3)
     grab("pull")
-    send(("gravity_x",.65),("gravity_y",.4))
+    command(player,"drag")
+    wait_for(lambda d:abs(d["kit"]["values"]["/vj/gravity_x"]["value"]-.65) < .005 and
+             abs(d["kit"]["values"]["/vj/gravity_y"]["value"]-.4) < .005)
     time.sleep(.45)
-    send(("gravity",0))
+    command(player,"release")
     wait_for(lambda d:d["kit"]["values"]["/vj/gravity"]["value"] == 0)
     grab("wave")
     time.sleep(.71)
@@ -243,27 +292,30 @@ def check_magic():
     assert not mp.check(root) and inputs[0] == SERVER+" - three-host"
     subprocess.run(["lsof", "-a", "-nP", "-c", "Magic", "-iUDP:19381"], check=True)
     images = []
-    with launch() as (player, _):
+    with launch() as player:
         initial = state()["osc"]["messages"]
         for i in (0, 3, 4, 12, 1):
             command(player, i)
             wait_for(lambda d:d["kit"]["values"]["/vj/scene"]["value"] == i)
             time.sleep(.8)
             a, b = f"host-{i}", f"magic-{i}"
-            grab(a)
-            grab(b, "STUDIO_TEST_CROSSING", "Magic")
+            before = grab(a).mean(axis=2)
+            after = grab(b, "STUDIO_TEST_CROSSING", "Magic").mean(axis=2)
+            direct, inverted = [np.corrcoef(v.ravel(), after.ravel())[0,1] for v in (before,before[::-1])]
+            print("Return",i,round(direct,3),"flipped",round(inverted,3))
+            assert direct > max(.50, inverted)
             images.extend([a,b])
         final = state()
+        print("Magic return", final["osc"],flush=True)
         assert final["osc"]["messages"] > initial + 30
         assert final["osc"]["messages_dropped"] == final["osc"]["queue_dropped"] == 0
-        print(final["osc"])
     sheet("soundcheck", images, 2)
 
 
 if __name__ == "__main__" and MAGIC:
     check_magic()
 elif __name__ == "__main__":
-    with launch() as (player, window):
+    with launch() as player:
         changes = check_views(player)
         if "--fullscreen" in sys.argv:
             command(player,"full")
@@ -273,6 +325,16 @@ elif __name__ == "__main__":
             assert response(player) == "WINDOWED"
             sheet("screen", ["view-12b","fullscreen"], 2, (480,312))
         final = check_controls(player)
+    if "--restart" in sys.argv:
+        with launch(load=True) as player:
+            first = state()
+            refusal = subprocess.run(player.args, input="", text=True, capture_output=True, timeout=12)
+            assert f"Port {UDP} is in use" in refusal.stdout
+            for i in range(52):
+                last = cut((5*i+2)%13)
+                assert last["syphon_uuid"] == first["syphon_uuid"] and last["host"]["pid"] == first["host"]["pid"]
+            assert last["osc"]["messages_dropped"] == last["osc"]["queue_dropped"] == 0
+            print("Restart, port collision and 52 cuts passed.")
     (OUT/"result.json").write_text(json.dumps(dict(motion=changes,frames=final["frames"],
                                   backend=final["backend"],osc=final["osc"]),indent=2)+"\n")
     print("Three Live closed. The renderer stopped.")

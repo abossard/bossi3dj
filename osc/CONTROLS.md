@@ -22,14 +22,14 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 <!-- contract-table:begin -->
 | Address | Wire | Blender (`blender/scenes`) | Godot (`godot/colossus`) | three.js (`three/scenes`) |
 |---|---|---|---|---|
-| `/vj/level` | 0..1, default 0.5 | sun, horizon glow, moon rim | 1..2.6 light energy, default 1.8. sun glow through the cloud gap | core |
-| `/vj/bass` | 0..1, default 0 | ground wireframe brightness, waterline rim | 0.5..1 weight, default 0.5. footfall weight: camera shake, dust size | core |
-| `/vj/beat` | 0..1, default 0 | pyramid edges and capstones, stars, grid, water glints | footfalls, dust puffs, cut points; an internal 90 BPM beat runs while it is quiet | core |
-| `/vj/hue` | 0..1, default 0 | rotates the whole palette | not used | core |
-| `/vj/intensity` | 0..1, default 0.5 | 0..2, default 1. overall brightness | 0.2..1.8 exposure, default 1. overall exposure | core |
-| `/vj/strobe` | 0..1, default 0 | flash to white | not used | core |
+| `/vj/level` | 0..1, default 0.5 | sun, horizon glow, moon rim | 1..2.6 light energy, default 1.8. sun glow through the cloud gap | core: Changes the light level and the energy of the scene. |
+| `/vj/bass` | 0..1, default 0 | ground wireframe brightness, waterline rim | 0.5..1 weight, default 0.5. footfall weight: camera shake, dust size | core: Adds weight to movement and increases the light from particles. |
+| `/vj/beat` | 0..1, default 0 | pyramid edges and capstones, stars, grid, water glints | footfalls, dust puffs, cut points; an internal 90 BPM beat runs while it is quiet | core: Pulses the lights and moving parts on each beat. |
+| `/vj/hue` | 0..1, default 0 | rotates the whole palette | not used | core: Changes the colour of the lights. |
+| `/vj/intensity` | 0..1, default 0.5 | 0..2, default 1. overall brightness | 0.2..1.8 exposure, default 1. overall exposure | core: Changes the brightness of the picture. |
+| `/vj/strobe` | 0..1, default 0 | flash to white | not used | core: Flashes the lights in scenes that use a strobe. |
 | `/vj/grid_speed` | 0..1, default 0.15 | 0..4 cells/s, default 0.6. island scene only: grid scroll; the planet has no scrolling lines and does not read it | not used | not used |
-| `/vj/cam` | integer 0..11, default 0 | island scene only: cuts to the camera CAM_N (7 cameras, CAM_0 to CAM_6); N above the last camera takes the last; the planet has the Path Camera and does not read it | pin the director's Nth shot (0-based); N above the last shot takes the last; held only while `/vj/cam_auto` is 0 | core |
+| `/vj/cam` | integer 0..11, default 0 | island scene only: cuts to the camera CAM_N (7 cameras, CAM_0 to CAM_6); N above the last camera takes the last; the planet has the Path Camera and does not read it | pin the director's Nth shot (0-based); N above the last shot takes the last; held only while `/vj/cam_auto` is 0 | core: Selects a camera. The first camera is 0. |
 | `/vj/cam_auto` | integer 0..1, default 1 | not used | 1: the director cuts by itself; 0: it holds the shot `/vj/cam` picks | not used |
 | `/vj/cam_speed` | 0..1, default 0.25 | 0..4, default 1. planet scene: speed along the path (orbit, follow, rise and descend, push) | not used | gravity_lattice: Makes the camera drift and climb faster or slower.; native_set |
 | `/vj/path` | integer 0..3, default 0 | planet scene, Path Camera: the path type, any path works with any target; a change flies with `/vj/blend` | not used | not used |
@@ -44,7 +44,7 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/water` | 0..1, default 1 | water reflection | not used | not used |
 | `/vj/night` | 0..1, default 0 | time of day: 0 day; 0.25 sunset; 0.5 twilight (blue hour, afterglow, land in silhouette, first stars); 1 night: black land (planet: with the real mesh edges at /vj/grid; island: its glowing low-poly wireframe), deep space sky with Milky Way, bright stars and a volumetric 3D nebula 2-5 km up. Fog darkens toward night. Flamingos take off above 0.18 and return below 0.08. Planet scene (star system): the sun's height for the camera on air, 0 +20°, 0.5 half set on the horizon, 1 -18°; the sky turns to fit, and moving it back runs time backwards | not used | not used |
 | `/vj/nebula` | 0..1, default 1 | night nebula strength | not used | not used |
-| `/vj/shock` | trigger 0..1.5, default 0 | rising edge above 0.5: shockwave from the next pyramid, a rolling ground wave (300 m/s, 170 m wavelength, up to 16 m heave) about 3.6 km out in 12 s; the sea heaves harder with chop and foam, pyramids lift and tilt, the grid warps, land and cameras shake. Up to four waves run at once. The trigger value sets the strength (0.5 to 1.5). Fires by itself every 16 s while idle | shake while the Wanderer is on the Colossus; 1.4 and above marks a drop for the next bar | core |
+| `/vj/shock` | trigger 0..1.5, default 0 | rising edge above 0.5: shockwave from the next pyramid, a rolling ground wave (300 m/s, 170 m wavelength, up to 16 m heave) about 3.6 km out in 12 s; the sea heaves harder with chop and foam, pyramids lift and tilt, the grid warps, land and cameras shake. Up to four waves run at once. The trigger value sets the strength (0.5 to 1.5). Fires by itself every 16 s while idle | shake while the Wanderer is on the Colossus; 1.4 and above marks a drop for the next bar | core: Sends one shock through the scene. Send 0 before the next shock. |
 | `/vj/meteor` | trigger 0..1, default 0 | rising edge above 0.5: a shooting star (up to three at once), brightest at night. Without the trigger only rarely, every 1-3 min at night while idle | not used | not used |
 | `/vj/flamingos` | 0..1, default 1 | flamingo flock size; 0 hides them | not used | not used |
 | `/vj/fog` | 0..1, default 0.35 | fog bank density, about linear up to 0.6, then it climbs steeply to dense autumn fog at 1, where the ground barely shows. A bank of drifting 3D clouds that fills the valleys and hides what lies behind it, ray-marched per pixel on land, water and pyramids; sky, sun and moon never get it, their reflections in the water do | 0..0.0086 density, default 0.00301. volumetric fog density | not used |
@@ -59,13 +59,13 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/eclipse` | 0..1, default 0 | planet scene (star system): turns the moon's tilted orbit into line with the sun, a lunar eclipse in the planet's shadow at full moon, a solar eclipse at new moon | not used | not used |
 | `/vj/star_speed` | 0..1, default 0 | 0..10 °/s, default 0. planet scene (star system): drift of the stars against the sun | not used | not used |
 | `/vj/blend` | 0..1, default 0.5 | 0..60 s, default 30. planet scene, Path Camera: the longest flight (ground to space across the Planet) takes this long, shorter ones less; 0 cuts | not used | not used |
-| `/vj/takeover` | 0..1, default 0.33 | 0..60 s, default 19.8. a control touched on the scene page or over Art-Net ignores Magic's value for this long after the last touch | not used | core |
-| `/vj/energy` | 0..1, default 0.3 | planet scene: how hard every camera moves. Eased (up over 1.5 s, down over 4 s). Low: a slow, wide floating glide; high: faster, pushed in, tighter lens, bigger pulse accents. Every shot keeps moving even at 0 | not used | core |
-| `/vj/hit` | trigger 0..1, default 0 | planet scene: rising edge above 0.5: a surge of speed with a wide-angle kick (lens to 0.7x, back over 2 s), a swoop along the path on moving shots | not used | core |
-| `/vj/build` | 0..1, default 0 | not used | not used | core |
-| `/vj/breakdown` | 0..1, default 0 | not used | not used | core |
-| `/vj/drop` | trigger 0..1, default 0 | not used | not used | core |
-| `/vj/drop_env` | 0..1, default 0 | not used | not used | core |
+| `/vj/takeover` | 0..1, default 0.33 | 0..60 s, default 19.8. a control touched on the scene page or over Art-Net ignores Magic's value for this long after the last touch | not used | core: Sets the time a web control takes priority over OSC. The range is 0 to 60 seconds. |
+| `/vj/energy` | 0..1, default 0.3 | planet scene: how hard every camera moves. Eased (up over 1.5 s, down over 4 s). Low: a slow, wide floating glide; high: faster, pushed in, tighter lens, bigger pulse accents. Every shot keeps moving even at 0 | not used | core: Changes the speed and range of movement. |
+| `/vj/hit` | trigger 0..1, default 0 | planet scene: rising edge above 0.5: a surge of speed with a wide-angle kick (lens to 0.7x, back over 2 s), a swoop along the path on moving shots | not used | core: Accents a beat with a short movement or light pulse. |
+| `/vj/build` | 0..1, default 0 | not used | not used | core: Increases the tension before a drop. |
+| `/vj/breakdown` | 0..1, default 0 | not used | not used | core: Eases the movement during a quiet section. |
+| `/vj/drop` | trigger 0..1, default 0 | not used | not used | core: Triggers a release. In The Crossing, this starts the flight if the bird is ready. |
+| `/vj/drop_env` | 0..1, default 0 | not used | not used | core: Controls the light and motion that fade after a drop. |
 | `/vj/shear` | 0..1, default 0.15 | not used | not used | gravity_lattice, native_set |
 | `/vj/collapse` | 0..1, default 0 | not used | not used | gravity_lattice, native_set |
 | `/vj/datum` | 0..1, default 0.5 | not used | not used | gravity_lattice, native_set |

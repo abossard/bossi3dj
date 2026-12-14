@@ -51,6 +51,9 @@ def stage(work, resources):
     copy(THREE/"scenes/native_set/scene.js", base/"switch/scene.js")
     (base/"scene.js").write_text('export {default} from "./switch/scene.js";\n')
     run("node", THREE/"kit/build.mjs", base)
+    kit = base/"dist/kit"
+    (kit/"controls.js").rename(kit/"wire.js")
+    copy(THREE/"scenes/native_set/controls.js", kit/"controls.js")
     (base/"dist").rename(resources/"Stage")
 
 
@@ -113,6 +116,9 @@ def build():
         application(work, folder)
         rows = [r for r in json.loads((ROOT/"osc/contract.json").read_text())["controls"]
                 if {"core", "native_set"}.intersection(r.get("three", {}).get("scenes", []))]
+        for row in rows:
+            effects = row["three"].get("effects", {})
+            row["plain"] = effects.get("native_set", effects.get("core", row["plain"]))
         (folder/(NAME + ".magic")).write_bytes(input_project(rows))
         scene = next(r for r in rows if r["address"] == "/vj/scene")
         guide = [
@@ -127,11 +133,12 @@ def build():
             *(f"{s['wire']:>2}    {s['name']}" for s in scene["stops"]), "",
             "For manual flight, set /vj/flight_auto to 0. Wait for Ready. Send 1 then 0 to /vj/launch.",
             "For Orbital Swarm, drag on the picture. Release to send a wave.",
+            "Use Orbit and Sun Angle in Swarm (2). Use Shear, Collapse, Datum, Glow, Key and Camera Speed in Gravity Lattice (12).",
             "Send 1 then 0 for each trigger. Send integer controls as whole numbers.",
             *(f"{r['address']:<20} {r['kind']:<8} {r['min']}..{r['max']:<4} {r['plain']}" for r in rows)]
         (folder/"OSC.txt").write_text("\n".join(guide) + "\n")
         archive = work/(NAME + ".zip")
-        run("ditto", "-c", "-k", "--keepParent", folder, archive)
+        run("ditto", "-c", "-k", "--norsrc", "--keepParent", folder, archive)
         if key != source_key():
             raise ValueError("The scenes changed during the build. Prepare the show again.")
         if (OUT/NAME).exists():

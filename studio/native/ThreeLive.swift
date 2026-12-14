@@ -115,6 +115,8 @@ final class Monitor: MTKView {
         pulling = gravity != nil
         if pulling { pull(event, true) }
     }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseDragged(with event: NSEvent) { if pulling { pull(event, true) } }
     override func mouseUp(with event: NSEvent) {
         if pulling { pull(event, false) }
@@ -195,6 +197,7 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var polling = false
     var shuttingDown = false
     var latest = CACurrentMediaTime()
+    var published = 0
     var timer: Timer?
     var signals: [DispatchSourceSignal] = []
 
@@ -212,6 +215,10 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
             for (number, kind) in [(port, SOCK_DGRAM), (page, SOCK_STREAM)] {
                 let fd = socket(AF_INET, kind, 0)
                 defer { close(fd) }
+                if kind == SOCK_STREAM {
+                    var reuse: Int32 = 1
+                    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout<Int32>.size))
+                }
                 var address = destination(number)
                 let bound = withUnsafePointer(to: &address) { ptr in
                     ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
@@ -483,7 +490,10 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for view in [camera,autoFlight,build] as [NSControl] { view.isEnabled = on }
     }
 
-    @objc func selectScene(_ button: Key) { send([("scene", Double(button.tag)),("cam",0),("gravity",0)]) }
+    @objc func selectScene(_ button: Key) {
+        send([("scene", Double(button.tag)),("cam",0),("gravity",0)])
+        button.state = button.tag == active ? .on : .off
+    }
     @objc func selectCamera() { send([("cam",Double(camera.indexOfSelectedItem))]) }
     @objc func automatic() { send([("flight_auto",autoFlight.state == .on ? 1 : 0)]) }
     @objc func strike() { fire("pulse") }
@@ -519,6 +529,7 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if inspector.isShown { inspector.close(); return }
         if inspector.contentViewController == nil {
             let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 520))
+            scroll.appearance = NSAppearance(named: .darkAqua)
             scroll.hasVerticalScroller = true
             scroll.drawsBackground = false
             let document = Surface(frame: NSRect(x: 0, y: 0, width: 400, height: CGFloat(rows.count)*57 + 24))
@@ -528,13 +539,15 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 let y = CGFloat(i * 57 + 18)
                 let caption = label(row["label"] as! String, 14)
                 caption.frame = NSRect(x: 18, y: y, width: 159, height: 20)
-                caption.toolTip = row["plain"] as? String
+                let effects = (row["three"] as? Object)?["effects"] as? [String:String]
+                caption.toolTip = effects?["native_set"] ?? effects?["core"] ?? row["plain"] as? String
                 document.addSubview(caption)
                 let path = label(address, 11, muted, .regular, mono: true)
                 path.frame = NSRect(x: 18, y: y+21, width: 159, height: 18)
                 document.addSubview(path)
                 if row["kind"] as? String == "trigger" {
-                    let button = NSButton(title: "Fire", target: self, action: #selector(trigger(_:)))
+                    let button = Key()
+                    self.key(button, "Fire", #selector(trigger(_:)))
                     button.identifier = .init(key)
                     button.frame = NSRect(x: 177, y: y+3, width: 90, height: 31)
                     document.addSubview(button)
@@ -576,7 +589,11 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         status.stringValue = "No signal"
         status.textColor = .systemOrange
         monitor.isHidden = true
-        if testing { print(text); fflush(stdout) }
+        if testing {
+            print(text)
+            fflush(stdout)
+            if !host.isRunning { DispatchQueue.main.async { NSApp.terminate(nil) } }
+        }
     }
 
     func poll() {
@@ -607,10 +624,13 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let kit = info["kit"] as? Object, let values = kit["values"] as? [String:Object],
               let frames = info["frames"] as? Int, frames > 0,
               let age = kit["last_report_age_ms"] as? Double, age < 2500 else { return }
-        latest = CACurrentMediaTime()
+        if frames != published {
+            latest = CACurrentMediaTime()
+            published = frames
+        } else if CACurrentMediaTime() - latest > 4 { return }
         if !live {
             monitor.isHidden = false
-            if monitor.lastFrame == 0 && !testing && window.occlusionState.contains(.visible) {
+            if monitor.lastFrame == 0 && window.occlusionState.contains(.visible) {
                 notice.stringValue = "Connecting to Syphon…"
                 return
             }
@@ -652,6 +672,31 @@ final class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case "pulse": pulse.performClick(nil)
         case "auto": autoFlight.performClick(nil)
         case "controls": controls.performClick(nil)
+        case "camera":
+            camera.selectItem(at: 1)
+            camera.sendAction(camera.action, to: camera.target)
+        case "build":
+            build.doubleValue = 0.72
+            build.sendAction(build.action, to: build.target)
+        case "pull", "drag", "release":
+            let position = NSPoint(x: monitor.bounds.width*(command == "pull" ? 0.45 : 0.65),
+                                   y: monitor.bounds.height*(command == "pull" ? 0.46 : 0.60))
+            let point = monitor.convert(position, to: nil)
+            let type: NSEvent.EventType = command == "pull" ? .leftMouseDown :
+                command == "drag" ? .leftMouseDragged : .leftMouseUp
+            let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                           timestamp: CACurrentMediaTime(), windowNumber: window.windowNumber,
+                                           context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            if surface.hitTest(point) === monitor { window.sendEvent(event) }
+        case "inspect":
+            if let scroll = inspector.contentViewController?.view, inspector.isShown {
+                let bitmap = scroll.bitmapImageRepForCachingDisplay(in: scroll.bounds)!
+                scroll.cacheDisplay(in: scroll.bounds, to: bitmap)
+                let file = URL(fileURLWithPath: "view.png")
+                try! bitmap.representation(using: .png, properties: [:])!.write(to: file)
+                print("SNAPSHOT " + file.path)
+                fflush(stdout)
+            }
         case "clean": setClean(!clean)
         case "full": full()
         case "snapshot":

@@ -31,6 +31,19 @@ If preparation fails, open **Activity** for the first error. Restore missing inp
 - [3] Each crossing lasts 24 seconds. The bird accelerates for four seconds, coasts for sixteen under the gravity of two fixed planets, then brakes for four. The model uses scene units. It does not predict a real spacecraft trajectory.
 - [3] The belt has 163,840 grains on elliptical orbits. Another 24,576 fragments respond to gravity, impulses and contact with the moving wing spans. The live simulation damps radial and vertical motion. A separate pool holds up to 8,192 exhaust and landing particles.
 
+#### Three Live for Mac
+
+- [1] Open [Three Live for Mac](http://127.0.0.1:8770/#native) in Studio. Select **PREPARE SHOW**. Select **Open app** on this Mac or **Download ZIP** to take the show to another Mac. Extract the ZIP before you open **Three Live.app**. Wait for **LIVE**.
+- [3] The build uses the Three Show checkout with `three/host`, `three/kit`, all seven scene folders, the installed Node packages and the Cargo cache. Studio hides the Mac action if these inputs are missing. The public checkout alone does not include all these inputs. The command `make three-live` saves the same package in `studio/local/native/Three Live.zip`.
+- [2] The app has an AppKit controller, a Metal preview and a bundled Three.js WebGPU renderer. It runs without Studio, a separate browser or Magic. The locally signed build targets Apple silicon and macOS 26. The test Mac ran 27.2.1. The app has no Apple notarization.
+- [1] The scene buttons show the OSC numbers. Use the camera menu, **Build**, **Pulse** and **Launch** or **Drop**. Open **OSC controls** for the wire values and trigger counts. The picture and Syphon output have no controls in full screen.
+- [3] Use the up and down arrows for scenes. Keys 1 to 9 select cameras 0 to 8. Space sends the current cue. P sends a pulse. F opens full screen. Esc returns. Quit the app to stop its renderer.
+- [1] Send OSC to `127.0.0.1` on UDP 9201. Send an integer from 0 to 12 to `/vj/scene`. Send 1 then 0 for each trigger. To hold the bird at the next landing, set `/vj/flight_auto` to 0. When the display shows **Ready**, send the trigger to `/vj/launch`. Use `/vj/pulse` for a particle impulse during flight.
+- [1] In scene 3, drag on the rings and release. For OSC, set `/vj/gravity_x` and `/vj/gravity_y` between 0 and 1, measured from the top left. Set `/vj/gravity` to 1 to pull and 0 to release. Scene 4 renders the four Swarm formations together. See `OSC.txt` in the ZIP for all 30 controls.
+- [2] For music, send the audio to BlackHole 2ch and open **Three Live.magic** in Magic. It receives `THREE_LIVE - three-host` and outputs `MAGIC_OUT`. Use only one player on UDP 9201 and control page 9210. Quit Blender, Godot or the two-channel show before you start Three Live.
+- [1] Check the package with `python3 tools/gpu_lock.py run --owner native -- .venv/bin/python tools/three_native_check.py --fullscreen --restart`. The check extracts the ZIP and uses UDP 19492, page 19493 and `THREE_TEST_NATIVE`. It checks all views, restarts with 10,875 OSC messages and makes 52 cuts. Pictures and measurements go into `studio/local/native/check`.
+- [2] For a separate Magic return check, use `--soundcheck` with **Crossing soundcheck.magic** already open. It uses synthetic audio, UDP 19377 and test Syphon names. This leaves Magic on the existing test project. It does not check live sound from BlackHole.
+
 #### Native show
 
 - [1] In the checkout with the Three Show host and Magic generator, select [The Crossing + Swarm](http://127.0.0.1:8770/#carrier-swarm). Set the opening mix. Select **Build project**, then **PREPARE SHOW**. Take the whole folder to the show Mac. The show needs Magic 3, BlackHole 2ch, WebGPU and Apple silicon.
