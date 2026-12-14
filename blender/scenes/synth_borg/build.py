@@ -13,6 +13,7 @@ sys.path.insert(0,str(HERE.parent))
 from synth_borg.architecture import Batch,avenues,build_block,corner,districts,platforms
 from synth_borg.exchange import exchange
 from synth_borg.fabric import RADIUS,WORLD
+from synth_borg.layout import plane
 from synth_borg.materials import LAMP,SHELL,data_textures,material,sky
 from synth_borg.vehicles import vehicle
 
@@ -21,6 +22,7 @@ def data(name,batch,mats,curve=True):
     mesh=bpy.data.meshes.new("Borg."+name)
     if curve:
         v=np.array(batch.v,dtype=np.float64)
+        v[:,0],v[:,1]=plane(v[:,0],v[:,1])
         p=(RADIUS+v[:,2].copy())
         v[:,2]=RADIUS
         v*=np.expand_dims(p/np.linalg.norm(v,axis=1),1)
@@ -73,6 +75,18 @@ def ribbon(collection,key,n,m):
     for i in range(n):b.quad(key,(0,0,0),(1,0,0),(1,1,0),(0,1,0))
     obj=add(collection,key,data(key,b,m,False))
     return obj
+
+
+def gliders(collection,mats):
+    b=Batch()
+    for i in range(1536):
+        n=len(b.v)
+        b.v.extend([(0,0,0)]*14)
+        for mat,face in (("iron",(0,1,2)),("glass",(0,2,3)),("hull",(2,1,3)),("edge",(0,3,1)),
+                         ("swarm",(4,5,6,7)),("swarm",(8,9,10,11)),("tail",(12,13,0))):
+            b.f.append(tuple(n+j for j in face))
+            b.m.append(mat)
+    return add(collection,"swarm",data("swarm",b,mats,False))
 
 
 def compositor(scene):
@@ -145,7 +159,8 @@ def make(width=4096):
     for i in range(144):
         obj=add(items["Traffic"],"Craft.%03d"%i,items["Library"].objects["Borg.car.0"].data)
         obj["entity"]=f"vehicle:{i:04d}"
-    for key,n in (("swarm",1536),("rain",1300),("spark",512)):
+    gliders(items["Pulse"],mats)
+    for key,n in (("rain",1300),("spark",512)):
         ribbon(items["Pulse"],key,n,mats)
     cam=add(scene.collection,"On Air",bpy.data.cameras.new("Borg.Optics"))
     scene.camera=cam

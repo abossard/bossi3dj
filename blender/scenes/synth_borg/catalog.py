@@ -6,6 +6,7 @@ from math import atan2, cos, dist, floor, hypot, isfinite, pi, sin
 
 from .architecture import Batch, build_block, districts
 from .fabric import EXCHANGE, RADIUS, WORLD, project, sector, unproject
+from .layout import heading as street_heading, plane
 from .traffic import BLOCK, LANES, NODES
 
 
@@ -13,9 +14,9 @@ ROOT = "planet:synth_borg"
 LANDMARK = "landmark:exchange"
 EFFECTS = ("particles", "impact", "shot", "explosion")
 EVENTS = {
-    "arrival": ("stop", "boarded", "unloaded", "load", "departure_at"),
+    "arrival": ("stop", "boarded", "unloaded", "load", "departure_at", "payload_kg", "mass_kg"),
     "boarding": ("vehicle", "stop", "boarded", "unloaded", "load"),
-    "departure": ("stop", "destination", "route", "load"),
+    "departure": ("stop", "destination", "route", "load", "payload_kg", "mass_kg"),
     "closure": ("edge", "closed", "reason"),
     "reroute": ("destination", "old", "route", "blocked"),
     "signal": ("wave", "strength", "cause"),
@@ -44,21 +45,20 @@ def _bounds(position, size):
 
 
 def _frame(position, heading, pitch, bank):
-    x, y, _ = position
+    heading = street_heading(position[0], position[1], heading)
+    x, y = plane(position[0], position[1])
     length = hypot(x, y, RADIUS)
-    level = hypot(x, RADIUS)
-    east = (RADIUS / level, 0, -x / level)
-    normal = (x / length, y / length, RADIUS / length)
-    north = (-normal[1] * x / level, level / length, -normal[1] * RADIUS / level)
+    nx, ny, nz = normal = x / length, y / length, RADIUS / length
     c, s = cos(heading), sin(heading)
-    right = tuple(s * a - c * b for a, b in zip(east, north))
-    tangent = tuple(c * a + s * b for a, b in zip(east, north))
-    c, s = cos(pitch), sin(pitch)
-    forward = tuple(c * a + s * b for a, b in zip(tangent, normal))
-    up = tuple(c * b - s * a for a, b in zip(tangent, normal))
+    level = hypot(nz, c * ny - s * nx)
+    a, b, d = tangent = s * nz / level, -c * nz / level, (c * ny - s * nx) / level
+    forward = ny * d - nz * b, nz * a - nx * d, nx * b - ny * a
     c, s = cos(bank), sin(bank)
-    return dict(right=tuple(c * a - s * b for a, b in zip(right, up)), forward=forward,
-                up=tuple(s * a + c * b for a, b in zip(right, up)), heading=heading, pitch=pitch, bank=bank)
+    right = tuple(c * a - s * b for a, b in zip(tangent, normal))
+    up = tuple(s * a + c * b for a, b in zip(tangent, normal))
+    c, s = cos(pitch), sin(pitch)
+    return dict(right=right, forward=tuple(c * a + s * b for a, b in zip(forward, up)),
+                up=tuple(c * b - s * a for a, b in zip(forward, up)), heading=heading, pitch=pitch, bank=bank)
 
 
 def _record(key, parent, position, bounds, tags, links, state, surfaces=(), heading=pi / 2, pitch=0, bank=0):
@@ -249,6 +249,8 @@ class Catalog:
             links = (v.origin, v.destination) + tuple(_lane(v.kind, edge) for edge in v.route)
             record = _record(key, lane, position, _bounds(position, (2 * radius,) * 3), (v.kind, "mobile"), links,
                              dict(mode=v.state, speed=v.speed, load=v.load, capacity=v.capacity, origin=v.origin,
+                                  empty_kg=v.empty_kg, payload_kg=v.payload_kg, mass_kg=v.mass_kg,
+                                  acceleration=v.acceleration, jerk_limit=v.jerk, unit_kg=v.lane.unit_kg,
                                   destination=v.destination, departure_at=v.departure_at, size=(v.width, v.length, v.height)),
                              heading=v.heading, pitch=v.pitch, bank=v.bank)
             if v.kind == "transit":

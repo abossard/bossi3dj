@@ -145,11 +145,11 @@ meter::-moz-meter-bar { background: var(--meter,var(--accent)); border-radius: 5
 .map-footer { display: flex; justify-content: space-between; align-items: center; padding: 0 12px 12px; gap: 8px 14px; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
 .legend { display: flex; flex-wrap: wrap; column-gap: 13px; row-gap: 6px; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
-.swatch { width: 9px; height: 9px; border-radius: 50%; background: #9dc7e6; }
-.swatch.stop { background: transparent; border: 1px solid #a9b5b9; border-radius: 2px; }
-.swatch.rider { background: var(--accent); }
-.swatch.closed { background: var(--bad); }
-.swatch.ramp { width: 25px; border-radius: 2px; background: linear-gradient(90deg,#1a323e,#77ad79,#e7fca3); }
+.swatch { width: 9px; height: 9px; border-radius: 50%; background: #bde7fa; }
+.swatch.stop { background: #f5c575; border-radius: 2px; }
+.swatch.mote { background: #5ae2ad; }
+.swatch.rider { width: 13px; height: 3px; background: var(--accent); }
+.swatch.closed { background: #ff85cf; }
 .aux { display: grid; gap: 13px; }
 .bank-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
 .bank-group { padding: 11px 13px; border-bottom: 1px solid var(--edge); min-width: 0; }
@@ -254,15 +254,14 @@ meter::-moz-meter-bar { background: var(--meter,var(--accent)); border-radius: 5
     <section class="card" id="city-map" aria-labelledby="map-title">
       <div class="card-head"><h2 id="map-title">City map</h2><span id="map-summary" class="subhead">Waiting for city data</span></div>
       <div class="map-wrap">
-        <canvas class="map" id="map" width="500" height="500" role="img" aria-label="North-up map of district light, stations, vehicles and the selected vehicle route. Select a vehicle with the fleet number field."></canvas>
+        <canvas class="map" id="map" width="500" height="500" role="img" aria-label="North-up map of the streets, pulses, vehicles and the selected route. Select a vehicle with the fleet number field."></canvas>
       </div>
       <div class="map-footer">
         <div class="legend">
-          <span><i class="swatch ramp"></i>District light</span><span><i class="swatch"></i>Vehicle</span>
-          <span><i class="swatch stop"></i>Stop</span><span><i class="swatch rider"></i>Selected route</span>
+          <span><i class="swatch stop"></i>Stop and pulse</span><span><i class="swatch"></i>Vehicle</span>
+          <span><i class="swatch mote"></i>Swarm</span><span><i class="swatch rider"></i>Selected route</span>
           <span><i class="swatch closed"></i>Closed link</span>
         </div>
-        <span class="mono">240 m / cell</span>
       </div>
     </section>
     <div class="aux">
@@ -290,7 +289,6 @@ const faders = new Map();
 const pads = new Map();
 const cameras = new Map();
 const stops = new Map();
-const closures = new Map();
 const optimistic = new Map();
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const keyFor = (address) => address.slice(1).replaceAll("/", "_");
@@ -561,34 +559,37 @@ function renderVehicle(city) {
 
 const map = id("map");
 const pen = map.getContext("2d");
-const sideCount = 17;
-const block = 240;
-const halfMap = sideCount * block / 2;
+let streetMap;
 let plot;
 
 function at(x, y) {
-  return [plot.margin + (x + halfMap) * plot.scale, plot.margin + (halfMap - y) * plot.scale];
+  return [plot.left + (x - plot.west) * plot.scale, plot.top + (plot.north - y) * plot.scale];
 }
+
 function dot(x, y, radius, color) {
   pen.beginPath();
   pen.arc(x, y, radius, 0, Math.PI * 2);
   pen.fillStyle = color;
   pen.fill();
 }
-function edgePath(edge) {
-  if (!Array.isArray(edge) || edge.length !== 2 ||
-      !edge.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => finite(n) && Math.abs(n) <= 8))) return;
-  pen.moveTo(...at(edge[0][0] * block, edge[0][1] * block));
-  pen.lineTo(...at(edge[1][0] * block, edge[1][1] * block));
+
+function trace(points) {
+  if (!points?.length) return;
+  pen.moveTo(...at(...points[0]));
+  for (let i = 1; i < points.length; i++) pen.lineTo(...at(...points[i]));
 }
-function mapColor(value) {
-  const raw = clamp(finite(value) ? value : 0);
-  const t = Math.pow(raw, 0.74) * 2;
-  const base = t < 1 ? [19, 28, 35] : [53, 108, 108];
-  const top = t < 1 ? [53, 108, 108] : [225, 248, 157];
-  const a = t < 1 ? t : t - 1;
-  return "rgb(" + base.map((n, i) => Math.round(n + (top[i] - n) * a)).join(",") + ")";
+
+function linkTrace(indices, color, width, dash = []) {
+  if (!indices?.length) return;
+  pen.beginPath();
+  for (const index of indices) trace(streetMap.links[index]?.[2]);
+  pen.strokeStyle = color;
+  pen.lineWidth = width;
+  pen.setLineDash(dash);
+  pen.stroke();
+  pen.setLineDash([]);
 }
+
 function drawMap() {
   const width = Math.round(map.getBoundingClientRect().width);
   if (!width) return;
@@ -596,90 +597,123 @@ function drawMap() {
   const pixels = Math.round(width * dpr);
   if (map.width !== pixels) map.width = map.height = pixels;
   pen.setTransform(dpr, 0, 0, dpr, 0, 0);
-  pen.fillStyle = "#0d1217";
+  pen.fillStyle = "#0c1117";
   pen.fillRect(0, 0, width, width);
-  const margin = width > 390 ? 27 : 19;
-  const size = width - 2 * margin;
-  const cell = size / sideCount;
-  plot = { margin, scale: size / (2 * halfMap) };
-  for (let row = 0; row < sideCount; row++) {
-    for (let col = 0; col < sideCount; col++) {
-      pen.fillStyle = mapColor(state?.grid?.[row * sideCount + col]);
-      pen.fillRect(margin + col * cell + .55, margin + (sideCount - 1 - row) * cell + .55, cell - 1.1, cell - 1.1);
-    }
-  }
   pen.font = "10px ui-monospace, monospace";
-  pen.fillStyle = "#aebcc1";
   pen.textAlign = "center";
-  pen.fillText("N", width / 2, margin - 5);
-  pen.fillText("S", width / 2, width - margin + 13);
-  pen.fillText("W", margin / 2, width / 2 + 3);
-  pen.fillText("E", width - margin / 2, width / 2 + 3);
+  if (!streetMap) {
+    pen.fillStyle = "#a2a6b0";
+    pen.fillText("Waiting for street map", width / 2, width / 2);
+    return;
+  }
+  const [west, south, east, north] = streetMap.bounds;
+  const span = width - 54;
+  const scale = span / Math.max(east - west, north - south);
+  plot = { west, north, scale, left: (width - (east - west) * scale) / 2, top: (width - (north - south) * scale) / 2 };
 
-  pen.beginPath();
-  pen.strokeStyle = "#ff978a";
-  pen.lineWidth = 2.4;
-  for (const edge of closures.values()) edgePath(edge);
-  pen.stroke();
+  pen.lineCap = "round";
+  pen.lineJoin = "round";
+  const light = state?.grid || [];
+  const projected = state?.map || {};
+  const buckets = [[], [], [], []];
+  for (const [a, b, points] of streetMap.links) {
+    const strength = clamp(((light[a] || 0) + (light[b] || 0)) / 2);
+    const level = Math.min(3, Math.floor(Math.sqrt(strength) * 4));
+    buckets[level].push(points);
+  }
+  const colors = ["#283d4a", "#3d6571", "#55a6a0", "#a0efb7"];
+  for (let level = 0; level < buckets.length; level++) {
+    pen.beginPath();
+    for (const points of buckets[level]) trace(points);
+    pen.strokeStyle = colors[level];
+    pen.lineWidth = 0.7 + level * 0.36;
+    pen.stroke();
+  }
+
+  linkTrace(projected.route, "#142719", 3.2);
+  linkTrace(projected.route, "#c0fa71", 1.5, [3.4, 2.3]);
+  linkTrace(projected.closed, "#392234", 3.6);
+  linkTrace(projected.closed, "#ff85cf", 1.8, [2.6, 2.2]);
 
   const rider = state?.city?.rider;
-  if (Array.isArray(rider?.route)) {
-    pen.beginPath();
-    pen.strokeStyle = "#c0fa71";
-    pen.lineWidth = 1.45;
-    pen.setLineDash([3.3, 2.55]);
-    for (const edge of rider.route) edgePath(edge);
-    pen.stroke();
-    pen.setLineDash([]);
-  }
-
-  pen.strokeStyle = "#a9b5b9";
-  pen.lineWidth = 1;
-  for (const stop of stops.values()) {
-    if (!finite(stop[2]) || !finite(stop[3])) continue;
-    const [x, y] = at(stop[2], stop[3]);
-    if (stop[0] === rider?.destination) {
-      dot(x, y, 3.6, "#f3c079");
-      pen.strokeStyle = "#f3c079";
-      pen.strokeRect(x - 5, y - 5, 10, 10);
-      pen.strokeStyle = "#a9b5b9";
+  for (const [key, x, y] of streetMap.stops) {
+    const [px, py] = at(x, y);
+    if (key === rider?.destination) {
+      dot(px, py, 5, "#443525");
+      dot(px, py, 3.15, "#ffcf7d");
     } else {
-      pen.strokeRect(x - 1.6, y - 1.6, 3.2, 3.2);
+      pen.fillStyle = "#ae8c59";
+      pen.fillRect(px - 1.35, py - 1.35, 2.7, 2.7);
     }
   }
 
-  for (const agent of state?.agents || []) {
-    const [, x, y, , , kind] = agent;
-    if (!finite(x) || !finite(y)) continue;
-    const [px, py] = at(x, y);
-    dot(px, py, kind === "freight" ? 1.9 : 1.35, kind === "transit" ? "#b5ddeb" : "#86a6c3");
+  pen.beginPath();
+  for (const point of projected.motes || []) {
+    const [x, y] = at(...point);
+    pen.moveTo(x + 1.3, y);
+    pen.arc(x, y, 1.3, 0, Math.PI * 2);
+  }
+  pen.fillStyle = "#59e5bd9b";
+  pen.fill();
+
+  let followed;
+  for (let i = 0; i < (projected.agents?.length || 0); i++) {
+    const agent = state?.agents?.[i];
+    if (!agent) continue;
+    const point = at(...projected.agents[i]);
+    if (agent[0] === rider?.id) {
+      followed = point;
+      continue;
+    }
+    const kind = agent[5];
+    const tint = kind === "freight" ? "#e493d9" : kind === "car" ? "#e1c389" : "#bce4f5";
+    dot(...point, kind === "ground" ? 1.25 : 1.65, tint);
   }
 
-  const now = state?.city?.seconds;
-  for (const event of state?.events || []) {
-    if (!finite(now) || !finite(event.time) || event.kind !== "signal" || !Array.isArray(event.location)) continue;
-    const age = now - event.time;
-    if (age < 0 || age > 1.9 || !event.location.slice(0, 2).every(finite)) continue;
-    const [x, y] = at(event.location[0], event.location[1]);
+  for (const [x, y, age] of projected.signals || []) {
+    const [px, py] = at(x, y);
     pen.beginPath();
-    pen.arc(x, y, 4 + age * cell * 0.7, 0, Math.PI * 2);
-    pen.strokeStyle = "rgba(239,255,208," + (1 - age / 1.9) + ")";
-    pen.lineWidth = 1.25;
+    pen.arc(px, py, 4.3 + age * 9.2, 0, Math.PI * 2);
+    pen.strokeStyle = "rgba(255,206,123," + clamp(1 - age / 2) + ")";
+    pen.lineWidth = 1.45;
     pen.stroke();
   }
 
-  if (finite(rider?.x) && finite(rider?.y)) {
-    const [x, y] = at(rider.x, rider.y);
-    dot(x, y, 5.5, "#101418");
-    dot(x, y, 3.7, "#c0fa71");
-    if (finite(rider.heading)) {
+  if (followed) {
+    const [x, y] = followed;
+    dot(x, y, 5.6, "#11181a");
+    dot(x, y, 3.65, "#c0fa71");
+    if (finite(projected.heading)) {
       pen.beginPath();
       pen.moveTo(x, y);
-      pen.lineTo(x + 10 * Math.cos(rider.heading), y - 10 * Math.sin(rider.heading));
+      pen.lineTo(x + 10 * Math.cos(projected.heading), y - 10 * Math.sin(projected.heading));
       pen.strokeStyle = "#c0fa71";
-      pen.lineWidth = 1.65;
+      pen.lineWidth = 1.6;
       pen.stroke();
     }
+  }
+
+  pen.fillStyle = "#b5c3cb";
+  pen.fillText("N", width / 2, 16);
+  pen.beginPath();
+  pen.moveTo(17, width - 14);
+  pen.lineTo(17 + 1000 * scale, width - 14);
+  pen.strokeStyle = "#6c818b";
+  pen.lineWidth = 1;
+  pen.stroke();
+  pen.fillText("1 km", 17 + 500 * scale, width - 19);
+}
+
+async function loadStreetMap() {
+  try {
+    const response = await fetch("/api/map", { cache: "no-store", signal: AbortSignal.timeout(2000) });
+    if (!response.ok) throw new Error("Street map unavailable");
+    const topology = await response.json();
+    if (!Array.isArray(topology.links) || !topology.links.length) throw new Error("Street map unavailable");
+    streetMap = topology;
+    drawMap();
+  } catch {
+    setTimeout(loadStreetMap, 1800);
   }
 }
 
@@ -688,19 +722,19 @@ map.addEventListener("click", (event) => {
   const bounds = map.getBoundingClientRect();
   let closest;
   let distance = 14;
-  for (const agent of state?.agents || []) {
-    const [n, x, y] = agent;
-    if (!finite(x) || !finite(y)) continue;
-    const [px, py] = at(x, y);
+  const positions = state?.map?.agents || [];
+  for (let i = 0; i < positions.length; i++) {
+    const [px, py] = at(...positions[i]);
     const d = Math.hypot(px + bounds.left - event.clientX, py + bounds.top - event.clientY);
     if (d < distance) {
       distance = d;
-      closest = fleetNumber(n);
+      closest = fleetNumber(state?.agents?.[i]?.[0]);
     }
   }
   if (finite(closest)) edit({ vj_rider: closest }, true);
 });
 new ResizeObserver(drawMap).observe(map);
+loadStreetMap();
 
 function readEvents(events) {
   const retained = events.filter((event) => event.kind === "signal" || event.kind === "arrival" ||
@@ -743,7 +777,6 @@ function renderStatus() {
 }
 
 function renderState(next) {
-  if (finite(next.city?.seconds) && next.city.seconds < (state?.city?.seconds ?? 0)) closures.clear();
   state = next;
   ready = true;
   buildControls(next.controls);
@@ -751,13 +784,6 @@ function renderState(next) {
   stops.clear();
   for (const stop of next.stops || []) stops.set(stop[0], stop);
   const events = next.events || [];
-  for (const event of events) {
-    const payload = event.payload;
-    if (event.kind !== "closure" || !Array.isArray(payload?.edge)) continue;
-    const key = JSON.stringify(payload.edge);
-    if (payload.closed) closures.set(key, payload.edge);
-    else closures.delete(key);
-  }
   const latestFrame = next.syphon?.frames;
   if (finite(latestFrame) && latestFrame !== frameCount) {
     frameCount = latestFrame;

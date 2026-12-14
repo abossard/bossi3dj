@@ -13,6 +13,7 @@ import numpy as np
 
 from .fabric import Fabric,RADIUS,CENTRE,EXCHANGE,project
 from .camera import Director,ease
+from .layout import plane,heading as bearing
 from .catalog import Catalog
 
 HERE=Path(__file__).resolve().parent
@@ -28,6 +29,7 @@ def controls():
 
 def lift(points):
     v=points.copy()
+    v[:,0],v[:,1]=plane(v[:,0],v[:,1])
     h=v[:,2].copy()+RADIUS
     v[:,2]=RADIUS
     v*=(h/np.linalg.norm(v,axis=1))[:,None]
@@ -60,7 +62,7 @@ class Display:
         self.spark=rng.normal(size=(512,3))
         self.spark[:,2]=np.abs(self.spark[:,2])
         self.server=None
-        self.prev=None
+        self.gliders=np.empty((1536,14,3),dtype=np.float32)
         self.finish=False
         self.t=time.monotonic()
 
@@ -96,8 +98,9 @@ class Display:
             level=2 if distance<175 or v.id=="vehicle:0000" else 1 if distance<890 else 0
             data=self.meshes[v.kind,level]
             if obj.data!=data:obj.data=data
-            up=Vector((v.x,v.y,RADIUS)).normalized()
-            north=Vector((math.cos(v.heading),math.sin(v.heading),0))
+            up=Vector((pt[0],pt[1],pt[2]+RADIUS)).normalized()
+            yaw=bearing(v.x,v.y,v.heading)
+            north=Vector((math.cos(yaw),math.sin(yaw),0))
             right=north.cross(up).normalized()
             basis=Matrix((right,up.cross(right),up)).transposed()
             obj.matrix_world=Matrix.Translation(pt)@(basis@Euler((v.pitch,v.bank,0)).to_matrix()).to_4x4()
@@ -115,11 +118,31 @@ class Display:
         obj.hide_render=obj.hide_viewport=altitude>8900 or c["swarm"]<.004
         if not obj.hide_render:
             points=lift(f.swarm.reshape(-1,3))
-            speeds=(points-self.prev) if self.prev is not None else np.zeros_like(points)
-            self.prev=points
+            index=(f.head-f.order)%100
+            previous=f.wake[np.arange(12)[:,None],(index-4)%100]
+            heading=lift(f.wake[np.arange(12)[:,None],index].reshape(-1,3))-lift(previous.reshape(-1,3))
+            heading/=np.maximum(.01,np.linalg.norm(heading,axis=1,keepdims=True))
             weight=f.noise[:,:,3].reshape(-1)
-            size=(.04+.91*weight**6)*(.46+1.52*c["swarm"])*(weight>1-c["swarm"])*(.67+f.flash)
-            streaks(obj,points,speeds*.78+size[:,None]*up*2,size[:,None]*right)
+            size=((.21+.71*weight**2)*np.clip((weight+c["swarm"]-1)*15,0,1))[:,None]
+            span=np.cross(heading,np.array([0,0,1]))*size
+            length=heading*size
+            top=np.cross(span,heading)
+            vtx=self.gliders
+            vtx[:,0]=points+length*1.65
+            vtx[:,1]=points-span-length*.57
+            vtx[:,2]=points+.38*top
+            vtx[:,3]=points+span-length*.57
+            for i,s in ((4,-1),(8,1)):
+                lamp=points+span*s*.78-length*.47
+                trace=length*(.51+.31*f.flash)+up*size*.26
+                vtx[:,i]=lamp-right*size*.131
+                vtx[:,i+1]=lamp+right*size*.131
+                vtx[:,i+2]=vtx[:,i+1]-trace
+                vtx[:,i+3]=vtx[:,i]-trace
+            vtx[:,12]=points+length*1.29-.12*span
+            vtx[:,13]=points+length*1.29+.12*span+.1*top
+            obj.data.vertices.foreach_set("co",vtx.ravel())
+            obj.data.update()
         obj=self.streaks["spark"]
         obj.hide_render=obj.hide_viewport=not f.effects
         if f.effects:

@@ -5,6 +5,7 @@ import numpy as np
 from .atlas import atlas
 from .surface import windows,cloud
 from .fabric import WORLD,RADIUS
+from .layout import survey
 
 LAMP = {"route":(.073,1.62,3.7),"amber":(4.3,.71,.084),"cyan":(.05,2.1,4.7),
         "magenta":(3.23,.038,.72),"blue":(.12,.44,3.6),"white":(2.2,2.58,2.87),
@@ -35,8 +36,14 @@ def data_textures(width=4096):
     raw[:,:,1]=np.sqrt(raw[:,:,1]/4)
     field=np.zeros((18,18,4),np.float32)
     field[:,:,3]=1
+    xy=np.linspace(-3400,3400,768,dtype=np.float32)
+    x,y=survey(*np.meshgrid(xy,xy))
+    chart=np.ones((768,768,4),np.float32)
+    chart[:,:,0]=np.clip((x/240+8.5)/18,.03,.916)
+    chart[:,:,1]=np.clip((y/240+8.5)/18,.03,.916)
+    chart[:,:,2]=.5+.27*np.sin(x*.006+y*.002)+.19*np.sin(y*.012-x*.004)
     return {"network":image("Network",raw),"windows":image("Windows",windows()),
-            "noise":image("Cloud",cloud()),"field":image("Field",field,True)}
+            "survey":image("Survey",chart),"noise":image("Cloud",cloud()),"field":image("Field",field,True)}
 
 
 class Graph:
@@ -125,9 +132,10 @@ class Graph:
 
     def field(self,pos):
         x,y,z=self.split(pos)
-        scale=self.div(RADIUS/4320,self.add(z,RADIUS))
-        return self.split(self.tex("field",self.xyz(self.add(8.5/18,self.mul(x,scale)),
-                          self.add(8.5/18,self.mul(y,scale)))))
+        scale=self.div(RADIUS/6800,self.add(z,RADIUS))
+        a,b,self.district=self.split(self.tex("survey",self.xyz(self.add(.5,self.mul(x,scale)),
+                                  self.add(.5,self.mul(y,scale)))))
+        return self.split(self.tex("field",self.xyz(a,b)))
 
     def glow(self,rgb,opacity=None):
         out=self.node("OutputMaterial")
@@ -146,10 +154,14 @@ class Graph:
         air,amount,space=self.band(1)
         _,_,z=self.split(pos)
         bank=self.add(.39,self.mul(.61,self.sat(self.add(1,self.mul(-.0019,z)))))
-        f=self.mul(dist,bank,self.add(.00025,self.mul(.0026,air)),self.add(1,self.mul(-1,space)))
+        f=self.mul(self.op("MAXIMUM",0,self.add(dist,-46)),bank,self.add(.00019,self.mul(.00134,air)),self.add(1,self.mul(-1,space)))
         mist=self.sat(self.add(1,self.mul(-1,self.op("EXPONENT",self.mul(-1,f)))))
-        tint=self.mix((.041,.103,.176),(.246,.071,.039),amount)
-        return self.mix(color,tint,self.mul(mist,.96))
+        dx,dy,dz=self.split(self.node("NewGeometry").outputs["Incoming"])
+        across=self.power(self.add(1,self.mul(-1,self.op("ABSOLUTE",dz))),2)
+        light=self.sat(self.add(.43,self.mul(dx,-.56),self.mul(dy,.14)))
+        tint=self.mix((.026,.095,.204),(.462,.104,.017),amount)
+        mist=self.mul(mist,.95,self.add(.14,self.mul(across,.86)))
+        return self.mix(color,self.scale(tint,self.add(.28,self.mul(.95,light))),mist)
 
 
 def material(key,images):
@@ -191,7 +203,8 @@ def material(key,images):
         m.use_transparency_overlap=False
         if key=="atmosphere":
             rim=g.power(g.add(1,g.mul(-1,g.op("ABSOLUTE",g.vec("DOT_PRODUCT",normal,view)))),6)
-            g.glow((.086,.374,.936),g.mul(rim,space,.65))
+            side=g.sat(g.add(.23,g.vec("DOT_PRODUCT",normal,(-.63,-.41,.77))))
+            g.glow((.068,.284,.86),g.mul(rim,space,.69,side))
         else:
             coord=g.node("TexCoord").outputs["UV"]
             radius=g.vec("DISTANCE",coord,(.5,.5,0))
@@ -205,21 +218,21 @@ def material(key,images):
 
     power,warm,load=g.field(pos)
     if key in LAMP:
-        k=g.add(.76,g.mul(.12,charge))
-        if key=="route":k=g.add(.09,g.mul(4.37,power),g.mul(.81,warm),g.mul(.36,charge))
-        if key in ("bay","cabin"):k=g.mul(homes,g.add(.81,g.mul(2,warm),g.mul(1.84,arrival)))
+        k=g.add(.48,g.mul(.27,charge))
+        if key=="route":k=g.add(.03,g.mul(5.1,power),g.mul(.91,warm),g.mul(.14,charge))
+        if key in ("bay","cabin"):k=g.mul(homes,g.add(.39,g.mul(2,warm),g.mul(1.84,arrival)))
         if key=="swarm":k=g.add(.72,g.mul(2.38,power),g.mul(1.6,flash))
         if key=="spark":k=g.add(.53,g.mul(2.61,flash))
         if key in ("blue","cyan","magenta","amber","service"):
-            k=g.mul(k,g.add(.61,g.mul(.84,power),g.mul(.42,warm)))
+            k=g.mul(k,g.add(.51,g.mul(1.26,power),g.mul(.42,warm)))
         color=g.scale(LAMP[key],k,glow)
     else:
         nz=g.split(normal)[2]
         keylight=g.sat(g.vec("DOT_PRODUCT",normal,(-.56,.68,.59)))
         fill=g.sat(g.vec("DOT_PRODUCT",normal,(.16,-.89,.36)))
         rim=g.power(g.add(1,g.mul(-1,g.op("ABSOLUTE",g.vec("DOT_PRODUCT",normal,view)))),3)
-        v=g.add(.29,g.mul(1.31,keylight),g.mul(.24,fill),g.mul(.44,rim),g.mul(.19,level))
-        color=g.sum(g.scale(SHELL[key],v),g.scale((.014,.06,.121),rim,g.add(.16,g.mul(1.16,rain))))
+        v=g.add(.082,g.mul(.99,keylight),g.mul(.24,fill),g.mul(.21,rim),g.mul(.1,level))
+        color=g.sum(g.scale(SHELL[key],v),g.scale((.011,.046,.117),rim,g.add(.07,g.mul(.96,rain))))
         if key in ("tower","industrial","roof","pavement","street"):
             x,y,z=g.split(pos)
             h=g.add(g.vec("DISTANCE",pos,(0,0,-RADIUS)),-RADIUS)
@@ -230,8 +243,8 @@ def material(key,images):
             r,b,steel=g.split(g.tex("windows",coord))
             color=g.scale(color,g.add(.139,g.mul(steel,.918)))
             if key in ("tower","industrial"):
-                lamp=g.sum(g.scale((1.59,.52,.131),r,homes,g.add(.216,g.mul(1.29,warm),g.mul(.39,power))),
-                           g.scale((.186,.544,1.11),b,g.add(.147,g.mul(.55,power),g.mul(.096,beat))))
+                lamp=g.sum(g.scale((1.59,.52,.131),r,homes,g.add(.187,g.mul(2.19,warm),g.mul(1.25,power))),
+                           g.scale((.186,.544,1.11),b,g.add(.163,g.mul(1.33,power),g.mul(.082,beat))))
                 color=g.sum(color,g.scale(lamp,glow,.95 if key=="tower" else .43,g.add(1,g.mul(-1,horizontal))))
             else:
                 wet=g.tex("noise",g.xyz(g.mul(x,.011),g.mul(y,.116)))
@@ -240,11 +253,28 @@ def material(key,images):
                 stripe=g.power(g.add(.5,g.mul(.5,g.op("SINE",g.add(g.mul(y,.094),g.mul(x,.027),g.mul(n,3.3))))),6)
                 spec=g.power(g.sat(g.vec("DOT_PRODUCT",direction,(-.982,-.14,-.09))),21)
                 source=g.mix((.098,.369,.72),(.989,.209,.061),b)
-                color=g.sum(color,g.scale(source,g.add(.054,g.mul(.62,stripe)),rain,g.power(r,1.68),g.add(.14,rim,spec)))
+                splash=g.power(g.sat(g.add(g.mul(2.54,r),-.63)),2.4)
+                distance=g.op("ABSOLUTE",g.add(g.op("ABSOLUTE",y),-31))
+                strength=g.op("EXPONENT",g.mul(-.086,distance))
+                light=g.mix((.03,.21,.39),(1.68,.286,.033),g.sat(g.add(g.mul(-.15,y),.5)))
+                rooms=g.power(g.add(.5,g.mul(.5,g.op("SINE",g.add(g.mul(x,.137),g.mul(n,2.6))))),4)
+                puddles=g.scale(light,rooms,strength,splash,rain,g.add(.38,g.mul(1.7,warm),g.mul(.56,arrival)))
+                color=g.sum(color,puddles,g.scale(source,g.add(.02,g.mul(.29,stripe)),rain,g.power(r,1.86),g.add(.09,rim,spec)))
     hsv=g.node("HueSaturation")
     g.put(hsv.inputs["Color"],color)
-    g.put(hsv.inputs["Hue"],g.add(.5,hue))
+    shift=.34 if key in ("tower","industrial","glass","swarm","route","magenta","cyan","service") else .115
+    if key in ("tail","headlamp","bay","cabin","white"):shift=.017
+    region=g.add(g.mul(g.district,2),-1)
+    g.put(hsv.inputs["Hue"],g.add(.5,hue,g.mul(region,shift),g.mul(.064,power)))
     color=g.scale(g.atmosphere(hsv.outputs["Color"],pos),brightness)
+    if key in ("tower","industrial","street","roof","pavement"):
+        x,y,z=g.split(pos)
+        lon=g.op("ARCTAN2",x,g.add(z,RADIUS))
+        lat=g.op("ARCSINE",g.div(y,g.vec("DISTANCE",pos,(0,0,-RADIUS))))
+        coord=g.xyz(g.add(.5,g.mul(.15915494,lon)),g.add(.5,g.mul(.31830988,lat)))
+        r,b,_=g.split(g.tex("network",coord))
+        distant=g.sum(g.scale((1,.27,.052),r,r,11),g.scale((.04,.61,1.36),b,b,12))
+        color=g.mix(color,g.scale(distant,glow,g.add(.46,g.mul(1.8,power),g.mul(.39,charge))),space)
     g.glow(color)
     return m
 
