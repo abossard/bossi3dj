@@ -38,7 +38,7 @@ BLENDER_SCENES = ("planet", "island", "robot")     # blender.scenes: the Blender
 DIRECTIONS = ("to_scene", "to_magic")             # direction: who sends the row; absent means "to_scene"
 MAGIC_PORT = 9202                                  # Magic's OSC input, where a "to_magic" row is sent
 SYNTHWAVE_SCENES = ("planet", "island")            # the synthwave show's scenes (synthwave_runtime.py); the manual calls a row of both "Blender"
-GROUPS = ["Light and colour", "Sky, sun and moon", "Ground, water and things on it", "Fog", "Camera", "Triggers", "Robot", "Godot only"]
+GROUPS = ["Light and colour", "Song", "Sky, sun and moon", "Ground, water and things on it", "Fog", "Camera", "Triggers", "Gravity Lattice", "Robot", "Godot only"]
 SCALES_BEGIN = "# --- contract:begin (generated from osc/contract.json by `python3 osc/contract.py sync`, do not edit) ---"
 SCALES_END = "# --- contract:end ---"
 
@@ -126,9 +126,15 @@ def _cell(row, who):
 
 
 def render_table(rows=None):
-    lines = ["| Address | Wire | Blender (`blender/scenes`) | Godot (`godot/colossus`) |", "|---|---|---|---|"]
+    lines = ["| Address | Wire | Blender (`blender/scenes`) | Godot (`godot/colossus`) | three.js (`three/scenes`) |", "|---|---|---|---|---|"]
     for r in rows or load():
-        lines.append("| `%s` | %s | %s | %s |" % (r["address"], _wire(r), _cell(r, "blender"), _cell(r, "godot")))
+        three = r.get("three", {})
+        effects = three.get("effects", {})
+        names = three.get("scenes", [])
+        cell = ", ".join(names) or "not used"
+        if effects:
+            cell = "; ".join(f"{name}: {effects[name]}" if name in effects else name for name in names)
+        lines.append("| `%s` | %s | %s | %s | %s |" % (r["address"], _wire(r), _cell(r, "blender"), _cell(r, "godot"), cell))
     return "\n".join(lines)
 
 
@@ -149,7 +155,10 @@ def _scenes(row):
     b = row["blender"]
     blender = None if b is None else "Blender" if set(b["scenes"]) == set(SYNTHWAVE_SCENES) else "Blender " + " and ".join(b["scenes"])
     if blender is None:
-        return "Godot"
+        if row["godot"]:
+            return "Godot"
+        scenes = row.get("three", {}).get("scenes", [])
+        return "three.js" if scenes == ["core"] else "three.js " + " and ".join(scenes)
     if direction(row) == "to_magic":
         return "sent by %s to Magic" % blender
     if row["godot"] is None:
