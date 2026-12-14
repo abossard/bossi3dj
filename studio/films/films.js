@@ -91,7 +91,7 @@ function paint(){
     }
   }
   $("description").textContent=live&&active.id==="crossing"?
-    "Auto flight takes the bird between both worlds. Turn it off to wait for a Drop. In flight, Drop sends a pulse through the dust.":
+    "Turn off Auto flight to wait for Launch or a musical drop. Use Pulse in flight to disturb the dust.":
     live?"Choose an input or use Build and Drop. Switch scenes without stopping the music. Audio stays on this device.":
     side?"All views share the playhead. Select Film to see "+active.title+" on its own.":active.description;
   $("details").textContent=live?"WebGPU · Local preview":

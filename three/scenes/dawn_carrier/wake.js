@@ -87,7 +87,7 @@ export function contrails(scene,noise,sun){
         point.z+=u*u*(lane<2?1:-1)*(blue?3.482:2.78);
         normal.subVectors(next,previous);
         eye.subVectors(camera.position,point);
-        const width=scale*(.123+.844*u*u+.041*rush+.00132*eye.length());
+        const width=scale*(.125+.033*rush+.00166*eye.length())*(1-.59*u);
         normal.cross(eye).normalize().multiplyScalar(width);
         const j=2*(k+i);
         edge.copy(point).sub(normal);position.setXYZ(j,edge.x,edge.y,edge.z);

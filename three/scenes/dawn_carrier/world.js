@@ -106,6 +106,26 @@ function edgeLight(n,v,u){
   return hue.mul(peak(facing,7.613)).mul(u.day.mul(.74).add(.43));
 }
 
+function orbitalChart(n,noise,drift){
+  const weight=pow(abs(n),vec3(4)).toVar();
+  const sum=weight.x.add(weight.y).add(weight.z);
+  const sample=p=>texture(noise,p.yz).mul(weight.x).add(texture(noise,p.zx).mul(weight.y))
+    .add(texture(noise,p.xy).mul(weight.z)).div(sum);
+  const rock=sample(n.mul(.874)).toVar();
+  const flow=n.add(rock.rgb.sub(.5).mul(.116));
+  const continent=sample(flow.mul(2.023)).toVar();
+  const wind=flow.add(continent.rgb.mul(.13)).add(vec3(drift.x,0,drift.y).mul(.022));
+  const storm=sample(wind.mul(2.8)).toVar();
+  const detail=sample(wind.mul(14.45).add(storm.rgb.mul(.171))).toVar();
+  const mass=continent.g.mul(.72).add(rock.b.mul(.19)).add(detail.b.mul(.143));
+  const sea=mix(vec3(.001,.009,.037),vec3(.031,.217,.417),smoothstep(.228,.601,mass));
+  const ground=mix(vec3(.021,.047,.037),vec3(.385,.263,.164),continent.r);
+  const land=mix(sea,ground,smoothstep(.561,.589,mass));
+  const ice=vec3(.33,.59,.794).mul(smoothstep(.693,.904,mass));
+  const weather=smoothstep(.501,.751,storm.b.mul(.547).add(storm.r.mul(.191)).add(detail.g.mul(.317)));
+  return mix(land.add(ice),vec3(.672,.787,.921),weather.mul(.809));
+}
+
 function sea({noise,u},flight){
   const planet=new T.MeshBasicNodeMaterial();
   planet.colorNode=Fn(()=>{
@@ -146,10 +166,13 @@ function sea({noise,u},flight){
     const contact=max(shadow(n,u,u.footA,u.liftA),shadow(n,u,u.footB,u.liftB));
     const dark=max(0,oneMinus(contact.mul(.984)));
     const steps=print(n,u.footA,u.ageA).add(print(n,u.footB,u.ageB));
-    const polar=texture(noise,n.xy.mul(1.499));
-    const pole=mix(vec3(.012,.045,.092),vec3(.317,.564,.741),smoothstep(.37,.7,polar.b))
-      .mul(polar.g.mul(.43).add(.46)).mul(skyColor);
-    const terrainLight=flight?mix(lit,pole,smoothstep(.748,.955,abs(n.z))):lit;
+    let terrainLight=lit;
+    if(flight){
+      const far=max(smoothstep(54,109,length(cameraPosition.sub(center))),smoothstep(.641,.938,abs(n.z)));
+      const day=clamp(dot(n,normalize(vec3(.683,.439,.754))).mul(.67).add(.27));
+      const remote=orbitalChart(n,noise,u.drift).mul(mix(vec3(.041,.129,.324),vec3(.737,.744,.888),day));
+      terrainLight=mix(lit,remote,far);
+    }
     return terrainLight.add(glow.mul(.478)).mul(dark).add(glass.mul(1.66)).add(edgeLight(n,v,u).mul(.683))
       .add(vec3(2.6,.79,.112).mul(steps));
   })();
@@ -196,7 +219,7 @@ function clouds({u,noise},high,flight){
     const halo=vec3(1.19,.381,.147).mul(peak(length(positionWorld.xz.sub(u.sun.xz)),.246))
       .mul(oneMinus(u.eclipse)).mul(u.pulse.add(.06));
     const shade=oneMinus(under.mul(.907)).mul(oneMinus(foot.mul(.935)));
-    const veil=flight?oneMinus(smoothstep(.827,.988,abs(n.z))):float(1);
+    const veil=flight?oneMinus(max(smoothstep(.683,.933,abs(n.z)),smoothstep(57,107,length(cameraPosition.sub(center))))):float(1);
     return vec4(color.add(edge).add(halo).mul(shade).add(rim),clamp(opacity).mul(veil));
   })();
   material.colorNode=rgba.rgb;
@@ -271,10 +294,14 @@ export function world(scene,maps,random,flight=false){
   const trail=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
   trail.colorNode=vec3(.053,.891,1.72);
   trail.opacityNode=pow(uv().x,2.47).mul(peak(uv().y.sub(.5),6.61));
-  const orbit=fleet(scene,planet,maps.shell,trail,random);
+  const settlement=new T.Group();
+  planet.add(settlement);
+  const orbit=fleet(scene,settlement,maps.shell,trail,random);
+  const home=new T.Vector3(0,-radius,0);
   return (camera,turn,cycle)=>{
     dome.position.copy(camera.position);
     planet.rotation.z=turn;
+    settlement.visible=!flight||camera.position.distanceToSquared(home)<111*111;
     orbit(cycle);
   };
 }
