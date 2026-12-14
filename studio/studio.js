@@ -89,6 +89,7 @@ async function select(key, keep=false) {
   show = result;
   if (!prev) { active=0; plate=0; tab="components"; }
   mix = show.build.mix || 0;
+  if (show.group==="three") active=mix>50?1:0;
   comparing = false;
   $("loading").hidden = true;
   $("content").hidden = false;
@@ -249,7 +250,7 @@ function paintChecks() {
     robot:["Clip Library",p.shots.length+" Clips · "+p.shots.filter(c=>c.quality==="high").length+" at high quality"],
     orchard:["Shader files",(p.components["Shader files"]?.count||0)+" files including textures"],
     swift:["Shader files",p.shots.length+" shaders and masks"],
-    synth:["Blender","Planet or island"],godot:["Godot","Colossus Scene"]
+    synth:["Blender",p.variant+" · CAM_OUT"],godot:["Godot","Colossus Scene"]
   };
   const output=info.syphon?.on ? info.syphon.name : "Syphon output off";
   let list=check("Magic project",[info.scenes?.length+" scenes",info.osc_senders?info.osc_senders+" OSC senders":output].join(" · "),p.current&&!modified());
@@ -275,7 +276,8 @@ function paintChecks() {
 function paintRows() {
   const p=show,s=slot(), rows=Object.entries(p.components);
   const delta = [...new Set([...p.changed,...p.delta,...(modified()?["Opening mix"]:[])])];
-  $("tabs").innerHTML=[["components","Components",rows.length],["changes","Changes",delta.length+p.issueCount]].map(([id,label,n])=>
+  const graph=p.graph || [];
+  $("tabs").innerHTML=[["components","Components",rows.length],["changes","Changes",delta.length+p.issueCount+graph.length]].map(([id,label,n])=>
     `<button class="link ${tab===id?"active":""}" data-do="tab" data-tab="${id}">${label} <span class="count">${n}</span></button>`).join("");
   const canPreview=editable() || p.id==="robot" || p.id.startsWith("orchard7");
   $("preview").hidden=!s || !canPreview;
@@ -286,7 +288,9 @@ function paintRows() {
     $("components").innerHTML=`<div class="notice">${icon("info")}<div><strong>${recent}</strong>
       ${p.problems.map(msg=>`<p class="bad">${esc(msg)}</p>`).join("")}
       ${delta.map(d=>`<p>${esc(d)} · ${p.changed.includes(d)||d==="Opening mix"&&modified()?"Rebuild needed":"Rehearse this version"}</p>`).join("")}
-      ${!delta.length&&!p.issueCount?`<p>${p.build.version?"No input changes detected.":"Build to save the first comparison."}</p>`:""}</div></div>`;
+      ${!delta.length&&!p.issueCount?`<p>${p.build.version?"No input changes detected.":"Build to save the first comparison."}</p>`:""}
+      ${graph.length?`<p><strong>Build differences from ${esc(p.build.project)}</strong></p>`+
+        graph.map(field=>`<p><code>${esc(field)}</code></p>`).join(""):""}</div></div>`;
     return;
   }
   const icons={"Magic project":"file","Scene kit":"layers","Scene host":"chip",Launcher:"box",
@@ -351,10 +355,12 @@ async function archiveDialog() {
 function prepareDialog() {
   const p=show;
   const links = p.group==="three"?"Swarm, Gravity Lattice, three-host, Syphon and the OSC contract":
-    p.group==="robot"?"Beauty and Shadow Passes with Backdrop plates. The Blender Live World is separate.":"Shaders and their imported assets";
+    p.group==="robot"?"Beauty and Shadow Passes with Backdrop plates. The Blender Live World is separate.":
+    p.group==="synth"?p.variant+" scene, textures, Blender runtime and OSC controls.":"Shaders and their imported assets";
   modal("prepare","Prepare "+p.title,`<p>Create a new folder for build <code>${esc(p.build.version)}</code>. Existing shows stay in place.</p>
     <div class="note"><div class="row">${icon("file")}<strong>${esc(p.build.project)}</strong></div><p>${esc(links)}</p>
       <p>Start Show.app · ${p.fileCount.toLocaleString()} files to verify</p></div>
+    ${p.graph?.length?`<p class="warn">Changed Magic settings: ${p.graph.map(esc).join(", ")}</p>`:""}
     <span class="eyebrow">Required on the show Mac</span><p>${esc(p.needs.join(" · "))}</p>
     <p class="dim">Check the final mix in Magic before you perform.</p>`,
     btn("close","Cancel")+btn("pack","Create folder","box","primary"));
@@ -491,7 +497,7 @@ async function init() {
   nav();
   const key=location.hash.slice(1);
   const variants=library.groups.flatMap(g=>g.variants);
-  const start=variants.some(v=>v.id===key)?key:variants[0].present===false?"synth":"three";
+  const start=variants.some(v=>v.id===key)?key:variants[0].present===false?"island":"three";
   await select(start);
   if(job.state==="running")poll();
 }
