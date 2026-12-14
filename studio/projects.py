@@ -1,5 +1,6 @@
 from functools import lru_cache
 from importlib import import_module
+from itertools import permutations
 from pathlib import Path
 import hashlib
 import json
@@ -25,7 +26,7 @@ COLOSSUS = "docs/images/readme/colossus-approach-low-hero.jpg"
 CINEMA = "docs/video/rehearsal-robot-cinema-v2"
 REEL = "docs/video/rehearsal-live"
 ORCHARD = "magic/showcase/edition7/review/previews"
-DECKS = ["Swarm", "Gravity Lattice"]
+MACHINES = json.loads((ROOT/"studio/machines/entries.json").read_text())
 RUNTIME = ["Magic 3", "BlackHole 2ch"]
 PROJECTS = {}
 
@@ -39,6 +40,14 @@ project("three", "three", "Three Show", "Live audio", "magic/projects/three_show
         ["magic/three_show_magic.py"], RUNTIME + ["Apple silicon", "WebGPU"])
 project("synthetic", "three", "Three Show", "Synthetic audio", "magic/projects/three_show_synthetic.magic",
         SWARM, ["magic/three_show_magic.py", "--synthetic"], ["Magic 3", "Apple silicon", "WebGPU"])
+if SLOTS:
+    for first, second in permutations(MACHINES, 2):
+        pair = first["key"] + "-" + second["key"]
+        title = first["title"] + " + " + second["title"]
+        project(pair, "three", "Three Show", title, f"magic/projects/{pair}.magic",
+                f"studio/machines/media/{first['id']}-2-wide.jpg", ["magic/three_show_magic.py"],
+                RUNTIME + ["Apple silicon", "WebGPU"])
+        PROJECTS[pair]["machines"] = (first, second)
 project("robot", "robot", "Robot Scene", "Render Package v1", "robot/package/v1/robot.magic",
         CINEMA + "/build-on-air.png", ["robot/magic/robot_magic.py", "robot/package/v1/manifest.json"],
         RUNTIME + ["Backdrop playback"], reference="docs/video/robot-backdrops.mp4")
@@ -113,6 +122,14 @@ MAP = [
 
 def read(path, default=None):
     return json.loads(path.read_text()) if path.is_file() else default
+
+
+def decks(p):
+    if "machines" not in p:
+        return [dict(slot, label=name, art=art) for slot, name, art in
+                zip(SLOTS, ["Swarm", "Gravity Lattice"], [SWARM, GRAVITY])]
+    return [dict(slot, scene=m["id"], label=m["title"], art=f"studio/machines/media/{m['id']}-2-wide.jpg")
+            for slot, m in zip(SLOTS, p["machines"])]
 
 
 def save(path, data):
@@ -206,9 +223,9 @@ def sources(p):
         inputs["Magic project"].append(ROOT/"osc/contract.py")
         inputs["Scene kit"] = [THREE/"kit/build.mjs", *files(THREE/"kit/runtime"), THREE/"package-lock.json",
                                THREE/"node_modules/three/package.json"]
-        for name, slot in zip(DECKS, SLOTS):
+        for slot in decks(p):
             base = THREE / "scenes" / slot["scene"]
-            inputs[name] = [base/"scene.js", *base.glob("*.js")]
+            inputs[slot["label"]] = [base/"scene.js", *base.glob("*.js")]
         host = THREE/"host"
         inputs["Scene host"] = [host/n for n in ("Cargo.lock", "Cargo.toml", "tauri.conf.json", "build.rs")]
         for folder in (host/"src", host/"native", host/"frameworks", host/"capabilities", THREE/"kit/page"):

@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from .build import check_movie, replace_work, run, verify
-from .projects import (DECKS, LOCAL, ORCHARD, PROJECTS, ROBOT, ROOT, SLOTS, digest, inside, read,
+from .projects import (LOCAL, ORCHARD, PROJECTS, ROBOT, ROOT, decks, digest, inside, mp, read,
                        render_inputs, robot_source, save, sha, snapshot, stamp)
 
 REPLAY = "docs/port/osc/three_show__synthetic_sim.jsonl.gz"
@@ -56,7 +56,8 @@ def record_scene(folder, scene, target):
             state = three_host._wait_slot_live(19376, 1, "ipc", pid=proc.pid, timeout_s=24)
             if state["host"]["pid"] != proc.pid or state["syphon_name"] != server:
                 raise ValueError("The preview port is busy.")
-            run("python3.13", "tools/syphon_record.py", "--app", "three-host", "--server", server, "--seconds",
+            run("env", f"PYTHONPATH={mp.SYPHON_PATH}", mp.SYPHON_PYTHON, "tools/syphon_record.py",
+                "--app", "three-host", "--server", server, "--seconds",
                 "12", "--fps", "30", "--out", target, "--wall-clock", "--size", "1280x720", "--vflip",
                 "--hardware-h264", "--hardware-bitrate", "14M")
         finally:
@@ -90,8 +91,9 @@ def scenes(p, selected):
     if snapshot(p) != (show["sources"], []):
         raise ValueError("Rebuild the project before rendering a preview.")
     with TemporaryDirectory(dir=LOCAL) as tmp:
-        for slot, label in zip(SLOTS, DECKS):
+        for slot in decks(p):
             scene = slot["scene"]
+            label = slot["label"]
             if selected and selected != scene:
                 continue
             print(f"Recording {label} through Syphon", flush=True)
@@ -203,7 +205,7 @@ if __name__ == "__main__":
     action, project, selected, plate = sys.argv[1:]
     p = PROJECTS[project]
     if p["group"] == "three" and action == "preview":
-        if selected not in ["", *(s["scene"] for s in SLOTS)]:
+        if selected not in ["", *(s["scene"] for s in decks(p))]:
             raise ValueError("Unknown scene")
         scenes(p, selected)
     elif project == "robot" and action == "preview" and selected == "all":

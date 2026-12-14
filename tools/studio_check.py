@@ -61,7 +61,8 @@ def magic_output(folder, show, port):
     before = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
     print("Recording the final mix through Syphon", flush=True)
     movie = folder/"recording.mp4"
-    run("python3.13", "tools/syphon_record.py", "--app", "Magic", "--server", output,
+    run("env", f"PYTHONPATH={mp.SYPHON_PATH}", mp.SYPHON_PYTHON, "tools/syphon_record.py",
+        "--app", "Magic", "--server", output,
         "--wall-clock", "--seconds", "12", "--size", "1280x720", "--fps", "30",
         "--hardware-h264", "--hardware-bitrate", "14M", "--vflip", "--out", movie)
     after = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]

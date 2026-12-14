@@ -11,8 +11,8 @@ import shutil
 import subprocess
 import sys
 
-from .projects import (ARCHIVE, BLENDER, DECKS, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
-                       digest, files, inside, mp, read, robot_source, save, sha, shader_files,
+from .projects import (ARCHIVE, BLENDER, LOCAL, MAGIC, PROJECTS, ROBOT, ROOT, SLOTS, THREE,
+                       decks, digest, files, inside, mp, read, robot_source, save, sha, shader_files,
                        shader_path, shader_project, snapshot, sources, stamp)
 
 APP = "Start Show.app"
@@ -31,7 +31,7 @@ def copy(src, dest):
         shutil.copy2(src, dest)
 
 
-def stage_host(out, work):
+def stage_host(p, out, work):
     print("Building the scene host", flush=True)
     host = THREE/"host"
     if not (THREE/"scenes/proof/dist/index.html").is_file():
@@ -57,9 +57,9 @@ def stage_host(out, work):
     copy(ROOT/"osc/contract.json", out/"osc/contract.json")
     copy(THREE/"node_modules/three/LICENSE", out/"Runtime/three.LICENSE")
     slots = []
-    for i, slot in enumerate(SLOTS):
+    for i, slot in enumerate(decks(p)):
         scene = slot["scene"]
-        print(f"Building {DECKS[i]}", flush=True)
+        print(f"Building {slot['label']}", flush=True)
         base = work/scene
         for source in (THREE/"scenes"/scene).glob("*.js"):
             copy(source, base/source.name)
@@ -185,6 +185,9 @@ def generate(p, out, work, mix):
     dest = out/Path(p["file"]).name
     if p["group"] == "robot":
         root = stage_robot(out, work)
+    elif "machines" in p:
+        import three_show_magic
+        root = three_show_magic.build_project(slots=decks(p))
     elif p["group"] in ("swift", "orchard"):
         root = shader_project(p)
     else:
@@ -288,7 +291,7 @@ def build(p, mix):
         work = Path(tmp)
         out = work/"show"
         out.mkdir()
-        slots = stage_host(out, work) if p["group"] == "three" else []
+        slots = stage_host(p, out, work) if p["group"] == "three" else []
         blend = stage_blender(p, out) if p["group"] == "synth" else ""
         print("Generating the Magic project", flush=True)
         project = generate(p, out, work, mix)

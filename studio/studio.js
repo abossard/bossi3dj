@@ -121,7 +121,7 @@ function playerText() {
   const source = comparing ? "Before / After" : blend ? "Mix preview · OSC replay" : s?.source || (show.group==="edm"?"Audio analysis":"Unavailable");
   $("source").innerHTML = `<span class="tag">${icon("video")}${esc(source)}</span>` +
     (s?.versions.length && !valid && !comparing ? '<span class="tag warn">Reference only</span>' : "");
-  $("caption").textContent = comparing ? "Previous / Current" : blend ? "Swarm + Gravity Lattice" : s?.name || show.title;
+  $("caption").textContent = comparing ? "Previous / Current" : blend ? show.shots.map(x=>x.name).join(" + ") : s?.name || show.title;
   $("detail").textContent = blend ? "SceneMix " + (mix/100).toFixed(2) :
     [s?.detail, show.group==="robot" && s?.versions[0]?.name].filter(Boolean).join(" · ");
   if (editable() && !comparing) {
@@ -262,7 +262,7 @@ function paintChecks() {
   const output=info.syphon?.on ? info.syphon.name : "Syphon output off";
   let list=check("Magic project",info.scenes?[info.scenes.length+" scenes",info.osc_senders?info.osc_senders+" OSC senders":output].join(" · "):"No saved project",p.current&&!modified());
   if (editable()) {
-    list+=check("Scene host","Swarm + Gravity Lattice",p.current);
+    list+=check("Scene host",p.shots.map(x=>x.name).join(" + ") || "Sources unavailable",p.current);
     list+=check("Preview captures",p.shots.length && p.shots.every(s=>s.matched)?"Both scenes · Test signal":"Render current scenes to review",p.shots.length===2 && p.shots.every(s=>s.matched));
     if (p.program || (p.id==="synthetic" && p.current)) {
       list+=btn("program",p.program?"Watch Magic recording":"Test mix in Magic","video","programButton");
@@ -306,7 +306,8 @@ function paintRows() {
   const icons={"Magic project":"file","Scene kit":"layers","Scene host":"chip",Launcher:"box",
     "Clip Library":"video","Shader files":"layers","Backdrop plates":"layers"};
   const detail={"Magic project":p.file.split("/").pop(),"Scene kit":"WebGPU · OSC contract","Scene host":"three-host · Syphon",
-                "Swarm":"PLANET_OUT","Gravity Lattice":"COLOSSUS_OUT",Launcher:"Start Show.app","Clip Library":p.shots.length+" Clips"};
+                Launcher:"Start Show.app","Clip Library":p.shots.length+" Clips"};
+  if(editable()) for(const shot of p.shots) detail[shot.name]=shot.detail;
   let html=`<div class="fileRow head eyebrow"><span>Name</span><span class="meta">Source</span><span>Status</span><span></span></div>`;
   if (p.group==="robot" && s) {
     const plateChanged=s.versions.length && s.versions[0].name!=="Backdrop "+(plate+1);
@@ -365,7 +366,7 @@ async function archiveDialog() {
 }
 function prepareDialog() {
   const p=show;
-  const links = p.group==="three"?"Swarm, Gravity Lattice, three-host, Syphon and the OSC contract":
+  const links = p.group==="three"?p.shots.map(x=>x.name).join(", ")+", three-host, Syphon and the OSC contract":
     p.group==="robot"?"Beauty and Shadow Passes with Backdrop plates. The Blender Live World is separate.":
     p.group==="synth"?p.variant+" scene, textures, Blender runtime and OSC controls.":"Shaders and their imported assets";
   modal("prepare","Prepare "+p.title,`<p>Create a new folder for build <code>${esc(p.build.version)}</code>. Existing shows stay in place.</p>
@@ -490,6 +491,7 @@ document.addEventListener("click",async e=>{
         break;
       case "archive": await archiveDialog(); break;
       case "map": mapDialog(); break;
+      case "machines": location.href="/machines/";break;
       case "activity": activity(); break;
       case "program": programDialog();break;
       case "trial": $("dialog").close(); await select("synthetic");break;
