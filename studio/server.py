@@ -17,6 +17,7 @@ import threading
 import time
 
 from .build import LAUNCHER
+from .live import analysis_js, input_project, stream_osc
 from .preview import PREVIEWS, SAMPLE, robot_signature, scene_signature
 from .projects import (ROOT, LOCAL, ARCHIVE, MAGIC, ROBOT, PROJECTS, MAP, ORCHARD, MACHINES, THREE, decks,
                        digest, inside, mp, read, render_inputs, save, snapshot, stamp)
@@ -360,6 +361,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         rules = "frame-ancestors 'none'"
+        if urlsplit(self.path).path in ("/films", "/films/"):
+            rules += "; media-src 'self' blob:"
         if import_map:
             key = base64.b64encode(hashlib.sha256(import_map).digest()).decode()
             rules = f"frame-ancestors 'self'; script-src 'self' 'sha256-{key}'"
@@ -421,10 +424,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(progress())
             if path in ("/films", "/films/"):
                 return self.stream(WEB/"films/index.html")
+            if path == "/films/osc":
+                if self.headers.get("Origin") != "http://" + self.headers["Host"]:
+                    return self.reply({"error": "Use the local player."}, 403)
+                return stream_osc(self)
+            if path in ("/films/analysis.js", "/films/Studio-input.magic"):
+                project = path.endswith(".magic")
+                data = input_project() if project else analysis_js()
+                self.headers_for(200, "application/octet-stream" if project else "text/javascript", len(data))
+                if project:
+                    self.send_header("Content-Disposition", 'attachment; filename="Studio input.magic"')
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+                return
             if path == "/films/entries.json":
                 return self.reply([dict(item, master=bool(master(item))) for key, item in FILMS.items()
                                    if (WEB/"films/media"/(key+".mp4")).is_file()])
-            if path in ("/films/films.css", "/films/films.js", "/films/media/swarm-grid.mp4",
+            if path in ("/films/films.css", "/films/films.js", "/films/input.js", "/films/media/swarm-grid.mp4",
                         "/films/media/swarm-grid.jpg"):
                 return self.stream(WEB/path[1:])
             film = re.fullmatch(r"/films/(media|master)/([a-z_]+)\.(mp4|jpg)", path)

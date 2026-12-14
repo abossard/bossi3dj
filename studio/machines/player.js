@@ -2,18 +2,19 @@ import { AgXToneMapping, WebGPURenderer, RenderPipeline, pass, bloom } from "thr
 
 const c = { level: .5, intensity: .5, energy: .3, bass: 0, beat: 0, cam: 0, hue: 0, build: 0,
   breakdown: 0, drop_env: 0, strobe: 0 };
-const hits = { drop: 0 }, peak = { drop: 0 }, hitsTotal = { drop: 0 };
+const hits = { drop: 0, hit: 0, shock: 0 }, peak = {...hits}, hitsTotal = {...hits};
 const controls = {
   c, hitsTotal,
   apply(actions) {
-    hits.drop = peak.drop = 0;
+    for (const key in hits) hits[key] = peak[key] = 0;
     for (const action of actions) {
-      if (action.op === "fire" && action.addr === "/vj/drop") {
-        hits.drop++;
-        hitsTotal.drop++;
-        peak.drop = Math.max(peak.drop, action.strength);
+      const key = action.addr.slice(4);
+      if (action.op === "fire" && Object.hasOwn(hits,key)) {
+        hits[key]++;
+        hitsTotal[key]++;
+        peak[key] = Math.max(peak[key], action.strength);
       } else if (action.op === "set") {
-        c[action.addr.slice(4)] = action.value;
+        c[key] = action.value;
       }
     }
   }

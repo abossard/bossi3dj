@@ -82,13 +82,13 @@ export function drive(bird,world,u,post){
     const phase=steps*PI,cycle=t*TAU/60;
     const turn=steps*stepAngle;
     const energy=c.energy??.3,beat=c.beat??0;
-    if(hits.drop||hits.shock){
+    if(hits.drop){
       age=0;
       charge=ramp((energy-.45)/.46);
       previousLoad=tension;
       side=floor(steps+.5)%2===0?1:-1;
     }else age+=dt;
-    kick=hits.hit?1:kick*exp(-6*dt);
+    kick=hits.hit ? 1 : hits.shock&&!hits.drop ? .52*(f.peak?.shock??1) : kick*exp(-6*dt);
     tension+=((c.build??0)-tension)*(1-exp(-6.7*dt));
     const load=max(tension,previousLoad*(1-ramp((age-grip)/1.41)));
     const eclipse=max(ramp((tension-.18)/.749),previousLoad*(1-ramp((age-.101)/.51)));
@@ -131,7 +131,7 @@ export function drive(bird,world,u,post){
     u.arc.value=ramp((release-.07)/.61)*(1-ramp((release-3.63)/3.62));
     const dawn=.5+.5*cos(cycle-1.047);
     const sunlight=.047+.98*dawn;
-    const pressureLight=.134*(c.bass??0)+.078*beat;
+    const pressureLight=.134*(c.bass??0)+.078*beat+.27*kick;
     const heat=.973+.294*(c.level??.5)+pressureLight+.263*(c.drop_env??0)+.77*glow;
     u.heat.value=heat;
     u.day.value=sunlight;
@@ -142,7 +142,7 @@ export function drive(bird,world,u,post){
       .multiplyScalar((1-.973*eclipse)*heat);
     u.time.value=cycle;
     u.gust.value=gust;
-    u.pulse.value=glow;
+    u.pulse.value=glow+.36*kick;
     u.eclipse.value=eclipse;
     u.drift.value.set(cos(cycle*3),sin(cycle*3));
     post.exposure=(.754+(c.intensity??.5)*.588+(c.strobe??0)*1.744+.117*glow)
