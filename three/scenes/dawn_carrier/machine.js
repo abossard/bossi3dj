@@ -117,10 +117,15 @@ function crown(hull,m){
     b.plate(brass,.785*s,.06,.021,[-1.44,1.5,.24,1.13,-.12,1.01,-.94,1.25]);
     b.plate(enamel,.67*s,.18,.048,[-.83,.34,.1,.23,.63,-.45,.01,-.72]);
     b.joint(-.1,-.02,.795*s,.404,s);
-    b.plate(iron,.71*s,.033,.01,[.44,.22,1.68,.07,1.49,-.2,.46,-.11]);
-    b.plate(eye,.754*s,.025,.01,[.47,.138,1.71,.019,1.34,-.11,.59,-.059]);
-    b.disc(eye,.76,.022,.783*s,.142,.031);
-    b.disc(diode,.76,.022,.805*s,.064,.012);
+    b.plate(steel,.709*s,.039,.018,[.411,.24,1.829,.074,1.44,-.198,.467,-.147]);
+    b.plate(onyx,.749*s,.027,.012,[.445,.196,1.779,.044,1.396,-.166,.54,-.107]);
+    b.plate(eye,.779*s,.019,.008,[.492,.139,1.69,.021,1.338,-.092,.619,-.066]);
+    b.disc(onyx,.76,.022,.79*s,.168,.075);
+    b.rim(brass,.76,.022,.832*s,.159,.016);
+    b.rim(eye,.76,.022,.848*s,.118,.022);
+    b.add(new T.SphereGeometry(.097,32,16).scale(1,1,.52),iron,.76,.022,.844*s);
+    b.disc(eye,.76,.022,.893*s,.044,.014);
+    b.disc(diode,.793,.061,.897*s,.017,.012,16);
     b.rail(onyx,.85,.56,.788*s,.89,.051,.04,-.16);
     for(let i=0;i<6;i++) b.rail(foil,.49+.12*i,-.29-.013*i,.752*s,.04,.13,.055,.56);
     for(let i=0;i<4;i++) b.disc(copper,.23+i*.135,.82,.776*s,.024,.04,8);
@@ -185,10 +190,10 @@ function observatory(hull,{shell:m,sun,flare}){
   const shutter=group(hub);
   const blade=assembly(m);
   blade.plate(iron,0,.048,.016,[-2.47,-.022,-.66,-.63,.132,-.45,.18,.22,-.53,.59,-1.51,.28]);
-  blade.plate(copper,.034,.017,.009,[-2.33,-.022,-.69,-.556,-.09,-.42,-.76,-.31]);
-  blade.plate(steel,.036,.023,.013,[-2.19,.015,-.75,-.238,-.09,-.18,-.36,.33,-1.18,.208]);
-  blade.rail(foil,-1.41,.261,.057,1.746,.045,.036,.309);
-  blade.rail(filament,-1.33,.164,.058,1.71,.021,.024,.241);
+  blade.plate(copper,.044,.017,.009,[-2.33,-.022,-.69,-.556,-.09,-.42,-.76,-.31]);
+  blade.plate(steel,.046,.023,.013,[-2.19,.015,-.75,-.238,-.09,-.18,-.36,.33,-1.18,.208]);
+  blade.rail(foil,-1.41,.261,.078,1.746,.045,.036,.309);
+  blade.rail(filament,-1.33,.164,.089,1.71,.021,.024,.241);
   blade.disc(onyx,0,0,.057,.212,.18);
   blade.disc(brass,0,0,.157,.179,.06);
   blade.rim(foil,0,0,.204,.157,.018);
@@ -199,7 +204,9 @@ function observatory(hull,{shell:m,sun,flare}){
     const a=i*TAU/12;
     const q=i?leaf.clone():leaf;
     if(i)shutter.add(q);
-    q.position.set(2.38*cos(a),2.38*sin(a),1.014+i*.0104);
+    q.position.set(2.38*cos(a),2.38*sin(a),1.116+(i%3)*.0031);
+    q.rotation.order="ZXY";
+    q.rotation.x=.123;
   }
   const cradle=group(hub,0,2.44);
   const fork=assembly(m);
@@ -258,7 +265,7 @@ function spar(m,s,len,width){
 
 function primary(m,index){
   const b=assembly(m);
-  const length=6.59-.35*index-1.04*(index/11)**3;
+  const length=6.82-.103*index-2.18*(index/11)**3;
   const d=length;
   b.plate(onyx,0,.097,.028,[.22,.19,-d*.47,.385,-d,.042,-d*.695,-.361,-d*.215,-.262,0,-.19]);
   for(const s of sides){
@@ -268,6 +275,9 @@ function primary(m,index){
       -d*.674,-.29,-d*.432,-.213]);
     b.rail(filament,-d*.573,-.135,s*.122,d*.44,.041,.023,-.068);
     b.rail(foil,-d*.334,.116,s*.12,d*.27,.041,.024,.042);
+    b.rail(iron,-.462,.004,s*.144,.233,.443,.044,.192);
+    b.rail(brass,-.463,.004,s*.179,.123,.458,.046,.192);
+    b.disc(steel,-.46,.012,s*.212,.056,.026,8);
     for(let i=0;i<5;i++) b.rail(i===0?diode:iron,-d*(.28+i*.021),.019,.126*s,.041,.106,.023,-.56);
     b.disc(brass,0,0,s*.103,.163,.086,16);
     b.disc(iron,0,0,s*.158,.096,.058,8);
@@ -329,8 +339,9 @@ function leg(scene,m,s){
   for(const j of sides){
     f.plate(brass,.438*j,.171,.028,[.046,.291,.361,.463,1.135,.289,1.39,.068,.33,.106]);
     f.plate(steel,.434*j,.114,.033,[-.86,.096,-.242,.382,-.004,.222,-.197,.085]);
-    f.rail(onyx,.713,.242,.533*j,.623,.083,.036,-.149);
-    f.rail(diode,.717,.242,.558*j,.531,.032,.025,-.149);
+    f.rail(onyx,.713,.242,.568*j,.623,.083,.049,-.149);
+    f.rail(diode,.717,.242,.601*j,.531,.032,.025,-.149);
+    for(const k of sides)f.disc(steel,.713+.311*k,.242-.046*k,.584*j,.046,.051,8);
     f.joint(0,.541,.435*j,.322,j);
   }
   for(let i=0;i<3;i++){
@@ -351,4 +362,110 @@ export function carrier(scene,maps){
   const wheel=observatory(hull,maps);
   scene.add(wheel.halo);
   return {frame,hull,feathers,legs,wings,...crown(hull,maps.shell),...wheel};
+}
+
+function causeway(m,random){
+  const b=assembly(m);
+  const arcs=TAU/3;
+  function bar(material,a,r,z,w,h,d,slope=0){
+    b.rail(material,-sin(a)*r,cos(a)*r,z,w,h,d,a+slope);
+  }
+  for(let j=0;j<20;j++){
+    const a=(j+.5)*arcs/20;
+    if(j%5!==1&&j%5!==2){
+      for(let i=0;i<4;i++){
+        const angle=a+(i-1.5)*arcs/80;
+        const span=i===0||i===3?.751:.789;
+        bar(iron,angle,30.529,-4.76,span,.092,.204);
+        bar(brass,angle,30.572,-4.743,span,.024,.243);
+        bar(i%2?diode:filament,angle,30.552,-4.621,span*.88,.017,.019);
+        bar(steel,angle,30.425,-4.76,span,.026,.085);
+        for(let k=0;k<3;k++){
+          bar(iron,angle+(k-1)*.0087,30.467,-4.743,.18,.031,.057,k%2?.71:-.71);
+        }
+      }
+    }
+    const w=a-arcs/40;
+    bar(onyx,w,29.981,-4.76,.174,1.285,.249);
+    bar(steel,w,30.297,-4.76,.31,.436,.37);
+    bar(brass,w,30.5,-4.76,.417,.071,.431);
+    bar(iron,w,30.636,-4.76,.132,.236,.198);
+    bar(steel,w,30.876,-4.76,.023,.351,.04);
+    bar(j%3?diode:eye,w,31.053,-4.76,.048,.048,.048);
+    for(let k=0;k<5;k++){
+      bar(diode,w,30.148+k*.064,-4.565,.197,.017,.017);
+    }
+    if(j%4===0)continue;
+    const depth=-5.395-random()*1.85;
+    for(let i=0;i<19;i++){
+      const angle=w+(random()-.5)*.065;
+      const z=depth+(random()-.5)*1.31;
+      const ground=Math.sqrt(900-z*z);
+      const h=.283+random()**3*(j%3===0?1.303:.817);
+      const width=.062+random()*.112;
+      bar(i%3?iron:steel,angle,ground+h*.41,z,width,h*1.18,width);
+      bar(copper,angle,ground+h-.083,z,width+.012,.063,width+.014);
+      if(i%2===0){
+        bar(diode,angle,ground+h-.066,z+width*.57,width*.722,.027,.021);
+        bar(filament,angle,ground+h*.609,z+width*.48,.023,h*.37,.024);
+      }
+      if(h>1.05){
+        bar(steel,angle,ground+h+.143,z,.018,.32,.018);
+        bar(eye,angle,ground+h+.31,z,.04,.044,.04);
+      }
+    }
+  }
+  return b;
+}
+
+function freighter(m){
+  const b=assembly(m);
+  b.plate(iron,0,.21,.018,[-.582,.082,.313,.096,.575,.031,.416,-.107,-.39,-.12]);
+  b.plate(enamel,0,.166,.015,[.112,.124,.394,.115,.597,.029,.172,.024]);
+  b.plate(brass,0,.081,.009,[-.432,.067,-.621,.347,-.502,.326,-.143,.063]);
+  b.plate(iron,0,.066,.008,[-.403,-.051,-.507,-.238,-.386,-.21,-.103,-.044]);
+  for(const s of sides){
+    b.rail(steel,-.041,-.043,s*.16,.244,.034,.37);
+    b.rail(copper,-.287,-.041,s*.274,.591,.135,.134);
+    b.rail(enamel,-.271,.021,s*.274,.551,.048,.153);
+    b.rail(eye,-.592,-.047,s*.273,.067,.076,.097);
+    b.rail(eye,.353,.05,s*.113,.219,.041,.02,-.143);
+    b.rail(filament,.259,-.05,s*.129,.279,.021,.017);
+    for(let i=0;i<4;i++)b.rail(brass,-.419+.09*i,.069,s*.105,.053,.064,.044);
+  }
+  return b;
+}
+
+export function fleet(scene,planet,material,trail,random){
+  const city=causeway(material,random).finish(planet);
+  for(let i=1;i<3;i++){
+    const region=city.clone();
+    region.rotation.z=i*TAU/3;
+    planet.add(region);
+  }
+  const lead=freighter(material).finish(scene);
+  const wake=new T.Mesh(new T.PlaneGeometry(2.17,.084),trail);
+  wake.position.set(-1.645,-.048,.27);
+  lead.add(wake);
+  const pair=wake.clone();
+  pair.position.z=-.27;
+  lead.add(pair);
+  const craft=[lead,lead.clone(),lead.clone(),lead.clone(),lead.clone()];
+  for(let i=1;i<craft.length;i++)scene.add(craft[i]);
+  function fly(i,phase,r,z,size,direction){
+    const ship=craft[i];
+    ship.scale.setScalar(size);
+    ship.position.set(Math.sin(phase)*r,Math.cos(phase)*r-30,z);
+    ship.rotation.order="ZYX";
+    ship.rotation.set(.268*Math.cos(phase*5),direction>0?0:PI,-phase);
+  }
+  return cycle=>{
+    const first=cycle-TAU*6.757/60;
+    const last=TAU*49.09/60-cycle;
+    fly(0,first,31.802,-2.94,.894,1);
+    fly(1,first-.048,31.404,-3.79,.448,1);
+    fly(2,first-.066,32.021,-4.31,.397,1);
+    fly(3,(TAU*25.8/60-cycle),35.804,11.67,1.437,-1);
+    fly(4,last,32.619,-4.812,1.101,-1);
+  };
 }

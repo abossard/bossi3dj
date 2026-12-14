@@ -49,12 +49,12 @@ function spread(wing,phase,age,load,energy){
   const time=age-delay;
   const open=ramp(time/1.71)*(1-ramp((time-5.32)/3.7));
   const braced=load*(1-ramp(max(0,time)/1.18));
-  const strength=.37+.63*energy;
+  const strength=.51+.49*energy;
   const flutter=sin(phase*2-.46);
   const push=open*strength;
   const rise=sin(max(0,time)*3.48)*open*exp(-max(0,time-1.25)*.79);
-  upper.rotation.set(s*(.063-.13*push),s*(.166+.906*push),.056-.463*push-.168*braced+.05*flutter-.089*rise);
-  lower.rotation.set(s*.084,s*(2.59-2.025*push),-.096+.257*push+.121*braced);
+  upper.rotation.set(s*(.063-.13*push),s*(.166+1.147*push),.056-.463*push-.168*braced+.05*flutter-.089*rise);
+  lower.rotation.set(s*.084,s*(2.59-2.131*push),-.096+.257*push+.121*braced);
   shoulder.updateMatrixWorld(true);
   wrist.getWorldPosition(Y);
   shoulder.worldToLocal(Y);
@@ -65,8 +65,9 @@ function spread(wing,phase,age,load,energy){
     const fan=strength*ramp(a/2.04)*(1-ramp((a-5.18)/3.59));
     const recoil=sin(3.12*a)*fan*exp(-max(0,a-1.946)*.69);
     leaf.position.set(Y.x,Y.y+.25-.5*k,Y.z+s*(.55-k)*.89);
-    leaf.rotation.set(s*(.105+.183*k+.25*fan),s*(.036-.106*k+fan*(1.67-1.716*k)+.049*recoil),
-      -.07+.257*k+.029*sin(phase*2-.271*i)+fan*(-.544+1.01*k)-.28*braced-.124*recoil);
+    const sweep=s===1?1.622-1.591*k:2.219-1.646*k;
+    leaf.rotation.set(s*(.105+.183*k+.29*fan),s*(.036-.106*k+fan*sweep+.049*recoil),
+      -.07+.257*k+.029*sin(phase*2-.271*i)+fan*(-.561+1.297*k)-.28*braced-.124*recoil);
   }
 }
 
@@ -103,6 +104,8 @@ export function drive(bird,world,u,post){
     const gust=ramp((age-.47)/2.61)*(1-ramp((age-5.71)/4.05))*(.37+.63*charge);
     stride(legs[0],steps,height,shift,load,u.footA,u.liftA);
     stride(legs[1],steps,height,shift,load,u.footB,u.liftB);
+    u.ageA.value=(steps+3)%2*scale;
+    u.ageB.value=(steps+2)%2*scale;
     frame.position.set(shift,height,0);
     hull.rotation.set(.054*roll-.059*load,.087*cos(phase),-.047*sin(2*phase+.303)+.119*load-.204*pitch);
     skull.rotation.set(.052*cos(phase),-.174+.147*sin(phase*.5+.69)+.081*gust,
@@ -132,12 +135,12 @@ export function drive(bird,world,u,post){
     u.distance.value=age>grip+.034?(.771+release*(5.24+1.12*charge)):-10;
     u.arc.value=ramp((release-.07)/.61)*(1-ramp((release-3.63)/3.62));
     const dawn=.5+.5*cos(cycle-1.047);
-    const sunlight=.215+.812*dawn;
+    const sunlight=.047+.98*dawn;
     const pressureLight=.134*(c.bass??0)+.078*beat;
     const heat=.973+.294*(c.level??.5)+pressureLight+.263*(c.drop_env??0)+.77*glow;
     u.heat.value=heat;
     u.day.value=sunlight;
-    u.light.value=.611+.353*sunlight+.091*heat-.084*load;
+    u.light.value=(.397+.577*sunlight+.081*heat)*(1-.403*eclipse);
     u.key.value.set(.86,.242+.38*dawn+.176*sin(2*cycle),.646+.351*sin(cycle)).normalize();
     const hue=(c.hue??0)*TAU;
     u.lamp.value.set(1.87+.21*sin(hue),.622+.165*sin(hue),.121+.36*(1-cos(hue)))
@@ -147,7 +150,8 @@ export function drive(bird,world,u,post){
     u.pulse.value=glow;
     u.eclipse.value=eclipse;
     u.drift.value.set(cos(cycle*3),sin(cycle*3));
-    post.exposure=.829+(c.intensity??.5)*.55+(c.strobe??0)*1.744+.112*glow;
+    post.exposure=(.754+(c.intensity??.5)*.588+(c.strobe??0)*1.744+.117*glow)
+      *(.77+.23*dawn)*(1-.31*eclipse);
     post.bloom.strength=.242+.067*load+.112*glow;
     direct(camera,t,(c.cam??0)%4,phase,glow,kick,load,bounce,gust,height);
     halo.quaternion.copy(camera.quaternion);
@@ -158,19 +162,20 @@ export function drive(bird,world,u,post){
 const path=[
   [0,31.94,.274,.136,-.285,6.12,.006],
   [2.67,29.44,.421,.058,.031,5.972,-.02],
-  [5.72,15.8,.43,.043,.322,3.182,-.046],
-  [7.44,13.69,.291,.021,.523,2.639,-.028],
-  [8.21,13.781,.252,.052,.835,3.412,-.009],
+  [5.72,16.64,.43,.043,.322,3.05,-.046],
+  [7.55,15.35,.291,.061,.681,2.173,-.028],
+  [8.16,16.571,.252,.069,1.383,3.62,-.009],
+  [9.47,18.123,.206,.093,1.846,7.903,.009],
   [10.685,17.615,.173,.067,1.074,8.492,.021],
   [12.06,21.38,.117,.088,.624,8.052,.026],
   [14.851,30.385,.206,.122,-.023,5.95,.018],
   [15.94,31.611,.333,.185,.104,5.74,-.013],
-  [18.374,37.387,.781,.419,-1.093,5.681,-.052],
-  [21.74,48.683,.934,.623,-.401,4.167,-.068],
+  [18.374,37.387,.583,.378,-1.093,5.681,-.052],
+  [21.74,48.683,.793,.571,-.401,4.167,-.068],
   [24.53,44.896,.568,.438,-.062,4.481,-.03],
   [27.26,22.51,.013,.146,-.367,7.424,.024],
-  [29.411,14.514,-.14,.018,-1.126,9.102,.042],
-  [30.672,13.954,-.046,-.017,-.739,9.098,.031],
+  [29.411,15.972,-.14,.018,-.343,9.102,.042],
+  [30.672,15.954,-.046,-.017,-.012,9.098,.031],
   [33.028,10.333,.417,.072,2.74,8.746,-.037],
   [34.368,10.86,.592,.095,2.838,8.842,-.039],
   [37.47,21.46,.744,.09,.454,7.33,-.014],
@@ -178,9 +183,9 @@ const path=[
   [43.764,31.119,.221,.071,-.431,5.892,.027],
   [45.127,31.331,.233,.121,-.41,5.921,.016],
   [46.48,34.048,.467,.257,-.713,5.65,-.018],
-  [48.958,42.627,1.042,.348,-1.782,5.97,-.039],
-  [51.27,43.38,1.185,.229,-1.809,5.633,-.012],
-  [54.347,39.159,.835,.09,-.78,5.592,.014],
+  [48.958,42.627,.868,.338,-1.621,5.97,-.039],
+  [51.27,43.38,.973,.207,-1.309,5.633,-.012],
+  [54.347,39.159,.68,.09,-.78,5.592,.014],
   [57.56,34.287,.359,.114,-.506,6.035,.023],
   [60,31.94,.274,.136,-.285,6.12,.006]
 ];

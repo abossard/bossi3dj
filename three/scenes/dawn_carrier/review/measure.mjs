@@ -1,4 +1,6 @@
 import * as T from "three/webgpu";
+import {execFileSync} from "node:child_process";
+import {existsSync} from "node:fs";
 import {carrier} from "../machine.js";
 import {drive,radius} from "../motion.js";
 import {surfaces} from "../surface.js";
@@ -15,6 +17,14 @@ const prev=[false,false];
 let separation=0,slip=0,contact=0,flight=0,triangles=0,meshes=0;
 let xExtent=0,yExtent=0,wideX=0,wideY=0;
 const starts=[],crops=[];
+const details=[], folder=process.argv[2];
+function sample(file,node,x,y,z){
+  point.set(x,y,z).applyMatrix4(node.matrixWorld).project(camera);
+  if(Math.abs(point.x)>.99||Math.abs(point.y)>.99)return;
+  const left=Math.max(0,Math.min(3360,Math.round(1920*(1+point.x))-240));
+  const top=Math.max(0,Math.min(1890,Math.round(1080*(1-point.y))-135));
+  details.push(`${file}[480x270+${left}+${top}]`);
+}
 scene.traverse(o=>{
   if(!o.isMesh)return;
   meshes++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
@@ -25,6 +35,15 @@ for(let i=0;i<=3600;i++){
   move({t,dt:1/60,c,hits:{drop:c.drop}},camera);
   scene.updateMatrixWorld();
   camera.updateMatrixWorld();
+  if(folder){
+    const file=`${folder}/frame-${String(i).padStart(4,"0")}.png`;
+    if(existsSync(file)){
+      sample(file,bird.skull,.79,.047,.79);
+      sample(file,bird.hub,-.832,1.053,1);
+      sample(file,bird.legs[1].sole,.63,.2,.51);
+      if(t>46&&t<53)sample(file,bird.wings[1].leaves[3],-2.1,0,.12);
+    }
+  }
   for(const [j,{upper,lower,sole}] of bird.legs.entries()){
     point.set(0,-2.8,0).applyMatrix4(upper.matrixWorld);
     separation=Math.max(separation,point.distanceTo(lower.position));
@@ -61,3 +80,4 @@ for(let i=0;i<=3600;i++){
 }
 console.log({meshes,triangles,starts,separation,contact,slip,flight,wideX,wideY,crops});
 if(starts.length!==16||separation>1e-6||slip>1e-7||contact>1e-6)process.exitCode=1;
+if(details.length)execFileSync("magick",["montage",...details,"-tile","5x","-background","#171a1d","-geometry","480x270+2+2",folder+"/crops.png"]);
