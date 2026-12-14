@@ -116,6 +116,7 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/breath` | 0..1, default 0.76 | not used | not used | native_set |
 | `/vj/afterglow` | 0..1, default 0.65 | not used | not used | native_set |
 | `/vj/pulse_hue` | 0..1, default 0.48 | not used | not used | native_set |
+| `/vj/time_scale` | 0..1, default 0.5 | not used | not used | native_set |
 | `/vj/collector` | 0..1, default 0.72 | not used | not used | native_set |
 | `/vj/throttle` | 0..1, default 0.58 | not used | not used | native_set |
 | `/vj/cooling` | 0..1, default 0.67 | not used | not used | native_set |

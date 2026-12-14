@@ -20,13 +20,18 @@ export default {
     const view=ctx.formation??new URLSearchParams(globalThis.location?.search).get("formation");
     if(view==="crossing"||(!view&&globalThis.__TAURI__?.core?.invoke)){
       this.camera.far=1200;
-      this.animate=crossing(this.scene,this.camera,maps,ctx).update;
+      const flight=crossing(this.scene,this.camera,maps,ctx);
+      this.animate=flight.update;
+      if(ctx.post.engine)ctx.post.bird=flight.bird;
     }else if(view==="kepler"){
       this.camera.far=1200;
       this.animate=ringView(this.camera,maps,rings(this.scene,maps,ctx.random,true),skyfield(this.scene,maps,true,true),ctx);
     }else{
-      this.animate=drive(carrier(this.scene,maps),world(this.scene,maps,ctx.random),maps.u,ctx.post);
+      const bird=carrier(this.scene,maps);
+      if(ctx.post.engine)ctx.post.bird=bird;
+      this.animate=drive(bird,world(this.scene,maps,ctx.random),maps.u,ctx.post);
     }
+    if(ctx.post.bird)ctx.post.maps=maps;
     return {scene:this.scene,camera:this.camera};
   },
 

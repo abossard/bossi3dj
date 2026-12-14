@@ -1,7 +1,26 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {engine} from "../../native_set/engine.js";
 import * as T from "three/webgpu";
 import {outbound,inbound,swarm,home,outerRadius,muHome,muSwarm,gravity,duration} from "../transfer.js";
 import {dynamics,step} from "../dynamics.js";
+
+const rows=JSON.parse(readFileSync(new URL("../../../../osc/contract.json",import.meta.url))).controls;
+const rest=Object.fromEntries(rows.map(row=>[row.address.slice(4),row.default]));
+for(const change of [{},{collector:0},{throttle:0},{collector:1,throttle:1,cooling:0}]){
+  const state=engine(),c={...rest,...change};
+  for(let i=0;i<3600;i++){
+    state.advance(1/60,c,{pulse:i%120===0},.8,0,.84);
+    const residual=1.64+state.captured-state.wheel-state.pressure-state.heat-state.vented-state.radiated-state.work;
+    assert.ok(Math.abs(residual)<1e-8);
+    for(const k of ["wheel","pressure","heat","burst"])assert.ok(state[k]>=0&&state[k]<=1);
+  }
+  const {wheel,pressure,heat,work,vented}=state;
+  console.log("Drive",change,{wheel,pressure,heat,work,vented});
+  if(c.collector===0)assert.ok(wheel<1e-4&&pressure<1e-4);
+  if(c.throttle===0)assert.ok(wheel>.99&&pressure<1e-4);
+  if(c.cooling===0)assert.ok(heat>.46);
+}
 
 const p=new T.Vector3(),v=p.clone(),a=p.clone(),g=p.clone();
 const anchors=Array.from({length:5},()=>p.clone());

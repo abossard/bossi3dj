@@ -1,7 +1,8 @@
 import * as T from "three/webgpu";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {existsSync} from "node:fs";
+import {existsSync,readFileSync} from "node:fs";
+import {engine} from "../../native_set/engine.js";
 import {crossing} from "../crossing.js";
 import {surfaces} from "../surface.js";
 import {cue} from "./flight.mjs";
@@ -11,7 +12,9 @@ let seed=9;
 const random=()=>{let n=seed+=0x6d2b79f5;n=Math.imul(n^n>>>15,n|1);n^=n+Math.imul(n^n>>>7,n|61);return ((n^n>>>14)>>>0)/4294967296;};
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,16/9,.09,1200);
 const maps=surfaces(random);
-const {update,field,frame,body,bird}=crossing(scene,camera,maps,{post:{bloom:{},scale:1},height:2160,random});
+const native=process.argv.includes("--native");
+const defaults=Object.fromEntries(JSON.parse(readFileSync(new URL("../../../../osc/contract.json",import.meta.url))).controls.map(r=>[r.address.slice(4),r.default]));
+const {update,field,frame,body,bird}=crossing(scene,camera,maps,{post:{bloom:{},scale:1,engine:native?engine():null},height:2160,random});
 const p=new T.Vector3(),toe=p.clone(),knee=p.clone(),eye=p.clone(),forward=p.clone(),last=p.clone();
 const projected=new T.Matrix4(),view=new T.Matrix4();
 const parts=[];
@@ -27,7 +30,7 @@ const hist=[];
 const hidden=[];
 const ray=new T.Raycaster();
 const local=new T.Vector3(),target=new T.Vector3();
-const folder=process.argv[2],crops=[];
+const folder=native?null:process.argv[2],crops=[];
 function sample(file,v){
   v.project(camera);
   const x=Math.max(0,Math.min(3360,Math.round((1+v.x)*1920)-240));
@@ -36,8 +39,8 @@ function sample(file,v){
 }
 let previous=0;
 for(let i=0;i<=3600;i++){
-  const t=i/60,c=cue(t,"crossing");
-  update({t,dt:1/60,c,hits:{drop:c.drop},peak:{drop:c.drop}});
+  const t=i/60,c={...defaults,...cue(t,"crossing")};
+  update({t,dt:1/60,c,hits:{drop:c.drop,pulse:native&&i%240===0},peak:{drop:c.drop}});
   camera.updateMatrixWorld(true);
   camera.getWorldDirection(forward);
   if(folder&&i){

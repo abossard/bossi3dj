@@ -43,15 +43,15 @@ function stride(leg,steps,height,shift,load,foot,lift){
   lower.rotation.z=atan2(ax-kx,ky-ay);
 }
 
-function spread(wing,phase,age,load,energy){
+function spread(wing,phase,age,load,energy,engine){
   const {shoulder,upper,lower,wrist,leaves,s}=wing;
   const delay=s===1?.57:.19;
   const time=age-delay;
   const open=ramp(time/1.71)*(1-ramp((time-5.32)/3.7));
   const braced=load*(1-ramp(max(0,time)/1.18));
   const strength=s===1?.51+.49*energy:.709+.291*energy;
-  const flutter=sin(phase*2-.46);
-  const push=open*strength;
+  const flutter=sin(phase*2-.46)+(engine?2.4*engine.stroke*sin(engine.phase):0);
+  const push=open*strength+(engine?.spread??0)*.55+(engine?.flash??0)*.49;
   const rise=sin(max(0,time)*3.48)*open*exp(-max(0,time-1.25)*.79);
   upper.rotation.set(s*(.063-.13*push),s*(.166+1.147*push),.056-.463*push-.168*braced+.05*flutter-.089*rise);
   lower.rotation.set(s*.084,s*(2.59-2.131*push),-.096+.257*push+.121*braced);
@@ -62,7 +62,7 @@ function spread(wing,phase,age,load,energy){
     const leaf=leaves[i],k=i/(leaves.length-1);
     const clock=time-.076*(11-i);
     const a=max(0,clock);
-    const fan=strength*ramp(a/2.04)*(1-ramp((a-5.18)/3.59));
+    const fan=strength*ramp(a/2.04)*(1-ramp((a-5.18)/3.59))+(engine?.spread??0)*.45+.26*(engine?.flash??0);
     const recoil=sin(3.12*a)*fan*exp(-max(0,a-1.946)*.69);
     leaf.position.set(Y.x,Y.y+.25-.5*k,Y.z+s*(.55-k)*.89);
     const sweep=s===1?1.622-1.591*k:2.219-1.646*k;
@@ -78,7 +78,9 @@ export function drive(bird,world,u,post){
   const {hull,skull,frame,jaw,feathers,wings,legs,hub,cradle,gear,shutter,ball,halo,orbit}=bird;
   return (f,camera)=>{
     const {dt,c,hits}=f;
-    const t=f.t%60;
+    const engine=post.engine;
+    engine?.advance(dt,c,hits,.41+.38*tension+.21*c.stride,0,.63+.37*cos(f.t*TAU/60-1.047));
+    const t=(engine?.gait??f.t)%60;
     const steps=(t-grip)/scale;
     const phase=steps*PI,cycle=t*TAU/60;
     const turn=steps*stepAngle;
@@ -112,14 +114,15 @@ export function drive(bird,world,u,post){
     hull.rotation.set(.054*roll-.059*load,.087*cos(phase),-.047*sin(2*phase+.303)+.119*load-.204*pitch);
     skull.rotation.set(.052*cos(phase),-.174+.147*sin(phase*.5+.69)+.081*gust,
       .074*sin(phase*2-.994)-.141*pressure-.278*eclipse-.123*pitch+.149*gust);
-    jaw.rotation.z=-.052*beat-.151*glow-.027*gust;
+    skull.rotation.z+=(engine?.head??0)+.039*(engine?.breath??0);
+    jaw.rotation.z=-.052*beat-.151*glow-.027*gust-.36*(engine?.flash??0);
     hub.rotation.z=-.058*sin(phase*2-.5)+.044*load;
     cradle.rotation.z=.103*sin(phase*2-1.22)*(1-eclipse)+.264*sin(4.68*release)*exp(-.876*release);
     shutter.rotation.z=.511*eclipse-.228*pitch+.041*cos(phase);
     for(let i=0;i<12;i++)shutter.children[i].rotation.z=i*TAU/12-(1-eclipse)*1.138;
-    gear.rotation.z=phase*.5+.921*load;
+    gear.rotation.z=(engine?.rotor??phase*.5)+.921*load;
     orbit.rotation.set(.88+.371*cos(phase),.324+.119*sin(cycle*3),phase+1.311*load);
-    ball.scale.setScalar(1-.418*eclipse+.106*glow+.017*beat);
+    ball.scale.setScalar(1-.418*eclipse+.106*glow+.017*beat+.08*(engine?.beat??0));
     ball.rotation.set(.13*sin(phase),cycle*2,cycle*3);
     ball.getWorldPosition(u.sun.value);
     halo.position.copy(u.sun.value);
@@ -127,7 +130,7 @@ export function drive(bird,world,u,post){
       feathers[i].rotation.z=.013+i*(.198+.106*load)-.223*load+.054*sin(phase*2-.641*i-.768)
         +.242*sin(max(0,5.81*release-.591*i))*exp(-1.036*release)+.091*gust;
     }
-    for(let i=0;i<2;i++)spread(wings[i],phase,age,load,charge);
+    for(let i=0;i<2;i++)spread(wings[i],phase,age,load,charge,engine);
     const impact=(.55-stance-release/scale)*stepAngle;
     u.impact.value.set(base*sin(impact),base*cos(impact),1.08*side).normalize();
     u.distance.value=age>grip+.034?(.771+release*(5.24+1.12*charge)):-10;
