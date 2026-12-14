@@ -49,7 +49,7 @@ function spread(wing,phase,age,load,energy){
   const time=age-delay;
   const open=ramp(time/1.71)*(1-ramp((time-5.32)/3.7));
   const braced=load*(1-ramp(max(0,time)/1.18));
-  const strength=.51+.49*energy;
+  const strength=s===1?.51+.49*energy:.709+.291*energy;
   const flutter=sin(phase*2-.46);
   const push=open*strength;
   const rise=sin(max(0,time)*3.48)*open*exp(-max(0,time-1.25)*.79);
@@ -73,10 +73,11 @@ function spread(wing,phase,age,load,energy){
 
 export function drive(bird,world,u,post){
   let age=32,tension=0,kick=0,charge=0,previousLoad=0;
-  let stamp=0,side=1,front=false;
+  let side=1;
   const {hull,skull,frame,jaw,feathers,wings,legs,hub,cradle,gear,shutter,ball,halo,orbit}=bird;
   return (f,camera)=>{
-    const {t,dt,c,hits}=f;
+    const {dt,c,hits}=f;
+    const t=f.t%60;
     const steps=(t-grip)/scale;
     const phase=steps*PI,cycle=t*TAU/60;
     const turn=steps*stepAngle;
@@ -85,9 +86,7 @@ export function drive(bird,world,u,post){
       age=0;
       charge=ramp((energy-.45)/.46);
       previousLoad=tension;
-      stamp=steps;
       side=floor(steps+.5)%2===0?1:-1;
-      front=false;
     }else age+=dt;
     kick=hits.hit?1:kick*exp(-6*dt);
     tension+=((c.build??0)-tension)*(1-exp(-6.7*dt));
@@ -126,11 +125,7 @@ export function drive(bird,world,u,post){
         +.242*sin(max(0,5.81*release-.591*i))*exp(-1.036*release)+.091*gust;
     }
     for(let i=0;i<2;i++)spread(wings[i],phase,age,load,charge);
-    if(!front && age>=grip){
-      stamp=steps-release/scale;
-      front=true;
-    }
-    const impact=.55*stepAngle-(steps-stamp)*stepAngle;
+    const impact=(.55-release/scale)*stepAngle;
     u.impact.value.set(base*sin(impact),base*cos(impact),1.08*side).normalize();
     u.distance.value=age>grip+.034?(.771+release*(5.24+1.12*charge)):-10;
     u.arc.value=ramp((release-.07)/.61)*(1-ramp((release-3.63)/3.62));
@@ -178,7 +173,7 @@ const path=[
   [30.672,15.954,-.046,-.017,-.012,9.098,.031],
   [33.028,10.333,.417,.072,2.74,8.746,-.037],
   [34.368,10.86,.592,.095,2.838,8.842,-.039],
-  [37.47,21.46,.744,.09,.454,7.33,-.014],
+  [37.47,29.667,.71,.136,.117,6.108,-.014],
   [40.23,32.807,.598,.153,-.06,6.061,.018],
   [43.764,31.119,.221,.071,-.431,5.892,.027],
   [45.127,31.331,.233,.121,-.41,5.921,.016],

@@ -1,6 +1,6 @@
 import * as T from "three/webgpu";
 import {
-  Fn, abs, acos, atan, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth,
+  Fn, abs, acos, atan, cameraPosition, clamp, cos, dot, exp, float, floor, fract, fwidth,
   length, max, mix, modelWorldMatrix, normalize, normalGeometry, positionGeometry,
   positionWorld, pow, reflect, smoothstep, sqrt, texture, uv, vec2, vec3, vec4
 } from "three/tsl";
@@ -56,8 +56,8 @@ function skyfield(scene,{noise,u}){
     };
     const glitter=stars(86,.923,1.02).add(stars(207,.881,2.13).mul(.518));
     const skyLight=dust.add(vec3(.739,.868,1.08).mul(glitter).mul(oneMinus(band)));
-    const moon=normalize(vec3(-.595,.106,-.803));
-    const spot=dir.sub(moon).div(.024);
+    const moon=normalize(vec3(-.531,cos(u.time.mul(2)).mul(.042),-.847));
+    const spot=dir.sub(moon).div(.026);
     const r=length(spot);
     const disk=oneMinus(smoothstep(.978,1.018,r));
     const depth=sqrt(max(0,oneMinus(dot(spot,spot))));
@@ -214,6 +214,43 @@ function atmosphere({noise,u}){
   return material;
 }
 
+function weatherBank(planet,{noise,u}){
+  const material=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
+  const rgba=Fn(()=>{
+    const p=positionWorld.sub(center);
+    const n=normalize(p).toVar();
+    const height=length(p).sub(radius);
+    const z=positionWorld.z;
+    const wind=u.drift.mul(vec2(.046,.02));
+    const q=uv().mul(vec2(9,2.1)).add(wind).add(height.mul(vec2(.038,.007)));
+    const storm=texture(noise,q).toVar();
+    const plume=texture(noise,q.mul(vec2(2,2.7)).add(storm.gb.mul(.174)).sub(wind)).toVar();
+    const mist=texture(noise,q.mul(7).add(plume.gb.mul(.111)));
+    const bank=storm.b.mul(.535).add(plume.r.mul(.328)).add(mist.g.mul(.168));
+    const top=bank.sub(height.mul(.173));
+    const cut=smoothstep(.384,.592,top);
+    const shade=mix(vec3(.012,.046,.091),vec3(.131,.323,.631),plume.g);
+    const sun=vec3(.882,.462,.238).mul(u.day).mul(clamp(n.x.add(.532)));
+    const edge=peak(top.sub(.525),13.31).mul(height);
+    const shadowA=shadow(n,u,u.footA,u.liftA),shadowB=shadow(n,u,u.footB,u.liftB);
+    const contact=max(shadowA,shadowB);
+    const wave=peak(shock(n,u),1.363).mul(u.arc);
+    const near=oneMinus(smoothstep(3,6.58,abs(z)));
+    const fog=cut.mul(near).mul(oneMinus(contact)).mul(oneMinus(wave.mul(.83)));
+    const color=shade.mul(height.add(.302)).add(sun.mul(edge)).add(vec3(1.86,.583,.144).mul(wave));
+    return vec4(color.add(edgeLight(n,ray().negate(),u).mul(.418)),fog.mul(.197));
+  })();
+  material.colorNode=rgba.rgb;
+  material.opacityNode=rgba.w;
+  const layers=new T.InstancedMesh(new T.SphereGeometry(radius,272,56,0,TAU,PI/2-.239,.478).rotateX(PI/2),material,7);
+  for(let i=0;i<7;i++){
+    const s=(radius+.119+i*.167)/radius;
+    layers.setMatrixAt(i,new T.Matrix4().makeScale(s,s,s));
+  }
+  layers.renderOrder=3;
+  planet.add(layers);
+}
+
 export function world(scene,maps,random){
   const dome=skyfield(scene,maps);
   const planet=new T.Group();
@@ -222,6 +259,7 @@ export function world(scene,maps,random){
   sphere(planet,sea(maps),radius,576,288);
   sphere(planet,clouds(maps,false),radius+.057,576,288).renderOrder=2;
   sphere(planet,clouds(maps,true),radius+.617,384,192).renderOrder=3;
+  weatherBank(planet,maps);
   sphere(planet,atmosphere(maps),radius+4.13,192,96).renderOrder=4;
   const trail=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
   trail.colorNode=vec3(.053,.891,1.72);
