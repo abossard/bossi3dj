@@ -66,7 +66,15 @@ function paint(){
   $("drop").textContent=active.id==="crossing"?"Launch":"Drop";
   const shots=angles[active.id]||["Director","Wide","Close","Orbit"];
   const index=+$("camera").value;
-  $("camera").replaceChildren(...shots.map((name,i)=>new Option(name,i,false,i===index)));
+  const options=shots.map((name,i)=>new Option(name,i,false,i===index));
+  if(active.id==="crossing"){
+    const flight=document.createElement("optgroup"),orbit=document.createElement("optgroup");
+    flight.label="Flight";
+    orbit.label="Swarm cutaways";
+    flight.append(...options.slice(0,5));
+    orbit.append(...options.slice(5));
+    $("camera").replaceChildren(flight,orbit);
+  }else $("camera").replaceChildren(...options);
   for(const el of modes){
     el.hidden=(el.dataset.view==="compare"&&(feature(active)||variants.length<2))||
       (!active.seconds&&el.dataset.view!=="live"&&active.id!=="all")||

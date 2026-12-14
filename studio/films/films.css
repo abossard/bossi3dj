@@ -216,3 +216,20 @@ nav strong{font-size:clamp(14px,1.12vw,18px);font-weight:620;letter-spacing:-.02
   #journey strong,#shuttle{font-size:12px}
   #shuttle{padding-inline:6px}
 }
+
+@media(min-width:851px){
+  body:has(#live:not([hidden])) header{height:52px}
+  body:has(#live:not([hidden])) .heading{min-height:66px}
+  body:has(#live:not([hidden])) nav{padding-top:25px}
+  .transport:has(#live:not([hidden])){min-height:50px}
+  #sound{padding:9px 19px 12px}
+  #sound:has(audio){display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,35%);column-gap:14px}
+  #sound:has(audio) :is(.soundTools,#orbitControls,#journey){grid-column:1/-1}
+  #journey,#orbitControls{padding-bottom:8px;margin-bottom:8px}
+  #inputLine,#track audio{margin-top:9px}
+  #sound:has(audio) #inputLine{flex-wrap:nowrap}
+  #sound:has(audio) #signal{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #sound:has(audio) #signal::before{display:inline-block;margin-right:8px}
+  #screens:not(:fullscreen):has(+.transport #live:not([hidden])){justify-content:center}
+  #screens:not(:fullscreen):has(+.transport #live:not([hidden])) .frame{max-width:calc(max(312px,100dvh - 327px)*16/9)}
+}
