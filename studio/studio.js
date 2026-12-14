@@ -236,7 +236,7 @@ function paintChecks() {
   const dirty=modified() || p.changed.length;
   const ready=p.current && !dirty && !p.limit;
   const blocked=p.issueCount>0;
-  const reason=blocked ? p.problems[0] : p.limit || (modified() ? "Rebuild to save the new opening mix." :
+  const reason=blocked ? p.problems[0]+(p.problems[0].startsWith("Check ") ? ". Select Rebuild project." : "") : p.limit || (modified() ? "Rebuild to save the new opening mix." :
       p.changed.length ? "Rebuild changed inputs. See Changes below." : ready ?
       `${p.fileCount.toLocaleString()} files checked. Verify playback on the show Mac.` : "Build the project to check its files.");
   const state=blocked?"Blocked":p.limit?"Local only":ready?"Ready to prepare":dirty?"Rebuild needed":"Build needed";
@@ -382,7 +382,7 @@ function paintJob() {
   const failed=job.state==="failed";
   const text=job.state?`${actionNames[job.action]} · ${running?"In progress":failed?"Failed":"Complete"}`:"No jobs yet.";
   $("busyDot").hidden=!running;
-  $("banner").hidden=!running && !failed;
+  $("banner").hidden=!running && !(failed && job.id===show.id);
   const desc=job.frame?`Rendered ${job.frame} frames`:job.log?.trim().split("\n").at(-1)||"";
   $("banner").innerHTML=running||failed?`${icon(running?"refresh":"alert",running?"spin":"warn")} <strong>${text}</strong>
     <span class="msg dim">${esc((failed?job.result:desc).slice(0,160))}</span>${btn("activity","Details","right","link")}

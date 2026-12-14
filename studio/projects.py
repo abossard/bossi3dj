@@ -2,11 +2,12 @@ from functools import lru_cache
 from pathlib import Path
 import hashlib
 import json
+import os
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCAL = ROOT / "studio/local"
+LOCAL = ROOT / ("studio/local/check/work" if os.environ.get("BOSSI3DJ_STUDIO_TEST") == "1" else "studio/local")
 MAGIC = ROOT / "magic"
 ROBOT = ROOT / "robot/package/v1"
 THREE = ROOT / "three"
