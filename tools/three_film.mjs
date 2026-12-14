@@ -81,11 +81,7 @@ function asset(path){
     return header+player.slice(0,player.indexOf("  let last =")).replace("1440, height = 810",width+", height = "+height)+`
       const kit=state;
       post.scale=1;
-      post.render=()=>{
-        renderer.toneMappingExposure=post.exposure;
-        glow.strength.value=post.bloom.strength;
-        pipeline.render();
-      };
+      post.render=render;
       function step(dt,messages){
         frame.t+=dt;
         frame.dt=dt;

@@ -42,6 +42,13 @@ async function start() {
   const glow = bloom(color, post.bloom.strength, post.bloom.radius, post.bloom.threshold);
   pipeline.outputNode = color.add(glow);
   const frame = { t: 0, dt: 0, c, hits, peak, osc: [] };
+  const carrier = machine.name === "dawn_carrier";
+  if (carrier) glow.radius.value = 0;
+  function render() {
+    renderer.toneMappingExposure = post.exposure;
+    glow.strength.value = post.bloom.strength * (carrier ? .075 : 1);
+    pipeline.render();
+  }
   let last = performance.now();
   function draw(now) {
     frame.dt = Math.min(.1, (now-last)/1000);
@@ -49,9 +56,7 @@ async function start() {
     frame.t += frame.dt;
     controls.apply([], frame.t);
     machine.update(frame);
-    renderer.toneMappingExposure = post.exposure;
-    glow.strength.value = post.bloom.strength;
-    pipeline.render();
+    render();
     state.frames++;
     state.ready = true;
     requestAnimationFrame(draw);
