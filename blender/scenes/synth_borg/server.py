@@ -114,13 +114,16 @@ class Server:
             def log_message(self, *args):
                 pass
 
-            def send(self, data, status=200, mime="application/json"):
+            def send(self, data, status=200, mime="application/json", preview=None):
                 if mime == "application/json":
                     data = json.dumps(data, allow_nan=False, separators=(",", ":")).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", mime)
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-store")
+                if preview:
+                    self.send_header("X-Borg-Camera", json.dumps(preview[1]))
+                    self.send_header("X-Borg-Frame", str(preview[2]))
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -138,8 +141,8 @@ class Server:
                             return self.send(owner._page, mime="text/html; charset=utf-8")
                         if path == "/preview.bmp":
                             owner._preview.set()
-                            image = owner._image
-                            return self.send(image or b"", 200 if image else 204, "image/bmp")
+                            preview = owner._image
+                            return self.send(preview[0] if preview else b"", 200 if preview else 204, "image/bmp", preview)
                         if path == "/api/state":
                             return self.send(owner.snapshot)
                         if path == "/api/map":
@@ -289,9 +292,13 @@ class Server:
         if self._preview.is_set():
             self._preview.clear()
             namespace["syphon_preview_wanted"] = time.time()
-        self._image = namespace.get("syphon_preview")
         sender = namespace.get("syphon_out")
         frames = sender.frames if sender else 0
+        image = namespace.get("syphon_preview")
+        if not image or not sender or not sender.previews:
+            self._image = None
+        elif self._image is None or image is not self._image[0]:
+            self._image = (image, self.camera, frames)
         self._frames.append((now, frames))
         while self._frames and self._frames[0][0] < now - 1:
             self._frames.popleft()

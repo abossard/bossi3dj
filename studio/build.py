@@ -376,7 +376,12 @@ def prepare(p):
     with TemporaryDirectory(dir=LOCAL) as tmp:
         out = Path(tmp)/name
         print("Copying the project and assets", flush=True)
-        run("/bin/cp", "-cR", folder, out)
+        if p["id"] == "borg":
+            for rel in (*show["files"], "show.json"):
+                copy(inside(folder, rel), out/rel)
+            run("/bin/cp", "-cR", folder/APP, out/APP)
+        else:
+            run("/bin/cp", "-cR", folder, out)
         print("Verifying the new copy", flush=True)
         verify(out)
         if snapshot(p) != (show["sources"], []):
@@ -384,7 +389,7 @@ def prepare(p):
         zip_path = out.with_suffix(".zip")
         if p["id"] == "borg":
             print("Compressing the portable folder", flush=True)
-            run("/usr/bin/ditto", "-c", "-k", "--keepParent", out, zip_path)
+            run("/usr/bin/ditto", "-c", "-k", "--norsrc", "--keepParent", out, zip_path)
             run("/usr/bin/unzip", "-tq", zip_path)
         out.rename(ARCHIVE/name)
         if zip_path.is_file():
