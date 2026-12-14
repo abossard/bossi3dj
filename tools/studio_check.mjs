@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync, renameSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -59,7 +60,7 @@ const submit = async button=>{
   assert.equal((await result).status(),200);
   await page.locator("#banner").waitFor({state:"visible"});
 };
-try {
+async function checkThree() {
   if (process.argv.includes("--capture")) {
     await open("synthetic");
     await action("program");
@@ -169,6 +170,72 @@ try {
     }
   }
   assert.deepEqual(errors,[]);
+  if(process.argv.includes("--build")) {
+    writeFileSync(resolve(out,"index.html"),`<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soundcheck · bossi3dj</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;background:#101113;color:#f3f5f7;margin:4vw auto;padding:0 4vw;max-width:1780px}
+h1,h2{letter-spacing:-.035em;margin:0 0 12px}p,li{color:#b8bdc5}strong{color:#fff}
+main{display:grid;grid-template-columns:1fr 1fr;gap:3vw}img{width:100%;display:block;border-radius:9px}
+ol{padding-left:22px}li{padding-left:6px;margin:9px 0}li::marker,h2{color:#c0fa71}section+section li::marker,section+section h2{color:#ffa18d}
+code{overflow-wrap:anywhere}section{min-width:0}a{color:inherit}@media(max-width:960px){main{grid-template-columns:1fr}}
+</style>
+<h1>Three Show at soundcheck</h1>
+<p>[2] These are browser captures. Select a picture for full size. File checks and the live rehearsal have separate results.</p>
+<main>
+<section><h2>Ready to prepare</h2>
+<a href="01-ready.png"><img src="01-ready.png" alt="Three Show with both renders and file checks complete"></a>
+<ol>
+<li><strong>Preview</strong> shows the recorded scene. The source label identifies the OSC replay.</li>
+<li><strong>Opening mix</strong> controls the start value of SceneMix. Rebuild to save a change.</li>
+<li><strong>Soundcheck</strong> identifies the build and the remaining check on the show Mac.</li>
+<li><strong>PREPARE SHOW</strong> creates a new folder and verifies the copy.</li>
+</ol></section>
+<section><h2>Blocked after a missing file</h2>
+<a href="18-blocked.png"><img src="18-blocked.png" alt="Failed preparation after the Swarm source was removed from the test build"></a>
+<ol>
+<li><strong>Failure message</strong> identifies <code>Scenes/swarm/scene/scene.js</code>.</li>
+<li><strong>Reference only</strong> prevents a cached picture from passing for the broken build.</li>
+<li><strong>Rebuild project</strong> replaces the damaged work copy. Preparation stays disabled until the checks pass.</li>
+<li><strong>Show folders</strong> keeps the previous copy. Its launcher still verified all files during this failure.</li>
+</ol></section>
+</main></html>`);
+    await page.goto(pathToFileURL(resolve(out,"index.html")).href);
+    await shot("22-guide",1440,1024);
+  }
+}
+try {
+  if(process.argv.includes("--guide")){
+    await page.goto(pathToFileURL(resolve(out,"index.html")).href);
+    await shot("22-guide",1440,1024);
+  } else if(process.argv.includes("--island")){
+    assert.equal(new URL(url).port,"18771","Use a separate release checkout for this check");
+    await page.goto(url);
+    await ready("island");
+    await submit("build");
+    await waitDone();
+    await page.locator("#prepare:enabled").waitFor();
+    await shot("01-island");
+    await action("prepare");
+    await submit("pack");
+    await waitDone();
+    await page.locator('dialog[open] [data-do="verify"]').first().waitFor();
+    await shot("02-folder");
+    await submit("verify");
+    await waitDone();
+    await page.locator("dialog[open]").waitFor();
+    await action("close");
+    await page.locator("#variant").selectOption("synth");
+    await ready("synth");
+    await shot("03-missing-maps");
+    assert.equal(await page.locator("#toast").isVisible(),false);
+    assert.match(await page.locator("#readiness").innerText(), /starmap_2020_8k/);
+    assert.equal(await page.locator("#prepare").isDisabled(),true);
+    assert.deepEqual(errors,[]);
+  } else {
+    await checkThree();
+  }
   console.log("Browser workflow passed.");
 } finally {
   if(errors.length) console.log("Page errors",errors);

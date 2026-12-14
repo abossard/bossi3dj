@@ -73,6 +73,9 @@ async function select(key, keep=false) {
   const here = ++requestID;
   const prev = keep && show?.id===key;
   if (!prev) {
+    clearTimeout(toastTimer);
+    $("toast").hidden=true;
+    $("banner").hidden=true;
     playing = false;
     $("screen").innerHTML = "";
     $("content").hidden = true;
@@ -238,7 +241,10 @@ function paintChecks() {
   const dirty=modified() || p.changed.length;
   const ready=p.current && !dirty && !p.limit;
   const blocked=p.issueCount>0;
-  const reason=blocked ? p.problems[0]+(p.problems[0].startsWith("Check ") ? ". Select Rebuild project." : "") : p.limit || (modified() ? "Rebuild to save the new opening mix." :
+  const problem = p.problems[0] || "";
+  const fix = problem.startsWith("Missing ") ? "Restore "+problem.slice(8)+" in the project folder. Then check the files again." :
+      problem.startsWith("Check ") ? problem+". Select Rebuild project." : problem;
+  const reason=blocked ? fix : p.limit || (modified() ? "Rebuild to save the new opening mix." :
       p.changed.length ? "Rebuild changed inputs. See Changes below." : ready ?
       `${p.fileCount.toLocaleString()} files checked. Verify playback on the show Mac.` : "Build the project to check its files.");
   const state=blocked?"Blocked":p.limit?"Local only":ready?"Ready to prepare":dirty?"Rebuild needed":"Build needed";
@@ -453,7 +459,7 @@ async function poll() {
       else error(new Error(job.result));
     } else if (["prepare","verify","rehearse"].includes(job.action)) await archiveDialog();
     else if (job.action==="capture" && show.id===job.id) programDialog();
-    else toast(actionNames[job.action]+" complete.");
+    else if (job.id===show.id) toast(show.title+" · "+show.variant+" · "+actionNames[job.action]+" complete.");
   } catch(e) {error(e);}
 }
 document.addEventListener("click",async e=>{
