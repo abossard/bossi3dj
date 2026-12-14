@@ -1,7 +1,7 @@
 import * as T from "three/webgpu";
 import {
   Fn, abs, acos, attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, clamp, cos,
-  dot, exp, float, fwidth, length, max, min, mix, mx_worley_noise_vec2, normalize, normalWorld,
+  dot, exp, float, fwidth, length, max, min, mix, mx_worley_noise_vec2, normalize, normalGeometry, normalWorld,
   positionGeometry, positionWorld, pow, sin, smoothstep, sqrt, texture, uniform, uv, varyingProperty,
   vec2, vec3, vec4
 } from "three/tsl";
@@ -114,7 +114,8 @@ function veil(scene,noise,u){
     const band=stream(r,55,72.7).mul(.53).add(stream(r,74,76.4).mul(.81))
       .add(stream(r,80,93).mul(.853)).add(stream(r,94.8,96.77)).add(stream(r,99.8,111.8).mul(.683))
       .add(stream(r,114,116.3).mul(.547)).add(stream(r,120,127).mul(.243));
-    const arc=shell(r.sub(76.3),7).add(shell(r.sub(84.761),8)).add(shell(r.sub(114.167),3.9));
+    const arc=shell(r.sub(76.3),7).add(shell(r.sub(84.761),8)).add(shell(r.sub(114.167),3.9))
+      .mul(smoothstep(.37,.744,wind.b));
     const color=mix(skyBlue,amberWhite,smoothstep(.14,.88,wind.g.mul(.374).add(dust.mul(.723))));
     const spatial=mix(.2,1,smoothstep(10,57,length(positionWorld.sub(cameraPosition))));
     const hole=inverse(smoothstep(9,26,length(p.sub(u.wake)))).mul(u.surge);
@@ -162,9 +163,12 @@ function lane(u){
   const r=worldCoords(q,h,z);
   const d=r.sub(u.wake).toVar();
   const radial=length(d);
-  const disturbance=shell(radial.sub(u.edge),.416).mul(u.surge);
+  const turbulence=sin(q.mul(.266).sub(z.mul(.173))).mul(1.773).add(sin(z.mul(.664)).mul(.921)).add(seed.y.mul(47));
+  const ragged=radial.add(turbulence).add(seed.z.mul(1.81));
+  const strands=sin(q.mul(.43).add(z.mul(.328))).mul(.392).add(.546);
+  const disturbance=shell(ragged.sub(u.edge),.531).mul(u.surge).mul(strands);
   const passage=inverse(smoothstep(6,25,radial)).mul(u.surge);
-  const rim=shell(radial.sub(15.6),.523).mul(u.surge);
+  const rim=shell(ragged.sub(15.6),.591).mul(u.surge).mul(strands);
   const shock=shell(elements.x.sub(u.pulse),.314).mul(u.beat);
   const close=r.add(center).sub(u.bird);
   const spread=exp(dot(close,close).mul(-.00941));
@@ -201,11 +205,14 @@ function sparks(scene,u,geometry,mode){
     const shield=mix(1,guard,smoothstep(-1,4,toBird.z.negate().sub(depth)).mul(u.inFlight));
     const width=engine?size.mul(heat.mul(.66).add(.81)):size;
     const projected=max(width,px.mul(1.65));
-    const scale=min(projected,px.mul(engine?16:9));
+    const scale=min(projected,px.mul(engine?10:6));
     const coverage=pow(clamp(width.div(projected)),1.772).mul(fade);
     const track=cameraViewMatrix.mul(vec4(vel.sub(u.travel),0)).xy;
-    const along=normalize(track.add(.000014));
-    const stretch=min(length(track).mul(.0081),scale.mul(engine?5.1:1.92));
+    const direction=normalize(track.add(.000014));
+    const turn=seed.mul(35.376).add(u.seconds.mul(.812)).mul(inverse(smoothstep(2.1,107,depth)));
+    const along=engine?direction:vec2(direction.x.mul(cos(turn)).sub(direction.y.mul(sin(turn))),
+      direction.x.mul(sin(turn)).add(direction.y.mul(cos(turn))));
+    const stretch=min(length(track).mul(.0061),scale.mul(engine?3.8:.84));
     const offset=along.mul(positionGeometry.x.mul(scale.add(stretch))).add(vec2(along.y.negate(),along.x).mul(positionGeometry.y).mul(scale));
     if(engine){
       const fire=mix(amberWhite,ice,smoothstep(.174,.858,seed));
@@ -234,7 +241,7 @@ function sparks(scene,u,geometry,mode){
     const kernel=exp(dist.mul(-3.86));
     const cut=max(abs(d.x).mul(.918).add(abs(d.y).mul(.319)),abs(d.y).mul(.704).sub(d.x.mul(.316)));
     const facet=inverse(smoothstep(.526,.837,cut)).mul(d.y.mul(.371).add(.623));
-    return color.mul(mix(kernel,facet,smoothstep(.692,.999,profile))).mul(inverse(smoothstep(.812,1,dist)));
+    return color.mul(mix(kernel,facet,smoothstep(.174,.829,profile))).mul(inverse(smoothstep(.812,1,dist)));
   })();
   const cloud=new T.Mesh(geometry,body);
   cloud.renderOrder=engine?8:6;
@@ -254,11 +261,14 @@ function stones(scene,u,position,velocity){
     const phase=p.w.mul(318.87).add(u.seconds.mul(.61));
     const axis=normalize(vec3(cos(p.w.mul(196)),.533,sin(p.w.mul(298))));
     const local=positionGeometry.mul(vec3(1.461,.759,1.125));
-    const q=local.mul(cos(phase)).add(axis.cross(local).mul(sin(phase)))
-      .add(axis.mul(dot(axis,local)).mul(inverse(cos(phase))));
+    const rotate=x=>x.mul(cos(phase)).add(axis.cross(x).mul(sin(phase)))
+      .add(axis.mul(dot(axis,x)).mul(inverse(cos(phase))));
+    const q=rotate(local);
+    const facet=rotate(normalize(normalGeometry.div(vec3(1.461,.759,1.125))));
     const lit=albedo(p.xyz.sub(center),u);
-    const steel=mix(vec3(.017,.032,.061),vec3(.451,.218,.092),lit);
-    light.assign(steel.mul(clamp(dot(normalize(q),u.light).mul(.5).add(.5))).add(amber.mul(v.w)));
+    const steel=mix(vec3(.017,.032,.061),vec3(.512,.298,.173),lit);
+    const cool=max(0,dot(facet,normalize(vec3(-.973,.342,.11))));
+    light.assign(steel.mul(clamp(dot(facet,u.light).mul(1.16).add(.173))).add(skyBlue.mul(cool.mul(.073))).add(amber.mul(v.w)));
     const fade=smoothstep(1.664,7.13,length(cameraPosition.sub(p.xyz)));
     return p.xyz.add(q.mul(p.w.mul(fade)));
   })();
