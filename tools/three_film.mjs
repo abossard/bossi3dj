@@ -9,19 +9,23 @@ import {gunzipSync} from "node:zlib";
 
 const {chromium}=createRequire(import.meta.url)("playwright");
 const [take="dawn_carrier",label="review",mode=label==="master"?"master":"sheet",times=""]=process.argv.slice(2);
-const entry=JSON.parse(readFileSync("studio/films/entries.json","utf8")).find(v=>v.id===take);
+const entry=take==="kepler"?{title:"Swarm",seconds:18}:JSON.parse(readFileSync("studio/films/entries.json","utf8")).find(v=>v.id===take);
 if(!entry||!/^[a-z0-9_-]+$/i.test(label))throw Error("Invalid render name");
 if(!["sheet","detail","draft","proof","master"].includes(mode))throw Error("Unknown render mode");
 if(existsSync("tools/gpu_lock.py")&&!process.env.BOSSI3DJ_GPU_LOCK_HELD)throw Error("Run under tools/gpu_lock.py");
 const dawn=take==="dawn_carrier",duration=entry.seconds;
-const dir=resolve("three/scenes",dawn?take:"swarm_variations");
+const flight=take==="crossing"||take==="kepler";
+const dir=resolve("three/scenes",dawn||flight?"dawn_carrier":"swarm_variations");
 const kit=existsSync("three/kit/build.mjs")&&!process.env.THREE_PORTABLE;
 const output=resolve("studio/local/films",take,label);
 const film=["master","draft","proof"].includes(mode);
 const large=mode==="master"||mode==="detail"||mode==="proof";
 const width=large?3840:mode==="draft"?960:1440,height=width*9/16;
 const fps=mode==="draft"?30:60,samples=film&&large?4:1;
-const defaultTimes=dawn?[0,2,4.3,5.8,6.53,7.7,9.2,10.8,12.7,14.85,15.2,15.63,16.31,17.54,19,21.7,
+const defaultTimes=take==="kepler"?[0,1,2,2.9,3,4,5,5.9,6,7,8,8.9,9,10,11,11.9,12,13,14,14.9,15,16,17,17.9]:
+  take==="crossing"?[0,2.3,3.7,4.2,5.4,7.5,9.3,11.8,13.6,15.5,17.1,18.5,19.1,19.64,20.7,22.6,24.4,26.7,
+    27.8,29.3,31,33.75,35,37.5,39.8,41.3,42.47,43,44.5,46.5,49,51.7,54.6,56.2,57.88,60]:
+  dawn?[0,2,4.3,5.8,6.53,7.7,9.2,10.8,12.7,14.85,15.2,15.63,16.31,17.54,19,21.7,
   24.3,25.8,27.9,29.7,31.4,33.1,35.3,37.5,40,43.35,44.85,45.2,45.62,46.5,47.67,48.86,50,51.46,55.7,60]:
   [0,1.25,2.5,3.75,4.88,5.73,6.75,7.45,7.79,8.38,9.16,10.24,11.37,12.64,13.9,15];
 const cuts=(times?times.split(",").map(Number):defaultTimes).map(t=>Math.round(t*60));
@@ -37,7 +41,7 @@ const capture=String.raw`
   const offsets=[[.125,-.375],[.375,.125],[-.375,-.125],[-.125,.375]];
   let next=0,previous=-1/60;
   function advance(t){
-    const messages=Object.entries(cue(t)).map(([a,v])=>({addr:"/vj/"+a,args:[v]}));
+      const messages=Object.entries(cue(t,"${take}")).map(([a,v])=>({addr:"/vj/"+a,args:[v]}));
     step(t-previous,messages);
     previous=t;
   }
@@ -64,7 +68,7 @@ const capture=String.raw`
 function asset(path){
   const file=readFileSync;
   const header='import {cue} from "/score.mjs";\n';
-  if(path==="/score.mjs")return file(join(dir,"review/score.mjs"));
+  if(path==="/score.mjs")return file(join(dir,flight?"review/flight.mjs":"review/score.mjs"));
   if(kit){
     if(!/^\/(?:index\.html|(?:kit|vendor|scene)\/[\w./-]+\.js)$/.test(path))return;
     const base=resolve(dir,"dist"),source=resolve(base,path.slice(1));

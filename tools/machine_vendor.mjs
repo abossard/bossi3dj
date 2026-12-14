@@ -12,7 +12,7 @@ const sources=[...scenes,"dawn_carrier","swarm_variations"].flatMap(id=>{
 }).join("\n");
 const names=new Set(["AgXToneMapping","RenderPipeline","WebGPURenderer"]);
 for (const match of sources.matchAll(/\b(?:THREE|T)\.(\w+)/g)) names.add(match[1]);
-const nodes=new Set(["pass"]);
+const nodes=new Set(["pass","screenUV","fract","mix","step"]);
 for(const [_,list] of sources.matchAll(/import\s*{([^}]+)}\s*from "three\/tsl"/g)){
   for(const node of list.split(","))nodes.add(node.trim());
 }

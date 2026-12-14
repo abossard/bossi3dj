@@ -61,6 +61,16 @@
         </button>
       </div>
       <div id="sound" hidden>
+        <div id="journey" hidden>
+          <strong id="destination"></strong>
+          <progress id="distance" max="1" value="0" aria-label="Flight progress"></progress>
+          <output id="phase">Ready</output>
+          <button id="shuttle" aria-pressed="true">Auto flight</button>
+        </div>
+        <div id="orbitControls" hidden>
+          <label for="orbit">Orbit</label><input id="orbit" type="range" min="0" max="100" value="35">
+          <label for="sunAngle">Sun</label><input id="sunAngle" type="range" min="0" max="100" value="40">
+        </div>
         <div class="soundTools">
           <div id="inputs" role="group" aria-label="Music input">
             <button id="listen" aria-pressed="false">Audio input</button>
@@ -94,8 +104,9 @@
     </footer>
   </section>
   <nav id="library" aria-label="Films">
-    <h2>Full scene</h2><div id="feature"></div>
-    <div class="group"><h2>Swarm variations</h2><button id="all" hidden>All four</button></div>
+    <h2>Full scenes</h2><div id="feature"></div>
+    <div class="group"><h2>Swarm</h2><button id="all" hidden>Compare four</button></div>
+    <div id="liveViews"></div>
     <div id="swarm"></div>
     <a id="liveSet" href="/#carrier-swarm" hidden>Open live set in Studio <span aria-hidden="true">↗</span></a>
   </nav>

@@ -47,7 +47,7 @@ def publish(movie, report):
     entry = next(row for row in entries if row["id"] == name)
     if report["size"] != [3840, 2160] or report["fps"] != 60 or report["seconds"] != entry["seconds"]:
         raise ValueError("Expected a complete 4K 60 fps master")
-    rate = "10500k" if name == "dawn_carrier" else "17000k"
+    rate = "10800k" if entry["seconds"] == 60 else "17000k"
     target = Path("studio/films/media") / name
     target.parent.mkdir(parents=True, exist_ok=True)
     preview = movie.parent / (name + ".mp4")
@@ -68,7 +68,7 @@ def publish(movie, report):
 def compare_swarm():
     folder = Path("studio/films/media")
     films = json.loads(Path("studio/films/entries.json").read_text())
-    paths = [folder/(film["id"]+".mp4") for film in films if film["id"] != "dawn_carrier"]
+    paths = [folder/(film["id"]+".mp4") for film in films if film["seconds"] == 15]
     if len(paths) != 4:
         raise ValueError("Expected four Swarm films")
     work = Path("studio/local/films/compare")
@@ -123,6 +123,7 @@ def check_host(show=None):
     if host.get_status(port, osc)["running"]:
         raise ValueError("Film check port is busy")
     entries = json.loads(Path("studio/films/entries.json").read_text())
+    entries = [item for item in entries if item["id"] != "crossing"]
     if show:
         show = show.resolve()
         subprocess.run([show/"Start Show.app/Contents/MacOS/Start Show", "--verify"], check=True)

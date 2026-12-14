@@ -21,16 +21,16 @@ function sphere(root,material,r,width=384,height=192){
   return mesh;
 }
 
-function skyfield(scene,{noise,u}){
+export function skyfield(scene,{noise,u},flight=false,solo=false){
   const sky=new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false});
   sky.colorNode=Fn(()=>{
     const dir=ray().toVar();
     const theta=atan(dir.x,dir.z.negate());
-    const q=vec2(theta,dir.y);
-    const amber=smoothstep(-.5,.216,theta).toVar();
+    const q=vec2(flight?theta.div(TAU).mul(6):theta,dir.y);
+    const amber=smoothstep(-.5,.216,flight?dir.x:theta).toVar();
     const p=cameraPosition.sub(center);
     const tangent=max(0,dot(p,dir).negate());
-    const altitude=max(.01,sqrt(max(0,dot(p,p).sub(tangent.mul(tangent)))).sub(radius)).toVar();
+    const altitude=solo?float(80):max(.01,sqrt(max(0,dot(p,p).sub(tangent.mul(tangent)))).sub(radius)).toVar();
     const band=exp(altitude.mul(-.284));
     const top=vec3(.00038,.00081,.0042);
     const day=u.day.mul(.82).add(.24);
@@ -39,15 +39,16 @@ function skyfield(scene,{noise,u}){
     const mist=mix(vec3(.049,.68,1.45),vec3(2.61,.71,.221),amber);
     const sky=top.add(blue.mul(exp(altitude.mul(-.083)))).add(horizon.mul(band)).add(
       mist.mul(exp(altitude.mul(-1.552))).mul(u.day.mul(.65).add(.35)));
-    const cloud=texture(noise,q.mul(vec2(.911,1.24)).add(.21)).toVar();
-    const filaments=texture(noise,q.mul(1.931).add(cloud.gb.mul(.32))).b;
+    const cloud=texture(noise,q.mul(vec2(flight?1:.911,1.24)).add(.21)).toVar();
+    const filaments=texture(noise,q.mul(flight?2:1.931).add(cloud.gb.mul(.32))).b;
     const spine=peak(dir.y.sub(.059).add(dir.x.mul(.168)).sub(cloud.r.mul(.098)),10.76);
     const nebula=pow(filaments.mul(.625).add(cloud.b.mul(.45)),2.2).mul(spine);
     const gas=mix(vec3(.019,.071,.172),vec3(.126,.031,.061),amber);
     const dust=sky.add(gas.mul(nebula).mul(day.mul(.37).add(.56)));
     const stars=(scale,threshold,spread)=>{
       const xy=q.mul(scale),id=floor(xy);
-      const star=texture(noise,id.add(.5).div(1024)).level(0).toVar();
+      const sample=flight?vec2(id.x.mod(scale*6).add(scale*6).mod(scale*6),id.y):id;
+      const star=texture(noise,sample.add(.5).div(1024)).level(0).toVar();
       const offset=fract(xy).sub(star.gb.mul(.61).add(.195));
       const d=dot(offset,offset);
       const size=max(.0025,fwidth(xy.y).mul(.035));
@@ -67,6 +68,7 @@ function skyfield(scene,{noise,u}){
     return mix(skyLight,regolith,disk).add(vec3(.018,.052,.096).mul(peak(r.sub(1),8)));
   })();
   const dome=sphere(scene,sky,200,96,48);
+  if(flight)dome.scale.setScalar(4);
   dome.renderOrder=-5;
   return dome;
 }
@@ -104,7 +106,7 @@ function edgeLight(n,v,u){
   return hue.mul(peak(facing,7.613)).mul(u.day.mul(.74).add(.43));
 }
 
-function sea({noise,u}){
+function sea({noise,u},flight){
   const planet=new T.MeshBasicNodeMaterial();
   planet.colorNode=Fn(()=>{
     const n=normalize(positionWorld.sub(center)).toVar();
@@ -144,13 +146,17 @@ function sea({noise,u}){
     const contact=max(shadow(n,u,u.footA,u.liftA),shadow(n,u,u.footB,u.liftB));
     const dark=max(0,oneMinus(contact.mul(.984)));
     const steps=print(n,u.footA,u.ageA).add(print(n,u.footB,u.ageB));
-    return lit.add(glow.mul(.478)).mul(dark).add(glass.mul(1.66)).add(edgeLight(n,v,u).mul(.683))
+    const polar=texture(noise,n.xy.mul(1.499));
+    const pole=mix(vec3(.012,.045,.092),vec3(.317,.564,.741),smoothstep(.37,.7,polar.b))
+      .mul(polar.g.mul(.43).add(.46)).mul(skyColor);
+    const terrainLight=flight?mix(lit,pole,smoothstep(.748,.955,abs(n.z))):lit;
+    return terrainLight.add(glow.mul(.478)).mul(dark).add(glass.mul(1.66)).add(edgeLight(n,v,u).mul(.683))
       .add(vec3(2.6,.79,.112).mul(steps));
   })();
   return planet;
 }
 
-function clouds({u,noise},high){
+function clouds({u,noise},high,flight){
   const material=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
   material.positionNode=Fn(()=>{
     const n=normalize(modelWorldMatrix.mul(vec4(positionGeometry,1)).xyz.sub(center));
@@ -190,7 +196,8 @@ function clouds({u,noise},high){
     const halo=vec3(1.19,.381,.147).mul(peak(length(positionWorld.xz.sub(u.sun.xz)),.246))
       .mul(oneMinus(u.eclipse)).mul(u.pulse.add(.06));
     const shade=oneMinus(under.mul(.907)).mul(oneMinus(foot.mul(.935)));
-    return vec4(color.add(edge).add(halo).mul(shade).add(rim),clamp(opacity));
+    const veil=flight?oneMinus(smoothstep(.827,.988,abs(n.z))):float(1);
+    return vec4(color.add(edge).add(halo).mul(shade).add(rim),clamp(opacity).mul(veil));
   })();
   material.colorNode=rgba.rgb;
   material.opacityNode=rgba.w;
@@ -251,14 +258,14 @@ function weatherBank(planet,{noise,u}){
   planet.add(layers);
 }
 
-export function world(scene,maps,random){
-  const dome=skyfield(scene,maps);
+export function world(scene,maps,random,flight=false){
+  const dome=skyfield(scene,maps,flight);
   const planet=new T.Group();
   scene.add(planet);
   planet.position.y=-radius;
-  sphere(planet,sea(maps),radius,576,288);
-  sphere(planet,clouds(maps,false),radius+.057,576,288).renderOrder=2;
-  sphere(planet,clouds(maps,true),radius+.617,384,192).renderOrder=3;
+  sphere(planet,sea(maps,flight),radius,576,288);
+  sphere(planet,clouds(maps,false,flight),radius+.057,576,288).renderOrder=2;
+  sphere(planet,clouds(maps,true,flight),radius+.617,384,192).renderOrder=3;
   weatherBank(planet,maps);
   sphere(planet,atmosphere(maps),radius+4.13,192,96).renderOrder=4;
   const trail=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
