@@ -361,7 +361,10 @@ async function checkFlight(){
       await page.locator("#sunAngle").fill("64");
       await stage.waitForFunction(()=>window.__kit.controls.c.orbit===.75&&window.__kit.controls.c.sun_angle===.64);
     }
-    if(id==="crossing")await shot("80-phone",390,844);
+    if(id==="crossing"){
+      await shot("80-phone",390,844);
+      await shot("79-small",320,740);
+    }
     await page.setViewportSize({width:1440,height:960});
     await page.locator("#build").fill("100");
     await stage.waitForFunction(n=>window.__kit.controls.c.build===1&&window.__kit.frames>=n+42,before.frames);
@@ -372,19 +375,30 @@ async function checkFlight(){
     if(id==="crossing"){
       await stage.waitForFunction(()=>window.__kit.post.flight.phase==="Climb");
       await shot("81-takeoff");
-      await page.locator("#camera").selectOption("2");
+      await page.locator("#full").click();
+      await page.waitForFunction(()=>document.fullscreenElement?.id==="screens");
+      await page.keyboard.press("3");
+      await stage.waitForFunction(()=>window.__kit.controls.c.cam===2);
       await stage.waitForFunction(()=>window.__kit.post.flight.phase==="Coast");
       await shot("82-chase");
       const time=(await metrics()).progress;
-      await page.locator("#drop").click();
+      await page.keyboard.press("Space");
       await stage.waitForFunction(()=>window.__kit.controls.hitsTotal.drop===2);
       assert.ok((await metrics()).progress>=time);
+      await page.evaluate(()=>document.exitFullscreen());
+      await page.locator("#camera").selectOption("9");
+      await stage.waitForFunction(()=>window.__kit.controls.c.cam===9);
+      await shot("85-orbital");
       await page.locator("#camera").selectOption("0");
       await stage.waitForFunction(()=>window.__kit.post.flight.phase==="In the rings",null,{timeout:60000});
       await shot("83-impact");
       await stage.waitForFunction(()=>window.__kit.post.flight.phase==="Landed",null,{timeout:60000});
       await shot("84-landing");
       await stage.waitForFunction(()=>window.__kit.post.flight.destination==="Dawn");
+      await page.locator("#drop").click();
+      await stage.waitForFunction(()=>window.__kit.post.flight.phase==="Climb");
+      assert.equal((await metrics()).drops,3);
+      await shot("86-return");
     }else{
       const start=(await metrics()).frames;
       await stage.waitForFunction(n=>window.__kit.frames>=n+36,start);
@@ -409,7 +423,7 @@ async function checkSet() {
   assert.equal(await page.locator("#prepare").isEnabled(),true);
   const original=await page.locator("#mix").inputValue();
   await shot("01-studio");
-  for(const mix of [40,20]){
+  for(const mix of [0,20]){
     await page.locator("#mix").fill(String(mix));
     for(const [i,value] of [62,275,503,710,886].entries()){
       await page.locator("#seek").fill(String(value));
@@ -419,15 +433,8 @@ async function checkSet() {
     }
   }
   await page.locator("#mix").fill(original);
-  execFileSync("magick",["montage",...[40,20].flatMap(mix=>[0,1,2,3,4].map(i=>out+"/mix-"+mix+"-"+i+".png")),
+  execFileSync("magick",["montage",...[0,20].flatMap(mix=>[0,1,2,3,4].map(i=>out+"/mix-"+mix+"-"+i+".png")),
     "-tile","5x2","-geometry","480x270+2+2","-background","#171a20","-quality","97",out+"/mix.jpg"]);
-  if(process.argv.includes("--pack-set")&&original!=="20"){
-    await page.locator("#mix").fill("20");
-    await submit("build");
-    await waitDone();
-    await page.locator("#prepare:enabled").waitFor();
-    assert.equal(await page.locator("#mix").inputValue(),"20");
-  }
   if(await page.locator('[data-do="program"]').count()&&
       (await page.locator('[data-do="program"]').innerText()).includes("Watch")){
     await action("program");
@@ -471,7 +478,8 @@ async function checkInput() {
       return window.inputStream;
     };
   });
-  await page.goto(url+"films/?scene=armillary&live=1"+(magic?"&input=magic":""));
+  const flight=process.argv.includes("--flight");
+  await page.goto(url+"films/?scene="+(flight?"all":"armillary")+"&live=1"+(magic?"&input=magic":""));
   await ready();
   if(magic){
     await page.locator("#signal[data-state=active]").waitFor();
@@ -515,7 +523,8 @@ async function checkInput() {
     await page.locator("#stopSound").click();
     assert.equal(await page.evaluate(()=>window.inputStream.active),false);
     await frame().waitForFunction(()=>window.__kit.controls.c.bass===0&&window.__kit.controls.c.beat===0);
-    await page.locator('[data-id="dawn_carrier"]').click();
+    await page.locator(flight?'[data-id="crossing"]':'[data-id="dawn_carrier"]').click();
+    if(flight)await page.locator("#shuttle").click();
     await ready();
     await page.locator("#camera").selectOption("1");
     await page.locator("#file").setInputFiles(wav);
@@ -523,9 +532,11 @@ async function checkInput() {
     await frame().waitForFunction(()=>window.__kit.controls.c.beat>.4);
     await shot("03-track");
     await frame().waitForFunction(()=>window.__kit.controls.c.build>.55);
+    if(flight)assert.equal(await frame().evaluate(()=>window.__kit.post.flight.phase),"Ready");
     await shot("04-rise");
     await frame().waitForFunction(()=>window.__kit.controls.hitsTotal.drop>=1);
     await page.waitForFunction(()=>document.querySelector("audio").currentTime>15.2);
+    if(flight)await frame().waitForFunction(()=>window.__kit.post.flight.phase==="Climb");
     await shot("05-release");
     const response=await frame().evaluate(()=>({
       ...window.__kit.controls.hitsTotal,build:window.__kit.controls.c.build,error:window.__kit.error

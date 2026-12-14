@@ -19,7 +19,7 @@ export function orbitSeed(random){
   return 120+random()*(outer-120);
 }
 
-export function dynamics(random,solo=false,count=orbitCount){
+export function dynamics(random,solo=false,count=orbitCount,dust=solo){
   const motes=solo?0:exhaustCount;
   const n=count+motes;
   const positions=new Float32Array(n*4);
@@ -131,6 +131,15 @@ export function dynamics(random,solo=false,count=orbitCount){
         vy+=py/d*force+3.41*c*bend;
         vz+=pz/d*force;
         hot=max(hot,force*.48);
+      }
+      if(dust){
+        const height=px*s+py*c;
+        const vertical=vx*s+vy*c;
+        const radial=(vx*px+vy*py+vz*pz-vertical*height)/max(1,d2-height*height);
+        const drag=dt*(.072+.093/(1+.017*height*height));
+        vx-=drag*(radial*(px-s*height)+vertical*s);
+        vy-=drag*(radial*(py-c*height)+vertical*c);
+        vz-=drag*radial*pz;
       }
       positions[j]=x+vx*dt;positions[j+1]=y+vy*dt;positions[j+2]=z+vz*dt;
       velocities[j]=vx;velocities[j+1]=vy;velocities[j+2]=vz;velocities[j+3]=hot;

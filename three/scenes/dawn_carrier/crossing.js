@@ -2,7 +2,7 @@ import * as T from "three/webgpu";
 import {carrier} from "./machine.js";
 import {ramp} from "./motion.js";
 import {world} from "./world.js";
-import {rings} from "./rings.js";
+import {orbitalCamera,rings} from "./rings.js";
 import {contrails} from "./wake.js";
 import {outbound,inbound,duration,swarm,muSwarm,tilt} from "./transfer.js";
 
@@ -197,6 +197,7 @@ function director(time){
 }
 
 function cameraMove(camera,frame,time,returning,preset){
+  camera.up.set(0,1,0);
   director(time);
   const phase=time/duration;
   const sign=returning?-1:1;
@@ -235,12 +236,14 @@ function cameraMove(camera,frame,time,returning,preset){
 }
 
 export function crossing(scene,camera,maps,ctx){
+  const live=Boolean(globalThis.__TAURI__?.core?.invoke)||new URLSearchParams(globalThis.location?.search).has("live");
   const body=new T.Group();
   scene.add(body);
   const bird=carrier(body,maps);
   scene.add(bird.halo);
   const atmosphere=world(scene,maps,ctx.random,true);
-  const field=rings(scene,maps,ctx.random,false);
+  const field=rings(scene,maps,ctx.random,false,live);
+  const orbit=orbitalCamera(camera);
   const trail=contrails(scene,maps.noise,maps.u.sun.value);
   const u=field.u;
   const frame={position:new T.Vector3(),velocity:new T.Vector3(),accel:new T.Vector3(),
@@ -249,7 +252,6 @@ export function crossing(scene,camera,maps,ctx){
   const origin=new T.Vector3();
   const state=ctx.post.flight={auto:true,phase:"Ready",destination:"Swarm",progress:0};
   let launch=3.75,returning=false,accent=0,tension=0,age=20;
-  const live=Boolean(globalThis.__TAURI__?.core?.invoke)||new URLSearchParams(globalThis.location?.search).has("live");
   function update({t,dt,c,hits}){
     if(t-launch>=duration+2.25){
       returning=!returning;
@@ -276,7 +278,10 @@ export function crossing(scene,camera,maps,ctx){
     settings.t=t;settings.beat=c.beat;settings.bass=c.bass;settings.hue=c.hue;
     settings.level=c.level;settings.build=tension;
     pose(bird,body,frame,maps,route,elapsed,returning,settings,accent);
-    cameraMove(camera,frame,elapsed,returning,c.cam%5);
+    const fieldShot=c.cam>=5&&c.cam<=10;
+    const cameraTime=live&&elapsed<0 ? max(-3.75,elapsed-2*smooth(-elapsed/windup)) : elapsed;
+    if(fieldShot)orbit(t,c.cam-5,tension,accent,frame.rush);
+    else cameraMove(camera,frame,cameraTime,returning,c.cam===11?2:c.cam);
     trail(camera,frame,dt,frame.rush);
     bird.halo.quaternion.copy(camera.quaternion);
     atmosphere(camera,0,tau*(t%60)/60);

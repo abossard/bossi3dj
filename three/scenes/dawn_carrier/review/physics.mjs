@@ -48,3 +48,23 @@ for(const [i,flight] of [outbound,inbound].entries()){
 }
 assert.ok(field.stats.contacts>0&&field.stats.scattered>0);
 assert.ok(q.every(Number.isFinite)&&w.every(Number.isFinite));
+
+if(process.argv.includes("--soak")){
+  const sample=dynamics(random,true,2048);
+  const {positions:p,velocities:v}=sample;
+  for(let bar=0;bar<320;bar++){
+    for(let i=0;i<90;i++)sample.update(1/48,null,0,0,i===0&&bar%8===0?.5:i%45===0?.047:0);
+    if((bar+1)%32)continue;
+    let belt=0,below=0,escape=0,peak=0;
+    for(let i=0;i<sample.count*4;i+=4){
+      const d=Math.hypot(p[i]-swarm.x,p[i+1]-swarm.y,p[i+2]-swarm.z);
+      if(d>50&&d<139)belt++;
+      if(d<42.5)below++;
+      if(d>165)escape++;
+      peak=Math.max(peak,Math.hypot(v[i],v[i+1],v[i+2]));
+    }
+    console.log((bar+1)*1.875,{belt,below,escape,peak,impacts:sample.stats.impacts});
+    assert.ok(p.every(Number.isFinite)&&v.every(Number.isFinite));
+    assert.ok(belt>sample.count*.9&&escape===0);
+  }
+}
