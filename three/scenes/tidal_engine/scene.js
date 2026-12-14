@@ -12,9 +12,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const temp = new THREE.Vector3();
 const view = new THREE.Vector3();
 const pose = new THREE.Object3D();
-const waterLow = new THREE.Color(0x07505c);
-const waterMid = new THREE.Color(0x36adbb);
-const waterHigh = new THREE.Color(0xb7f3ed);
+const waterLow = new THREE.Color(0x062932);
+const waterMid = new THREE.Color(0x278c91);
 const surf = new THREE.Color(0xe2fcf1);
 let state;
 
@@ -68,7 +67,7 @@ function makePalette() {
     p[i + 2] = 204 + grain + 17 * salt - 110 * exposed - 111 * streak;
     p[i + 3] = 255;
   });
-  const standard = (color, roughness, metalness, map) =>
+  const standard = (color, roughness, metalness, map = null) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, map, envMapIntensity: 0.65 });
   const light = (color, emissiveIntensity) =>
     new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity, roughness: 0.3 });
@@ -479,6 +478,26 @@ function makeCoasts(scene, random) {
   scene.add(beds, rocks);
 }
 
+function makeStations(builder) {
+  for (const side of [-1, 1]) {
+    const station = builder.begin();
+    const x = side * (side < 0 ? 24.1 : 29.9);
+    const z = side < 0 ? 32.6 : 37.6;
+    station.position.set(x, seaHeight(x, z) + 0.8, z);
+    station.rotation.y = side * 0.59;
+    builder.plate(station, "gasket", 0, -0.2, 0, 3.1, 0.81, 1.86);
+    builder.plate(station, "ivory", 0, 0.3, 0.06, 1.25, 0.76, 0.85);
+    builder.plate(station, "ochre", 0, 0.68, 0.06, 1.42, 0.2, 1.03);
+    builder.part(station, "ivory", "octagon", 0.83, 0.76, -0.42, 0.24, 1.53, 0.24);
+    builder.part(station, "heat", "octagon", 0.83, 1.62, -0.42, 0.29, 0.23, 0.29);
+    builder.part(station, "gasket", "octagon", 0.83, 1.81, -0.42, 0.34, 0.17, 0.34);
+    builder.plate(station, "black", -1.48, -0.29, 1.02, 0.52, 0.36, 3.91);
+    for (let i = 0; i < 5; i++) {
+      builder.plate(station, "heat", -1.44, -0.09, -0.42 + 0.7 * i, 0.14, 0.16, 0.19);
+    }
+  }
+}
+
 function makeSurface(scene, rows, cols, material) {
   const geometry = new THREE.BufferGeometry();
   const vertices = (rows + 1) * (cols + 1);
@@ -505,17 +524,18 @@ function makeSurface(scene, rows, cols, material) {
 }
 
 function makeTide(scene, random) {
-  const water = makeSurface(scene, WATER_ROWS, WATER_COLUMNS, new THREE.MeshStandardMaterial({
-    side: THREE.DoubleSide, vertexColors: true, roughness: 0.34, metalness: 0.08,
-    emissive: 0x0a343e, emissiveIntensity: 0.33,
+  const water = makeSurface(scene, WATER_ROWS, WATER_COLUMNS, new THREE.MeshPhysicalMaterial({
+    side: THREE.DoubleSide, vertexColors: true, roughness: 0.33, metalness: 0.04,
+    clearcoat: 0.78, clearcoatRoughness: 0.17, emissive: 0x031a22, emissiveIntensity: 0.46,
   }));
   const wakeMaterial = new THREE.MeshBasicMaterial({
     side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.85,
     depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const wakes = Array.from({ length: 7 }, () => makeSurface(scene, 2, 152, wakeMaterial.clone()));
+  const front = makeSurface(scene, 2, 152, wakeMaterial);
   const spray = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshBasicMaterial({ color: 0xc8eff1, transparent: true, opacity: 0.82, depthWrite: false }), 720);
+    new THREE.MeshBasicMaterial({ color: 0xd7f6ef, transparent: true, opacity: 0.7, depthWrite: false }), 1040);
   spray.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   spray.frustumCulled = false;
   const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
@@ -527,7 +547,7 @@ function makeTide(scene, random) {
       p[i + 2] = 224;
       p[i + 3] = 62 * edge ** 1.6 * (0.32 + 0.68 * noise(u * 10.4, v * 10.9));
     }),
-    transparent: true, depthWrite: false, opacity: 0.62,
+    transparent: true, depthWrite: false, opacity: 0.51,
   }), 84);
   mist.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mist.frustumCulled = false;
@@ -535,39 +555,42 @@ function makeTide(scene, random) {
     return { a: random() * TAU, life: random(), size: random(), force: random(), offset: random() };
   });
   scene.add(spray, mist);
-  return { water, wakes, spray, mist, drops, tint: new THREE.Color() };
+  return { water, wakes, front, spray, mist, drops, tint: new THREE.Color() };
 }
 
-function moveWater(t, height, pressure, surfPower, camera, tide) {
+function moveWater(t, height, pressure, surfPower, charge, pull, eventAge, eventPower, camera, tide, robot) {
   const { points, colors, geometry } = tide.water;
-  const crest = 7.9 + pressure * 4.6;
-  const rotation = t * (0.19 + 0.18 * pressure);
+  const crest = 5.65 + pressure * 2.8 - charge * 1.95;
+  const rotation = t * 0.49 + pull * 1.62;
   for (let col = 0; col <= WATER_COLUMNS; col++) {
     const angle = col / WATER_COLUMNS * TAU;
     const back = 0.5 - 0.5 * Math.sin(angle);
-    const rip = Math.sin(angle * 7 - rotation * 4.0) * 0.56 + Math.sin(angle * 19 - rotation * 5.6) * 0.32;
-    const fold = Math.sin(angle * 3 + rotation) * 0.46 + Math.sin(angle * 12 + rotation * 4.7) * 0.42;
-    const tall = height * (0.8 + 0.2 * back) + rip * (1.0 + 2.6 * pressure);
+    const rip = Math.sin(angle * 7 - rotation * 1.1) * 0.57 + Math.sin(angle * 19 - t * 2.07) * 0.4;
+    const fold = Math.sin(angle * 3 + rotation) * 0.52 + Math.sin(angle * 12 - t * 0.8) * 0.36;
+    const tall = height * (0.66 + 0.34 * back) + rip * (0.38 + 2.1 * pressure);
     for (let row = 0; row <= WATER_ROWS; row++) {
       const v = row / WATER_ROWS;
-      const swirl = angle + (1 - v) * 0.65 + 0.11 * Math.sin(v * 12 - rotation * 4.9 + angle * 3);
-      const apron = (1 - smooth(0.0, 0.32, v)) * (4.6 + pressure * 5.8);
-      const flare = smooth(0.54, 1.0, v) * (1.02 + 3.1 * pressure);
-      const shoulder = 0.7 * (1 - Math.abs(2 * v - 1));
-      const r = (crest + apron + flare - shoulder + rip * 0.59 + fold * 1.06)
-        * (1 + 0.075 * Math.sin(angle * 3 - v * 13 + rotation * 4.8));
-      const cx = Math.cos(swirl) * r + v * 0.7;
-      const cz = Math.sin(swirl) * r + LOCK_Z + v * (1.0 + 0.9 * pressure);
-      const base = seaHeight(cx, cz) + 0.13;
-      const y = lerp(base, tall, v) + (1 - v) * rip * (0.26 + 0.73 * pressure);
+      const swirl = angle + (1 - v) * (0.7 + 0.75 * charge)
+        + 0.135 * Math.sin(v * 15 - rotation * 1.9 + angle * 3);
+      const apron = (1 - smooth(0, 0.6, v)) ** 2 * (10.5 + charge * 2.7 + pressure * 1.8);
+      const flare = smooth(0.63, 1, v) * (1.1 + 0.6 * pressure) - smooth(0.87, 1, v) * 0.69;
+      const throat = 1.54 * Math.sin(Math.PI * v) * pressure;
+      const r = (crest + apron + flare - throat + rip * 0.29 + fold * 0.58)
+        * (1 + 0.145 * Math.sin(angle * 4 - v * 13 + rotation * 1.6));
+      const cx = Math.cos(swirl) * r + v * 0.44;
+      const cz = Math.sin(swirl) * r + LOCK_Z + v * (0.45 + 1.34 * pressure);
+      const base = seaHeight(cx, cz) + 0.09;
+      const y = lerp(base, tall, v ** (1.14 + 0.68 * charge)) + (1 - v) * rip * (0.19 + 0.5 * pressure);
       const index = row * (WATER_COLUMNS + 1) + col;
       points.setXYZ(index, cx, y, cz);
-      const stream = Math.sin(angle * 83 + 21 * v - rotation * 8 + rip * 2) * 0.5
-        + Math.sin(angle * 53 - 36 * v + fold * 3 + rotation * 7) * 0.5;
-      const foldShade = 0.45 + 0.22 * rip + 0.25 * fold;
-      const white = Math.max(smooth(0.89 + rip * 0.06, 1.01, v),
-        (1 - smooth(0, 0.14, v)) * 0.82, smooth(0.53, 0.98, stream + 0.21 * fold) * (0.52 + 0.34 * v));
-      tide.tint.copy(waterLow).lerp(waterMid, clamp(foldShade, 0, 1)).lerp(surf, white * 0.91);
+      const stream = Math.sin(angle * 42 + 48 * v - t * 2.38 + rip * 2.4) * 0.48
+        + Math.sin(angle * 23 - 29 * v + fold * 3.4 + t * 1.75) * 0.52;
+      const foldShade = 0.42 + 0.21 * rip + 0.24 * fold + 0.13 * stream;
+      const edge = smooth(0.9 + rip * 0.075, 1.028 + fold * 0.03, v);
+      const lace = smooth(0.52, 0.94, stream + 0.18 * fold);
+      const white = Math.max(edge * (0.48 + 0.51 * pressure),
+        (1 - smooth(0, 0.11, v)) * lace * 0.68, lace * (0.21 + 0.31 * v) * (0.5 + 0.48 * pressure));
+      tide.tint.copy(waterLow).lerp(waterMid, clamp(foldShade, 0, 1)).lerp(surf, white * 0.89);
       colors.setXYZ(index, tide.tint.r, tide.tint.g, tide.tint.b);
     }
   }
@@ -575,26 +598,30 @@ function moveWater(t, height, pressure, surfPower, camera, tide) {
   colors.needsUpdate = true;
   geometry.computeVertexNormals();
 
-  for (let i = 0; i < tide.wakes.length; i++) {
-    const ribbon = tide.wakes[i];
-    const progress = fract(t * (0.087 + surfPower * 0.024) + i / tide.wakes.length);
-    const radius = 11.6 + progress * (44 + 20 * surfPower);
-    const width = 0.6 + 2.2 * surfPower * (1 - progress);
-    ribbon.mesh.material.opacity = Math.sin(progress * Math.PI) ** 0.76 * (0.51 + 0.47 * surfPower);
+  for (let i = 0; i <= tide.wakes.length; i++) {
+    const surge = i === tide.wakes.length;
+    const ribbon = surge ? tide.front : tide.wakes[i];
+    const progress = surge ? clamp((eventAge - 0.72) / 7.6, 0, 1)
+      : fract(t * (0.08 + surfPower * 0.021) + i / tide.wakes.length);
+    const radius = surge ? 13 + 60 * progress ** 0.73 : 8.7 + progress * (35 + 13 * surfPower);
+    const width = surge ? 0.85 + 2.37 * progress : 0.45 + 1.07 * surfPower * (1 - progress);
+    ribbon.mesh.material.opacity = surge ? smooth(0, 0.08, progress) * (1 - smooth(0.87, 1, progress)) * eventPower
+      : Math.sin(progress * Math.PI) ** 0.76 * (0.45 + 0.18 * charge + 0.3 * surfPower);
     for (let row = 0; row <= 2; row++) {
       for (let col = 0; col <= 152; col++) {
         const a = col * TAU / 152;
+        const turn = surge ? a : a - (1 - progress) * (0.39 + 0.9 * charge);
         const roll = Math.sin(a * 3 - progress * 5.7 + i) * (1.9 + progress * 5.9)
           + Math.sin(a * 10 + 3 * progress + i * 2.46) * 1.2 + Math.sin(a * 19 + i * 3.5) * 0.67;
         const r = radius + roll + (row - 1) * width;
-        const x = Math.cos(a) * r - progress * 4;
-        const z = LOCK_Z + Math.sin(a) * r * 0.67 - progress * 4;
+        const x = Math.cos(turn) * r - progress * 4;
+        const z = LOCK_Z + Math.sin(turn) * r * (surge ? 0.7 : 0.57) - progress * 4;
         const index = row * 153 + col;
-        ribbon.points.setXYZ(index, x, seaHeight(x, z) + 0.61 + 0.18 * surfPower, z);
+        ribbon.points.setXYZ(index, x, seaHeight(x, z) + 0.58 + 0.21 * surfPower, z);
         const patch = Math.max(0, 0.48 + 0.28 * Math.sin(a * 7 + i + t * 0.12)
           + 0.21 * Math.sin(a * 22 - i * 4.9) + 0.17 * Math.sin(a * 61 + i * 5));
-        const fade = row === 1 ? patch * 0.55 : 0;
-        ribbon.colors.setXYZ(index, fade * 0.62, fade * 0.89, fade);
+        const fade = row === 1 ? (surge ? 0.43 + patch * 0.39 : patch * 0.48) : 0;
+        ribbon.colors.setXYZ(index, fade * 0.64, fade * 0.91, fade);
       }
     }
     ribbon.points.needsUpdate = true;
@@ -607,14 +634,20 @@ function moveWater(t, height, pressure, surfPower, camera, tide) {
     const a = drop.a + rotation * 0.55 + age * 0.47;
     const atCrest = drop.offset > 0.24;
     const v = Math.sin(Math.PI * age);
-    const base = atCrest ? height * (0.8 + 0.1 * (1 - Math.sin(a))) : SEA_Y;
-    const radius = (atCrest ? crest + 1.3 + 2.9 * pressure : 18.8) + age * (3 + drop.force * (7 + 9 * surfPower));
-    const y = base + age * (4.4 + 7.0 * pressure) * drop.force - age * age * (4.4 + 8.0 * pressure);
-    pose.position.set(radius * Math.cos(a) + 0.8, y, LOCK_Z + radius * Math.sin(a));
+    const base = atCrest ? height * (0.83 - 0.17 * Math.sin(a)) : SEA_Y;
+    const radius = (atCrest ? crest + 1.27 : 17.3) + age * (1.8 + drop.force * (5 + 5 * surfPower));
+    const y = base + age * (1.9 + 3.1 * pressure) * drop.force - age * age * (4.0 + 12.3 * pressure);
+    if (i % 7 === 0) {
+      const hand = robot.sides[i % 2].hand.position;
+      pose.position.set(hand.x + drop.force * Math.cos(a) * (2 + age * 2),
+        hand.y - 1.35 - age * age * 13.8, hand.z + (drop.offset - 0.5) * (6.4 + age * 2));
+    } else {
+      pose.position.set(radius * Math.cos(a) + 0.82, y, LOCK_Z + 1.27 + radius * Math.sin(a));
+    }
     pose.rotation.set(0.1, -a, -0.42);
-    const scale = v * (0.05 + drop.size ** 1.6 * (0.28 + pressure * 0.47))
-      * (atCrest ? 1 : 0.52 + 0.48 * surfPower);
-    pose.scale.set(scale, scale * (1.1 + drop.force * 1.96), scale * 0.59);
+    const scale = v * (0.018 + drop.size ** 1.3 * (0.085 + pressure * 0.072))
+      * (atCrest ? 1 : 0.48 + 0.5 * surfPower) * (i % 7 === 0 ? pull : 1);
+    pose.scale.set(scale, scale * (0.87 + drop.force * 1.58), scale * 0.61);
     pose.updateMatrix();
     tide.spray.setMatrixAt(i, pose.matrix);
   }
@@ -624,10 +657,10 @@ function moveWater(t, height, pressure, surfPower, camera, tide) {
     const drop = tide.drops[i];
     const age = fract(drop.life + t * (0.23 + 0.13 * drop.offset));
     const a = drop.a + age * 0.52 + rotation * 0.4;
-    const center = i < 52 ? (crest + 4 + age * 9) : (29 + age * 21 + 8 * drop.offset);
-    const y = i < 30 ? height * 0.65 + age * (2.7 + 7 * pressure) : SEA_Y + age * (1 + 4 * surfPower);
-    const scale = (2.1 + 5.9 * drop.size + 5.5 * pressure) * Math.sin(age * Math.PI);
-    pose.position.set(center * Math.cos(a), y, LOCK_Z + center * Math.sin(a) * 0.75);
+    const center = i < 52 ? (crest + 3 + age * 5) : (25 + age * 25 + 7 * drop.offset);
+    const y = i < 32 ? height * 0.66 + age * (1.8 + 3.1 * pressure) : SEA_Y + age * (0.9 + 2.6 * surfPower);
+    const scale = (1.4 + 3.2 * drop.size + 3.6 * pressure) * Math.sin(age * Math.PI);
+    pose.position.set(center * Math.cos(a), y, LOCK_Z + center * Math.sin(a) * 0.81);
     pose.quaternion.copy(camera.quaternion);
     pose.scale.set(scale * 1.82, scale * 0.68, 1);
     pose.updateMatrix();
@@ -643,34 +676,40 @@ function link(mesh, start, end) {
   mesh.quaternion.setFromUnitVectors(UP, temp.normalize());
 }
 
-function moveRobot(t, load, pull, charge, robot) {
+function moveRobot(t, load, pull, charge, recoil, robot) {
   const drift = Math.sin(t * 0.65);
-  robot.body.position.set(0, 31.9 - load * 1.5 + drift * 0.22, -2.9 + load * 1.15);
-  robot.body.rotation.set(-0.12 + load * 0.17, drift * 0.025, Math.sin(t * 0.43) * 0.023);
-  robot.head.rotation.set(0.14 + charge * 0.11 - load * 0.15, Math.sin(t * 0.83) * 0.09, -drift * 0.02);
-  robot.pelvis.position.set(0, 20.8 - load * 0.79 + drift * 0.17, -5.15);
+  robot.body.position.set(-0.76 * recoil, 31.9 - load * 5.6 + 2.7 * recoil + drift * 0.22,
+    -2.9 + load * 3.6 - 3.6 * recoil);
+  robot.body.rotation.set(-0.09 + load * 0.31 - recoil * 0.235, drift * 0.025 + 0.08 * recoil,
+    Math.sin(t * 0.43) * 0.023 + 0.067 * recoil);
+  robot.head.rotation.set(0.18 + load * 0.19 - recoil * 0.31, Math.sin(t * 0.83) * 0.09 - 0.09 * recoil,
+    -drift * 0.02 - 0.039 * recoil);
+  robot.pelvis.position.set(0, 20.8 - load * 2.2 + 0.32 * recoil + drift * 0.17, -5.15 - 1.2 * recoil);
   for (const limb of robot.sides) {
     const { side, shoulder, upper, elbow, fore, hand, fingers, hip, thigh, knee, shin, heel, ring, wrist } = limb;
-    const lockY = 12.8 + charge * 1.0 + pull * 2.75 + drift * 0.21;
-    const spacing = 0.08 + pull * 3.4;
+    const lockY = 12.8 - load * 3.43 + pull * 1.85 + drift * 0.21;
+    const spacing = 0.09 + pull * 7.8 + recoil * 0.26;
     ring.position.set(side * spacing, lockY, LOCK_Z);
-    ring.rotation.set(side * pull * 0.08, side * pull * 0.025, -side * pull * 0.23);
-    shoulder.position.set(side * (10.96 + load * 0.95), 32.4 - load * 1.2, -2.45 + load * 0.8);
-    shoulder.rotation.set(0.022, side * 0.17, -side * (0.19 + 0.18 * charge));
-    elbow.position.set(side * (20.45 + charge * 0.82 + pull * 2.49), 22.92 - load * 2.23 + 0.35 * drift, 6.4 + 2.1 * pull);
-    elbow.rotation.set(0.3, side * 0.19, side * 0.75);
-    hand.position.set(side * (9.25 + spacing), lockY + 0.7 - pull * 1.5, LOCK_Z - 0.23);
-    hand.rotation.set(-0.15 + side * pull * 0.08, side * (0.05 + pull * 0.055), -side * (0.18 + pull * 0.205));
+    ring.rotation.set(side * pull * 0.07, side * pull * 0.17, -side * pull * 0.245);
+    shoulder.position.set(side * (10.96 + load * 0.95 + 1.9 * pull), 32.4 - load * 5.04 + 2.32 * recoil,
+      -2.45 + load * 3.8 - 3.4 * recoil);
+    shoulder.rotation.set(0.022 - 0.27 * recoil, side * 0.17, -side * (0.19 + 0.35 * load - 0.23 * recoil));
+    elbow.position.set(side * (20.45 + load * 1.76 + pull * 3.03),
+      22.92 - load * 4.43 + 0.35 * drift - 1.16 * recoil, 6.4 + 2.1 * pull - 3.5 * recoil);
+    elbow.rotation.set(0.3, side * 0.19, side * (0.75 + 0.29 * load - 0.32 * pull));
+    hand.position.set(side * (9.19 + spacing), lockY + 0.69 - pull * 2.1, LOCK_Z - 0.22 - 1.62 * pull);
+    hand.rotation.set(-0.15 + side * pull * 0.07, side * (0.05 + pull * 0.137), -side * (0.18 + pull * 0.24));
     wrist.set(hand.position.x + side * 2.6, hand.position.y + 0.78, hand.position.z - 0.44);
     for (let i = 0; i < fingers.length; i++) {
-      fingers[i].rotation.z = side * (charge * 0.13 - pull * 0.13 + Math.sin(t * 1.32 + 0.35 * i) * 0.025);
+      fingers[i].rotation.z = side * (0.21 * charge + 0.11 * load - 0.17 * pull
+        + Math.sin(t * 1.32 + 0.35 * i) * 0.025);
     }
     link(upper, shoulder.position, elbow.position);
     link(fore, elbow.position, wrist);
 
     hip.position.set(side * 6.53, robot.pelvis.position.y, -4.8);
     hip.rotation.set(0.1, side * 0.14, side * 0.3);
-    knee.position.set(side * (14.1 + charge * 0.54 + load * 1.18), 12.3 - load * 1.73, 2.6 + load * 1.2);
+    knee.position.set(side * (14.1 + charge * 0.54 + load * 1.72), 12.3 - load * 2.36, 2.6 + load * 2.61);
     knee.rotation.set(0.26, side * 0.2, 0);
     const z = 10 + (side > 0 ? 1.0 : -0.6);
     const x = side * 17.9;
@@ -681,16 +720,16 @@ function moveRobot(t, load, pull, charge, robot) {
   }
 }
 
-function moveCamera(t, shot, event, camera, world) {
+function moveCamera(t, shot, event, recoil, camera, world) {
   const orbit = Math.sin(t * 0.147);
   if (shot === 0) {
-    camera.fov = 31;
-    camera.position.set(38 - 7.0 * orbit, 36.1 + 2.1 * orbit, 100.5 - event * 2.2 - 5.6 * orbit);
-    camera.lookAt(0, 22.4, 0.9);
+    camera.fov = 32;
+    camera.position.set(34 - 5.0 * orbit, 42.9 + 2.1 * orbit + recoil * 0.84, 105.0 - event * 1.3 - 5.6 * orbit);
+    camera.lookAt(0, 22.3, 3.9);
   } else {
-    camera.fov = 38;
-    camera.position.set(30 - 3.4 * orbit, 21.5 + 3.1 * orbit, 51.8 - 1.85 * event);
-    camera.lookAt(0.8, 28.0, 2);
+    camera.fov = 39;
+    camera.position.set(22.4 - 3.8 * orbit, 32.3 + 1.3 * orbit + 0.83 * recoil, 63.2 - 1.35 * event);
+    camera.lookAt(0.65, 25.6, 8.6);
   }
   camera.updateProjectionMatrix();
 
@@ -711,33 +750,34 @@ export default {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x080e1a);
     const camera = new THREE.PerspectiveCamera(31, ctx.width / ctx.height, 0.2, 600);
-    const key = new THREE.DirectionalLight(0xffe1c2, 3.0);
-    key.position.set(-47, 31, 23);
-    const fill = new THREE.DirectionalLight(0x94d5f7, 1.75);
-    fill.position.set(29, 21, 37);
-    const rim = new THREE.DirectionalLight(0xa5faff, 3.5);
-    rim.position.set(26, 25, -56);
-    const bounce = new THREE.DirectionalLight(0x3dadc5, 0.54);
+    const key = new THREE.DirectionalLight(0xffd8af, 2.85);
+    key.position.set(-59, 38, 18);
+    const fill = new THREE.DirectionalLight(0xa4d9f7, 0.84);
+    fill.position.set(29, 19, 37);
+    const rim = new THREE.DirectionalLight(0x9df4ff, 3.3);
+    rim.position.set(31, 42, -56);
+    const bounce = new THREE.DirectionalLight(0x359cae, 0.37);
     bounce.position.set(-8, -54, 27);
-    scene.add(key, fill, rim, bounce, new THREE.HemisphereLight(0xa3c7e6, 0x304954, 1.2));
+    scene.add(key, fill, rim, bounce, new THREE.HemisphereLight(0x98c8e6, 0x263c4b, 0.86));
     const palette = makePalette();
     const world = makeWorld(scene, ctx.random);
     makeCoasts(scene, ctx.random);
     const builder = model(scene, palette);
     const robot = makeRobot(scene, builder);
+    makeStations(builder);
     builder.finish();
     const tide = makeTide(scene, ctx.random);
     const lamp = new THREE.PointLight(0x62e6ef, 410, 35, 2);
     lamp.position.set(0, 13.0, LOCK_Z);
     scene.add(lamp);
-    ctx.post.exposure = 0.91;
+    ctx.post.exposure = 0.92;
     ctx.post.bloom.strength = 0.24;
     ctx.post.bloom.threshold = 1.13;
     ctx.post.bloom.radius = 0.6;
     state = {
       scene, camera, robot, world, tide, palette, lamp, key, ctx,
-      pull: 0, charge: 0, load: 0, surfPower: 0, height: 5.8, pressure: 0, eventAge: 30, eventPower: 0,
-      flash: 0, tremor: 0, energy: 0.3, hue: 0,
+      pull: 0, charge: 0, load: 0, surfPower: 0, height: 4.85, pressure: 0, eventAge: 30, eventPower: 0,
+      storedLoad: 0, recoil: 0, flash: 0, tremor: 0, energy: 0.3, hue: 0,
     };
     this.update({ t: 0, dt: 0, c: { level: 0.5, intensity: 0.5, energy: 0.3, cam: 0 }, hits: {}, peak: {} });
     return { scene, camera };
@@ -751,6 +791,7 @@ export default {
     if (f.hits.drop) {
       s.eventAge = 0;
       s.eventPower = clamp(f.peak.drop || 1, 0.58, 1);
+      s.storedLoad = s.charge;
     } else {
       s.eventAge += dt;
     }
@@ -760,28 +801,33 @@ export default {
     s.tremor = damp(s.tremor, 0, 1.75, dt);
     s.energy = damp(s.energy, c.energy ?? 0.3, 0.65, dt);
     s.charge = damp(s.charge, (c.build ?? 0) * (1 - 0.64 * (c.breakdown ?? 0)), 2.1, dt);
-    const gate = smooth(0, 0.73, s.eventAge) * (1 - smooth(1.56, 5.8, s.eventAge)) * s.eventPower;
-    const waterPulse = smooth(0.19, 1.28, s.eventAge) * (1 - smooth(2.05, 5.9, s.eventAge)) * s.eventPower;
-    const displaced = smooth(0.53, 2.12, s.eventAge) * (1 - smooth(2.97, 7.3, s.eventAge)) * s.eventPower;
-    s.pull = damp(s.pull, gate + 0.11 * s.charge, 5.2, dt);
-    s.load = damp(s.load, Math.max(s.charge * 0.57, gate * 0.96) + 0.21 * s.tremor, 2.8, dt);
-    s.pressure = damp(s.pressure, waterPulse + 0.12 * s.charge, 3.8, dt);
-    s.surfPower = damp(s.surfPower, displaced + 0.2 * (c.drop_env ?? 0), 1.9, dt);
-    const swell = (2.3 + s.energy * 1.3) * (0.4 + 0.6 * Math.sin(t * 0.88));
-    const waterTarget = 5.35 + swell + 9.2 * s.charge + 24.0 * waterPulse
-      + 0.92 * (c.bass ?? 0) + s.tremor * 2.3;
-    s.height = damp(s.height, waterTarget, waterTarget >= s.height ? 2.5 : 1.28, dt);
+    const gate = smooth(0.08, 0.73, s.eventAge) * (1 - smooth(2.32, 5.3, s.eventAge)) * s.eventPower;
+    const waterPulse = smooth(0.34, 1.57, s.eventAge) * (1 - smooth(1.93, 4.43, s.eventAge)) * s.eventPower;
+    const displaced = smooth(0.62, 1.92, s.eventAge) * (1 - smooth(3.45, 7.38, s.eventAge)) * s.eventPower;
+    const recoil = (smooth(0.72, 1.24, s.eventAge) * (1 - smooth(1.45, 2.32, s.eventAge))
+      - 0.26 * smooth(2.05, 2.5, s.eventAge) * (1 - smooth(2.69, 3.59, s.eventAge))) * s.eventPower;
+    const retained = (1 - smooth(0.22, 0.88, s.eventAge)) * (0.35 + 0.65 * s.storedLoad) * s.eventPower;
+    s.pull = damp(s.pull, gate, 6.2, dt);
+    s.recoil = damp(s.recoil, recoil, 6.6, dt);
+    s.load = damp(s.load, Math.max(s.charge * 0.99, retained) + 0.16 * s.tremor, 3.85, dt);
+    s.pressure = damp(s.pressure, waterPulse, 3.7, dt);
+    s.surfPower = damp(s.surfPower, displaced + 0.11 * (c.drop_env ?? 0), 1.9, dt);
+    const swell = (1.12 + s.energy * 0.68) * (0.4 + 0.6 * Math.sin(t * 0.88));
+    const waterTarget = 4.76 + swell - 2.6 * s.charge + 20.8 * waterPulse
+      + 0.52 * (c.bass ?? 0) + s.tremor * 1.8;
+    s.height = damp(s.height, waterTarget, waterTarget >= s.height ? 3.0 : 1.88, dt);
     s.hue = damp(s.hue, c.hue ?? 0, 2.1, dt);
     s.palette.eyes.emissiveIntensity = 3.3 + 0.85 * s.charge + 1.32 * s.flash + 0.71 * (c.beat ?? 0);
     s.palette.heat.emissiveIntensity = 1.18 + 1.4 * s.charge + 0.9 * s.pull;
     s.palette.pilots.emissiveIntensity = 1.03 + 0.85 * (c.strobe ?? 0) + s.flash * 0.4;
     s.lamp.color.setHSL(0.51 + 0.17 * s.hue, 0.67, 0.72);
     s.lamp.intensity = 330 + 930 * s.pressure + 230 * (c.level ?? 0.5);
-    s.key.intensity = 2.55 + 0.96 * (c.intensity ?? 0.5) + 0.22 * gate;
+    s.key.intensity = 2.31 + 1.06 * (c.intensity ?? 0.5) + 0.11 * gate;
     s.ctx.post.bloom.strength = 0.21 + 0.075 * waterPulse + 0.034 * s.flash;
-    moveRobot(t, s.load, s.pull, s.charge, s.robot);
-    moveCamera(t, c.cam ?? 0, gate, s.camera, s.world);
-    moveWater(t, s.height, s.pressure, s.surfPower, s.camera, s.tide);
+    moveRobot(t, s.load, s.pull, s.charge, s.recoil, s.robot);
+    moveCamera(t, c.cam ?? 0, gate, s.recoil, s.camera, s.world);
+    moveWater(t, s.height, s.pressure, s.surfPower, s.charge, s.pull, s.eventAge, s.eventPower,
+      s.camera, s.tide, s.robot);
   },
 
   dispose() {

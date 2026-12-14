@@ -226,6 +226,21 @@ function wheel(parent, metal, light) {
   return b.finish();
 }
 
+function shutter(halo, metal, light) {
+  const iris = attach(halo, new T.Group());
+  const blade = rigid(iris, metal, light);
+  blade.plate(iron, 0, 0.05, 0.012, [-2.3,0, -0.55,-0.54, 0,-0.48, 0.06,0.29, -0.48,0.52]);
+  blade.plate(copper, 0.044, 0.024, 0.012, [-1.96,0.025, -0.5,-0.4, -0.14,-0.32, -0.58,-0.18]);
+  blade.rail(fire, -1.26, 0.207, 0.05, 1.78, 0.038, 0.02, 0.27, true);
+  blade.disc(brass, 0, 0, 0.055, 0.173, 0.08);
+  const original = blade.finish();
+  for (let i = 0; i < 12; i++) {
+    const a = i * TAU / 12;
+    attach(iris, i ? original.clone() : original, 2.38 * cos(a), 2.38 * sin(a), 1 + 0.009 * i);
+  }
+  return iris;
+}
+
 function leg(scene, metal, light, s, maps) {
   const top = rigid(scene, metal, light);
   top.plate(iron, 0, 0.63, 0.12, [-0.53,0, 0.59,0, 0.48,-1.38, 0.18,-2.71, -0.36,-2.69, -0.67,-1.22]);
@@ -256,17 +271,26 @@ function leg(scene, metal, light, s, maps) {
   const cloud = new T.SpriteMaterial({map: maps.mist, depthWrite: false, transparent: true, color: 0xffccc2});
   const dust = [];
   for (let i = 0; i < 17; i++) dust.push(attach(stamp, new T.Sprite(cloud)));
-  return { s, top: top.finish(), lower: lower.finish(), shoe: shoe.finish(), stamp, wave, cloud, dust };
+  const shade = attach(scene, new T.Mesh(new T.PlaneGeometry(6, 3.2),
+    new T.MeshBasicMaterial({ color: 0x050716, transparent: true, depthWrite: false, map: maps.glow })));
+  shade.rotation.order = "ZXY";
+  shade.rotation.x = -PI / 2;
+  return { s, top: top.finish(), lower: lower.finish(), shoe: shoe.finish(), stamp, wave, cloud, dust, shade };
 }
 
-function stride(l, t, height, shift, roll, build, pressure, impact) {
+function stride(l, t, height, shift, roll, brace, lift, pressure) {
   const phase = ((t + (l.s > 0 ? 3 : 0)) % 6) / 6;
   const swing = clamp((phase - 0.565) / 0.435);
-  const angle = speed * (1.695 - 6 * phase + 6 * smooth(swing)) / radius;
-  const rise = sin(PI * swing) ** 2 * (1.14 + 0.53 * build);
+  const reach = speed * (1.695 - 6 * phase + 6 * smooth(swing));
+  const target = l.s < 0 ? 3.03 + 0.46 * lift : -1.72;
+  const angle = (reach + (target - reach) * brace) / radius;
+  const rise = sin(PI * swing) ** 2 * 1.14 * (1 - brace) + (l.s < 0 ? lift * 2.49 : 0);
   const base = sqrt(radius ** 2 - 1.08 ** 2);
   const x = base * sin(angle), y = base * cos(angle) - radius + rise;
-  const tilt = -angle - 0.41 * sin(TAU * swing);
+  const tilt = -angle - 0.41 * sin(TAU * swing) * (1 - brace) + (l.s < 0 ? 0.29 * lift : 0);
+  l.shade.position.set(x, y - rise + 0.048, l.s * 1.08);
+  l.shade.rotation.z = -angle;
+  l.shade.material.opacity = 0.98 / (1 + rise * 2);
   l.shoe.position.set(x, y, l.s * 1.08);
   l.shoe.rotation.z = tilt;
   const ax = x - 0.54 * sin(tilt), ay = y + 0.54 * cos(tilt);
@@ -279,23 +303,88 @@ function stride(l, t, height, shift, roll, build, pressure, impact) {
   l.top.rotation.z = Math.atan2(kx - shift, height - ky);
   l.lower.rotation.z = Math.atan2(ax - kx, ky - ay);
   const p = min(1, 6 * phase / 2.6);
-  l.stamp.visible = p < 1;
+  l.stamp.visible = p < 1 && brace < 1;
   if (!l.stamp.visible) return;
   l.stamp.position.set(x, y + 0.08, l.s * 1.08);
   l.stamp.rotation.z = -angle;
   const r = 0.72 + 5.8 * p;
   l.wave.scale.setScalar(r);
-  l.wave.material.opacity = (0.62 + impact) * (1 - p) ** 2;
+  l.wave.material.opacity = 0.42 * (1 - p) ** 2 * (1 - brace);
   l.wave.material.color.setRGB(3, 0.94, 0.22);
-  l.cloud.opacity = (0.76 + pressure * 0.24) * (1 - p);
+  l.cloud.opacity = (0.54 + pressure * 0.16) * (1 - p) * (1 - brace);
   for (let i = 0; i < l.dust.length; i++) {
     const a = i * TAU / l.dust.length;
     const spread = r * (0.66 + 0.14 * sin(i * 22));
     const m = 1.06 + 2.5 * p + pressure * 0.6;
     const lift = (0.58 + 0.43 * cos(i * 31)) * sin(PI * pow(p, 0.65));
-    l.dust[i].position.set(spread * cos(a), 0.07 + lift * (1 + impact * 1.8), spread * sin(a));
+    l.dust[i].position.set(spread * cos(a), 0.07 + lift, spread * sin(a));
     l.dust[i].scale.set(m, 0.59 * m, 1);
   }
+}
+
+function surge(scene, maps, random) {
+  const front = attach(scene, new T.Group(), 0, -radius);
+  front.rotation.set(-1.08 / radius, 0, -3.03 / radius);
+  const colors = [], indices = [];
+  const profile = [
+    [-1.9, 0.02, 0, 0, 0], [-0.81, 0.16, 0.17, 0.29, 0.46],
+    [-0.54, 0.34, 1.8, 0.48, 0.08], [-0.29, 0.45, 0.65, 0.19, 0.06],
+    [0, 0.82, 6.9, 2.9, 0.45], [0.16, 0.54, 3.1, 0.66, 0.06],
+    [0.36, 0.14, 0.21, 0.07, 0.01], [0.94, 0.04, 0, 0, 0],
+  ];
+  const rays = [];
+  for (let i = 0; i < 240; i++) {
+    const a = TAU * i / 240;
+    rays.push({ x: cos(a), z: sin(a), ripple: 0.13 * sin(17 * a) + random() * 0.19 });
+    for (let j = 0; j < profile.length; j++) {
+      const row = profile[j];
+      colors.push(row[2], row[3], row[4]);
+      const p = i * profile.length + j, q = ((i + 1) % 240) * profile.length + j;
+      if (j) indices.push(p - 1, p, q, p - 1, q, q - 1);
+    }
+  }
+  const surface = new T.BufferGeometry();
+  const points = new T.BufferAttribute(new Float32Array(colors.length), 3).setUsage(T.DynamicDrawUsage);
+  surface.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  surface.setAttribute("position", points);
+  surface.setIndex(indices);
+  const arc = attach(front, new T.Mesh(surface, new T.MeshBasicMaterial({ vertexColors: true,
+    side: T.DoubleSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
+  arc.frustumCulled = false;
+  arc.renderOrder = 2;
+  const steam = new T.SpriteMaterial({ map: maps.mist, color: 0xffdab0, transparent: true, depthWrite: false });
+  const plumes = [];
+  for (let i = 0; i < 56; i++) {
+    const a = TAU * i / 56;
+    plumes.push({ sprite: attach(front, new T.Sprite(steam)), x: cos(a), z: sin(a),
+      height: 0.53 + random(), lag: random() * 0.31 });
+  }
+  return age => {
+    front.visible = age > 0 && age < 3.65;
+    if (!front.visible) return;
+    const r = 0.51 + 6.3 * age + 1.58 * (1 - exp(-5 * age));
+    const fade = min(1, age * 11) * smooth((3.65 - age) / 1.38);
+    arc.material.opacity = fade;
+    steam.opacity = 0.71 * fade;
+    let k = 0;
+    for (const ray of rays) {
+      const wave = ray.ripple * (0.72 + 0.23 * age);
+      for (const row of profile) {
+        const a = max(0, r + row[0] + wave) / radius;
+        const distance = radius + row[1] * (1 + wave);
+        const d = distance * sin(a);
+        points.setXYZ(k++, ray.x * d, distance * cos(a), ray.z * d);
+      }
+    }
+    points.needsUpdate = true;
+    for (const p of plumes) {
+      const a = r * (0.86 - p.lag) / radius;
+      const lift = (0.29 + p.height * 1.65 * sin(min(PI, 1.91 * age + p.lag)) + 0.35 * age) * p.height;
+      const d = (radius + lift) * sin(a);
+      p.sprite.position.set(p.x * d, (radius + lift) * cos(a), p.z * d);
+      p.sprite.scale.set(1.31 + 2.13 * age, 0.74 + p.height * 1.6, 1);
+    }
+  };
 }
 
 function horizon(scene, camera, maps, random) {
@@ -343,16 +432,21 @@ function horizon(scene, camera, maps, random) {
   return { sky, ground, air, clouds, traffic };
 }
 
-function orbit(world, camera, t) {
+function orbit(world, camera, t, halted, wave, eclipse) {
   const h = 442 * Math.tan(camera.fov * PI / 360);
   world.sky.scale.set(h * camera.aspect, h, 1);
-  world.ground.material.map.offset.x = -t / 12;
+  world.ground.material.map.offset.x = (halted - t) / 12;
+  world.sky.material.color.setScalar(0.72 - eclipse * 0.47);
+  world.ground.material.color.setScalar(0.97 - eclipse * 0.46);
   const d = camera.position.distanceTo(world.air.position);
   world.air.lookAt(camera.position);
   world.air.scale.setScalar(radius / sqrt(1 - (radius / d) ** 2));
   for (const c of world.clouds) {
-    const x = ((c.longitude - t / 24) % 1 + 1) % 1 * 40 - 20;
-    c.sprite.position.set(x, sqrt(radius ** 2 - x * x - c.z * c.z) - radius + c.h + 0.27, c.z);
+    const x = ((c.longitude - (t - halted) / 24) % 1 + 1) % 1 * 40 - 20;
+    const wake = wave - Math.hypot(x - 3.03, c.z + 1.08) / 6.7;
+    const rise = wake > 0 ? 4.1 * wake * exp(-2.1 * wake) * smooth((4 - wave) / 1.66) : 0;
+    c.sprite.position.set(x + rise * Math.sign(x - 3.03), sqrt(radius ** 2 - x * x - c.z * c.z) - radius + c.h + 0.27 + rise * 2.36, c.z);
+    c.sprite.material.color.setRGB(0.67 + rise * 3.9, 0.86 + rise * 0.38, 1 - rise * 0.89);
     c.sprite.material.rotation = -Math.asin(x / radius);
   }
   for (const p of world.traffic) {
@@ -386,6 +480,7 @@ export default {
     }
     const halo = wheel(hull, metal, light);
     halo.position.set(-1.52, 4.03, 0);
+    const iris = shutter(halo, metal, light);
     const cradle = attach(halo, new T.Group(), 0, 2.5);
     const sun = attach(cradle, new T.Mesh(new T.SphereGeometry(1.06, 64, 32),
       new T.MeshBasicMaterial({ color: new T.Color(13, 4.5, 0.36) })), 0, -2.5);
@@ -404,6 +499,7 @@ export default {
     orbitRing.position.y = -2.5;
     const back = leg(scene, shadow, light, -1, maps);
     const front = leg(scene, metal, light, 1, maps);
+    const surgeAt = surge(scene, maps, ctx.random);
     const lamp = attach(sun, new T.PointLight(0xff812b, 74, 8, 2), 0, 0, 0.55);
     const key = attach(scene, new T.DirectionalLight(0xffe1bd, 3.7), 6, 9, 5);
     attach(scene, new T.DirectionalLight(0x70cdff, 5.6), -7, 3, -4);
@@ -414,33 +510,51 @@ export default {
     post.bloom.radius = 0.37;
     post.bloom.threshold = 1.1;
     this.scene = scene;
-    let age = 20, kick = 0, tension = 0;
+    let age = 20, kick = 0, tension = 0, halted = 0, held = 0;
     this.animate = ({t, dt, c, hits}) => {
-      age = hits.drop || hits.shock ? 0 : age + dt;
+      if (hits.drop || hits.shock) {
+        age = 0;
+        held = smooth((tension - 0.32) / 0.4);
+      } else age += dt;
       kick = hits.hit ? 1 : kick * exp(-7 * dt);
       tension += ((c.build ?? 0) - tension) * (1 - exp(-5 * dt));
-      const hit = exp(-2.9 * age), pulse = exp(-1.2 * age);
+      const wave = age - 0.175;
+      const hit = wave > 0 ? exp(-2.9 * wave) : 0;
+      const release = max(0, wave);
+      const pulse = exp(-1.2 * release);
+      const opening = smooth((age - 0.07) / 0.39);
+      const pre = smooth((tension - 0.32) / 0.4) * smooth((age - 1.6) / 1.6);
+      const brace = max(pre, (held + (1 - held) * smooth(age / 0.24)) * (1 - smooth((age - 1.33) / 1.49)));
+      const lift = max(pre, held * (1 - min(1, (age / 0.175) ** 2)));
+      const eclipse = max(smooth((tension - 0.21) / 0.66) * smooth((age - 1.6) / 1.6), held * (1 - opening));
+      halted = (halted + dt * brace) * exp(-1.85 * dt * (1 - brace));
+      surgeAt(wave);
       const energy = c.energy ?? 0.3, pressure = (c.bass ?? 0) + 0.5 * (c.beat ?? 0);
       const phase = t * TAU / 6, arc = t * TAU / 12;
       const beat = t % 3;
-      const load = sin(beat * 5.3) * exp(-beat * 2.15);
-      const recoil = sin(9 * age) * hit;
-      const shift = -0.15 * sin(2 * phase) - 0.28 * tension + 0.19 * recoil;
-      const roll = -0.18 * sin(phase);
-      const height = 5.25 - 0.19 * cos(phase * 2) - 0.51 * load - 0.32 * tension - 0.83 * recoil;
-      stride(back, t, height, shift, roll, tension, pressure, pulse);
-      stride(front, t, height, shift, roll, tension, pressure, pulse);
+      const load = sin(beat * 5.3) * exp(-beat * 2.15) * (1 - brace);
+      const recoil = smooth(release / 0.42) * (1 - smooth((release - 0.49) / 1.39));
+      const pitch = smooth(max(0, release - 0.083) / 0.4) * (1 - smooth((release - 0.61) / 1.12));
+      const shift = -0.15 * sin(2 * phase) * (1 - brace) - 0.55 * brace + 1.21 * recoil;
+      const roll = -0.18 * sin(phase) * (1 - brace) + 0.24 * lift;
+      const height = 5.25 - 0.19 * cos(phase * 2) * (1 - brace) - 0.51 * load - 0.74 * brace - 1.32 * recoil;
+      stride(back, t, height, shift, roll, brace, lift, pressure);
+      stride(front, t, height, shift, roll, brace, lift, pressure);
       frame.position.set(shift, height, roll);
       hull.rotation.set(0.056 * sin(phase), 0.118 * cos(phase),
-        -0.055 * sin(phase * 2 + 0.28) - 0.066 * tension - 0.13 * recoil);
-      beak.rotation.z = 0.09 * sin(phase * 2 - 0.83) - 0.14 * load + 0.14 * tension - 0.19 * recoil;
+        -0.055 * sin(phase * 2 + 0.28) * (1 - brace) + 0.167 * eclipse - 0.32 * pitch);
+      beak.rotation.z = 0.09 * sin(phase * 2 - 0.83) - 0.14 * load - 0.37 * eclipse - 0.21 * pitch;
       beak.rotation.y = -0.27 + 0.19 * sin(arc + 0.7);
       halo.rotation.z = -0.09 * sin(phase * 2 - 0.5) + 0.05 * tension;
-      cradle.rotation.z = 0.129 * sin(phase * 2 - 1.22) - 0.19 * tension + 0.36 * sin(5.34 * age) * pulse;
+      cradle.rotation.z = 0.129 * sin(phase * 2 - 1.22) * (1 - eclipse) + 0.41 * sin(5.34 * release) * pulse;
+      iris.rotation.z = 0.72 * eclipse - 0.31 * pitch;
+      for (let i = 0; i < iris.children.length; i++) {
+        iris.children[i].rotation.z = i * TAU / iris.children.length - (1 - eclipse) * 1.18;
+      }
       orbitRing.rotation.set(0.91 + 0.32 * cos(phase), 0.36, phase + 1.2 * tension);
       for (let i = 0; i < 3; i++) {
-        feathers[i].rotation.z = 0.046 + i * (0.217 + 0.067 * tension) +
-          0.064 * sin(2 * phase - 0.65 * i - 0.7) + 0.17 * sin(6 * age - i * 0.58) * pulse;
+        feathers[i].rotation.z = 0.046 + i * (0.217 + 0.145 * eclipse) - 0.24 * eclipse +
+          0.064 * sin(2 * phase - 0.65 * i - 0.7) + 0.28 * sin(max(0, 6 * release - i * 0.58)) * pulse;
       }
       const hot = (c.level ?? 0.5) + 0.54 * pressure + 0.86 * tension + 2.9 * hit + 0.6 * (c.drop_env ?? 0);
       const hue = c.hue ?? 0;
@@ -448,21 +562,24 @@ export default {
       sun.material.color.setHSL(0.041 + hue, 1, 0.51).multiplyScalar(8.8 + 5.2 * hot);
       corona.material.color.setHSL(0.025 + hue, 1, 0.5).multiplyScalar(4.1 + hot * 3);
       lamp.color.setHSL(0.038 + hue, 1, 0.5);
-      lamp.intensity = 54 + hot * 49;
+      lamp.intensity = (54 + hot * 49) * (1 - 0.89 * eclipse);
       key.intensity = 3.4 + (c.level ?? 0.5) * 1.7;
-      sun.scale.setScalar(0.98 + 0.06 * pressure + 0.23 * hit - 0.13 * tension);
+      sun.scale.setScalar(0.98 + 0.06 * pressure + 0.38 * hit - 0.56 * eclipse);
       post.exposure = 0.74 + (c.intensity ?? 0.5) * 1.05 + (c.strobe ?? 0) * 3.5 + 0.35 * hit;
       post.bloom.strength = 0.27 + 0.11 * tension + 0.22 * hit;
       const close = (c.cam ?? 0) % 2;
-      const azimuth = (close ? 0.73 : 0.32) + (0.114 + 0.11 * energy) * sin(arc);
-      const distance = (close ? 17.7 : 31.2) + (c.breakdown ?? 0) * 2.3 - tension * 1.02;
-      const shake = sin(age * 39) * hit;
-      camera.position.set(distance * sin(azimuth), (close ? 6 : 4.65) + 0.73 * cos(arc) + 0.13 * shake,
+      const pull = max(smooth((tension - 0.18) / 0.64),
+        (held + (1 - held) * smooth(age / 0.49)) * (1 - smooth((age - 1.82) / 1.83)));
+      const azimuth = (close ? 0.73 - 0.14 * pull : 0.32) + (0.114 + 0.11 * energy) * sin(arc);
+      const distance = (close ? 17.7 + 11.9 * pull : 31.8) + (c.breakdown ?? 0) * 2.3;
+      const shake = sin(release * 39) * hit;
+      camera.position.set(distance * sin(azimuth), (close ? 6 + 5.8 * pull : 8.54) + 0.73 * cos(arc) + 0.19 * shake,
         distance * cos(azimuth));
       camera.fov = (close ? 30 : 27.5) + 1.42 * hit + kick * 2.4;
       camera.updateProjectionMatrix();
-      camera.lookAt(close ? 0.35 : -0.17, (close ? height + 3.26 : 6.05) + 0.085 * shake, 0);
-      orbit(world, camera, t);
+      const targetY = 5.77 - 0.36 * brace - 0.72 * recoil;
+      camera.lookAt(close ? 0.35 : -0.17, targetY + close * (1 - pull) * (height + 3.26 - targetY) + 0.085 * shake, 0);
+      orbit(world, camera, t, halted, wave, eclipse);
     };
     return { scene, camera };
   },
