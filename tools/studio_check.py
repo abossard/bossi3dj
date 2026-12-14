@@ -18,9 +18,14 @@ def magic_output(folder, show, port):
     import three_host
     from studio.preview import check_motion
 
-    if show["id"] != "synthetic" or not 1 < show["mix"] < 99:
+    pair = "machines" in PROJECTS[show["id"]]
+    driver = read(LOCAL/"build/synthetic/show.json") if pair else show
+    if not driver or driver["id"] != "synthetic" or not 1 < driver["mix"] < 99:
         raise ValueError("Use a synthetic build with both scenes in the opening mix.")
-    root = mp.read(folder/show["project"])
+    project = (LOCAL/"build/synthetic" if pair else folder)/driver["project"]
+    if sha(project) != driver["files"][driver["project"]]:
+        raise ValueError("The test project changed. Rebuild the synthetic edition.")
+    root = mp.read(project)
     root = mp.set_osc_in(mp.set_osc_target(root, "127.0.0.1", 19377), 19380)
     output = "STUDIO_TEST_MIX"
     root = mp.set_syphon(root, name=output)
@@ -31,6 +36,8 @@ def magic_output(folder, show, port):
     assert not mp.check(root)
     path = LOCAL/"check/Studio soundcheck.magic"
     running = subprocess.run(["pgrep", "-x", "Magic"], stdout=subprocess.DEVNULL).returncode != 1
+    if pair and not running:
+        raise ValueError("Open the isolated Studio soundcheck project first.")
     if running:
         listening = subprocess.run(["lsof", "-a", "-nP", "-c", "Magic", "-iUDP:19380"], stdout=subprocess.DEVNULL)
         if listening.returncode or not path.exists() or path.read_bytes() != mp.encode(mp.serialize(root)):
@@ -67,12 +74,12 @@ def magic_output(folder, show, port):
         "--hardware-h264", "--hardware-bitrate", "14M", "--vflip", "--out", movie)
     after = [three_host.probe_slot_state(port+i)[1]["osc"]["messages"] for i in range(2)]
     deltas = [x-y for x, y in zip(after, before)]
-    report = dict(version=show["version"], mix=show["mix"], messages=deltas,
+    report = dict(version=show["version"], driver=driver["version"], mix=driver["mix"], messages=deltas,
                   sha256=sha(movie), warmup=warmup, **check_motion(movie))
     assert min(deltas) > 0
     check_movie(movie, 360, [1280, 720], 30)
     run("ffmpeg", "-loglevel", "error", "-ss", 1, "-i", movie, "-frames:v", 1, movie.with_suffix(".png"))
-    final = LOCAL/"check/magic-program.mp4"
+    final = LOCAL/"check"/(f"{show['id']}-program.mp4" if pair else "magic-program.mp4")
     movie.replace(final)
     movie.with_suffix(".png").replace(final.with_suffix(".png"))
     save(final.with_suffix(".json"), report)

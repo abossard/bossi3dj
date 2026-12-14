@@ -76,7 +76,9 @@ function drawList(){
   $("pick").setAttribute("aria-label",selected(primary)?"Remove this pick":"Save this study");
 }
 
-function updatePair(){
+const featured={video:"media/tide-inertia.mp4", poster:"media/tide-inertia.jpg", mix:40};
+let recording=null;
+async function updatePair(){
   const same=secondary.item===primary;
   const pair=pairs.find(p=>p.id===primary.key+"-"+secondary.item.key);
   const canLoad=!!pair && !same && round===2 && secondary.round===2;
@@ -84,6 +86,32 @@ function updatePair(){
   if(canLoad) $("load").href="/#"+pair.id;
   $("difference").textContent=same ? primary.second.watch :
     `${primary.action} and ${secondary.item.action.toLowerCase()} · Both release at 6 seconds.`;
+  $("recorded").hidden=true;
+  recording=null;
+  if(!comparing || same || round!==2 || secondary.round!==2)return;
+  const request=pending;
+  if(primary.key==="tide" && secondary.item.key==="inertia"){
+    recording=featured;
+  } else if(canLoad) {
+    try {
+      const info=await fetch("/api/show?id="+pair.id).then(r=>r.json());
+      if(request!==pending)return;
+      if(info.current && info.program && info.program.version===info.build.version)recording=info.program;
+    }catch{return;}
+  }
+  $("recorded").hidden=!recording;
+}
+
+function playMix(source,left,other){
+  if(!source)return;
+  if(live)show();
+  if(playing)setPlay(false);
+  $("programTitle").textContent=left.title+" + "+other.title;
+  $("mixInfo").textContent=`${100-source.mix}% ${left.title} · ${source.mix}% ${other.title}`;
+  $("mix").src=source.video;
+  $("mix").poster=source.poster;
+  $("program").showModal();
+  $("mix").play().catch(()=>{});
 }
 
 function describe(){
@@ -276,6 +304,10 @@ function init(){
     drawList();
   };
   $("ratings").onclick=scores;
+  $("feature").onclick=()=>playMix(featured,byKey("tide"),byKey("inertia"));
+  $("recorded").onclick=()=>playMix(recording,primary,secondary.item);
+  $("closeProgram").onclick=()=>$("program").close();
+  $("program").onclose=()=>$("mix").pause();
   $("live").onclick=startLive;
   $("build").oninput=e=>loadForce(Number(e.target.value));
   $("drop").onclick=()=>{
@@ -316,12 +348,12 @@ function init(){
     catch{notify("Copy the address from the browser.");}
   };
   document.addEventListener("keydown",e=>{
-    if($("review").open||e.altKey||e.metaKey||e.ctrlKey||e.target.matches("input,select,button,a"))return;
+    if($("review").open||$("program").open||e.altKey||e.metaKey||e.ctrlKey||e.target.matches("input,select,button,a"))return;
     if(e.key===" "){e.preventDefault();if(live)$("drop").click();else setPlay(!playing);}
     if(["1","2","3"].includes(e.key))$("entries").children[+e.key-1].click();
     if(!live&&["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();seek(position+(e.key==="ArrowRight"?1:-1)/30);}
   });
-  show();
+  show().then(()=>{if(query.get("mix")==="1")$("feature").click();});
 }
 Promise.all([fetch("entries.json").then(r=>r.json()),fetch("/api/library").then(r=>r.json()).catch(()=>null)])
   .then(([data,library])=>{

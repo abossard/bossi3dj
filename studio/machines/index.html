@@ -74,6 +74,7 @@
     </aside>
     <div class="duo">
       <p id="difference"></p>
+      <button id="recorded" hidden><i data-icon="play"></i>Watch Magic mix</button>
       <a class="launch" id="load" hidden>Open pair in Studio <i data-icon="next"></i></a>
     </div>
   </section>
@@ -89,10 +90,19 @@
     <div id="entries"></div>
   </section>
   <footer>
-    <span>WebGPU studies · 12 seconds per camera · Synthetic OSC</span>
+    <button class="text" id="feature"><i data-icon="play"></i>Featured mix · The Sea Lock + Inertia Keeper</button>
     <button class="text" id="copy"><i data-icon="link"></i>Copy view</button>
   </footer>
 </main>
+<dialog id="program" aria-labelledby="programTitle">
+  <div class="sectionTitle">
+    <h3 id="programTitle">Magic recording</h3>
+    <button class="icon" id="closeProgram" aria-label="Close"><i data-icon="close"></i></button>
+  </div>
+  <video id="mix" muted playsinline controls loop></video>
+  <p id="mixInfo"></p>
+  <p>Magic output · Synthetic input · 12 seconds</p>
+</dialog>
 <dialog id="review" aria-labelledby="scoreTitle">
   <div class="sectionTitle">
     <h3 id="scoreTitle">Visual review</h3>

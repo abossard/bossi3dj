@@ -94,6 +94,12 @@ h2{font-size:clamp(34px,3.15vw,58px);font-weight:620;letter-spacing:-.047em;line
 .compareHead select,#lineup select{min-width:0;padding:0 18px 0 4px;border:none;background:none;height:32px;min-height:32px;font-size:15px;font-weight:600}
 .compareHead select{width:100%}
 .duo{gap:14px;justify-content:space-between;color:#c7cbd3}
+.duo p{flex:1}
+#recorded svg,#feature svg{fill:currentColor;width:13px}
+#program{width:min(1000px,95vw);max-height:95dvh}
+#mix{position:static;aspect-ratio:16/9;height:auto;max-height:65dvh;border-radius:6px}
+#mixInfo{font-weight:600;color:var(--bright)}
+#program p+p{margin-top:4px}
 .launch{min-height:40px}
 #lineup{margin-top:clamp(19px,1.9vw,32px)}
 h3{font-size:19px;letter-spacing:-.4px;font-weight:600}
@@ -184,7 +190,8 @@ dialog p{font-size:14px;color:var(--dim);margin:15px 0 0}
  .compareHead select{font-size:14px}
  .duo,footer{align-items:flex-start;flex-direction:column}
  .duo p{font-size:14px}
- .launch{width:100%}
+ .launch,#recorded{width:100%}
+ #feature{white-space:normal;text-align:left}
  #theatre:fullscreen .screen{min-height:0}
  #scoreTitle{font-size:16px}
  td small{display:none}
