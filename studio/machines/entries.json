@@ -34,11 +34,11 @@
       "limit": "With no ground beneath the feet, the moon can look like a ball."
     },
     "second": {
-      "scores": [3, 3, 3, 3, 3],
-      "time": 6.13,
-      "shot": "wide",
+      "scores": [4, 3, 3, 3, 3],
+      "time": 6.55,
+      "shot": "close",
       "watch": "Both feet clamp to an orbital rail. The bright sector pulls free of the hands. The torso recoils and the planet below carries the shock away.",
-      "limit": "The raised arm passes in front of the visor on the close camera."
+      "limit": "The two green worlds compete in the wide shot. The close camera separates the visor from the crank."
     }
   },
   {
@@ -55,11 +55,11 @@
       "limit": "The crest covers the grips just as the mechanism releases."
     },
     "second": {
-      "scores": [4, 2, 3, 3, 3],
+      "scores": [4, 3, 3, 3, 3],
       "time": 8.5,
       "shot": "wide",
       "watch": "The shoulders compress over a whirlpool. The arms tear the ring open, then a hollow crown of water rises between the grips. Foam trails towards the coast.",
-      "limit": "The angular crest can read as ice. The horizon is clearer in the wide shot."
+      "limit": "The angular crest can look like ice. The close camera crops the lower right leg during the lift."
     }
   }
 ]
