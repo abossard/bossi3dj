@@ -6,7 +6,7 @@ import {
   vec2, vec3, vec4
 } from "three/tsl";
 import {swarm,muSwarm,outerRadius,tilt} from "./transfer.js";
-import {dynamics,orbitSeed,exhaustCount} from "./dynamics.js";
+import {dynamics,orbitSeed,orbitCount,exhaustCount} from "./dynamics.js";
 
 const {PI}=Math;
 const tau=2*PI;
@@ -279,7 +279,7 @@ function stones(scene,u,position,velocity){
   scene.add(rocks);
 }
 
-export function rings(scene,maps,random,solo){
+export function rings(scene,maps,random,solo,continuous=solo){
   const u={
     seconds:uniform(0),flame:uniform(0),heat:uniform(1),bird:uniform(new T.Vector3()),
     light:uniform(new T.Vector3(.701,.322,-.671).normalize()),
@@ -292,7 +292,7 @@ export function rings(scene,maps,random,solo){
   const belt=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2,2));
   laneSeeds(belt,random);
   sparks(scene,u,belt,"belt");
-  const model=dynamics(random,solo);
+  const model=dynamics(random,solo,orbitCount,continuous);
   let offset=0;
   for(const count of [model.count,solo?0:exhaustCount]){
     if(count===0)continue;
@@ -320,22 +320,13 @@ export function rings(scene,maps,random,solo){
   return {u,model,advance};
 }
 
-export function ringView(camera,maps,field,sky,ctx){
-  const {u}=field;
+export function orbitalCamera(camera){
   const pole=new T.Vector3(slope,axis,0);
   const side=new T.Vector3(axis,-slope,0);
   const forward=new T.Vector3(0,0,1);
-  const shift=new T.Vector3(),last=new T.Vector3(),speed=new T.Vector3();
-  const {sin,cos,max,min,exp}=Math;
-  let age=20,shock=12,tension=0,power=0,shot=-1;
-  u.bird.value.set(-200,0,0);
-  return ({t,dt,c,hits})=>{
-    const cam=c.cam%6;
-    if(hits.drop)age=0;else age+=dt;
-    if(hits.shock||hits.hit||hits.drop)shock=0;else shock+=dt;
-    tension+=((c.build-tension)*(1-exp(-dt*5.22)));
-    const burst=min(1,age*3.6)*exp(-age*.671);
-    const wave=min(1,age*1.33)*max(0,1-age/6.839);
+  const shift=new T.Vector3();
+  const {sin,cos}=Math;
+  return (t,cam,tension,burst,wave)=>{
     const load=1-.08*tension;
     const phase=t*.141;
     let angle=-.343+.507*sin(phase),elevation=.326+.164*cos(phase*.63)-.163*tension;
@@ -354,6 +345,25 @@ export function ringView(camera,maps,field,sky,ctx){
     camera.lookAt(shift);camera.rotateZ(bank);
     camera.fov=cam===2?63:cam===5?49:33.5+2.31*burst;
     camera.updateProjectionMatrix();
+  };
+}
+
+export function ringView(camera,maps,field,sky,ctx){
+  const {u}=field;
+  const orbit=orbitalCamera(camera);
+  const last=new T.Vector3(),speed=new T.Vector3();
+  const {sin,cos,max,min,exp}=Math;
+  let age=20,shock=12,tension=0,power=0,shot=-1;
+  u.bird.value.set(-200,0,0);
+  return ({t,dt,c,hits})=>{
+    const cam=c.cam%6;
+    if(hits.drop)age=0;else age+=dt;
+    if(hits.shock||hits.hit||hits.drop)shock=0;else shock+=dt;
+    tension+=((c.build-tension)*(1-exp(-dt*5.22)));
+    const burst=min(1,age*3.6)*exp(-age*.671);
+    const wave=min(1,age*1.33)*max(0,1-age/6.839);
+    const phase=t*.141;
+    orbit(t,cam,tension,burst,wave);
     speed.subVectors(camera.position,last).divideScalar(max(.001,dt)).clampLength(0,36);
     u.travel.value.copy(speed).multiplyScalar(shot===cam?.721:0);
     shot=cam;

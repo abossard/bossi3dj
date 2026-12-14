@@ -264,7 +264,7 @@ function paintChecks() {
   let list=check("Magic project",info.scenes?[info.scenes.length+" scenes",info.osc_senders?info.osc_senders+" OSC senders":output].join(" · "):"No saved project",p.current&&!modified());
   if (editable()) {
     if(p.id==="carrier-swarm"){
-      list+=`<div class="check">${icon("layers","dim")}<div><strong>Live set</strong><small>Scene A stays on Dawn Carrier. Scene B starts with Armillary and changes on each Drop.</small></div></div>`;
+      list+=`<div class="check">${icon("layers","dim")}<div><strong>Live set</strong><small>Scene A flies through Swarm. Scene B starts with Armillary and changes on each Drop.</small></div></div>`;
       list+=btn("visuals","Open live visuals","play","programButton");
     }
     list+=check("Scene host",p.shots.map(x=>x.name).join(" + ") || "Sources unavailable",p.current);
@@ -499,7 +499,7 @@ document.addEventListener("click",async e=>{
       case "archive": await archiveDialog(); break;
       case "map": mapDialog(); break;
       case "films": location.href="/films/";break;
-      case "visuals": location.href="/films/?scene=dawn_carrier&live=1";break;
+      case "visuals": location.href="/films/?scene=crossing&live=1";break;
       case "machines": location.href="/machines/";break;
       case "activity": activity(); break;
       case "program": programDialog();break;

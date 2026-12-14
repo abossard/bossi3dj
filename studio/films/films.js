@@ -19,7 +19,7 @@ if(!entries.some(item=>item.id==="crossing"))specials.unshift({id:"crossing",tit
 const choose=id=>entries.find(item=>item.id===id)||specials.find(item=>item.id===id)||
   (id==="swarm"?specials.find(item=>item.id==="kepler"):null);
 const angles={
-  crossing:["Director","Escort","Chase","Worlds","Detail"],
+  crossing:["Director","Escort","Chase","Worlds","Detail","Swarm","Shadow","Skim","Polar","Eclipse","Dive"],
   kepler:["Director","Shadow","Skim","Polar","Eclipse","Dive"],
   swarm:["Director","Skim","Survey","Crescent","Shadow","Below"]
 };
@@ -260,7 +260,7 @@ $("shuttle").onclick=()=>{
   automatic=!automatic;
   $("shuttle").setAttribute("aria-pressed",String(automatic));
 };
-$("all").onclick=()=>select(feature(active)?variants[0]:active,"compare",all);
+$("all").onclick=()=>select(variants.includes(active)?active:variants[0],"compare",all);
 $("second").onchange=()=>select(active,"compare",$("second").value==="all"?all:choose($("second").value));
 $("play").onclick=()=>playback(!playing);
 movie.onseeked=pair;
@@ -272,8 +272,11 @@ $("full").onclick=()=>{
   else if(view==="film")movie.webkitEnterFullscreen?.();
 };
 window.addEventListener("keydown",e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest("select,input,audio")||e.repeat&&e.key===" ")return;
-  if(e.key===" "&&!e.target.closest("button")){
+  if(e.metaKey||e.ctrlKey||e.altKey||(!document.fullscreenElement&&e.target.closest("select,input,audio"))||e.repeat&&e.key===" ")return;
+  if(view==="live"&&/^[1-9]$/.test(e.key)&&+e.key<=$("camera").length){
+    $("camera").value=+e.key-1;
+    e.preventDefault();
+  }else if(e.key===" "&&(document.fullscreenElement||!e.target.closest("button"))){
     e.preventDefault();
     if(view==="live")$("drop").click();else playback(!playing);
   }else if(view!=="live"&&["ArrowRight","ArrowLeft"].includes(e.key)){
