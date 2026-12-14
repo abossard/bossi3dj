@@ -258,7 +258,7 @@ export function crossing(scene,camera,maps,ctx){
       launch+=duration+rest;
     }
     if(live&&t-launch<-windup){
-      if(hits.drop)launch=t+windup;
+      if(hits.drop||hits.launch)launch=t+windup;
       else if(!state.auto)launch+=dt;
     }
     const elapsed=t-launch;

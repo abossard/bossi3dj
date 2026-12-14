@@ -17,7 +17,7 @@ export default {
     ctx.post.bloom.strength=.254;
     ctx.post.bloom.radius=.473;
     ctx.post.bloom.threshold=1.16;
-    const view=new URLSearchParams(globalThis.location?.search).get("formation");
+    const view=ctx.formation??new URLSearchParams(globalThis.location?.search).get("formation");
     if(view==="crossing"||(!view&&globalThis.__TAURI__?.core?.invoke)){
       this.camera.far=1200;
       this.animate=crossing(this.scene,this.camera,maps,ctx).update;

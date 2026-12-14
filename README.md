@@ -149,7 +149,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | `/vj/nebula` | Fades in the coloured cloud in the night sky. | 0..1, default 1 | Blender | <img src="docs/images/readme/osc/nebula-blender.jpg" width="360" alt="/vj/nebula, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/eclipse` | Lines the moon up with the sun and the planet for an eclipse. | 0..1, default 0 | Blender planet | <img src="docs/images/readme/osc/eclipse-blender.jpg" width="360" alt="/vj/eclipse, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/star_speed` | Makes the stars drift across the sky. | 0..1, default 0 | Blender planet | <img src="docs/images/readme/osc/star_speed-blender.jpg" width="360" alt="/vj/star_speed, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/sun_angle` | Turns the sun behind the planet, from a thin bright crescent (0) to a wide lit side (1). | 0..1, default 0.4 | three.js swarm |  |
+| `/vj/sun_angle` | Turns the sun behind the planet, from a thin bright crescent (0) to a wide lit side (1). | 0..1, default 0.4 | three.js swarm and native_set |  |
 
 </details>
 
@@ -184,7 +184,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
-<summary><b>Camera</b> (9)</summary>
+<summary><b>Camera</b> (14)</summary>
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
@@ -196,7 +196,12 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | `/vj/blend` | How long a change of path or target flies; 0 cuts at once. | 0..1, default 0.5 | Blender planet | <img src="docs/images/readme/osc/blend-blender.jpg" width="360" alt="/vj/blend, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/takeover` | How long a control you touched stays yours before the music steers it again. | 0..1, default 0.33 | Blender |  |
 | `/vj/energy` | Makes the camera move harder, from a slow wide glide to faster, tighter moves. | 0..1, default 0.3 | Blender planet | <img src="docs/images/readme/osc/energy-blender.jpg" width="360" alt="/vj/energy, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/orbit` | Moves the camera from a close skim over the rings (0) to the whole planet and its rings in frame (1). | 0..1, default 0.35 | three.js swarm |  |
+| `/vj/orbit` | Moves the camera from a close skim over the rings (0) to the whole planet and its rings in frame (1). | 0..1, default 0.35 | three.js swarm and native_set |  |
+| `/vj/scene` | Cuts to a live view in Three Live. The Crossing is 0. Gravity Lattice is 12. | integer 0..12, default 0 | three.js native_set |  |
+| `/vj/flight_auto` | 1 starts each crossing automatically. 0 waits at the landing site for Launch or Drop. | integer 0..1, default 1 | three.js native_set |  |
+| `/vj/gravity_x` | Moves the pull point across Orbital Swarm from the left edge to the right edge. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/gravity_y` | Moves the pull point across Orbital Swarm from the top edge to the bottom edge. | 0..1, default 0.5 | three.js native_set |  |
+| `/vj/gravity` | 1 attracts the nearby fragments in Orbital Swarm. 0 releases them in a wave. | integer 0..1, default 0 | three.js native_set |  |
 
 **Cameras for `/vj/cam`**: the number picks the shot.
 
@@ -214,13 +219,15 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 </details>
 
 <details>
-<summary><b>Triggers</b> (3)</summary>
+<summary><b>Triggers</b> (5)</summary>
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
 | `/vj/shock` | A shock wave runs over the land once; in Godot the giant shakes while the Wanderer is on it. | trigger 0..1.5, default 0 | both | <img src="docs/images/readme/osc/shock-blender.jpg" width="360" alt="/vj/shock, Blender: before | during"><br><sub>Blender, before | during</sub><br><img src="docs/images/readme/osc/shock-godot.jpg" width="360" alt="/vj/shock, Godot: before | during"><br><sub>Godot, before | during</sub> |
 | `/vj/meteor` | A shooting star crosses the sky. | trigger 0..1, default 0 | Blender | <img src="docs/images/readme/osc/meteor-blender.jpg" width="360" alt="/vj/meteor, Blender: before | during"><br><sub>Blender, before | during</sub> |
 | `/vj/hit` | A quick surge of speed with a wide-angle kick on the camera. | trigger 0..1, default 0 | Blender planet | <img src="docs/images/readme/osc/hit-blender.jpg" width="360" alt="/vj/hit, Blender: before | during"><br><sub>Blender, before | during</sub> |
+| `/vj/launch` | Starts a crossing from the ground. The bird continues its route if it is already flying. | trigger 0..1, default 0 | three.js native_set |  |
+| `/vj/pulse` | Sends a short impulse through the current scene without changing the flight schedule. | trigger 0..1, default 0 | three.js native_set |  |
 
 </details>
 
@@ -229,11 +236,11 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
-| `/vj/shear` | Pulls the slab towers apart into floating, cantilevered blocks; 0 keeps them solid. | 0..1, default 0.15 | three.js gravity_lattice |  |
-| `/vj/collapse` | Lets slabs break loose and fall in a wave down the towers, then stack back. | 0..1, default 0 | three.js gravity_lattice |  |
-| `/vj/datum` | Moves the thin blue light plane up and down the chasm between the towers. | 0..1, default 0.5 | three.js gravity_lattice |  |
-| `/vj/glow` | Makes the blue light plane and the edges it lights brighter. | 0..1, default 0.4 | three.js gravity_lattice |  |
-| `/vj/key` | Swings the main light across the towers, from grazing left (0) to grazing right (1). | 0..1, default 0.35 | three.js gravity_lattice |  |
+| `/vj/shear` | Pulls the slab towers apart into floating, cantilevered blocks; 0 keeps them solid. | 0..1, default 0.15 | three.js gravity_lattice and native_set |  |
+| `/vj/collapse` | Lets slabs break loose and fall in a wave down the towers, then stack back. | 0..1, default 0 | three.js gravity_lattice and native_set |  |
+| `/vj/datum` | Moves the thin blue light plane up and down the chasm between the towers. | 0..1, default 0.5 | three.js gravity_lattice and native_set |  |
+| `/vj/glow` | Makes the blue light plane and the edges it lights brighter. | 0..1, default 0.4 | three.js gravity_lattice and native_set |  |
+| `/vj/key` | Swings the main light across the towers, from grazing left (0) to grazing right (1). | 0..1, default 0.35 | three.js gravity_lattice and native_set |  |
 
 </details>
 

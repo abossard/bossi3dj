@@ -85,28 +85,43 @@ def analysis_js():
     return "\n".join(lines).encode()
 
 
-def input_project():
-    b = mp.Builder(audio_device="BlackHole 2ch", osc_in=19380, syphon="STUDIO_INPUT")
+def input_project(native_rows=None):
+    native = native_rows is not None
+    b = mp.Builder(audio_device="BlackHole 2ch", osc_in=11111 if native else 19380,
+                   syphon="MAGIC_OUT" if native else "STUDIO_INPUT")
     for name, src, value, ops in globals_for_input():
         if src and src[0] == "audio":
             src = f"audio:Source 0:{src[1]}:{src[2]}"
         elif src and src[0] in ("global", "osc"):
             src = f"{src[0]}:{src[1]}"
         b.glob(name, value, src, [(kind, expr if kind == "Expression" else param) for kind, param, expr in ops])
-    scene = b.scene("Studio input")
+    scene = b.scene("Three Live" if native else "Studio input")
     nodes = []
-    for key, name in CONTROLS.items():
-        limit = 1.5 if key == "shock" else 1
+    rows = native_rows if native else [{"address": "/vj/" + key, "max": 1.5 if key == "shock" else 1}
+                                       for key in CONTROLS]
+    for row in rows:
+        key = row["address"].removeprefix("/vj/")
+        name = CONTROLS.get(key)
+        limit = row["max"]
+        expr = f"min({limit},max(0,x))"
+        if not name:
+            name = "Ctl" + "".join(token.capitalize() for token in key.split("_"))
+            b.glob(name, row["default"] / limit)
+            if row["kind"] == "int":
+                expr = f"floor(x*{limit + .999})"
         nodes.append(scene.node("OSCSender", {
-            "IP Addr.": "127.0.0.1", "Port": PORT, "Message": "/vj/" + key,
-            "Value": ("global:" + name, [("Expression", f"min({limit},max(0,x))")], 0)
+            "IP Addr.": "127.0.0.1", "Port": 9201 if native else PORT, "Message": row["address"],
+            "Value": ("global:" + name, [("Expression", expr)], 0)
         }))
-    meter = scene.node("Polygon", {"Sides": 64})
-    meter = scene.node("Scale", {"X": ("global:OutBass", [("Expression", ".06+.75*x")]), "X For All": 1},
-                       inputs=[meter])
-    meter = scene.node("ColorHSB", {"Hue": ("global:OutHue",), "Saturation": .7,
-                                   "Brightness": ("global:OutLevel",), "Override": 1}, inputs=[meter])
-    scene.output(meter, *nodes)
+    if native:
+        picture = scene.node("SyphonClient", {"Server": "THREE_LIVE - three-host"})
+    else:
+        meter = scene.node("Polygon", {"Sides": 64})
+        meter = scene.node("Scale", {"X": ("global:OutBass", [("Expression", ".06+.75*x")]), "X For All": 1},
+                           inputs=[meter])
+        picture = scene.node("ColorHSB", {"Hue": ("global:OutHue",), "Saturation": .7,
+                                         "Brightness": ("global:OutLevel",), "Override": 1}, inputs=[meter])
+    scene.output(picture, *nodes)
     root = b.build()
     if problems := mp.check(root):
         raise ValueError(problems)
