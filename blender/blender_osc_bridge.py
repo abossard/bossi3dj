@@ -120,6 +120,17 @@ SCALES = {
     '/vj/clip': ('int', 0, 255, None, None),
     '/vj/clip_frame': ('int', 0, 4095, None, None),
     '/vj/angle': ('int', 0, 7, None, None),
+    '/vj/city_view': ('int', 0, 9, None, None),
+    '/vj/rider': ('int', 0, 143, None, None),
+    '/vj/traffic': ('float', 0, 1, 0, 1),
+    '/vj/swarm': ('float', 0, 1, 0, 1),
+    '/vj/disrupt': ('trigger', 0, 1, None, None),
+    '/vj/signal': ('trigger', 0, 1, None, None),
+    '/vj/resonance': ('float', 0, 1, 0, 1),
+    '/vj/memory': ('float', 0, 1, 0, 1),
+    '/vj/homes': ('float', 0, 1, 0, 1),
+    '/vj/rain': ('float', 0, 1, 0, 1),
+    '/vj/city_glow': ('float', 0, 1, 0, 1),
 }
 # --- contract:end ---
 

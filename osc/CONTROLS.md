@@ -137,6 +137,17 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/clip_frame` | integer 0..4095, default 0 | robot scene only: the frame of the Clip on air, counted by Magic from the Clip's start; the Live Layers and the Camera Track follow it; the planet and the island do not read it | not used | not used |
 | `/vj/angle` | integer 0..7, default 0 | robot scene only: the Angle on air, the index into the Manifest's `angles` list; the scene replays that Angle's Camera Track; the planet and the island do not read it | not used | not used |
 | `/vj/live_layer` | integer 0..1, default 0 | sent by the robot scene to Magic (udp 127.0.0.1:9202): 2 Hz while `ROBOT_LIVE` draws, the value toggling 0/1 on each beat so every beat is a change; silence means the Live Layer stopped. No scene reads it | not used | not used |
+| `/vj/city_view` | integer 0..9, default 0 | Choose the Director or hold an individual view of the city. | not used | not used |
+| `/vj/rider` | integer 0..143, default 0 | Follow a specific vehicle by its fleet number. | not used | not used |
+| `/vj/traffic` | 0..1, default 0.47 | Set transport speed and demand on the city network. | not used | not used |
+| `/vj/swarm` | 0..1, default 0.58 | Set the density of light carriers that travel around the transit lanes. | not used | not used |
+| `/vj/disrupt` | trigger 0..1, default 0 | Close a busy link temporarily and let traffic find another route. | not used | not used |
+| `/vj/signal` | trigger 0..1, default 0 | Send one pulse from the station under observation. | not used | not used |
+| `/vj/resonance` | 0..1, default 0.61 | Set how strongly neighbouring blocks respond to incoming light. | not used | not used |
+| `/vj/memory` | 0..1, default 0.64 | Set how long the windows keep light after a wave. | not used | not used |
+| `/vj/homes` | 0..1, default 0.54 | Set the strength of warm light in occupied rooms and stations. | not used | not used |
+| `/vj/rain` | 0..1, default 0.36 | Set the intensity of rain and wet reflections in the streets. | not used | not used |
+| `/vj/city_glow` | 0..1, default 0.46 | Adjust the light from signs, passing vehicles and transit lines. | not used | not used |
 <!-- contract-table:end -->
 
 ## Driving a scene without Magic

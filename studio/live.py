@@ -85,7 +85,7 @@ def analysis_js():
     return "\n".join(lines).encode()
 
 
-def input_project(native_rows=None):
+def input_project(native_rows=None, *, city=False):
     native = native_rows is not None
     b = mp.Builder(audio_device="BlackHole 2ch", osc_in=magic.OSC_IN_PORT if native else 19380,
                    syphon="MAGIC_OUT" if native else "STUDIO_INPUT")
@@ -95,13 +95,15 @@ def input_project(native_rows=None):
         elif src and src[0] in ("global", "osc"):
             src = f"{src[0]}:{src[1]}"
         b.glob(name, value, src, [(kind, expr if kind == "Expression" else param) for kind, param, expr in ops])
-    scene = b.scene("Three Live" if native else "Studio input")
+    scene = b.scene("SYNTH-BORG" if city else "Three Live" if native else "Studio input")
     nodes = []
     rows = native_rows if native else [{"address": "/vj/" + key, "max": 1.5 if key == "shock" else 1}
                                        for key in CONTROLS]
     for row in rows:
         key = row["address"].removeprefix("/vj/")
         name = CONTROLS.get(key)
+        if city:
+            name = {"energy": "OutBuild", "signal": "OutDrop"}.get(key, name)
         limit = row["max"]
         expr = f"min({limit},max(0,x))"
         if not name:
@@ -114,7 +116,7 @@ def input_project(native_rows=None):
             "Value": ("global:" + name, [("Expression", expr)], 0)
         }))
     if native:
-        picture = scene.node("SyphonClient", {"Server": "THREE_LIVE - three-host"})
+        picture = scene.node("SyphonClient", {"Server": "CAM_OUT - Blender" if city else "THREE_LIVE - three-host"})
     else:
         meter = scene.node("Polygon", {"Sides": 64})
         meter = scene.node("Scale", {"X": ("global:OutBass", [("Expression", ".06+.75*x")]), "X For All": 1},

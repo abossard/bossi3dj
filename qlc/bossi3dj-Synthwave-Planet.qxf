@@ -199,6 +199,61 @@
   <Group Byte="0">Effect</Group>
   <Capability Min="0" Max="255">Which Angle is on air, as its index in the Manifest.</Capability>
  </Channel>
+ <Channel Name="City Camera (/vj/city_view)" Default="0">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="25">Director: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="26" Max="51">Orbit: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="52" Max="76">Approach: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="77" Max="102">Night Exchange: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="103" Max="127">Ride: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="128" Max="153">Street: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="154" Max="179">Platform: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="180" Max="204">Swarm: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="205" Max="230">Skyline: Choose the Director or hold an individual view of the city.</Capability>
+  <Capability Min="231" Max="255">Power grid: Choose the Director or hold an individual view of the city.</Capability>
+ </Channel>
+ <Channel Name="Rider (/vj/rider)" Default="0">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Follow a specific vehicle by its fleet number.</Capability>
+ </Channel>
+ <Channel Name="Traffic (/vj/traffic)" Default="120">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Set transport speed and demand on the city network.</Capability>
+ </Channel>
+ <Channel Name="Swarm (/vj/swarm)" Default="148">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Set the density of light carriers that travel around the transit lanes.</Capability>
+ </Channel>
+ <Channel Name="Disrupt (/vj/disrupt)" Default="0">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="127">off</Capability>
+  <Capability Min="128" Max="255">fire once, harder the higher: Close a busy link temporarily and let traffic find another route.</Capability>
+ </Channel>
+ <Channel Name="Signal (/vj/signal)" Default="0">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="127">off</Capability>
+  <Capability Min="128" Max="255">fire once, harder the higher: Send one pulse from the station under observation.</Capability>
+ </Channel>
+ <Channel Name="Resonance (/vj/resonance)" Default="156">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Set how strongly neighbouring blocks respond to incoming light.</Capability>
+ </Channel>
+ <Channel Name="Memory (/vj/memory)" Default="163">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Set how long the windows keep light after a wave.</Capability>
+ </Channel>
+ <Channel Name="Homes (/vj/homes)" Default="138">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Set the strength of warm light in occupied rooms and stations.</Capability>
+ </Channel>
+ <Channel Name="Rain (/vj/rain)" Default="92">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Set the intensity of rain and wet reflections in the streets.</Capability>
+ </Channel>
+ <Channel Name="City glow (/vj/city_glow)" Default="117">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Adjust the light from signs, passing vehicles and transit lines.</Capability>
+ </Channel>
  <Mode Name="Synthwave">
   <Channel Number="0">Light Level (/vj/level)</Channel>
   <Channel Number="1">Bass (/vj/bass)</Channel>
@@ -242,6 +297,17 @@
   <Channel Number="39">Clip (/vj/clip)</Channel>
   <Channel Number="40">Clip Frame (/vj/clip_frame)</Channel>
   <Channel Number="41">Angle (/vj/angle)</Channel>
+  <Channel Number="42">City Camera (/vj/city_view)</Channel>
+  <Channel Number="43">Rider (/vj/rider)</Channel>
+  <Channel Number="44">Traffic (/vj/traffic)</Channel>
+  <Channel Number="45">Swarm (/vj/swarm)</Channel>
+  <Channel Number="46">Disrupt (/vj/disrupt)</Channel>
+  <Channel Number="47">Signal (/vj/signal)</Channel>
+  <Channel Number="48">Resonance (/vj/resonance)</Channel>
+  <Channel Number="49">Memory (/vj/memory)</Channel>
+  <Channel Number="50">Homes (/vj/homes)</Channel>
+  <Channel Number="51">Rain (/vj/rain)</Channel>
+  <Channel Number="52">City glow (/vj/city_glow)</Channel>
  </Mode>
  <Physical>
   <Bulb Type="" Lumens="0" ColourTemperature="0"/>

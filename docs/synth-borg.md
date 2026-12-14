@@ -2,6 +2,8 @@
 
 [4] Rebuild the Synthwave Planet Scene as the first world in a living Star System. One industrial city covers the entire Planet. Preserve the island, the earlier Planet and the last prepared show. Make the new edition selectable in Show Studio.
 
+[4] Each performance is a first encounter. Keep the geography recognisable. Start the living systems from a fresh state and let traffic, stored light and local recovery change the next response. Do not require a second VJ, an audience panel or a repeated show. The central test is whether the pulse beneath the cold surface can be followed by eye.
+
 ## The picture to earn
 
 [4] The audience sees the weight of centuries of construction. A line crosses an almost black Planet. The On-Air Camera follows that line down past a broken cloud deck and a freight interchange. Down here a late car is bringing people home. One warm platform answers the music. Light passes from block to block, crosses a district boundary and remains in a handful of windows after the beat has gone. Pull back. The line from orbit is the route we just travelled.
@@ -18,7 +20,7 @@
 
 ## Order of work
 
-1. [1 target] Build a repeatable rehearsal before the city. Freeze the shot list, seed, route, lighting cues, camera motion and pass rules. Record a quiet run, a performance and a time-shifted comparison. Save the seed, input hash and camera state with the results.
+1. [1 target] Build an observation tool before the city. Follow a pulse and a vehicle across several independent runs. Measure propagation, delay, recovery, local variation and residual light. Retain a short reproducible sample for fault diagnosis only. A show never depends on a recorded timeline.
 2. [2 target] Review all supplied references. Compare several original studies using the same camera. Select the strongest skyline, negative space and depth. Record specific reasons to retain or reject each. Give the winning design a history of settlement, power, transport, maintenance, decay and renewal.
 3. [1 target] Generate one continuous city from a hierarchy of spherical cells, districts, streets, lots, towers, service layers and inhabited detail. Use shared boundaries and stable IDs. Reserve space for public transport, light wells, heavy industry, water and maintenance. Test the same district in orbit, at the horizon, above the roofs and inside a canyon before growing the full city.
 4. [1 target] Make density follow access, generation, age and demand. Use scale-dependent geometry, shared modules, procedural materials, distance culling and filtered far lights. Carry the same landmark and light field across detail levels. Build weather and wet reflections into the space between structures. Protect silhouettes and dark areas.
@@ -27,13 +29,13 @@
 7. [1 target] Simulate stored power, demand, delayed transmission, recovery and decay. Keep essential transport and windows alive in silence. Let bass feed infrastructure, rhythm travel along the routes, and a release reconnect a district. Preserve local memory through the next quiet passage. Test what each wire changes and how much headroom remains at the peak.
 8. [1 target] Choreograph a continuous orbit-to-street journey, a vehicle follow, a low architectural view and a return to orbit. Check clearance against actual roof, bridge and street geometry. Preserve direct camera control. The performer must be able to hold a view and return to the musical performance.
 9. [1 target] Integrate the edition into the generator, runtime, Magic mapping, controller, build targets, Studio previews, change detection, PREPARE SHOW and launcher. Check a clean build and a relocated bundle. Test a missing input on a copy. Leave prior shows intact. Commit only the changes for this work and publish them to main.
-10. [1 target] Rehearse the final package. Inspect the delivered frames at the show resolution. Capture motion, the weakest frames, the camera and traffic traces, frame timing and event logs. A reviewer independent of the author must assess the same fixed criteria each round. Repeat after corrections. Report limitations honestly.
+10. [1 target] Rehearse the final package. Inspect the delivered frames at the show resolution. Capture motion, the weakest frames, the camera and traffic traces, frame timing and event logs. Use the same visual criteria for each internal review. Report limitations honestly.
 
 ## Acceptance
 
-- [1 target] A fixed seed recreates the same districts, destinations, routes and landmarks. Another seed changes the city while preserving connectivity. The landmark at the end of the approach has the same ID and position as its orbital source.
+- [1 target] Geography and positions persist across starts. Routes and light histories diverge. An explicit diagnostic seed reproduces a short sample. The landmark at the end of the approach has the same ID and position as its orbital source.
 - [1 target] Vehicles reach named stops and exchange load. A temporary closure produces a valid alternate route or a safe wait. Reject unexplained jumps, wall crossings, permanent deadlock and missing targets. Verify the simulation at different update rates.
 - [1 target] Check the rebuilt scene, OSC delivery, camera transitions, collision clearance, temporal stability, control response and actual Syphon output. Compare frame times against the original on the same Mac. Publish performance numbers only when the machine permits a valid measurement.
 - [2 target] Review full-resolution crops and moving samples. Reject flat carpets of windows, repeated skylines, visible patch borders, flashing detail, fog walls, clipping, unreadable traffic or a uniform global brightness pulse.
-- [1 target] A reviewer can follow the landmark and the vehicle without labels. A muted sequence still shows a working city. In a blind comparison of matched and shifted music, listeners can identify the stronger connection. Ask what changed emotionally without supplying the intended answer. Keep human listening and second-Mac signoff open until actually observed.
+- [1 target] The landmark and the vehicle remain recognisable without labels. A muted sequence still shows a working city. On a quiet input the pulse remains visible in small details. A stronger input travels through connected places and leaves a measurable trace. Check that distant places peak later and that two runs do not produce the same picture. Do not infer an audience response from these measurements.
 - [3] Keep review scripts in the repository. Keep raw captures, private references, diagnostics and temporary builds out of Git. A process exit, frame count or artist opinion alone does not establish a pass.

@@ -117,11 +117,11 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
-| `/vj/level` | The sun and its glow get stronger the louder the music is. | 0..1, default 0.5 | both | <img src="docs/images/readme/osc/level-blender.jpg" width="360" alt="/vj/level, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/level-godot.jpg" width="360" alt="/vj/level, Godot: low | high"><br><sub>Godot, low | high</sub> |
-| `/vj/bass` | Bass makes things hit harder: the glowing ground net and waterline in Blender, the shake and dust of each footfall in Godot. | 0..1, default 0 | both | <img src="docs/images/readme/osc/bass-blender.jpg" width="360" alt="/vj/bass, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/beat` | Pulses on every beat: pyramid edges, stars and water glints in Blender, footfalls and dust puffs in Godot. | 0..1, default 0 | both | <img src="docs/images/readme/osc/beat-blender.jpg" width="360" alt="/vj/beat, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/hue` | Turns all colours around the colour wheel. | 0..1, default 0 | Blender | <img src="docs/images/readme/osc/hue-blender.jpg" width="360" alt="/vj/hue, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/intensity` | Makes the whole picture brighter or darker. | 0..1, default 0.5 | both | <img src="docs/images/readme/osc/intensity-blender.jpg" width="360" alt="/vj/intensity, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/intensity-godot.jpg" width="360" alt="/vj/intensity, Godot: low | high"><br><sub>Godot, low | high</sub> |
+| `/vj/level` | The sun and its glow get stronger the louder the music is. | 0..1, default 0.5 | Godot, Blender planet and island and borg | <img src="docs/images/readme/osc/level-blender.jpg" width="360" alt="/vj/level, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/level-godot.jpg" width="360" alt="/vj/level, Godot: low | high"><br><sub>Godot, low | high</sub> |
+| `/vj/bass` | Bass makes things hit harder: the glowing ground net and waterline in Blender, the shake and dust of each footfall in Godot. | 0..1, default 0 | Godot, Blender planet and island and borg | <img src="docs/images/readme/osc/bass-blender.jpg" width="360" alt="/vj/bass, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/beat` | Pulses on every beat: pyramid edges, stars and water glints in Blender, footfalls and dust puffs in Godot. | 0..1, default 0 | Godot, Blender planet and island and borg | <img src="docs/images/readme/osc/beat-blender.jpg" width="360" alt="/vj/beat, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/hue` | Turns all colours around the colour wheel. | 0..1, default 0 | Blender planet and island and borg | <img src="docs/images/readme/osc/hue-blender.jpg" width="360" alt="/vj/hue, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/intensity` | Makes the whole picture brighter or darker. | 0..1, default 0.5 | Godot, Blender planet and island and borg | <img src="docs/images/readme/osc/intensity-blender.jpg" width="360" alt="/vj/intensity, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/intensity-godot.jpg" width="360" alt="/vj/intensity, Godot: low | high"><br><sub>Godot, low | high</sub> |
 | `/vj/strobe` | Flashes the picture to white; higher means a stronger flash. | 0..1, default 0 | Blender | <img src="docs/images/readme/osc/strobe-blender.jpg" width="360" alt="/vj/strobe, Blender: low | high"><br><sub>Blender, low | high</sub> |
 
 </details>
@@ -146,7 +146,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | `/vj/sun` | Lifts the sun up the sky and makes it bigger; 0 sinks it below the horizon. | 0..1, default 1 | Blender | <img src="docs/images/readme/osc/sun-blender.jpg" width="360" alt="/vj/sun, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/moon` | Makes the moon bigger or smaller. | 0..1, default 1 | Blender | <img src="docs/images/readme/osc/moon-blender.jpg" width="360" alt="/vj/moon, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/moon_phase` | Changes the shape of the moon from new through half to full. | 0..1, default 1 | Blender | <img src="docs/images/readme/osc/moon_phase-blender.jpg" width="360" alt="/vj/moon_phase, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/stars` | Fades the stars in or out. | 0..1, default 1 | Blender | <img src="docs/images/readme/osc/stars-blender.jpg" width="360" alt="/vj/stars, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/stars` | Fades the stars in or out. | 0..1, default 1 | Blender planet and island and borg | <img src="docs/images/readme/osc/stars-blender.jpg" width="360" alt="/vj/stars, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/night` | Turns day into night: 0 is day, a quarter is sunset, half is twilight, 1 is night. | 0..1, default 0 | Blender | <img src="docs/images/readme/osc/night-blender.jpg" width="360" alt="/vj/night, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/nebula` | Fades in the coloured cloud in the night sky. | 0..1, default 1 | Blender | <img src="docs/images/readme/osc/nebula-blender.jpg" width="360" alt="/vj/nebula, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/eclipse` | Lines the moon up with the sun and the planet for an eclipse. | 0..1, default 0 | Blender planet | <img src="docs/images/readme/osc/eclipse-blender.jpg" width="360" alt="/vj/eclipse, Blender: low | high"><br><sub>Blender, low | high</sub> |
@@ -173,7 +173,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
-| `/vj/fog` | More fog near the ground; at 1 it is dense autumn fog. | 0..1, default 0.35 | both | <img src="docs/images/readme/osc/fog-blender.jpg" width="360" alt="/vj/fog, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/fog-godot.jpg" width="360" alt="/vj/fog, Godot: low | high"><br><sub>Godot, low | high</sub> |
+| `/vj/fog` | More fog near the ground; at 1 it is dense autumn fog. | 0..1, default 0.35 | Godot, Blender planet and island and borg | <img src="docs/images/readme/osc/fog-blender.jpg" width="360" alt="/vj/fog, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/fog-godot.jpg" width="360" alt="/vj/fog, Godot: low | high"><br><sub>Godot, low | high</sub> |
 | `/vj/fog_height` | Makes the fog bank taller or lower. | 0..1, default 0.41 | both | <img src="docs/images/readme/osc/fog_height-blender.jpg" width="360" alt="/vj/fog_height, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/fog_height-godot.jpg" width="360" alt="/vj/fog_height, Godot: low | high"><br><sub>Godot, low | high</sub> |
 | `/vj/fog_glow` | Makes the fog glow by itself. | 0..1, default 0.3 | Blender | <img src="docs/images/readme/osc/fog_glow-blender.jpg" width="360" alt="/vj/fog_glow, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/fog_hue` | Tints the fog pink, violet or cyan. | 0..1, default 0 | Blender | <img src="docs/images/readme/osc/fog_hue-blender.jpg" width="360" alt="/vj/fog_hue, Blender: low | high"><br><sub>Blender, low | high</sub> |
@@ -181,7 +181,7 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | `/vj/fog_scale` | Makes the fog clouds bigger or smaller. | 0..1, default 0.25 | Blender | <img src="docs/images/readme/osc/fog_scale-blender.jpg" width="360" alt="/vj/fog_scale, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/fog_speed` | Makes the wind push the fog along faster. | 0..1, default 0.25 | Blender | <img src="docs/images/readme/osc/fog_speed-blender.jpg" width="360" alt="/vj/fog_speed, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/fog_beat` | Makes the fog pump with the beat. | 0..1, default 0.5 | Blender | <img src="docs/images/readme/osc/fog_beat-blender.jpg" width="360" alt="/vj/fog_beat, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/haze` | Adds or removes the soft haze toward the horizon. | 0..1, default 1 | both | <img src="docs/images/readme/osc/haze-blender.jpg" width="360" alt="/vj/haze, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/haze-godot.jpg" width="360" alt="/vj/haze, Godot: low | high"><br><sub>Godot, low | high</sub> |
+| `/vj/haze` | Adds or removes the soft haze toward the horizon. | 0..1, default 1 | Godot, Blender planet and island and borg | <img src="docs/images/readme/osc/haze-blender.jpg" width="360" alt="/vj/haze, Blender: low | high"><br><sub>Blender, low | high</sub><br><img src="docs/images/readme/osc/haze-godot.jpg" width="360" alt="/vj/haze, Godot: low | high"><br><sub>Godot, low | high</sub> |
 
 </details>
 
@@ -191,13 +191,13 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
 | `/vj/cam` | Cuts to camera number N; 0 is the first shot. | integer 0..11, default 0 | Godot, Blender island | <img src="docs/images/readme/osc/cam-blender.jpg" width="360" alt="/vj/cam, Blender: the shots"><br><sub>Blender, the shots</sub><br><img src="docs/images/readme/osc/cam-godot.jpg" width="360" alt="/vj/cam, Godot: the shots"><br><sub>Godot, the shots</sub> |
-| `/vj/cam_speed` | Makes the camera drift and fly faster or slower. | 0..1, default 0.25 | Blender | <img src="docs/images/readme/osc/cam_speed-blender.jpg" width="360" alt="/vj/cam_speed, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/cam_speed` | Makes the camera drift and fly faster or slower. | 0..1, default 0.25 | Blender planet and island and borg | <img src="docs/images/readme/osc/cam_speed-blender.jpg" width="360" alt="/vj/cam_speed, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/path` | Picks how the camera moves: 0 orbit the target, 1 follow the land, 2 rise and descend, 3 vantage with a slow push. | integer 0..3, default 0 | Blender planet |  |
 | `/vj/target` | Picks what the camera looks at: 0 pyramids, 1 lake, 2 river, 3 coast, 4 moon, 5 sun, 6 planet. | integer 0..6, default 0 | Blender planet |  |
-| `/vj/height` | Lifts the camera from just over the ground (0) to space with the whole Planet in frame (1). | 0..1, default 0.3 | Blender planet |  |
+| `/vj/height` | Lifts the camera from just over the ground (0) to space with the whole Planet in frame (1). | 0..1, default 0.3 | Blender planet and borg |  |
 | `/vj/blend` | How long a change of path or target flies; 0 cuts at once. | 0..1, default 0.5 | Blender planet | <img src="docs/images/readme/osc/blend-blender.jpg" width="360" alt="/vj/blend, Blender: low | high"><br><sub>Blender, low | high</sub> |
-| `/vj/takeover` | How long a control you touched stays yours before the music steers it again. | 0..1, default 0.33 | Blender |  |
-| `/vj/energy` | Makes the camera move harder, from a slow wide glide to faster, tighter moves. | 0..1, default 0.3 | Blender planet | <img src="docs/images/readme/osc/energy-blender.jpg" width="360" alt="/vj/energy, Blender: low | high"><br><sub>Blender, low | high</sub> |
+| `/vj/takeover` | How long a control you touched stays yours before the music steers it again. | 0..1, default 0.33 | Blender planet and island and borg |  |
+| `/vj/energy` | Makes the camera move harder, from a slow wide glide to faster, tighter moves. | 0..1, default 0.3 | Blender planet and borg | <img src="docs/images/readme/osc/energy-blender.jpg" width="360" alt="/vj/energy, Blender: low | high"><br><sub>Blender, low | high</sub> |
 | `/vj/orbit` | Moves the camera from a close skim over the rings (0) to the whole planet and its rings in frame (1). | 0..1, default 0.35 | three.js swarm and native_set |  |
 | `/vj/scene` | Cuts to a live view in Three Live. The Crossing is 0. Gravity Lattice is 12. | integer 0..12, default 0 | three.js native_set |  |
 | `/vj/flight_auto` | 1 starts each crossing automatically. 0 waits at the landing site for Launch or Drop. | integer 0..1, default 1 | three.js native_set |  |
@@ -225,9 +225,9 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 
 | Address | What you see | Wire | Scene | Picture |
 |---|---|---|---|---|
-| `/vj/shock` | A shock wave runs over the land once; in Godot the giant shakes while the Wanderer is on it. | trigger 0..1.5, default 0 | both | <img src="docs/images/readme/osc/shock-blender.jpg" width="360" alt="/vj/shock, Blender: before | during"><br><sub>Blender, before | during</sub><br><img src="docs/images/readme/osc/shock-godot.jpg" width="360" alt="/vj/shock, Godot: before | during"><br><sub>Godot, before | during</sub> |
+| `/vj/shock` | A shock wave runs over the land once; in Godot the giant shakes while the Wanderer is on it. | trigger 0..1.5, default 0 | Godot, Blender planet and island and borg | <img src="docs/images/readme/osc/shock-blender.jpg" width="360" alt="/vj/shock, Blender: before | during"><br><sub>Blender, before | during</sub><br><img src="docs/images/readme/osc/shock-godot.jpg" width="360" alt="/vj/shock, Godot: before | during"><br><sub>Godot, before | during</sub> |
 | `/vj/meteor` | A shooting star crosses the sky. | trigger 0..1, default 0 | Blender | <img src="docs/images/readme/osc/meteor-blender.jpg" width="360" alt="/vj/meteor, Blender: before | during"><br><sub>Blender, before | during</sub> |
-| `/vj/hit` | A quick surge of speed with a wide-angle kick on the camera. | trigger 0..1, default 0 | Blender planet | <img src="docs/images/readme/osc/hit-blender.jpg" width="360" alt="/vj/hit, Blender: before | during"><br><sub>Blender, before | during</sub> |
+| `/vj/hit` | A quick surge of speed with a wide-angle kick on the camera. | trigger 0..1, default 0 | Blender planet and borg | <img src="docs/images/readme/osc/hit-blender.jpg" width="360" alt="/vj/hit, Blender: before | during"><br><sub>Blender, before | during</sub> |
 | `/vj/launch` | Starts a crossing from the ground. The bird continues its route if it is already flying. | trigger 0..1, default 0 | three.js native_set |  |
 | `/vj/pulse` | Sends a short impulse through the current scene without changing the flight schedule. | trigger 0..1, default 0 | three.js native_set |  |
 
@@ -344,6 +344,25 @@ Any OSC sender can drive a scene: send one float per message to udp 127.0.0.1:92
 | `/vj/flow` | Sets the speed of fluid moving under the skin. | 0..1, default 0.52 | three.js native_set |  |
 | `/vj/veins` | Controls the light in the channels that carry each pressure pulse. | 0..1, default 0.68 | three.js native_set |  |
 | `/vj/iridescence` | Changes the angle-dependent colour of the wet film. | 0..1, default 0.5 | three.js native_set |  |
+
+</details>
+
+<details>
+<summary><b>SYNTH-BORG</b> (11)</summary>
+
+| Address | What you see | Wire | Scene | Picture |
+|---|---|---|---|---|
+| `/vj/city_view` | Choose the Director or hold an individual view of the city. | integer 0..9, default 0 | Blender borg |  |
+| `/vj/rider` | Follow a specific vehicle by its fleet number. | integer 0..143, default 0 | Blender borg |  |
+| `/vj/traffic` | Set transport speed and demand on the city network. | 0..1, default 0.47 | Blender borg |  |
+| `/vj/swarm` | Set the density of light carriers that travel around the transit lanes. | 0..1, default 0.58 | Blender borg |  |
+| `/vj/disrupt` | Close a busy link temporarily and let traffic find another route. | trigger 0..1, default 0 | Blender borg |  |
+| `/vj/signal` | Send one pulse from the station under observation. | trigger 0..1, default 0 | Blender borg |  |
+| `/vj/resonance` | Set how strongly neighbouring blocks respond to incoming light. | 0..1, default 0.61 | Blender borg |  |
+| `/vj/memory` | Set how long the windows keep light after a wave. | 0..1, default 0.64 | Blender borg |  |
+| `/vj/homes` | Set the strength of warm light in occupied rooms and stations. | 0..1, default 0.54 | Blender borg |  |
+| `/vj/rain` | Set the intensity of rain and wet reflections in the streets. | 0..1, default 0.36 | Blender borg |  |
+| `/vj/city_glow` | Adjust the light from signs, passing vehicles and transit lines. | 0..1, default 0.46 | Blender borg |  |
 
 </details>
 
