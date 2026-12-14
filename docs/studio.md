@@ -15,29 +15,39 @@ If preparation fails, open **Activity** for the first error. Restore missing inp
 
 ### Live visuals
 
-- [1] Open [Live](http://127.0.0.1:8770/films/?scene=dawn_carrier&live=1). Choose Dawn Carrier, Armillary, Magnetar, Roche or Superbloom. Change scenes without stopping the music. Full screen shows the picture alone.
+- [1] Open [The Crossing](http://127.0.0.1:8770/films/?scene=crossing&live=1). Change scenes without stopping the music. Full screen shows the picture alone.
 - [1] **Audio input** requests browser permission. Choose a microphone, mixer or virtual audio device. Check the Level, Bass and Beat meters. Studio does not send the input back to the speakers. **Stop** releases the input.
 - [1] **Open track** plays a local audio file. Use the audio controls to pause or seek. Studio analyses the sound on the device. Leaving Live stops playback.
 - [1] **Magic OSC** receives controls on UDP `127.0.0.1:19377`. If Magic is already running the Studio soundcheck, the meters follow its synthetic signal. For live music, save your work in Magic and open [Studio input.magic](http://127.0.0.1:8770/films/Studio-input.magic). Route your player to BlackHole 2ch. The Magic window shows an input meter. Use the browser for the picture. Stop the receiver before you run **Record test mix**. Both use the same test port.
 - [2] Moving **Build** takes manual control. Select **Follow build** to return control to the input. Press **Drop** for an immediate release. Kicks produce short accents. A full Drop opens the wings or releases the particles.
 - [3] The browser feeds five frequency bands into the analysis equations from `magic/synthwave_magic.py`. Sampling and smoothing can differ from Magic. The scenes receive controls only. To use Magic's own analysis, select **Magic OSC**.
 
+#### The Crossing
+
+- [1] **Auto flight** starts a round trip. Turn it off to wait at the next landing. Press **Launch** or send a Drop to start the flight. During flight, **Pulse** disturbs the orbital dust. It does not restart the flight.
+- [1] Select **Escort** for a wide view of the bird. Select **Chase** to follow it toward the next world. **Worlds** shows both planets. **Detail** follows the solar wheel. The last six cameras look at the Swarm while the flight continues. In full screen, keys 1 to 9 select the first nine views. Space fires the current cue.
+- [1] For Swarm alone, open [Rings](http://127.0.0.1:8770/films/?scene=kepler&live=1). Drag across the rings to pull debris toward the pointer. Release to send a wave through the dust. Try **Eclipse** for the crescent, **Skim** for a low pass or **Polar** for the gaps in the rings.
+- [1] [All four live](http://127.0.0.1:8770/films/?scene=all&live=1) sends the same music controls to Armillary, Magnetar, Roche and Superbloom on each frame. The **Original** button is available when the original Swarm build is installed. Use its **Orbit** and **Sun** sliders to set distance and light.
+- [3] Each crossing lasts 24 seconds. The bird accelerates for four seconds, coasts for sixteen under the gravity of two fixed planets, then brakes for four. The model uses scene units. It does not predict a real spacecraft trajectory.
+- [3] The belt has 163,840 grains on elliptical orbits. Another 24,576 fragments respond to gravity, impulses and contact with the moving wing spans. The live simulation damps radial and vertical motion. A separate pool holds up to 8,192 exhaust and landing particles.
+
 #### Native show
 
-- [1] In the checkout with the Three Show host and Magic generator, select [Dawn Carrier + Swarm](http://127.0.0.1:8770/#carrier-swarm). Set the opening mix. Select **Build project**, then **PREPARE SHOW**. Take the whole folder to the show Mac. The show needs Magic 3, BlackHole 2ch, WebGPU and Apple silicon.
+- [1] In the checkout with the Three Show host and Magic generator, select [The Crossing + Swarm](http://127.0.0.1:8770/#carrier-swarm). Set the opening mix. Select **Build project**, then **PREPARE SHOW**. Take the whole folder to the show Mac. The show needs Magic 3, BlackHole 2ch, WebGPU and Apple silicon.
 - [3] Save your work and close Magic before opening **Start Show.app**. The launcher checks the files before it opens `carrier-swarm.magic`. Keep the launcher open during playback. Check the audio route and projector at soundcheck.
-- [2] Magic sends OSC to the native host on UDP 9201. Scene A is Dawn Carrier on `PLANET_OUT`. Scene B starts with Armillary on `COLOSSUS_OUT`. Each Drop advances B to Magnetar, Roche, Superbloom and back to Armillary. Use **SceneMix** in Magic to crossfade from A at 0 to B at 1. The browser and its OSC receiver are unnecessary on the show Mac.
+- [2] Magic sends OSC to the native host on UDP 9201. Scene A is The Crossing on `PLANET_OUT`. The bird and rings share one 3D scene. Scene B starts with Armillary on `COLOSSUS_OUT`. Each Drop advances B to Magnetar, Roche, Superbloom and back to Armillary. Use **SceneMix** in Magic to crossfade from A at 0 to B at 1. The browser and its OSC receiver are unnecessary on the show Mac.
 - [2] The [scene A](http://127.0.0.1:9210/) and [scene B](http://127.0.0.1:9211/) control pages are available while the native show runs. Use the Drop control on scene B to change the formation manually. A Studio soundcheck recording uses its own mix. The player labels a recording that differs from the saved opening.
 
 ### Three Show films
 
-- [1] Select **Films & live visuals** in Show Studio. The [player](http://127.0.0.1:8770/films/) starts with Dawn Carrier. Select **Eclipse** to see the first strike. Select **Wings** to jump to 47.67 s. Use the left and right arrow keys to step through the film one frame at a time.
+- [1] Select **Films & live visuals** in Show Studio. The [player](http://127.0.0.1:8770/films/) starts with The Crossing. Select **Worlds** to see the route or **Impact** to jump to the first ring pass. The original walk is under **Dawn Carrier**. Use the left and right arrow keys to step through the film one frame at a time.
 - [1] Select a Swarm film, then **Compare**. Choose another film or [All four](http://127.0.0.1:8770/films/?scene=armillary&compare=all). The views come from one video. Each panel is 960 × 540. Select **Film** to inspect one version at full size. Select **All four** to download the complete grid at 1080p.
 - [1] Select **Live** to load the 3D scene. Use **Director**, **Wide**, **Close** or **Orbit**. Preview controls leave the current Magic project and prepared shows unchanged.
-- [2] The silent films run at 60 frames per second. At 128 BPM in 4/4, Dawn Carrier lasts 32 bars. Each Swarm loop lasts 8 bars. Studio plays the 1080p MP4. **Download 4K** appears when the checked master is on this Mac. Other checkouts offer **Download 1080p**.
+- [2] The silent films run at 60 frames per second. At 128 BPM in 4/4, each full scene lasts 32 bars. Each Swarm variation lasts 8 bars. Studio plays the 1080p MP4. **Download 4K** appears when the checked master is on this Mac. Other checkouts offer **Download 1080p**.
 
 | Film | What to watch | Render ID |
 |---|---|---|
+| [The Crossing](http://127.0.0.1:8770/films/?scene=crossing) | The wings open. The bird crosses the orbital stream and lands on the dark planet. Follow the wake on the return flight. | `crossing` |
 | [Dawn Carrier](http://127.0.0.1:8770/films/?scene=dawn_carrier) | The sun closes behind the shutter. A footfall sends a wave across the planet. The second release opens both wings. | `dawn_carrier` |
 | [Armillary](http://127.0.0.1:8770/films/?scene=armillary) | Five rings fold into a belt and open on different axes. | `armillary` |
 | [Magnetar](http://127.0.0.1:8770/films/?scene=magnetar) | Blue loops carry particles between the poles. Two jets extend past the crescent. | `magnetar` |
