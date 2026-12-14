@@ -116,3 +116,17 @@
 - [1] `make test` passed with the new scene in the page contract cases. The test that replaces an open Magic project stayed disabled. The Godot checks reported 430 passes, 22 effects and no errors. Godot logged one leaked object at exit.
 - [2] `make verify` passed the Star System and Flight checks. The earlier Path Camera exceeded the top speed limit, 2.818 rad/s against 0.945. The unmodified files from `a649a22a` reproduced that result with `blender/review/verify_paths.py`. SYNTH-BORG runs its own camera. Leave the previous Planet unchanged.
 - [2] The verified folder is live in the existing Blender window. The handover used the Blender Lab MCP to protect the unsaved scene. Three captures each from `CAM_OUT - Blender` and `MAGIC_OUT - Magic` showed changing, upright pictures. The Magic window title query did not complete. The project sent 15 control packets. The first BlackHole tone produced no bass response. Check the signal path separately.
+
+### Live sound
+
+- [2] The 56 Hz test reached BlackHole 2ch. The Magic project sent its initial controls and then stayed at zero bass. A temporary version on private ports confirmed that the Magic clock advanced while both input levels remained at zero. The previous track numbering gave the same result.
+- [2] A five-band measurement sent through OSC activated the same Magic expressions. The compiled Mac meter repeated that test. The first measurement and the compiled version both drove the bass and beat controls up to 1.0.
+- [3] The launcher starts the signed meter with Magic. It selects the BlackHole 2ch device ID, measures two channels in 2,048-sample windows and sends the stronger channel for each of five bands. It saves no audio and never selects a physical input. The Magic project keeps its native inputs. Verify the 23-file show with `.venv/bin/python tools/magic_audio_probe.py --borg` between performances, with no music playing.
+
+### Metered release 7d295e5d7b95
+
+- [1] The browser selected the project, played the matching rehearsal, created a ZIP, downloaded it and verified the 23 files and signatures in a new folder. The relocated Magic project and the compiled meter matched the live copies byte for byte.
+- [1] The 56 Hz tone went through BlackHole 2ch, the meter and Magic to the live Blender scene. Bass rose from zero to 1.0 and returned below 0.001. The check counted 2,114 incoming OSC packets, zero errors and 165 new Syphon frames. No physical input or output setting changed.
+- [2] The new silent rehearsal used seed 2708070858. It recorded 66 arrivals, 62 waves, 17 reroutes and six closure events. All ten camera samples retained 12 hue ranges. Four of the 1,272 capture slots repeated. All 254 sampled pairs changed. No frame was black.
+- [2] Repeated the visual check on the camera, the Magic return, the controllers and the Studio views. The passenger silhouette, open door, car lights and stepped interchange were distinct. The amber and green groups remained visible. No control overlay was present in the output.
+- [1] `make test` passed again. The earlier Path Camera limit remains a separate failure in `make verify`. The test did not replace the unsaved Blender file or measure a cold start on another Mac. Use the complete extracted folder at the venue.

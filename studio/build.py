@@ -115,6 +115,10 @@ def borg_authoring(rows):
 def stage_blender(p, out, rows=None, authoring_only=False):
     base = out/"blender/scenes"
     if p["id"] == "borg":
+        meter = out/"Runtime/MacOS/borg-meter"
+        meter.parent.mkdir(parents=True, exist_ok=True)
+        run("swiftc", "-O", ROOT/"studio/BorgMeter.swift", "-o", meter)
+        run("codesign", "--force", "--sign", "-", meter)
         for source in borg_files():
             copy(source, out/source.relative_to(ROOT))
         scene = out/BORG_BLEND
@@ -167,6 +171,8 @@ def stage_launcher(out):
     info = dict(CFBundleExecutable="Start Show", CFBundleIdentifier="com.bossi3dj.show",
                 CFBundleName="Start Show", CFBundlePackageType="APPL", CFBundleVersion="1",
                 CFBundleShortVersionString="1.0", NSHighResolutionCapable=True)
+    if (out/BORG_BLEND).is_file():
+        info["NSMicrophoneUsageDescription"] = "Measure five frequency bands on BlackHole 2ch for Magic. No sound is stored."
     contents = out/APP/"Contents"
     (contents/"Info.plist").write_bytes(plistlib.dumps(info))
     (contents/"Resources").mkdir()
@@ -301,6 +307,8 @@ def verify(folder):
                     "blender/scenes/star_system.py", "blender/blender_osc_bridge.py", "blender/artnet_input.py",
                     "blender/scenes/synth_borg/build.py", "blender/scenes/synth_borg/runtime.py",
                     "blender/scenes/synth_borg/server.py", "blender/scenes/synth_borg/control.html"}
+        if "BlackHole meter" in show["sources"]:
+            required.add("Runtime/MacOS/borg-meter")
         if (show.get("blend") != BORG_BLEND or show.get("project") != "synth_borg.magic" or
                 not show["portable"] or show["slots"] or not required <= show["files"].keys()):
             raise ValueError("The SYNTH-BORG folder needs its Blender scene, controls and portable launcher.")

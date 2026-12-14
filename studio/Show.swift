@@ -111,6 +111,12 @@ func launch() throws {
     if !slots.isEmpty && !manager.isExecutableFile(atPath: hostURL.path) {
         throw failure("The scene host is not executable.")
     }
+    let meterPath = "Runtime/MacOS/borg-meter"
+    let hasMeter = paths[meterPath] != nil
+    let meterURL = folder.appendingPathComponent(meterPath)
+    if hasMeter && !manager.isExecutableFile(atPath: meterURL.path) {
+        throw failure("The BlackHole meter is not executable.")
+    }
     if verifyOnly {
         print("Verified \(paths.count) files for \(title).")
         if CommandLine.arguments.contains("--resolve") {
@@ -136,7 +142,8 @@ func launch() throws {
             throw failure("Close the other renderer before starting this show.")
         }
     }
-    guard confirm(title, "Files verified. Check the audio input and display.\n\nRequired: " +
+    let audio = hasMeter ? "\n\nSend five levels from BlackHole 2ch to Magic. No sound is stored." : ""
+    guard confirm(title, "Files verified. Check the audio input and display." + audio + "\n\nRequired: " +
                   needs.joined(separator: ", ") + "\n\nOpen \(project) in Magic?", "Start show") else { return }
     let local = try localProject(folder.appendingPathComponent(project), xmlSize)
     if !scene.isEmpty { try startBlender(scene) }
@@ -171,6 +178,20 @@ func launch() throws {
     try open.run()
     open.waitUntilExit()
     guard open.terminationStatus == 0 else { throw failure("Magic could not open \(project).") }
+    if hasMeter {
+        let deadline = Date().addingTimeInterval(20)
+        while NSRunningApplication.runningApplications(withBundleIdentifier: identifier).isEmpty {
+            if Date() >= deadline { throw failure("Magic did not start. Check the project.") }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        let meter = Process()
+        meter.executableURL = meterURL
+        try meter.run()
+        while meter.isRunning { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
+        if meter.terminationStatus != 0 {
+            throw failure("The picture can continue. Check BlackHole 2ch and the audio permission for Start Show.")
+        }
+    }
     if !slots.isEmpty {
         while confirm(title, "Keep this window open during playback. Check the picture and music in Magic.\n\nScene controls: 127.0.0.1:9210 and 127.0.0.1:9211", "Stop scenes…", cancel: false) {
             if confirm("Stop both scenes?", "Magic will lose both Syphon inputs.", "Stop scenes") { break }
