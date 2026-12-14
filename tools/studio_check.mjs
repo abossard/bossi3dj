@@ -29,7 +29,7 @@ const browser = sound ?
   await chromium.launch({ channel: "chrome", headless:true, args:["--disable-gpu"] });
 const page = await browser.newPage({viewport:{width:1440,height:960},reducedMotion:"reduce"});
 const errors=[];
-page.on("pageerror",e=>errors.push(e.message));
+page.on("pageerror",e=>{errors.push(e.message);console.error(e.stack);});
 page.on("response",r=>{if (r.status()>=400) errors.push(`${r.status()} ${r.url()}`);});
 page.setDefaultTimeout(25000);
 const action = key=>page.locator(`[data-do="${key}"]:visible`).first().click();
@@ -360,6 +360,21 @@ async function checkFlight(){
       await page.locator("#orbit").fill("75");
       await page.locator("#sunAngle").fill("64");
       await stage.waitForFunction(()=>window.__kit.controls.c.orbit===.75&&window.__kit.controls.c.sun_angle===.64);
+    }
+    if(id==="kepler"&&process.argv.includes("--gravity")){
+      const box=await page.locator("#primary").boundingBox();
+      await page.mouse.move(box.x+.23*box.width,box.y+.54*box.height);
+      await page.mouse.down();
+      await page.mouse.move(box.x+.253*box.width,box.y+.591*box.height,{steps:15});
+      await stage.waitForFunction(()=>{
+        const well=window.__kit.post.gravity;
+        return well?.held&&well.strength>.93&&well.affected>10;
+      });
+      console.log("Fragments in reach",await stage.evaluate(()=>window.__kit.post.gravity.affected));
+      await shot("70-pull");
+      await page.mouse.up();
+      await stage.waitForFunction(()=>window.__kit.post.gravity.releases===1&&window.__kit.post.gravity.strength<.1);
+      await shot("71-expansion");
     }
     if(id==="crossing"){
       await shot("80-phone",390,844);

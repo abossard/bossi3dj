@@ -2,7 +2,7 @@
 
 Run `make studio` and open [Show Studio](http://127.0.0.1:8770/) to preview a project, rebuild it and prepare a show folder. See [soundcheck and handover](docs/studio.md).
 
-Open [Live visuals](http://127.0.0.1:8770/films/?scene=dawn_carrier&live=1) and select **Audio input**, **Open track** or **Magic OSC**. Switch between Dawn Carrier and the four Swarm scenes during playback. See [live inputs and the native show](docs/studio.md#live-visuals) or [compare the four films](http://127.0.0.1:8770/films/?scene=armillary&compare=all).
+Fly Dawn Carrier through the rings in [The Crossing](http://127.0.0.1:8770/films/?scene=crossing&live=1). Watch [Orbital Swarm](http://127.0.0.1:8770/films/?scene=kepler&live=1) or [all four live Swarm variations](http://127.0.0.1:8770/films/?scene=all&live=1). Select **Audio input**, **Open track** or **Magic OSC**. See [live inputs and the native show](docs/studio.md#live-visuals).
 
 In Three Show, open [Planet-scale robots](http://127.0.0.1:8770/machines/) to compare three machines across two rounds. Try **Live test** to load and release each mechanism. The [review notes](studio/machines/review.md) include both camera views and the scores.
 

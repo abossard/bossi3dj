@@ -67,7 +67,7 @@ async function start() {
   }
   let last = performance.now();
   function draw(now) {
-    frame.dt = Math.min(.1, (now-last)/1000);
+    frame.dt = Math.min(.1, Math.max(0, (now-last)/1000));
     last = now;
     frame.t += frame.dt;
     controls.apply([], frame.t);

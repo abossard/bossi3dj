@@ -174,11 +174,12 @@ function lane(u){
   const spread=exp(dot(close,close).mul(-.00941));
   const bend=disturbance.mul(seed.z.add(.48)).mul(5.57).add(shock.mul(.97));
   const flow=normal.mul(bend.mul(seed.w.sub(.46)).mul(2.861));
-  const p=r.add(flow).add(close.mul(spread).mul(1.317))
+  const pull=exp(radial.mul(radial).mul(-.00149)).mul(u.pull);
+  const p=r.add(flow).add(close.mul(spread).mul(1.317)).sub(d.mul(pull).mul(.764))
     .add(d.mul(disturbance.mul(3.8).add(passage.mul(12.22)).div(radial.add(.127))));
   const size=seed.z.mul(.051).add(.024).add(pow(seed.w,8.312).mul(.068));
   const vel=worldCoords(z.negate(),float(0),q).mul(elements.z);
-  return {p,size,vel,heat:disturbance.mul(.691).add(shock).add(spread.mul(.5)).add(rim.mul(1.12)),seed:seed.w};
+  return {p,size,vel,heat:disturbance.mul(.691).add(shock).add(spread.mul(.5)).add(rim.mul(1.12)).add(pull.mul(.85)),seed:seed.w};
 }
 
 function sparks(scene,u,geometry,mode){
@@ -285,7 +286,7 @@ export function rings(scene,maps,random,solo,continuous=solo){
     light:uniform(new T.Vector3(.701,.322,-.671).normalize()),
     wake:uniform(new T.Vector3()),edge:uniform(0),surge:uniform(0),travel:uniform(new T.Vector3()),
     wind:uniform(new T.Vector2()),front:uniform(0),touch:uniform(0),pixel:uniform(.0004),
-    beat:uniform(0),pulse:uniform(0),inFlight:uniform(solo?0:1)
+    beat:uniform(0),pulse:uniform(0),pull:uniform(0),inFlight:uniform(solo?0:1)
   };
   eclipse(scene,maps.noise,u);
   veil(scene,maps.noise,u);
@@ -352,12 +353,15 @@ export function ringView(camera,maps,field,sky,ctx){
   const {u}=field;
   const orbit=orbitalCamera(camera);
   const last=new T.Vector3(),speed=new T.Vector3();
+  const pole=new T.Vector3(slope,axis,0),ray=new T.Vector3(),target=new T.Vector3();
+  const well=ctx.post.gravity=field.model.well;
   const {sin,cos,max,min,exp}=Math;
   let age=20,shock=12,tension=0,power=0,shot=-1;
+  let dragging=false,azimuth=0,radius=94;
   u.bird.value.set(-200,0,0);
   return ({t,dt,c,hits})=>{
     const cam=c.cam%6;
-    if(hits.drop)age=0;else age+=dt;
+    if(hits.drop){age=0;radius=94;azimuth=0;}else age+=dt;
     if(hits.shock||hits.hit||hits.drop)shock=0;else shock+=dt;
     tension+=((c.build-tension)*(1-exp(-dt*5.22)));
     const burst=min(1,age*3.6)*exp(-age*.671);
@@ -376,9 +380,27 @@ export function ringView(camera,maps,field,sky,ctx){
     u.heat.value=.554+.652*power+.27*c.beat+.721*burst;
     u.beat.value=exp(-shock*.89)*.638+wave;
     u.pulse.value=53+min(123,shock*59.43);
-    const a=age*.101;
-    u.wake.value.set(axis*94*cos(a),-slope*94*cos(a),94*sin(a));
-    u.surge.value=wave;
+    if(well.held){
+      camera.updateMatrixWorld();
+      ray.set(well.x,well.y,.5).unproject(camera).sub(camera.position).normalize();
+      const den=ray.dot(pole);
+      const dist=Math.abs(den)<.0001?-1:target.subVectors(swarm,camera.position).dot(pole)/den;
+      target.subVectors(camera.position,swarm);
+      target.addScaledVector(ray,dist>0?dist:-target.dot(ray));
+      const x=target.x*axis-target.y*slope;
+      azimuth=Math.atan2(target.z,x);
+      radius=max(57,min(123,Math.hypot(x,target.z)));
+      well.position.set(axis*radius*cos(azimuth),-slope*radius*cos(azimuth),radius*sin(azimuth)).add(swarm);
+      u.wake.value.subVectors(well.position,swarm);
+    }else{
+      if(dragging){age=0;well.releases++;well.impulse=well.strength;}
+      const a=azimuth+age*Math.sqrt(muSwarm/radius**3);
+      u.wake.value.set(axis*radius*cos(a),-slope*radius*cos(a),radius*sin(a));
+    }
+    dragging=well.held;
+    well.strength+=((dragging?1:0)-well.strength)*(1-exp(-dt*(dragging?6:10)));
+    u.pull.value=well.strength;
+    u.surge.value=dragging?0:wave;
     u.edge.value=age*31;
     u.pixel.value=2*Math.tan(camera.fov*PI/360)/(ctx.height*(ctx.post.scale??1));
     maps.u.day.value=.311;

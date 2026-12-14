@@ -62,6 +62,7 @@ function paint(){
   $("playback").hidden=movie.hidden=live;
   $("journey").hidden=!live||active.id!=="crossing";
   $("orbitControls").hidden=!live||active.id!=="swarm";
+  $("primary").classList.toggle("gravity",live&&active.id==="kepler");
   $("drop").textContent=active.id==="crossing"?"Launch":"Drop";
   const shots=angles[active.id]||["Director","Wide","Close","Orbit"];
   const index=+$("camera").value;
@@ -90,7 +91,9 @@ function paint(){
       $("cues").append(cue);
     }
   }
-  $("description").textContent=live&&active.id==="crossing"?
+  $("description").textContent=live&&active.id==="kepler"?
+    "Drag across the rings to draw fragments together. Release to send a wave through the dust. Choose Skim for a close pass.":
+    live&&active.id==="crossing"?
     "Turn off Auto flight to wait for Launch or a musical drop. Use Pulse in flight to disturb the dust.":
     live?"Choose an input or use Build and Drop. Switch scenes without stopping the music. Audio stays on this device.":
     side?"All views share the playhead. Select Film to see "+active.title+" on its own.":active.description;
@@ -265,6 +268,26 @@ $("second").onchange=()=>select(active,"compare",$("second").value==="all"?all:c
 $("play").onclick=()=>playback(!playing);
 movie.onseeked=pair;
 movie.onclick=$("first").onclick=$("reference").onclick=$("play").onclick;
+function pointGravity(event){
+  const well=stage?.contentWindow?.__kit?.post?.gravity;
+  if(!well)return;
+  const area=$("primary").getBoundingClientRect();
+  well.x=(event.clientX-area.left)/area.width*2-1;
+  well.y=1-(event.clientY-area.top)/area.height*2;
+  well.held=true;
+}
+$("primary").onpointerdown=event=>{
+  if(active.id!=="kepler"||!event.isPrimary||event.button!==0)return;
+  $("primary").setPointerCapture(event.pointerId);
+  pointGravity(event);
+};
+$("primary").onpointermove=event=>{
+  if($("primary").hasPointerCapture(event.pointerId))pointGravity(event);
+};
+$("primary").onlostpointercapture=()=>{
+  const well=stage?.contentWindow?.__kit?.post?.gravity;
+  if(well)well.held=false;
+};
 seek.oninput=()=>jump(+seek.value);
 $("full").onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen();

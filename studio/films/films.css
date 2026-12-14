@@ -170,6 +170,8 @@ nav strong{font-size:clamp(14px,1.12vw,18px);font-weight:620;letter-spacing:-.02
 #magicInput{color:var(--accent);font-size:13px}
 #track audio{display:block;width:100%;height:34px;margin-top:14px}
 #screens iframe{pointer-events:none}
+#primary.gravity{touch-action:none;cursor:crosshair}
+#primary.gravity:active{cursor:grabbing}
 @media(max-width:1100px){
   #meters{max-width:none;flex-basis:100%}
 }

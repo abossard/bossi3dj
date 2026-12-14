@@ -31,6 +31,7 @@ export function dynamics(random,solo=false,count=orbitCount,dust=solo){
   const delta=previous.map(p=>p.clone());
   const emitters=previous.map(p=>p.clone());
   const stats={scattered:0,contacts:0,impacts:0,emitted:0};
+  const well={position:new T.Vector3(),strength:0,impulse:0,affected:0,x:0,y:0,held:false,releases:0};
   let accumulator=0,cursor=0,carry=0,started=false;
   let t=0;
 
@@ -74,6 +75,8 @@ export function dynamics(random,solo=false,count=orbitCount,dust=solo){
     const body=emitters[0];
     const bx=body.x,by=body.y,bz=body.z;
     const active=!solo&&overlap;
+    const pull=well.strength>.003||well.impulse>0;
+    well.affected=0;
     const cool=1/(1+dt*1.54);
     for(let i=0;i<count;i++){
       const j=i*4;
@@ -124,6 +127,17 @@ export function dynamics(random,solo=false,count=orbitCount,dust=solo){
           }
         }
       }
+      if(pull){
+        const dx=x-well.position.x,dy=y-well.position.y,dz=z-well.position.z;
+        const r2=dx*dx+dy*dy+dz*dz;
+        if(r2<1600){
+          const soft=r2+38;
+          const force=(well.impulse*.52-dt*well.strength*2813/(soft*sqrt(soft)))*(1-r2/1600)**2;
+          vx+=dx*force;vy+=dy*force;vz+=dz*force;
+          hot=max(hot,well.strength*18/(soft*.178+4));
+          well.affected++;
+        }
+      }
       if(beat>0){
         const force=beat*(1-.601*abs(d-90)/90);
         const bend=force*1.8*sin(pz*.14+px*.081);
@@ -144,6 +158,7 @@ export function dynamics(random,solo=false,count=orbitCount,dust=solo){
       positions[j]=x+vx*dt;positions[j+1]=y+vy*dt;positions[j+2]=z+vz*dt;
       velocities[j]=vx;velocities[j+1]=vy;velocities[j+2]=vz;velocities[j+3]=hot;
     }
+    well.impulse=0;
     for(let i=0;i<motes;i++){
       if(lasts[i]<=0)continue;
       const j=(count+i)*4;
@@ -199,5 +214,5 @@ export function dynamics(random,solo=false,count=orbitCount,dust=solo){
     }
     if(!solo)for(let i=0;i<5;i++)previous[i].copy(current[i]);
   }
-  return {positions,velocities,stats,count,update,get t(){return t;}};
+  return {positions,velocities,stats,count,well,update,get t(){return t;}};
 }
