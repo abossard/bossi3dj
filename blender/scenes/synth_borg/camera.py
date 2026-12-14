@@ -38,9 +38,14 @@ def shot(which,t,fabric,c):
     if which==6:
         return project(144+3.2*cos(u),-39.6+1.8*sin(u),78.14+.25*cos(u*.83)),project(123,-30.8,77.84),29,.013*cos(u)
     if which==7:
-        a,b,h=fabric.wake[0,(fabric.head-23)%100]
-        target=fabric.wake[0,fabric.head]
-        return project(a,b,h-13),project(*target),27,.061*sin(u)
+        wake=fabric.wake[0]
+        centre=np.array(project(*wake[(fabric.head-19)%100]))
+        path=np.array(project(*wake[fabric.head]))-project(*wake[(fabric.head-44)%100])
+        path[2]=0
+        path/=max(.01,np.linalg.norm(path))
+        side=np.array([-path[1],path[0],0])
+        pos=centre-path*(54+12*cos(1.9*u))+side*(12*sin(2.1*u))+[0,0,32+5*sin(u)]
+        return tuple(pos),tuple(centre+path*4),29,.052*sin(2*u)
     if which==8:
         return project(-871+128*cos(u),-18+11*sin(u),289+41*cos(u*.54)),project(610,6,341),33,.025
     return project(21+310*cos(u*.54),-295,1000+205*cos(u*.57)),project(116,-24,0),34,.18*sin(u*.2)

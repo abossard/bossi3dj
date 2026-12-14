@@ -13,6 +13,16 @@ Run `make studio` at the project root. Open [Show Studio](http://127.0.0.1:8770/
 
 If preparation fails, open **Activity** for the first error. Restore missing inputs at the indicated paths and check the files again. Rebuild a damaged working copy. If a copied show fails verification, recopy it or use the previous verified folder.
 
+### SYNTH-BORG
+
+- [1] Select [SYNTH-BORG](http://127.0.0.1:8770/#borg). **Build project** creates a working copy with a Blender scene, the Magic project and the controller. **Record preview** records a silent rehearsal on private ports. Use **Rerender preview** after a rebuild. Leave the GPU free for these steps.
+- [1] Select **PREPARE SHOW**, then **Create folder**. Keep the complete folder or download its ZIP. Verify the copy with `python3 -m studio.build verify "/path/to/extracted/folder"`.
+- [3] On the show Mac, install Blender 5.3, Magic Music Visuals, the Python Syphon dependencies and BlackHole 2ch. Start with Blender and Godot closed. **Start Show.app** checks the files. Save any current Magic project before you open `synth_borg.magic`.
+- [2] With Blender on air, select **Open live controller** or go to [the scene page](http://127.0.0.1:9210/). Select a vehicle, then **Follow**. Use **S** for Signal, **D** for Disrupt, **F** for full screen and **0** to let the Director choose the next view.
+- [3] The camera numbers are 1 Orbit, 2 Approach, 3 Night Exchange, 4 Ride, 5 Street, 6 Platform, 7 Swarm, 8 Skyline and 9 Power grid. Use Height for Approach. Ride follows the selected passenger service, car or freight vehicle.
+- [3] Magic sends the [OSC controls](../osc/CONTROLS.md) to local UDP 9201. Blender sends the picture to `CAM_OUT - Blender`. The recorded preview is separate. A new live run starts with a new seed.
+- [3] Read [the production plan and verification log](synth-borg.md) for the test procedure, interaction data and results.
+
 ### Live visuals
 
 - [1] Open [The Crossing](http://127.0.0.1:8770/films/?scene=crossing&live=1). Change scenes without stopping the music. Full screen shows the picture alone.

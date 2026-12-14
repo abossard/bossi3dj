@@ -53,6 +53,8 @@ class Display:
         self.director=Director(self.fabric.seed)
         self.c=controls()
         self.camera=scene.camera
+        self.periphery=scene.objects["Borg.Periphery"]
+        self.districts=[obj for obj in scene.objects if obj.name.startswith("Borg.District.")]
         self.companions=[scene.objects["Borg.Relay"],scene.objects["Borg.Ember"]]
         self.field=bpy.data.images["Borg.Field"]
         self.pixels=np.ones((18,18,4),np.float32)
@@ -110,6 +112,13 @@ class Display:
         cam.data.lens=lens*(1-.042*f.flash)
         altitude=(Vector(pos)-Vector(CENTRE)).length-RADIUS
         space=ease((altitude-1700)/5800)
+        for objects,depth in (((self.periphery,),135*ease((altitude-1250)/2300)),
+                              (self.districts,740*ease((altitude-3650)/3800))):
+            scale=1-depth/RADIUS
+            for obj in objects:
+                if abs(obj.scale.x-scale)>1e-7:
+                    obj.scale=(scale,scale,scale)
+                    obj.location.z=-depth
         cam.data.clip_start=max(.25,min(400,(altitude-700)*.014))
         p=self.pixels
         p[:17,:17]=f.field
@@ -172,6 +181,7 @@ class Display:
             heading/=np.maximum(.01,np.linalg.norm(heading,axis=1,keepdims=True))
             weight=f.noise[:,:,3].reshape(-1)
             size=((.21+.71*weight**2)*np.clip((weight+c["swarm"]-1)*15,0,1))[:,None]
+            size[:384]*=1.68
             span=np.cross(heading,np.array([0,0,1]))*size
             length=heading*size
             top=np.cross(span,heading)
@@ -182,9 +192,9 @@ class Display:
             vtx[:,3]=points+span-length*.57
             for i,s in ((4,-1),(8,1)):
                 lamp=points+span*s*.78-length*.47
-                trace=length*(.51+.31*f.flash)+up*size*.26
-                vtx[:,i]=lamp-right*size*.131
-                vtx[:,i+1]=lamp+right*size*.131
+                trace=length*(.85+.47*f.flash)+up*size*.34
+                vtx[:,i]=lamp-right*size*.174
+                vtx[:,i+1]=lamp+right*size*.174
                 vtx[:,i+2]=vtx[:,i+1]-trace
                 vtx[:,i+3]=vtx[:,i]-trace
             vtx[:,12]=points+length*1.29-.12*span
@@ -199,7 +209,7 @@ class Display:
             spread={"shot":6,"particles":13,"impact":24,"explosion":42}[kind]*amp
             points=np.asarray(origin)+self.spark*spread*(1-math.exp(-age*1.13))
             points[:,2]=np.maximum(.24,points[:,2]-4.9*age*age)
-            size=.229*amp*math.exp(-age*1.34)
+            size=(.079 if kind=="particles" else .229)*amp*math.exp(-age*1.34)
             streaks(obj,lift(points),self.spark*size*6,np.broadcast_to(right*size,points.shape))
         if self.server:self.server.camera=self.director.name
 
