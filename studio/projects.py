@@ -1,4 +1,5 @@
 from functools import lru_cache
+from importlib import import_module
 from pathlib import Path
 import hashlib
 import json
@@ -14,11 +15,8 @@ THREE = ROOT / "three"
 BLENDER = ROOT / "blender"
 ARCHIVE = LOCAL / "shows"
 sys.path.insert(0, str(MAGIC))
-import magicproj as mp
-if (MAGIC/"three_show_magic.py").is_file():
-    from three_show_magic import SLOTS
-else:
-    SLOTS = ()
+mp = import_module("magicproj")
+SLOTS = import_module("three_show_magic").SLOTS if (MAGIC/"three_show_magic.py").is_file() else ()
 
 SWARM = "three/scenes/swarm/tests/out/shots/drop.png"
 GRAVITY = "three/scenes/gravity_lattice/out/beauty/drop_cam1.png"
@@ -217,12 +215,16 @@ def sources(p):
             inputs["Scene host"] += files(folder)
     if group == "robot":
         data = read(ROBOT/"manifest.json")
-        inputs["Magic project"] += files(ROOT/"robot/magic", "*.py")
+        inputs["Magic project"] += [ROOT/"robot/magic"/name for name in ("manifest.py", "clip_graph.py", "xray.py")]
         inputs["Clip Library"] = [ROBOT/"manifest.json"]
         for clip in data["clips"]:
             receipt = LOCAL/"renders"/clip["id"]/"render.json"
-            if receipt.exists() and read(receipt)["inputs"] != render_inputs(clip):
-                raise ValueError(f"Render {clip['id']} again. Its source changed.")
+            if receipt.exists():
+                if read(receipt)["inputs"] != render_inputs(clip):
+                    raise ValueError(f"Render {clip['id']} again. Its source changed.")
+                for rel in (clip["clip_data"], *clip["passes"].values()):
+                    if not inside(receipt.parent, rel).is_file():
+                        raise ValueError(f"Render {clip['id']} again. Its {rel} file is missing.")
             for rel in (clip["clip_data"], clip["camera_track"], clip["passes"]["beauty"], clip["passes"]["shadow"]):
                 inputs["Clip Library"].append(robot_source(rel))
         inputs["Backdrop plates"] = [robot_source(rel) for b in data["backdrops"] for rel in b["angles"].values()]

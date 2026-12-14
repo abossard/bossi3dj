@@ -383,7 +383,9 @@ function browse() {
     return `<button data-do="choose" data-i="${i}">${art?`<img loading="lazy" src="${art}" alt="">`:""}
       <strong>${esc(s.name)}</strong><small>${esc(s.detail)}${clip?" · "+s.quality:""}</small></button>`;
   }).join("");
-  modal("browse",show.title,`<input type="search" placeholder="Filter ${show.shots.length} items" aria-label="Filter" id="filter"><div class="shotGrid">${entries}</div>`,"",true);
+  const missing=clip?show.shots.filter(r=>!r.matched).length:0;
+  const render=missing && show.recipe ? btn("missing","Render "+missing+" missing previews","video","",busy()?"disabled":""):"";
+  modal("browse",show.title,`<input type="search" placeholder="Filter ${show.shots.length} items" aria-label="Filter" id="filter"><div class="shotGrid">${entries}</div>`,render,true);
   $("filter").oninput=e=>document.querySelectorAll(".shotGrid button").forEach(b=>{
     b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase());
   });
@@ -399,11 +401,12 @@ function programDialog() {
     <small>Recorded from Magic on test ports · Build ${esc(proof.version)}</small></div></div>
     <p>${proof.messages[0].toLocaleString()} OSC messages to Swarm and ${proof.messages[1].toLocaleString()} to Gravity Lattice.
     The picture changed in ${proof.changes} of ${proof.samples-1} sample pairs.</p>
-    ${proof.frames?`<p>Warm-up check: ${proof.warmup} s. All ${proof.frames} frames passed the brightness check.</p>`:""}`:"";
+    ${proof.frames?`<p>The warm-up check took ${proof.warmup} s. All ${proof.frames} frames passed the brightness check.</p>`:""}`:"";
+  const stale=proof && trial && (proof.version!==show.build.version || modified() || !show.current);
   const next=trial ? (canRecord?"Record 12 seconds with a test copy. Close any other Magic project first. The host stops after the check. Magic stays open.":
     "Build the synthetic project with both scenes in the opening mix to record a new test.") :
     "This recording uses the synthetic project. Check the live audio input separately.";
-  modal("program","Magic output",note+`<div class="note">${next}</div>`,
+  modal("program","Magic output",note+`<div class="note">${stale?'<p class="warn">Reference only. This recording is from a different build or mix.</p>':""}<p>${next}</p></div>`,
     btn("close","Close")+(trial?btn("capture","Record test mix","video","primary",canRecord?"":"disabled"):
     btn("trial","Synthetic project","right")),true);
 }
@@ -415,7 +418,8 @@ function activity() {
 function paintJob() {
   const running=job.state==="running";
   const failed=job.state==="failed";
-  const text=job.state?`${actionNames[job.action]} · ${running?"In progress":failed?"Failed":"Complete"}`:"No jobs yet.";
+  const source=library.groups.find(g=>g.variants.some(v=>v.id===job.id));
+  const text=job.state?`${source?.title || ""} · ${actionNames[job.action]} · ${running?"In progress":failed?"Failed":"Complete"}`:"No jobs yet.";
   $("busyDot").hidden=!running;
   $("banner").hidden=!running && !(failed && job.id===show.id);
   const desc=job.frame?`Rendered ${job.frame} frames`:job.log?.trim().split("\n").at(-1)||"";
@@ -454,6 +458,7 @@ async function poll() {
     folders=await api("shows");
     if (job.id===show.id && (refresh || job.action==="rehearse")) await select(show.id,true);
     else {nav();paintChecks();paintRows();}
+    if (job.id!==show.id) return;
     if (job.state==="failed") {
       if (openDialog==="activity") paintJob();
       else error(new Error(job.result));
@@ -502,6 +507,7 @@ document.addEventListener("click",async e=>{
       case "pack": await post("prepare",{version:show.build.version});break;
       case "build": await post("build",{mix});break;
       case "preview": await post("preview",{selected:editable()?"":slot().id,plate});break;
+      case "missing": await post("preview",{selected:"all"});break;
       case "render":
         modal("render","Rerender this Clip?",`<p>${esc(slot().name)} · ${esc(slot().detail)} · ${slot().frames} frames</p>
           <p>vork will render all Passes at 64 samples. This can take several minutes. The new Clip goes into the next build. Existing show folders stay unchanged.</p>`,

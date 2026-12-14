@@ -206,7 +206,29 @@ code{overflow-wrap:anywhere}section{min-width:0}a{color:inherit}@media(max-width
   }
 }
 try {
-  if(process.argv.includes("--guide")){
+  if(process.argv.includes("--clips")){
+    await open("robot");
+    await action("browse");
+    if(await page.locator('[data-do="missing"]').count()) {
+      await submit("missing");
+      await waitDone();
+      await page.locator("#dialog:not([open])").waitFor({state:"attached"});
+      await open("robot");
+      await action("browse");
+    }
+    const data=await (await fetch(url+"api/show?id=robot")).json();
+    assert.equal(data.shots.filter(s=>s.matched).length,data.shots.length);
+    assert.equal(await page.locator(".shotGrid img").count(),data.shots.length);
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll(".shotGrid img")).slice(0,12).every(i=>i.naturalWidth));
+    await shot("23-clips");
+    await page.locator("#filter").fill("idle guard");
+    await page.locator('.shotGrid button:visible').first().click();
+    await action("play");
+    await page.waitForFunction(()=>document.querySelector("#screen video").currentTime>0.5);
+    await action("play");
+    await shot("24-idle");
+    assert.deepEqual(errors,[]);
+  } else if(process.argv.includes("--guide")){
     await page.goto(pathToFileURL(resolve(out,"index.html")).href);
     await shot("22-guide",1440,1024);
   } else if(process.argv.includes("--island")){

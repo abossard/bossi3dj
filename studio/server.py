@@ -1,7 +1,6 @@
 """Local show preparation. Run with make studio."""
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 import argparse
 import json
@@ -14,10 +13,10 @@ import sys
 import threading
 import time
 
-from .build import LAUNCHER, verify
-from .preview import PREVIEWS, SAMPLE, robot_signature, scene_signature, render_inputs
+from .build import LAUNCHER
+from .preview import PREVIEWS, SAMPLE, robot_signature, scene_signature
 from .projects import (ROOT, LOCAL, ARCHIVE, MAGIC, ROBOT, PROJECTS, MAP, ORCHARD, DECKS, SLOTS,
-                       SWARM, GRAVITY, digest, inside, mp, read, save, sha, snapshot, stamp)
+                       SWARM, GRAVITY, digest, inside, mp, read, render_inputs, save, snapshot, stamp)
 
 MEDIA = {}
 LOCK = threading.Lock()
