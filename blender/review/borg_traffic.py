@@ -255,6 +255,132 @@ def check_catalog(seed, count):
                           seeds=(seed, seed + 1), events=events, boarding=boarding[0]), indent=2))
 
 
+def check_server(seed, count):
+    from concurrent.futures import ThreadPoolExecutor, wait
+    from http.client import HTTPConnection
+    from select import select
+    from socket import socket, AF_INET, SOCK_DGRAM
+    from struct import pack
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    blender = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(blender), str(blender / "scenes")]
+    import blender_osc_bridge as bridge
+    from synth_borg.catalog import Catalog
+    from synth_borg.fabric import Fabric
+    from synth_borg.server import Server
+
+    fabric = Fabric(seed, count)
+    catalog = Catalog(fabric)
+    server = Server(fabric, catalog, osc_port=0, page_port=0)
+    source = socket(AF_INET, SOCK_DGRAM)
+    source.bind(("127.0.0.1", 0))
+    now = server.clock()
+    server.clock = lambda: now
+
+    def query(path, body=None, headers=None):
+        client = HTTPConnection("127.0.0.1", server.page_port, timeout=3)
+        try:
+            client.request("GET" if body is None else "POST", path, None if body is None else json.dumps(body),
+                           {"Content-Type": "application/json", **(headers or {})})
+            response = client.getresponse()
+            data = response.read()
+            if response.headers.get_content_type() == "application/json":
+                data = json.loads(data)
+            return response.status, data
+        finally:
+            client.close()
+
+    def request(path, body=None):
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            task = pool.submit(query, path, body)
+            while not task.done():
+                server.tick()
+                wait((task,), timeout=0.003)
+            return task.result()
+
+    def packet(data):
+        source.sendto(data, ("127.0.0.1", server.osc_port))
+        assert select((server._udp,), (), (), 1)[0]
+        return server.tick()
+
+    def bundle(*rows):
+        data = b"#bundle\0" + pack(">Q", 1)
+        for name, value in rows:
+            message = bridge.encode_message("/vj/" + name, [value])
+            data += pack(">I", len(message)) + message
+        return packet(data)
+
+    try:
+        assert server._http.server_address[0] == server._udp.getsockname()[0] == "127.0.0.1"
+        assert min(server.page_port, server.osc_port) > 10000
+        assert b'id="vehicle-picker"' in query("/")[1]
+        assert query("/api/state", headers={"Host": "elsewhere"})[0] == 403
+        assert query("/api/set", {"vj_rain": 1}, {"Origin": "http://elsewhere"})[0] == 403
+        for body in ({"vj_unknown": 1}, {"vj_rain": "wet"}, {"vj_rain": float("nan")}):
+            assert query("/api/set", body)[0] == 400
+        assert query("/preview.bmp")[0] == 204
+        namespace = {"syphon_out": SimpleNamespace(frames=75, failed=False), "syphon_preview": b"BM-stub"}
+        context = SimpleNamespace(screen=SimpleNamespace(is_animation_playing=True))
+        server.camera = 'Ride "North"\nCafé'
+        with patch.object(bridge, "bpy", SimpleNamespace(app=SimpleNamespace(driver_namespace=namespace), context=context)):
+            server.tick()
+            assert namespace["syphon_preview_wanted"] > 0
+            assert query("/preview.bmp")[1] == namespace["syphon_preview"]
+            state = query("/api/state")[1]
+            assert state["playing"] and state["camera"] == server.camera
+            assert state["syphon"] == {"frames": 75, "failed": False}
+            namespace["syphon_out"].frames += 1
+            server.tick()
+            assert query("/api/state")[1]["syphon"]["frames"] > state["syphon"]["frames"]
+        server.camera = None
+        assert len(state["controls"]) == 25 and len(state["grid"]) == 289 and len(state["agents"]) == count
+        assert query("/api/set", {"vj_rain": 1e308, "vj_height": -1e308})[0] == 200
+        assert server.tick()["rain"] == 1 and server.c["height"] == 0
+        assert query("/api/set", {"vj_city_view": 4, "vj_rider": 3, "vj_level": 0.89, "vj_takeover": 0.05})[0] == 200
+        server.tick()
+        assert server.snapshot["city"]["rider"]["id"] == "vehicle:0003" and server.snapshot["camera"] == "Ride"
+        assert server.snapshot["holds"]["/vj/level"] == 3
+        c = bundle(("level", 0.07), ("intensity", 0.63), ("swarm", -1), ("signal", 1), ("signal", 1),
+                   ("signal", 0), ("signal", 1), ("signal", 0), ("unknown", 1))
+        assert c["level"] == 0.89 and abs(c["intensity"] - 0.63) < 1e-6 and c["swarm"] == 0
+        assert c["signal"] == 1 and fabric.totals["signal"] == 2
+        assert server.tick()["signal"] == 0
+        packet(b"invalid")
+        packet(bridge.encode_message("/vj/fog", [float("inf")]))
+        assert server.osc["received"] == 3 and server.osc["ignored"] == 1 and server.osc["errors"] == 2
+        now += 3.01
+        assert abs(server.tick()["level"] - 0.07) < 1e-6 and not server.snapshot["holds"]
+        assert bundle(("shock", 1.5))["shock"] == 1.5
+        bundle(("shock", 1.5))
+        assert fabric.totals["signal"] == 3
+        assert bundle(("shock", 0))["shock"] == 0
+        for _ in range(2):
+            assert query("/api/set", {"vj_signal": 1})[0] == 200
+        server.tick()
+        assert fabric.totals["signal"] == 5
+        assert query("/api/defaults", {})[0] == 200 and server.tick()["rider"] == 0
+        assert query("/api/entities")[1]["counts"]["vehicle"] == count
+        assert request("/api/entity?id=stop:night_exchange")[1]["parent"] == "landmark:exchange"
+        assert request("/api/entity?id=bad")[0] == 404
+        assert request("/api/near?x=120&y=-26&h=78&radius=3&limit=1")[1][0]["id"] == "stop:night_exchange"
+        assert request("/api/near?x=NaN&y=0&h=0")[0] == 400
+        body = {"kind": "impact", "id": "landmark:exchange#platform", "strength": 0.55}
+        assert request("/api/effect", body)[1]["location"] == [120, -40, 75.75]
+        assert request("/api/effect", dict(body, kind="invalid"))[0] == 400
+        assert request("/api/effect", dict(body, strength=2))[0] == 400
+        assert request("/api/effect", dict(body, id="missing"))[0] == 404
+        fabric.advance(1 / 30, {})
+        server.tick()
+        print(json.dumps(dict(page=server.page_port, osc=server.osc, controls=len(state["controls"]),
+                              events=len(query("/api/state")[1]["events"]), syphon="stub", signals=5)))
+    finally:
+        server.close()
+        catalog.close()
+        source.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=1)
@@ -262,7 +388,11 @@ if __name__ == "__main__":
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--rates", type=int, nargs="+", default=[HZ, 24, 90])
     parser.add_argument("--catalog", action="store_true", help="Check the spatial index and Fabric with the project venv")
+    parser.add_argument("--server", action="store_true", help="Check the controller on private ports with the project venv")
     args = parser.parse_args()
+    if args.server:
+        check_server(args.seed, args.count)
+        sys.exit(0)
     if args.catalog:
         check_catalog(args.seed, args.count)
         sys.exit(0)

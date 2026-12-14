@@ -1,0 +1,190 @@
+"""Build a standalone SYNTH-BORG edition in Blender 5.3."""
+import argparse
+from collections import defaultdict
+from pathlib import Path
+import math
+import sys
+
+import bpy
+import numpy as np
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent))
+from synth_borg.architecture import Batch,avenues,build_block,corner,districts,platforms
+from synth_borg.exchange import exchange
+from synth_borg.fabric import RADIUS,WORLD
+from synth_borg.materials import LAMP,SHELL,data_textures,material,sky
+from synth_borg.vehicles import vehicle
+
+
+def data(name,batch,mats,curve=True):
+    mesh=bpy.data.meshes.new("Borg."+name)
+    if curve:
+        v=np.array(batch.v,dtype=np.float64)
+        p=(RADIUS+v[:,2].copy())
+        v[:,2]=RADIUS
+        v*=np.expand_dims(p/np.linalg.norm(v,axis=1),1)
+        v[:,2]-=RADIUS
+    else:v=batch.v
+    mesh.from_pydata(v,[],batch.f)
+    slots={key:i for i,key in enumerate(dict.fromkeys(batch.m))}
+    for key in slots:mesh.materials.append(mats[key])
+    mesh.polygons.foreach_set("material_index",np.fromiter((slots[k] for k in batch.m),dtype=np.int32))
+    mesh.update()
+    return mesh
+
+
+def add(collection,name,mesh):
+    obj=bpy.data.objects.new("Borg."+name,mesh)
+    collection.objects.link(obj)
+    return obj
+
+
+def sphere(collection,name,radius,mat,res=384):
+    h=res//2
+    x,y=np.meshgrid(np.linspace(-math.pi,math.pi,res+1),np.linspace(-math.pi/2,math.pi/2,h+1))
+    v=np.stack((np.sin(x)*np.cos(y),np.sin(y),np.cos(x)*np.cos(y)),axis=-1).reshape(-1,3)
+    v*=radius
+    indices=np.arange((res+1)*(h+1)).reshape(h+1,res+1)[:-1,:-1].reshape(-1)
+    f=np.stack((indices,indices+1,indices+res+2,indices+res+1),axis=-1)
+    mesh=bpy.data.meshes.new("Borg."+name)
+    mesh.from_pydata(v,[],f.tolist())
+    uv=mesh.uv_layers.new()
+    coords=np.stack((.5+x/(math.pi*2),.5+y/math.pi),axis=-1).reshape(-1,2)
+    uv.data.foreach_set("uv",coords[f].astype(np.float32).ravel())
+    mesh.materials.append(mat)
+    mesh.update()
+    obj=add(collection,name,mesh)
+    obj.location=(0,0,-RADIUS)
+    return obj
+
+
+def roads():
+    b=Batch()
+    for j in range(-84,84):
+        for i in range(-84,84):
+            x,y=i*24,j*24
+            b.quad("street",(x,y,-.08),(x+24,y,-.08),(x+24,y+24,-.08),(x,y+24,-.08))
+    return b
+
+
+def ribbon(collection,key,n,m):
+    b=Batch()
+    for i in range(n):b.quad(key,(0,0,0),(1,0,0),(1,1,0),(0,1,0))
+    obj=add(collection,key,data(key,b,m,False))
+    return obj
+
+
+def compositor(scene):
+    tree=bpy.data.node_groups.new("Borg.Diffusion","CompositorNodeTree")
+    tree.interface.new_socket("Image",in_out="OUTPUT",socket_type="NodeSocketColor")
+    passes=tree.nodes.new("CompositorNodeRLayers")
+    passes.scene=scene
+    out=tree.nodes.new("NodeGroupOutput")
+    glare=tree.nodes.new("CompositorNodeGlare")
+    glare.inputs["Type"].default_value="Bloom"
+    glare.inputs["Quality"].default_value="Medium"
+    glare.inputs["Highlights Threshold"].default_value=.84
+    glare.inputs["Strength"].default_value=.59
+    glare.inputs["Size"].default_value=.59
+    tree.links.new(passes.outputs["Image"],glare.inputs["Image"])
+    tree.links.new(glare.outputs["Image"],out.inputs[0])
+    scene.compositing_node_group=tree
+
+
+def make(width=4096):
+    scene=bpy.data.scenes.new("SYNTH-BORG")
+    scene["world"]=WORLD
+    scene["borg"]=1
+    scene.render.engine="BLENDER_EEVEE"
+    scene.render.resolution_x,scene.render.resolution_y=1920,1080
+    scene.render.resolution_percentage=100
+    scene.render.fps=60
+    scene.frame_end=216000
+    scene.sync_mode="FRAME_DROP"
+    scene.render.image_settings.file_format="PNG"
+    scene.view_settings.view_transform="AgX"
+    scene.view_settings.look="AgX - Medium High Contrast"
+    scene.eevee.taa_samples=4
+    scene.eevee.taa_render_samples=8
+    scene.eevee.use_shadows=False
+    scene.eevee.use_raytracing=False
+    scene.eevee.use_taa_reprojection=False
+    items={}
+    for name in ("Planet","City","Stations","Traffic","Pulse","Library"):
+        group=bpy.data.collections.new("Borg."+name)
+        scene.collection.children.link(group)
+        items[name]=group
+    items["Library"].hide_render=items["Library"].hide_viewport=True
+    print("Creating orbital surface",flush=True)
+    tex=data_textures(width)
+    sky(scene,tex)
+    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","rain","dust")}
+    sphere(items["Planet"],"Night",RADIUS-7,mats["planet"])
+    sphere(items["Planet"],"Air",RADIUS+158,mats["atmosphere"],192)
+    print("Constructing district plates",flush=True)
+    batches=defaultdict(Batch)
+    for lot in districts():
+        x,y,_=lot["position"]
+        build_block(batches[int(x//960),int(y//960)],lot)
+    for key,b in batches.items():
+        name="District.%d.%d"%key
+        add(items["City"],name,data(name,b,mats))
+    for label,build in (("Street",roads),("Access",avenues),("Platforms",platforms),("Arcade",corner)):
+        add(items["Stations"],label,data(label,build(),mats))
+    b=Batch()
+    b.mesh(*exchange())
+    landmark=add(items["Stations"],"Night Exchange",data("Exchange",b,mats))
+    landmark["entity"]="landmark:exchange"
+    for kind in ("car","ground","transit","freight"):
+        for level in range(3):
+            b=Batch()
+            b.mesh(*vehicle(kind,level))
+            name=kind+"."+str(level)
+            add(items["Library"],name,data(name,b,mats,False))
+    for i in range(144):
+        obj=add(items["Traffic"],"Craft.%03d"%i,items["Library"].objects["Borg.car.0"].data)
+        obj["entity"]=f"vehicle:{i:04d}"
+    for key,n in (("swarm",1536),("rain",1300),("spark",512)):
+        ribbon(items["Pulse"],key,n,mats)
+    cam=add(scene.collection,"On Air",bpy.data.cameras.new("Borg.Optics"))
+    scene.camera=cam
+    cam.data.clip_end=180000
+    cam.data.passepartout_alpha=1
+    compositor(scene)
+    from synth_borg.runtime import Display
+    display=Display(scene,seed=WORLD)
+    display.frame(0)
+    display.close()
+    return scene
+
+
+def loader():
+    text=bpy.data.texts.new("Borg.start.py")
+    text.from_string("""import sys, bpy
+from pathlib import Path
+folder = Path(bpy.path.abspath('//'))
+sys.path[:0] = [str(folder), str(folder.parent)]
+from synth_borg.runtime import start
+start(bpy.context.scene)
+""")
+    text.use_module=True
+    return text
+
+
+def build(out):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    old=bpy.context.scene
+    scene=make()
+    bpy.context.window.scene=scene
+    bpy.data.scenes.remove(old)
+    loader()
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(out),compress=True)
+    print("SYNTH-BORG",len(scene.objects),"objects",out,flush=True)
+
+
+if __name__=="__main__":
+    args=argparse.ArgumentParser()
+    args.add_argument("--out",type=Path,required=True)
+    build(args.parse_args(sys.argv[sys.argv.index("--")+1:]).out.resolve())

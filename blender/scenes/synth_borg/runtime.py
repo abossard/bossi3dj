@@ -1,0 +1,190 @@
+"""Live scene adapter. Blender owns the picture. Magic owns audio analysis."""
+import json
+import math
+from pathlib import Path
+import site
+import sys
+import time
+import traceback
+
+import bpy
+from mathutils import Vector,Matrix,Euler
+import numpy as np
+
+from .fabric import Fabric,RADIUS,CENTRE,EXCHANGE,project
+from .camera import Director,ease
+from .catalog import Catalog
+
+HERE=Path(__file__).resolve().parent
+REGISTRY="synth_borg"
+for path in (HERE.parent,HERE.parent.parent):
+    if str(path) not in sys.path:sys.path.insert(0,str(path))
+
+
+def controls():
+    rows=json.loads((HERE.parents[2]/"osc/contract.json").read_text())["controls"]
+    return {r["address"][4:]:r["default"] for r in rows if "borg" in (r.get("blender") or {}).get("scenes",[])}
+
+
+def lift(points):
+    v=points.copy()
+    h=v[:,2].copy()+RADIUS
+    v[:,2]=RADIUS
+    v*=(h/np.linalg.norm(v,axis=1))[:,None]
+    v[:,2]-=RADIUS
+    return v
+
+
+def streaks(obj,points,direction,width):
+    xy=points[:,None,:]
+    offsets=np.stack((-width,-width+direction,width+direction,width),axis=1)
+    obj.data.vertices.foreach_set("co",np.ascontiguousarray(xy+offsets,dtype=np.float32).ravel())
+    obj.data.update()
+
+
+class Display:
+    def __init__(self,scene,seed=None):
+        self.scene=scene
+        self.fabric=Fabric(seed)
+        self.catalog=Catalog(self.fabric)
+        self.director=Director(self.fabric.seed)
+        self.c=controls()
+        self.camera=scene.camera
+        self.field=bpy.data.images["Borg.Field"]
+        self.pixels=np.ones((18,18,4),np.float32)
+        self.fleet=[scene.objects["Borg.Craft.%03d"%i] for i in range(len(self.fabric.traffic.vehicles))]
+        self.meshes={(v.kind,d):scene.objects[f"Borg.{v.kind}.{d}"].data for v in self.fabric.traffic.vehicles for d in range(3)}
+        self.streaks={k:scene.objects["Borg."+k] for k in ("rain","spark","swarm")}
+        rng=np.random.default_rng(self.fabric.seed)
+        self.rain=rng.random((1300,4))
+        self.spark=rng.normal(size=(512,3))
+        self.spark[:,2]=np.abs(self.spark[:,2])
+        self.server=None
+        self.prev=None
+        self.finish=False
+        self.t=time.monotonic()
+
+    def frame(self,dt):
+        c=self.c
+        f=self.fabric
+        f.advance(dt,c)
+        pos,aim,lens,roll=self.director.frame(dt,f,c)
+        cam=self.camera
+        cam.location=pos
+        q=(Vector(aim)-Vector(pos)).to_track_quat("-Z","Y")
+        q=q@Euler((0.,0.,roll)).to_quaternion()
+        cam.rotation_mode="QUATERNION"
+        cam.rotation_quaternion=q
+        cam.data.lens=lens*(1-.042*f.flash)
+        altitude=(Vector(pos)-Vector(CENTRE)).length-RADIUS
+        space=ease((altitude-1700)/5800)
+        cam.data.clip_start=max(.25,min(400,(altitude-700)*.014))
+        p=self.pixels
+        p[:17,:17]=f.field
+        p[17,0,:3]=(c["level"],c["bass"],.45+c["intensity"]*1.13)
+        p[17,1,:3]=(c["fog"]*.7+c["haze"]*.17,.07+.081*math.sin(f.time*.039)+.18*f.tear,space)
+        p[17,2,:3]=(f.time,f.flash,c["beat"])
+        p[17,3,:3]=(.38+c["homes"]*1.81,.17+c["city_glow"]*1.7,c["rain"])
+        arrival=math.exp(-max(0.,f.time-f.last_arrival.get(EXCHANGE,-100))*.24)
+        p[17,4,:3]=(c["hue"]*.68,f.charge,arrival)
+        p[17,5,:3]=(c["stars"],f.tear,f.shock)
+        self.field.pixels.foreach_set(p.ravel())
+        self.field.update()
+        for v,obj in zip(f.traffic.vehicles,self.fleet):
+            pt=project(v.x,v.y,v.h)
+            distance=math.dist(pt,pos)
+            level=2 if distance<175 or v.id=="vehicle:0000" else 1 if distance<890 else 0
+            data=self.meshes[v.kind,level]
+            if obj.data!=data:obj.data=data
+            up=Vector((v.x,v.y,RADIUS)).normalized()
+            north=Vector((math.cos(v.heading),math.sin(v.heading),0))
+            right=north.cross(up).normalized()
+            basis=Matrix((right,up.cross(right),up)).transposed()
+            obj.matrix_world=Matrix.Translation(pt)@(basis@Euler((v.pitch,v.bank,0)).to_matrix()).to_4x4()
+        right,up,direction=(np.array(q@Vector(v)) for v in ((1,0,0),(0,1,0),(0,0,-1)))
+        obj=self.streaks["rain"]
+        obj.hide_render=obj.hide_viewport=altitude>800 or c["rain"]<.01
+        if not obj.hide_render:
+            a=self.rain
+            depth=3+47*a[:,0]
+            xy=(a[:,1:3]+np.outer([f.time]*len(a),(.026,-.74)))%1-.5
+            points=pos+depth[:,None]*(direction+xy[:,0:1]*right*1.86+xy[:,1:2]*up*1.12)
+            width=(depth*(.00008+.00033*a[:,3]))[:,None]*right
+            streaks(obj,points,depth[:,None]*(up*.018+right*.0023),width)
+        obj=self.streaks["swarm"]
+        obj.hide_render=obj.hide_viewport=altitude>8900 or c["swarm"]<.004
+        if not obj.hide_render:
+            points=lift(f.swarm.reshape(-1,3))
+            speeds=(points-self.prev) if self.prev is not None else np.zeros_like(points)
+            self.prev=points
+            weight=f.noise[:,:,3].reshape(-1)
+            size=(.04+.91*weight**6)*(.46+1.52*c["swarm"])*(weight>1-c["swarm"])*(.67+f.flash)
+            streaks(obj,points,speeds*.78+size[:,None]*up*2,size[:,None]*right)
+        obj=self.streaks["spark"]
+        obj.hide_render=obj.hide_viewport=not f.effects
+        if f.effects:
+            t,kind,origin,amp=f.effects[-1]
+            age=f.time-t
+            spread={"shot":6,"particles":13,"impact":24,"explosion":42}[kind]*amp
+            points=np.asarray(origin)+self.spark*spread*(1-math.exp(-age*1.13))
+            points[:,2]=np.maximum(.24,points[:,2]-4.9*age*age)
+            size=.229*amp*math.exp(-age*1.34)
+            streaks(obj,lift(points),self.spark*size*6,np.broadcast_to(right*size,points.shape))
+        if self.server:self.server.camera=self.director.name
+
+    def tick(self):
+        if self.finish or bpy.app.driver_namespace.get(REGISTRY) is not self:return None
+        try:
+            now=time.monotonic()
+            dt=max(0,min(.12,now-self.t))
+            self.t=now
+            self.c=self.server.tick()
+            self.frame(dt)
+            for area in self.window.screen.areas:
+                if area.type=="VIEW_3D":area.tag_redraw()
+            return .012
+        except Exception:
+            traceback.print_exc()
+            self.finish=True
+            return None
+
+    def close(self):
+        self.finish=True
+        self.catalog.close()
+        if self.server:self.server.close()
+
+
+def start(scene,osc_port=9201,page_port=9210,name="CAM_OUT",seed=None):
+    from .server import Server
+    site.addsitedir(site.getusersitepackages())
+    site.addsitedir(str(Path.home()/".local/lib/python3.13/site-packages"))
+    import syphon_out
+    old=bpy.app.driver_namespace.pop(REGISTRY,None)
+    if old:old.close()
+    live=Display(scene,seed)
+    live.server=Server(live.fabric,live.catalog,osc_port,page_port)
+    live.server.playing=True
+    bpy.app.driver_namespace[REGISTRY]=live
+    def show():
+        for win in bpy.context.window_manager.windows:
+            if win.scene!=scene:continue
+            for area in win.screen.areas:
+                if area.type!="VIEW_3D":continue
+                view=area.spaces.active
+                view.camera=scene.camera
+                view.clip_end=180000
+                view.overlay.show_overlays=False
+                view.show_gizmo=False
+                view.region_3d.view_perspective="CAMERA"
+                view.region_3d.view_camera_zoom=13
+                view.shading.type="RENDERED"
+                view.shading.use_scene_world_render=True
+                view.shading.use_compositor="CAMERA"
+                live.window=win
+                syphon_out.SERVER=name
+                syphon_out.start()
+                bpy.app.timers.register(live.tick)
+                return None
+        return .25
+    bpy.app.timers.register(show,first_interval=.5)
+    return live
