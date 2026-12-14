@@ -10,7 +10,8 @@ from .layout import survey
 LAMP = {"route":(.073,1.62,3.7),"amber":(4.3,.71,.084),"cyan":(.05,2.1,4.7),
         "magenta":(3.23,.038,.72),"blue":(.12,.44,3.6),"white":(2.2,2.58,2.87),
         "tail":(6.7,.039,.016),"service":(.59,1.04,1.61),"headlamp":(4.8,6.6,8.3),
-        "bay":(3.72,1.04,.157),"cabin":(3.21,.83,.096),"swarm":(.18,3.4,6.4),"spark":(6.3,2.1,.28)}
+        "bay":(1.84,.57,.09),"cabin":(2.32,.62,.082),"swarm":(.095,4.18,2.3),
+        "gold":(6.28,1.82,.054),"spark":(6.3,2.1,.28)}
 SHELL = {"black":(.004,.005,.009),"hull":(.018,.026,.039),"metal":(.034,.057,.076),
          "edge":(.065,.097,.124),"glass":(.004,.03,.046),"panel":(.028,.047,.071),
          "roof":(.038,.054,.073),"brass":(.26,.087,.029),"ivory":(.307,.341,.324),
@@ -238,7 +239,7 @@ def material(key,images):
         k=g.add(.48,g.mul(.27,charge))
         if key=="route":k=g.add(.03,g.mul(5.1,power),g.mul(.91,warm),g.mul(.14,charge))
         if key in ("bay","cabin"):k=g.mul(homes,g.add(.39,g.mul(2,warm),g.mul(1.84,arrival)))
-        if key=="swarm":k=g.add(1.31,g.mul(2.38,power),g.mul(1.6,flash))
+        if key in ("swarm","gold"):k=g.add(1.31,g.mul(2.38,power),g.mul(1.6,flash))
         if key=="spark":k=g.add(.33,g.mul(1.24,flash))
         if key in ("blue","cyan","magenta","amber","service"):
             k=g.mul(k,g.add(.51,g.mul(1.26,power),g.mul(.42,warm)))
@@ -279,8 +280,8 @@ def material(key,images):
                 color=g.sum(color,puddles,g.scale(source,g.add(.02,g.mul(.29,stripe)),rain,g.power(r,1.86),g.add(.09,rim,spec)))
     hsv=g.node("HueSaturation")
     g.put(hsv.inputs["Color"],color)
-    shift=.34 if key in ("tower","industrial","glass","swarm","route","magenta","cyan","service") else .115
-    if key in ("tail","headlamp","bay","cabin","white"):shift=.017
+    shift=.34 if key in ("tower","industrial","glass","route","magenta","cyan","service") else .115
+    if key in ("tail","headlamp","bay","cabin","white","gold","swarm"):shift=.017
     region=g.add(g.mul(g.district,2),-1)
     band=g.mul(region,shift)
     if key in ("cyan","service","magenta","blue","route"):

@@ -772,7 +772,9 @@ function renderStatus() {
   if (indicator.textContent !== phase) indicator.textContent = phase;
   indicator.dataset.tone = phase === "On air" ? "live" : phase === "Standby" ? "idle" : "wait";
   const stale = shownTime > 0 && now - shownTime > 2800;
-  id("preview-status").textContent = stale ? "Last Syphon frame" : "Syphon";
+  const view = cameras.get(valueFor("vj_city_view"));
+  const switching = view && view.name !== "Director" && view.name !== id("camera-name").textContent;
+  id("preview-status").textContent = stale ? "Last Syphon frame" : switching ? "Switching to " + view.name : "Syphon";
   id("preview-status").dataset.stale = String(stale);
 }
 
@@ -790,7 +792,6 @@ function renderState(next) {
     frameTime = performance.now();
   }
   renderStatus();
-  id("camera-name").textContent = next.camera || "Waiting";
   id("frame-count").textContent = finite(latestFrame) ? showNumber(latestFrame) + " frames" : "No frames yet";
   const holds = Object.values(next.holds || {}).filter((time) => time > 0).length;
   id("hold-count").textContent = holds ? holds + (holds === 1 ? " page hold" : " page holds") : "OSC control";
@@ -803,7 +804,7 @@ function renderState(next) {
     showNumber(city.lit) + " lit · " + showNumber(city.closures) + " closed" : "Waiting for city data";
   id("clock").textContent = clock(city.seconds);
   id("diagnostics").textContent = "OSC " + showNumber(next.osc?.port) + " · " + showNumber(next.osc?.received) +
-    " packets · " + showNumber(next.osc?.errors) + " errors · Syphon " + showNumber(next.syphon?.failed) + " dropped";
+    " packets · " + showNumber(next.osc?.errors) + " errors · Syphon " + (next.syphon?.failed ? "failed" : "ready");
   renderVehicle(city);
   readEvents(events);
   drawMap();
@@ -829,9 +830,10 @@ async function pollState() {
 async function pollPreview() {
   if (!document.hidden && (shownFrame !== frameCount || !previewURL)) {
     try {
-      const frame = frameCount;
       const response = await fetch("/preview.bmp?t=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(1500) });
-      if (response.ok) {
+      const frame = Number(response.headers.get("X-Borg-Frame"));
+      if (response.status === 200 && frame && frame !== shownFrame) {
+        const camera = JSON.parse(response.headers.get("X-Borg-Camera"));
         const url = URL.createObjectURL(await response.blob());
         const candidate = new Image();
         candidate.src = url;
@@ -843,6 +845,7 @@ async function pollPreview() {
           id("preview").hidden = false;
           id("preview-empty").hidden = true;
           id("fullscreen").disabled = !id("picture").requestFullscreen;
+          id("camera-name").textContent = camera || "Waiting";
           shownFrame = frame;
           shownTime = performance.now();
           if (previous) URL.revokeObjectURL(previous);

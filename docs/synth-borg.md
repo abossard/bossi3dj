@@ -85,7 +85,7 @@
 
 ### Rehearsal and inspection
 
-- [3] Run `make test` and `make verify`. Use `.venv/bin/python blender/review/borg_traffic.py --count 144 --seconds 180 --rates 30 60 120`. Repeat with `--catalog` and `--server` separately. The catalog check projects the selected vehicle into the camera and follows one pulse across the network.
+- [3] Run `make test` and `make verify`. Use `.venv/bin/python blender/review/borg_traffic.py --count 144 --seconds 180 --rates 30 60 120`. Repeat with `--catalog` and `--server` separately. The catalog check follows one pulse across the network. Use `--ride --seconds 102` to test 16 camera paths across the same fleet.
 - [2] With diagnostic seed 1, the wave reached the first junction at 0.20 s, the fourth at 0.87 s and the eighth at 1.87 s. At 2 s the pulse was 0.0038 and the stored light remained 0.299 above its starting level. The selected car stayed within 0.254 of a half frame from centre through boarding. The maximum camera step was 1.254 m at 30 updates per second.
 - [3] With the Blender Lab MCP environment active, run `python -I blender/review/borg_mcp.py build save reopen`. The command checks the scene, camera, registered loader and packed images. It saves a receipt only if the source did not change. Then run `python3 -m studio.build build borg --authoring-only`. With no open Blender, Studio can also build the scene from source.
 - [3] Use `.venv/bin/python tools/borg_check.py --capture studio/local/build/borg` for the silent live check. It uses local UDP 19472, HTTP 19473 and `BORG_TEST`. It replays level, bass, beat and shock from the Magic trace with explicit camera and signal cues. The show uses UDP 9201, HTTP 9210 and `CAM_OUT - Blender`.
@@ -99,3 +99,12 @@
 - [2] A count of pixels with saturation above 80 and value above 55 on a 0 to 255 scale found all 12 hue ranges in all ten camera samples. In the opening view 74.6 percent of pixels had luminance below 12. The copper route, blue edge and small coloured branches remained visible. The earlier square marks disappeared.
 - [2] The swarm split against the towers and then narrowed. The samples do not identify individual members after the turn. Smaller sparks kept the doorway clear. The door is still very bright.
 - [1] Both browser checks passed. Studio created a ZIP and verified all 22 files in the relocated folder. Check that copy in the existing Blender window before putting the working show on air.
+
+### Live camera and handover
+
+- [1] The downloaded edition `d4894110f54b` ran from its new location on the private ports. The Syphon counter reached 1,934 and the simulation recorded 84 arrivals. This used the existing Blender window to preserve its unsaved scene.
+- [2] The browser could show the next camera name above the last Orbit image. Each preview now carries its camera name and frame number. After switching from Orbit, the desktop view showed Night Exchange and both Ride views showed the selected vehicle. An early start also exposed an absent signal count. The test now checks both event causes.
+- [2] The two swarm groups have stable amber and green lamps. The latest platform sample had 0.10 percent of pixels above luminance 244. The earlier sample had 1.19 percent. The car and people remained visible during the light pulse.
+- [2] Seed 1 exposed an abrupt change where the freight camera crossed a junction. A smooth correction on both axes keeps the camera inside the corridor. Its largest step fell from 7.100 m to 2.431 m over the same 102 s at 30 updates per second.
+- [3] Blender can add Python caches to the working copy. Copy the listed files, manifest and app only. Check the entries and the app signature after extracting the new ZIP.
+- [2] Seeds 1, 2, 3 and 1979 passed the extended Ride check with 144 vehicles. Across 64 camera paths, each selected vehicle centre stayed within the frame. The maximum step was 2.796 m. This checks the position and the direction of the camera. An intervening object can still hide the vehicle.

@@ -108,8 +108,9 @@ def gliders(collection,mats):
     for i in range(1536):
         n=len(b.v)
         b.v.extend([(0,0,0)]*14)
+        light="gold" if i<384 and i%2 else "swarm"
         for mat,face in (("iron",(0,1,2)),("glass",(0,2,3)),("hull",(2,1,3)),("edge",(0,3,1)),
-                         ("swarm",(4,5,6,7)),("swarm",(8,9,10,11)),("tail",(12,13,0))):
+                         (light,(4,5,6,7)),(light,(8,9,10,11)),("tail",(12,13,0))):
             b.f.append(tuple(n+j for j in face))
             b.m.append(mat)
     return add(collection,"swarm",data("swarm",b,mats,False))
@@ -187,6 +188,9 @@ def make(width=4096):
     b=Batch()
     b.box("iron",0,0,-.1,3.8,2.8,.21)
     b.box("bay",0,1.29,.01,2.41,.16,2.78)
+    for x in (-.91,.91):
+        b.box("iron",x,1.14,.08,.054,.071,2.56)
+        b.box("brass",x,1.10,.93,.082,.083,.68)
     for x in (-1.29,1.29):
         b.box("amber",x,.34,.07,.09,1.94,.1)
         b.box("brass",x,1.29,.02,.17,.26,2.96)

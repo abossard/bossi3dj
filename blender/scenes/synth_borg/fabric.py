@@ -183,7 +183,7 @@ class Fabric:
         self.swarm[:,:,0]+=radial*np.cos(phase*1.17)
         self.swarm[:,:,1]+=radial*np.sin(phase*.86)
         self.swarm[:,:,2]+=radial*np.sin(phase+self.noise[:,:,0]*8)*.61
-        halves=np.where(self.noise[:3,:,1]>.5,1,-1)
+        halves=np.where(np.arange(self.swarm.shape[1])%2,1,-1)
         split=halves*min(1,1.55*self.scatter**2)
         self.swarm[:3,:,2]+=split*15
         self.swarm[:3,:,0]+=split*8

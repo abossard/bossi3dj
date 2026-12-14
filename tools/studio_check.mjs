@@ -137,6 +137,10 @@ async function checkBorg() {
   assert.equal(packageInfo.project,"synth_borg.magic");
   assert.equal(packageInfo.portable,true);
   assert.deepEqual(packageInfo.slots,[]);
+  const entries=execFileSync("/usr/bin/unzip",["-Z1",zipPath],{encoding:"utf8"}).trim().split("\n");
+  const assets=entries.filter(path=>!path.endsWith("/") && !path.startsWith(archive.name+"/Start Show.app/"));
+  assert.deepEqual(assets.sort(),[...Object.keys(packageInfo.files),"show.json"].map(p=>archive.name+"/"+p).sort());
+  execFileSync("codesign",["--verify","--strict",resolve(folder,"Start Show.app")]);
   assert.ok(packageInfo.files["blender/scenes/synth_borg/control.html"]);
   assert.ok(!Object.keys(packageInfo.files).some(p=>p.includes("synthwave_pyramids.blend")));
   execFileSync("python3",["-m","studio.build","verify",folder]);
@@ -909,8 +913,12 @@ try {
     await page.goto(local);
     await page.waitForFunction(()=>document.querySelector("#preview").naturalWidth>0);
     assert.equal(await page.locator("#camera-bank button").count(),10);
+    await page.locator("#camera-bank button").nth(1).click();
+    await page.waitForFunction(()=>document.querySelector("#camera-name").textContent==="Orbit");
+    const orbit=await page.locator("#preview").getAttribute("src");
     await page.locator("#camera-bank button").nth(3).click();
     await page.waitForFunction(()=>document.querySelector("#camera-name").textContent==="Night Exchange");
+    assert.notEqual(await page.locator("#preview").getAttribute("src"),orbit);
     await shot("01-exchange");
     await page.locator("#rider-input").fill("5");
     await page.locator("#follow").click();
@@ -922,7 +930,9 @@ try {
     assert.equal(now.values.vj_rider,5);
     assert.ok(now.city.closures>0);
     assert.ok(now.syphon.frames>before.syphon.frames);
-    assert.ok(now.city.totals.signal>before.city.totals.signal);
+    assert.ok(now.city.totals.signal>=(before.city.totals.signal??0)+2);
+    const causes=now.events.filter(e=>e.kind==="signal").map(e=>e.payload.cause);
+    assert.ok(causes.includes("signal") && causes.includes("diversion"));
     await shot("02-ride");
     await shot("03-phone",390,844);
     await page.evaluate(async()=>fetch("/api/defaults",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}));

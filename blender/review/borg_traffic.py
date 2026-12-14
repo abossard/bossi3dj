@@ -251,14 +251,44 @@ def check_service(seed, count):
     raise AssertionError("The passenger service did not depart")
 
 
+def check_ride(seed, count, seconds):
+    from math import dist
+
+    import numpy as np
+    from synth_borg.camera import Director
+    from synth_borg.fabric import project, unproject
+
+    fleet = Traffic(seed, count)
+    cameras = [Director(seed) for _ in fleet.vehicles[:16]]
+    previous = [None] * len(cameras)
+    stats = {name: dict(max_step_m=0., offset_half_frame=0., turning_frames=0) for name in LANES}
+    for frame in range(30 * seconds):
+        fleet.advance(1 / 30)
+        for i, (car, camera) in enumerate(zip(fleet.vehicles, cameras)):
+            camera.time += 1 / 30
+            pos, aim, lens, roll = camera.follow(1 / 30, car, .3)
+            x, y, h = unproject(pos)
+            assert min(abs(remainder(x, BLOCK)), abs(remainder(y, BLOCK))) <= 24 and h >= 4.79
+            forward = np.subtract(aim, pos)
+            to_car = np.subtract(project(car.x, car.y, car.h), pos)
+            assert forward @ to_car > 0 and abs(roll) < 0.5
+            offset = hypot(*np.cross(forward, to_car)) * lens / ((forward @ to_car) * 10.125)
+            row = stats[car.kind]
+            row["offset_half_frame"] = max(row["offset_half_frame"], float(offset))
+            row["turning_frames"] += int(car.state == "turn")
+            if frame:
+                row["max_step_m"] = max(row["max_step_m"], dist(previous[i], pos))
+            previous[i] = pos
+    print(json.dumps(dict(seed=seed, seconds=seconds, cameras=len(cameras), ride=stats)))
+    assert all(row["max_step_m"] < 3 and row["offset_half_frame"] < 1 for row in stats.values()), stats
+
+
 def check_catalog(seed, count):
     from math import dist
     from time import perf_counter
 
-    import numpy as np
-    from synth_borg.camera import Director
     from synth_borg.catalog import Catalog, LANDMARK, ROOT
-    from synth_borg.fabric import EXCHANGE, Fabric, project, sector, unproject
+    from synth_borg.fabric import EXCHANGE, Fabric, sector, unproject
 
     first = Fabric(seed, count)
     second = Fabric(seed + 1, count)
@@ -299,9 +329,6 @@ def check_catalog(seed, count):
     events = Counter()
     boarding = []
     reached = {}
-    director = Director(seed)
-    last = None
-    max_step = max_offset = 0.0
 
     def observe(event):
         kind = event["kind"]
@@ -316,16 +343,6 @@ def check_catalog(seed, count):
     first.signal()
     for frame in range(150 * 30):
         first.advance(1 / 30, {})
-        pos, aim, lens, roll = director.frame(1 / 30, first, {"city_view": 4})
-        if last is not None:
-            max_step = max(max_step, dist(last, pos))
-        last = pos
-        car = first.traffic.vehicles[0]
-        forward = np.subtract(aim, pos)
-        to_car = np.subtract(project(car.x, car.y, car.h), pos)
-        assert forward @ to_car > 0 and abs(roll) < 0.5
-        offset = np.linalg.norm(np.cross(forward, to_car)) * lens / ((forward @ to_car) * 10.125)
-        max_offset = max(max_offset, float(offset))
         if frame == 59:
             pulse, memory = map(float, first.field[8, 8, :2])
             residual = memory - float(first.floor[8, 8])
@@ -333,7 +350,6 @@ def check_catalog(seed, count):
         if boarding:
             break
     assert reached[0] < reached[1] < reached[4] < reached[8]
-    assert max_step < 3 and max_offset < 1, (max_step, max_offset)
     assert boarding and boarding[0]["source"] == EXCHANGE
     assert catalog.get("vehicle:0000#door")["links"] == (EXCHANGE + "#boarding",)
     assert catalog.get(EXCHANGE + "#boarding")["local"] == boarding[0]["location"]
@@ -362,8 +378,7 @@ def check_catalog(seed, count):
     assert not first.subscribers["arrival"] and not first.subscribers["*"]
     print(json.dumps(dict(catalog=summary["counts"], init_ms=round(init_ms, 2), surfaces=len(surface_ids),
                           seeds=(seed, seed + 1), events=events, boarding=boarding[0], wave_seconds=reached,
-                          residual=residual, pulse=pulse, spread=(spread, first.scatter),
-                          camera_step_m=max_step, offset_half_frame=max_offset), indent=2))
+                          residual=residual, pulse=pulse, spread=(spread, first.scatter)), indent=2))
 
 
 def check_server(seed, count):
@@ -432,7 +447,7 @@ def check_server(seed, count):
         for body in ({"vj_unknown": 1}, {"vj_rain": "wet"}, {"vj_rain": float("nan")}):
             assert query("/api/set", body)[0] == 400
         assert query("/preview.bmp")[0] == 204
-        namespace = {"syphon_out": SimpleNamespace(frames=75, failed=False), "syphon_preview": b"BM-stub"}
+        namespace = {"syphon_out": SimpleNamespace(frames=75, previews=1, failed=False), "syphon_preview": b"BM-stub"}
         context = SimpleNamespace(screen=SimpleNamespace(is_animation_playing=True))
         server.camera = 'Ride "North"\nCafé'
         with patch.object(bridge, "bpy", SimpleNamespace(app=SimpleNamespace(driver_namespace=namespace), context=context)):
@@ -443,7 +458,12 @@ def check_server(seed, count):
             assert state["playing"] and state["camera"] == server.camera
             assert state["syphon"] == {"frames": 75, "failed": False}
             namespace["syphon_out"].frames += 1
+            server.camera = "Orbit"
             server.tick()
+            assert server._image[1:] == (state["camera"], 75)
+            namespace["syphon_preview"] = b"BM-new"
+            server.tick()
+            assert server._image[1:] == ("Orbit", 76)
             assert query("/api/state")[1]["syphon"]["frames"] > state["syphon"]["frames"]
         server.camera = None
         assert len(state["controls"]) == 25 and len(state["grid"]) == 289 and len(state["agents"]) == count
@@ -498,11 +518,15 @@ if __name__ == "__main__":
     parser.add_argument("--count", type=int, default=160)
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--rates", type=int, nargs="+", default=[HZ, 24, 90])
+    parser.add_argument("--ride", action="store_true", help="Check the framing and motion of 16 Ride cameras")
     parser.add_argument("--catalog", action="store_true", help="Check the spatial index and Fabric with the project venv")
     parser.add_argument("--server", action="store_true", help="Check the controller on private ports with the project venv")
     args = parser.parse_args()
     if args.server:
         check_server(args.seed, args.count)
+        sys.exit(0)
+    if args.ride:
+        check_ride(args.seed, args.count, args.seconds)
         sys.exit(0)
     if args.catalog:
         check_catalog(args.seed, args.count)

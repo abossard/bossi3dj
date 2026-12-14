@@ -1,4 +1,4 @@
-from math import sin,cos,exp,atan2,ceil
+from math import sin,cos,exp,atan2,ceil,copysign
 import numpy as np
 from random import Random
 
@@ -93,11 +93,11 @@ class Director:
         x,y,h=unproject(self.rig[:3])
         dx=x-round(x/240)*240
         dy=y-round(y/240)*240
-        if min(abs(dx),abs(dy))>24:
-            if abs(dx)<abs(dy):x-=dx-max(-24,min(24,dx))
-            else:y-=dy-max(-24,min(24,dy))
-        self.rig[:3]=project(x,y,max(4.8,h))
-        return tuple(self.rig[:3]),tuple(self.rig[3:6]),self.rig[6],self.rig[7]
+        a,b=abs(dx)-18,abs(dy)-18
+        if min(a,b)>0:
+            x-=copysign(a*a/(a+5)*ease(b/10)*ease(1+(b-a)/28),dx)
+            y-=copysign(b*b/(b+5)*ease(a/10)*ease(1+(a-b)/28),dy)
+        return project(x,y,max(4.8,h)),tuple(self.rig[3:6]),self.rig[6],self.rig[7]
 
     def frame(self,dt,fabric,c):
         elapsed=dt
