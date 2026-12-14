@@ -7,6 +7,26 @@ import {dynamics,step} from "../dynamics.js";
 
 const rows=JSON.parse(readFileSync(new URL("../../../../osc/contract.json",import.meta.url))).controls;
 const rest=Object.fromEntries(rows.map(row=>[row.address.slice(4),row.default]));
+function cycle(change,rate=60){
+  const state=engine(),c={...rest,...change};
+  for(let i=0;i<rate*4;i++)state.advance(1/rate,c,{pulse:i===rate*2},.73,0,.82);
+  return state;
+}
+const reference=cycle({});
+for(const [control,channel] of Object.entries({
+  collector:"wheel",throttle:"pressure",cooling:"heat",cadence:"phase",stroke:"stroke",
+  bank:"bank",wing_spread:"spread",stride:"gait",head_tilt:"head",respiration:"breathing",
+  flow:"flow",pulse_power:"vented"
+})){
+  const low=cycle({[control]:0}),high=cycle({[control]:1});
+  const delta=Math.abs(high[channel]-low[channel]);
+  console.log(control,channel,delta);
+  assert.ok(delta>1e-3);
+  for(const rate of [30,120]){
+    const sample=cycle({},rate);
+    assert.ok(Math.abs(sample[channel]-reference[channel])<1e-8);
+  }
+}
 for(const change of [{},{collector:0},{throttle:0},{collector:1,throttle:1,cooling:0}]){
   const state=engine(),c={...rest,...change};
   for(let i=0;i<3600;i++){

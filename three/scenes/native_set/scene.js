@@ -36,14 +36,20 @@ function grid(ctx,tiles){
     scene.add(screen);
     return target;
   });
-  return {scene,camera,post:tiles[0].post,update(f){
+  const post={...tiles[0].post,planes:new T.Vector4()};
+  return {scene,camera,post,update(f){
     const last=ctx.renderer.getRenderTarget();
+    post.fragments=0;
     for(let i=0;i<tiles.length;i++){
       const tile=tiles[i];
       tile.update(f);
+      post.fragments+=tile.post.fragments;
+      post.planes.setComponent(i,tile.camera.position.distanceTo(tile.post.emitter));
       ctx.renderer.setRenderTarget(targets[i]);
       ctx.renderer.render(tile.scene,tile.camera);
     }
+    post.exposure=tiles[0].post.exposure;
+    post.afterglow=tiles[0].post.afterglow;
     ctx.renderer.setRenderTarget(last);
   },dispose(){
     for(const target of targets)target.dispose();
@@ -75,6 +81,8 @@ export default {
       let t=0;
       views.push({scene,camera,post,update(f){
         t+=f.dt;
+        camera.zoom=f.c.post?2**(f.c.zoom-.5):1;
+        camera.updateProjectionMatrix();
         instance.update({...f,t});
         if(skin){
           skin(f.c);
@@ -123,7 +131,7 @@ export default {
         post.gravity.y=1-c.gravity_y*2;
         post.gravity.held=Boolean(c.gravity);
       }
-      view.update(hits.pulse?{...f,hits:{...hits,hit:hits.hit+hits.pulse,shock:hits.shock+hits.pulse},
+      view.update(hits.pulse&&c.pulse_power>0&&(!post.engine||drive.pressure>0)?{...f,hits:{...hits,hit:hits.hit+hits.pulse,shock:hits.shock+hits.pulse},
         peak:{...f.peak,hit:1,shock:1}}:f);
       this.name=post.flight?`${post.flight.phase} · ${post.flight.destination}`:"native_set";
       camera.copy(view.camera,false);
@@ -133,7 +141,10 @@ export default {
       ctx.post.grade=post.grade;
       ctx.post.exposure=post.exposure;
       Object.assign(ctx.post.bloom,post.bloom);
-      if(lens)meters.focus=lens.render(f,post);
+      if(lens){
+        meters.focus=lens.render(f,post);
+        meters.focal=camera.getFocalLength()*camera.zoom;
+      }
     };
     this.dispose=()=>{lens.dispose();views.forEach(view=>view.dispose());};
     const target=new T.RenderTarget(64,36,{type:T.HalfFloatType,samples:4});

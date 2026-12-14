@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside Dawn Carrier</title>
+<style>
+:root{color-scheme:dark;--fg:#f0f1ee;--muted:#a1afbc;--line:#2b343c;--lime:#c0fa71;--water:#62e5ed;--heat:#ffab65;font:14px/1.47 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#101215;color:var(--fg)}
+*{box-sizing:border-box}body{max-width:1320px;margin:auto;padding:26px 32px 34px}header,.row,button,.switch{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1,h2,p{margin:0}h1{font-weight:650;font-size:32px;letter-spacing:-1.3px}h2{font-size:16px;font-weight:620;margin-bottom:7px}
+small,.tag,.number,output,code{font:500 12px/1.4 ui-monospace,Menlo,monospace;color:var(--muted)}
+.tag{color:var(--lime);font-weight:600;letter-spacing:1.5px;font-size:11px;text-transform:uppercase}
+.subtitle{color:var(--muted);margin:4px 0 21px}main{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:22px}
+article,aside{background:#161b20;border:1px solid var(--line);border-radius:15px;min-width:0;overflow:hidden}
+article{display:flex;flex-direction:column}.plot{flex:1;display:grid;align-items:center;background:radial-gradient(ellipse at 31% 39%,#24201c,#10181e 55%,#0a1016);padding:6px}
+svg{display:block;width:100%;height:auto}svg text{fill:#e2ebe9;font:540 12px ui-monospace,Menlo,monospace;letter-spacing:1.15px}
+#energy{display:grid;grid-template-columns:repeat(3,1fr);gap:19px;border-top:1px solid var(--line);padding:18px 21px 20px}
+output{color:var(--fg);font-size:13px;font-variant-numeric:tabular-nums}.track{margin-top:10px;border-radius:4px;overflow:hidden;background:#30383e;height:5px}
+.track i{display:block;height:100%;width:0;background:var(--lime)}#pressure{background:var(--water)}#heat{background:var(--heat)}
+aside{padding:18px 19px;display:flex;flex-direction:column;gap:11px}
+button,input{font:inherit;cursor:pointer;accent-color:var(--lime)}button{border-radius:7px;border:1px solid #394048;color:#fff;justify-content:center;background:#242b32;padding:8px 14px;min-height:35px;font-size:13px;font-weight:590}
+button:hover{border-color:var(--lime)}button[aria-pressed=true],#fire{background:var(--lime);color:#18260e;border-color:transparent}
+aside button{flex:1}label{display:block}input{display:block;width:100%;margin:5px 0 0;height:16px}
+.switch{gap:5px}.switch button{padding:5px 6px}#fire{font-size:15px;min-height:40px}.foot{margin-top:auto}
+.explain{display:grid;grid-template-columns:1fr 1fr;gap:16px 28px;margin:22px 0 14px}
+.explain p,details p{color:#b7c2ca;line-height:1.55;font-size:13px}.number{color:var(--water);margin-right:8px}
+details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:580}details p{margin:8px 0}
+#budget{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px 0}#budget output{display:block;font-size:18px}
+@media(max-width:850px){body{padding:16px}main{grid-template-columns:1fr}.explain{grid-template-columns:1fr}#budget{grid-template-columns:1fr 1fr}}
+@media(max-width:500px){h1{font-size:25px}header{align-items:end}.row{flex-wrap:wrap;gap:3px}#energy{padding:10px;gap:9px}.track{margin-top:6px}}
+</style>
+</head>
+<body>
+<header><div><div class="tag">Three Live &nbsp; / &nbsp; Drive</div><h1>Inside Dawn Carrier</h1></div><button id="reset">Reset model</button></header>
+<p class="subtitle">Close the collector. Press Pulse twice. Watch the fluid pressure fall, then open the collector to recharge.</p>
+<main>
+<article>
+<div class="plot">
+<svg viewBox="0 0 710 370" role="img" aria-label="Cutaway of Dawn Carrier. The solar wheel feeds fluid channels in the neck and wings.">
+<defs>
+<pattern width="22" height="22" id="cross" patternUnits="userSpaceOnUse"><path d="M0 3V0H3 M19 0H22V3" stroke="#7691a2" stroke-width=".7" opacity=".24" fill="none"/></pattern>
+<radialGradient id="sun"><stop stop-color="#fffee8"/><stop offset=".42" stop-color="#ffcf50"/><stop offset=".82" stop-color="#f87714"/><stop offset="1" stop-color="#ab3e18"/></radialGradient>
+<radialGradient id="light"><stop stop-color="#fa9325" stop-opacity=".63"/><stop offset="1" stop-color="#fa6925" stop-opacity="0"/></radialGradient>
+<linearGradient id="shell" x2="0" y2="1"><stop stop-color="#fffae4"/><stop offset="1" stop-color="#8a8e89"/></linearGradient>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#728085"/><stop offset=".35" stop-color="#263d48"/><stop offset="1" stop-color="#0b121b"/></linearGradient>
+<linearGradient id="cool"><stop stop-color="#0a3447"/><stop offset=".7" stop-color="#43dae1"/><stop offset="1" stop-color="#a9faff"/></linearGradient>
+<path id="loop" d="M243 102 Q285 74 302 123 Q310 155 338 164 Q387 172 408 141 Q428 111 476 93 L521 89 M503 104 Q446 132 441 161 Q406 213 340 202 Q304 197 276 169 L238 159"/>
+<g id="bearing"><circle r="16" fill="#202431" stroke="#bc7b3e" stroke-width="5"/><circle r="11" fill="url(#metal)" stroke="#cc9256" stroke-width="1.8"/><circle r="4" fill="#84fbff"/></g>
+</defs>
+<path d="M0 0H710V370H0Z" fill="url(#cross)"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(226 129)">
+ <circle r="100" fill="#0b1219" stroke="#566067" stroke-width="2"/>
+ <circle r="90" stroke="#f6b553" stroke-width="2" fill="none"/>
+ <circle r="79" fill="none" stroke="#5e4730" stroke-width="9"/>
+ <g id="wheelBlades"></g>
+ <circle r="64" stroke="#775937" fill="none"/><circle r="48" stroke="#c8af74" fill="none" stroke-width="2"/>
+ <g id="sunlight"><circle r="107" fill="url(#light)"/><circle r="33" fill="url(#sun)" stroke="#f9d36c" stroke-width="2"/></g>
+</g>
+<path d="M265 193L307 140 387 165 443 96 484 91 466 154 409 219 325 234Z" fill="url(#metal)" stroke="#87979c" stroke-width="2"/>
+<path d="M295 145L387 161 445 90 461 99 396 181 295 159Z" fill="url(#shell)"/>
+<path d="M423 112L452 60 525 59 581 86 610 116 600 151 592 123 513 124 472 129Z" fill="#1a2835" stroke="#8b704d" stroke-width="2"/>
+<path d="M450 59L517 46 547 55 598 91 608 107 554 86 488 81 432 91Z" fill="url(#shell)"/>
+<path d="M544 95L595 104 608 109 608 135 598 153 596 127 550 116Z" fill="#e49844"/>
+<path id="jaw" d="M504 125L573 121 594 134 530 144 475 128Z" fill="#a97942" stroke="#d2a363"/>
+<path d="M486 91L555 94 519 108 484 103Z" fill="#2dced9"/>
+<use href="#bearing" x="463" y="94"/><circle cx="501" cy="98" r="9" fill="#051421"/><circle cx="501" cy="98" r="6" fill="#a0ffff"/>
+<use href="#loop" fill="none" stroke="#07111b" stroke-width="14"/>
+<use href="#loop" fill="none" stroke="#18586a" stroke-width="9"/>
+<use id="fluid" href="#loop" fill="none" stroke="#80f9ff" stroke-width="4" stroke-dasharray="14 22 3 10"/>
+<g id="sacs" fill="url(#cool)" stroke="#3de7df" stroke-width="1.5"></g>
+<g opacity=".54" transform="translate(40 -12)"><path d="M363 211L396 269 347 324 394 328" stroke="#647586" stroke-width="17" fill="none"/><use href="#bearing" x="396" y="269"/></g>
+<path d="M358 200L381 263 336 318 409 327 313 327 305 311 353 256 335 215Z" fill="url(#metal)" stroke="#91a3aa" stroke-width="2"/>
+<path d="M340 272L354 280 327 312H315Z" fill="url(#shell)"/>
+<use href="#bearing" x="364" y="264"/><use href="#bearing" x="325" y="312"/>
+<g transform="translate(324 200)"><g id="wing"></g></g><use href="#bearing" x="323" y="201"/>
+<path d="M600 122Q633 106 690 128Q650 147 600 127Z" id="vent" fill="url(#sun)" opacity="0"/>
+<g stroke="#a7b7c6" fill="none" stroke-width="1" opacity=".72"><path d="M36 72H109L146 96"/><path d="M355 36H388L415 131"/><path d="M487 217H572L603 141"/><path d="M37 330H142L171 260"/></g>
+<g fill="#bbff76"><circle cx="146" cy="96" r="3"/><circle cx="415" cy="131" r="3"/><circle cx="603" cy="141" r="3"/><circle cx="171" cy="260" r="3"/></g>
+<text x="35" y="62">01 WHEEL</text><text x="337" y="27">02 PUMP</text><text x="484" y="236">03 VENT</text><text x="35" y="349">04 WING</text>
+</g>
+</svg>
+</div>
+<div id="energy"></div>
+</article>
+<aside>
+<div class="row"><h2>Test the drive</h2><div class="tag">Offline</div></div>
+<div class="switch"><button data-phase="0">Glide</button><button data-phase="1">Climb</button><button data-phase="2">Brake</button></div>
+<div id="knobs"></div>
+<div class="row foot"><button id="fire">Pulse</button><button id="pause">Pause</button></div>
+<small>This model uses the same drive code as the bird. It sends no OSC.</small>
+</aside>
+</main>
+<div class="explain">
+<section><h2><span class="number">01</span>Store the light</h2><p>The wheel collects sunlight and stores energy as rotation. Its speed follows the square root of the stored energy. The collector receives less light near the dark world. Braking returns some of the energy to the wheel.</p></section>
+<section><h2><span class="number">02</span>Move the fluid</h2><p>Throttle loads the pump. It transfers 81% of the energy it draws to the elastic chambers under the neck. The rest becomes heat. The blue channels swell as the pump sends a pressure wave towards the wing joints and beak.</p></section>
+<section><h2><span class="number">03</span>Open the vent</h2><p>Pulse releases up to 0.31 energy units from the fluid store. The valve feeds the light fan, flame and particles. The remaining vapour drifts as it cools. Fast repeated cues give a smaller burst until the pump restores pressure.</p></section>
+<section><h2><span class="number">04</span>Shed heat through the wings</h2><p>The wing muscles draw fluid under pressure. The return circuit carries heat to the feather blades. Above 46% heat, the governor reduces pump speed and wing effort. Lower cooling during a climb to see the change.</p></section>
+</div>
+<details><summary>Energy balance and model limits</summary>
+<div id="budget"></div>
+<p>All values use relative energy units. The drive starts with 1.64 units in the wheel, fluid and heat stores. At each step, input plus initial energy must equal the three stores plus movement, venting and heat loss.</p>
+<p id="audit"></p>
+<p>The model controls the pose, the surface and the discharge. The Crossing follows a separate two-world trajectory. Changes in pressure do not move a landing site. The test uses representative light and load values for each phase.</p>
+<small>[3] Three Live · Drive model · three/scenes/native_set/engine.js</small>
+</details>
+<script type="module">
+__ENGINE__
+const defaults=__DEFAULTS__;
+const $=id=>document.getElementById(id);
+const fill=(name,n,markup)=>$(name).innerHTML=Array.from({length:n},(_,i)=>markup(i)).join("");
+fill("wheelBlades",24,i=>`<g transform="rotate(${i*15})"><path d="M-10 -99H8L14 -82 -4 -77Z" fill="${i%3===0?"#c77535":"url(#shell)"}" stroke="#181d21" stroke-width="2"/><path d="M-5 -77L-2 -47H4L7 -76Z" fill="url(#metal)" stroke="#c08f4e" stroke-width="1.3"/><circle cy="-90" r="2.7" fill="#2f261a"/></g>`);
+fill("wing",11,i=>`<g transform="rotate(${i*3.18-4})"><path d="M0 -8L-128 -5L${-260+i*7} 1L-129 9L-47 11Z" fill="url(#metal)" stroke="#768993"/><path d="M-51 -3L${-228+i*7} 1L-68 4Z" fill="${i%3?"#587984":"#e6bb71"}"/><circle cx="-41" r="3" fill="#70f5f4"/></g>`);
+fill("sacs",4,i=>`<ellipse cx="${353+24*i}" cy="${184-i*i*5.3}" rx="13" ry="16" transform="rotate(24 ${353+24*i} ${184-i*i*5.3})"/>`);
+const energy=[["wheel","Wheel"],["pressure","Fluid"],["heat","Heat"]];
+$("energy").innerHTML=energy.map(([key,title])=>`<div><div class="row"><small>${title}</small><output id="${key}Value"></output></div><div class="track"><i id="${key}"></i></div></div>`).join("");
+const fields=[["collector","Solar collector"],["throttle","Throttle"],["cooling","Cooling"],["stroke","Wing stroke"],["pulse_power","Pulse energy"]];
+$("knobs").innerHTML=fields.map(([key,title])=>`<label><span class="row">${title}<output id="${key}Value"></output></span><input id="${key}" type="range" min="0" max="1" step=".01"></label>`).join("");
+const ledger=[["captured","Input"],["work","Movement"],["vented","Venting"],["radiated","Heat loss"]];
+$("budget").innerHTML=ledger.map(([key,title])=>`<div><small>${title}</small><output id="${key}"></output></div>`).join("");
+let s,phase,paused,c;
+function choose(i){
+  phase=i;
+  for(const b of document.querySelectorAll("[data-phase]"))b.setAttribute("aria-pressed",+b.dataset.phase===i);
+}
+for(const b of document.querySelectorAll("[data-phase]"))b.onclick=()=>choose(+b.dataset.phase);
+function paint(){
+  for(const [name] of energy){
+    const percent=Math.round(s[name]*100)+"%";
+    $(name).style.width=percent;
+    $(name+"Value").textContent=percent;
+  }
+  $("wheelBlades").setAttribute("transform",`rotate(${s.rotor*19})`);
+  $("sunlight").style.opacity=.21+.79*c.collector;
+  $("fluid").setAttribute("stroke-dashoffset",-s.flow*51);
+  $("fluid").style.opacity=.15+.78*s.pressure;
+  for(const [i,cell] of Array.from($("sacs").children).entries()){
+    cell.setAttribute("ry",10+7*s.pressure+2*s.breath);
+    cell.style.opacity=.32+.68*s.pressure*(.5+.5*Math.sin(s.breathing*2-i));
+  }
+  $("wing").setAttribute("transform",`rotate(${-31+Math.cos(s.phase)*s.stroke*(phase===1?10:5)})`);
+  $("vent").style.opacity=s.flash;
+  $("jaw").setAttribute("transform",`rotate(${s.flash*14} 494 119)`);
+  for(const [key] of ledger)$(key).textContent=s[key].toFixed(3);
+  const error=Math.abs(1.64+s.captured-s.work-s.vented-s.radiated-s.wheel-s.pressure-s.heat);
+  $("audit").textContent=`Current stores ${(s.wheel+s.pressure+s.heat).toFixed(3)} · Balance error ${error.toFixed(8)} units`;
+}
+function reset(){
+  s=engine();c={...defaults};choose(0);paused=false;
+  $("pause").textContent="Pause";
+  for(const [name] of fields){
+    const control=$(name);
+    control.value=c[name];
+    control.oninput=()=>{c[name]=+control.value;$(name+"Value").textContent=Math.round(100*c[name])+"%";};
+    control.oninput();
+  }
+  paint();
+}
+$("reset").onclick=reset;
+$("fire").onclick=()=>{s.advance(0,c,{pulse:1},0,0,0);paint();};
+$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Resume":"Pause";};
+reset();
+let previous=performance.now();
+function frame(now){
+  if(!paused){
+    s.advance(Math.min(.1,(now-previous)/1000),c,{},[.24,.96,.66][phase],phase===2?1:0,[.69,1,.54][phase]);
+    paint();
+  }
+  previous=now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -719,7 +719,34 @@ async function checkMachines() {
 }
 
 try {
-  if(process.argv.includes("--native")){
+  if(process.argv.includes("--drive")){
+    const base=process.env.BOSSI3DJ_STUDIO_TEST==="1"?"studio/local/check/work":"studio/local";
+    const archive=base+"/native/Three Live.zip";
+    const file="Three Live/Inside Dawn Carrier.html";
+    writeFileSync(out+"/drive.html",execFileSync("unzip",["-p",archive,file]));
+    await page.goto(pathToFileURL(out+"/drive.html").href);
+    await page.locator("#collector").waitFor();
+    await page.click("#pause");
+    await page.click("#reset");
+    await page.click("[data-phase='1']");
+    await page.locator("#collector").fill("0");
+    await page.waitForFunction(()=>document.querySelector("#collectorValue").textContent==="0%");
+    await page.click("#pause");
+    const field=id=>page.locator("#"+id+"Value").innerText().then(x=>parseInt(x,10));
+    const charged=await field("pressure");
+    await page.click("#fire");
+    await page.click("#fire");
+    assert.ok(charged-(await field("pressure"))>=48);
+    await page.click("details summary");
+    assert.match(await page.locator("#audit").innerText(),/error 0\.00000000/);
+    await shot("01-discharge",1120,795);
+    await page.click("#reset");
+    await page.waitForFunction(()=>document.querySelector("#wheelValue").textContent!=="0%");
+    await shot("02-model",1120,850);
+    await shot("03-mobile",390,844);
+    console.log("Two pulses, closed collector, model reset and balance verified.");
+    assert.deepEqual(errors,[]);
+  }else if(process.argv.includes("--native")){
     await open("three");
     await action("native");
     await shot("01-native",1280,800);
@@ -730,7 +757,7 @@ try {
     await page.locator('dialog[open] [data-do="openNative"]').waitFor();
     await shot("02-ready",1280,800);
     const event=page.waitForEvent("download");
-    await page.locator(".nativeZip").click();
+    await page.locator(".nativeZip[download]").click();
     const zip=await event;
     assert.equal(zip.suggestedFilename(),"Three Live.zip");
     await zip.saveAs(out+"/Three Live.zip");
@@ -742,6 +769,18 @@ try {
     await shot("04-films");
     await page.locator("#native").click();
     await page.locator('dialog[open] [data-do="openNative"]').waitFor();
+    if(await page.locator("#programFilm").isVisible()){
+      await page.locator("#programFilm").evaluate(v=>v.play());
+      await page.waitForFunction(()=>document.getElementById("programFilm").currentTime>.35);
+      await shot("05-rehearsal");
+    }
+    const map=await (await fetch(url+"native/OSC.txt")).text();
+    assert.equal(map.split("\n").filter(s=>s.startsWith("/vj/")).length,83);
+    await page.goto(url+"native/drive");
+    await page.locator("#collector").waitFor();
+    await page.click("#pause");
+    await page.click("#fire");
+    await shot("06-drive",1120,795);
     assert.deepEqual(errors,[]);
   }else if(process.argv.includes("--flight")&&liveMachines){
     await checkFlight();

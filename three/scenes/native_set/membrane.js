@@ -6,6 +6,52 @@ import {Fn,abs,attribute,cameraPosition,clamp,cos,cross,dFdx,dFdy,dot,exp,float,
 const band=(d,k)=>exp(abs(d).mul(-k));
 const tau=Math.PI*2;
 
+function sail(wing,glaze,tissue,drive){
+  const {leaves,shoulder,s}=wing;
+  const geometry=new T.PlaneGeometry(1,1,55,18);
+  const position=geometry.getAttribute("position").setUsage(T.DynamicDrawUsage);
+  const cloth=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});
+  cloth.forceSinglePass=true;
+  cloth.colorNode=glaze(vec3(.006,.051,.082),float(1),true);
+  cloth.opacityNode=Fn(()=>{
+    const y=uv().y;
+    const seam=abs(sin(uv().x.mul(11*Math.PI)));
+    return tissue.mul(.81).mul(smoothstep(.01,.24,y)).mul(smoothstep(.01,.28,seam));
+  })();
+  const mesh=new T.Mesh(geometry,cloth);
+  mesh.frustumCulled=false;
+  mesh.renderOrder=4;
+  shoulder.add(mesh);
+  const points=leaves.map(()=>new T.Vector3()),mid=new T.Vector3(),axis=new T.Vector3();
+  const normal=axis.clone(),across=axis.clone();
+  const lengths=leaves.map(leaf=>{
+    if(!leaf.geometry.boundingBox)leaf.geometry.computeBoundingBox();
+    return -leaf.geometry.boundingBox.min.x;
+  });
+  return ()=>{
+    for(const leaf of leaves)leaf.updateMatrix();
+    for(let row=0;row<=18;row++){
+      const t=row/18;
+      for(let j=0;j<leaves.length;j++){
+        points[j].set(-(.69+t*(lengths[j]*.79-.69)),0,0).applyMatrix4(leaves[j].matrix);
+      }
+      for(let i=0;i<=55;i++){
+        const slot=Math.min(10,Math.floor(i/5)),f=i/5-slot;
+        mid.lerpVectors(points[slot],points[slot+1],f);
+        axis.subVectors(points[slot],leaves[slot].position);
+        across.subVectors(points[slot+1],points[slot]);
+        normal.crossVectors(axis,across).normalize();
+        const arch=Math.sin(f*Math.PI)*Math.sin(t*Math.PI)*Math.min(.71,across.length());
+        const flex=.16*drive.pressure+.18*drive.stroke*Math.cos(drive.phase-t*1.4-slot*.105);
+        mid.addScaledVector(normal,s*flex*arch);
+        position.setXYZ(row*56+i,mid.x,mid.y,mid.z);
+      }
+    }
+    position.needsUpdate=true;
+    geometry.computeVertexNormals();
+  };
+}
+
 export function membrane({bird,maps,engine:s}){
   const {shell,noise,u}=maps;
   const tissue=uniform(.65),wet=uniform(.78),size=uniform(.6),veins=uniform(.68),oil=uniform(.5);
@@ -24,13 +70,14 @@ export function membrane({bird,maps,engine:s}){
       .mul(cos(knot.y.mul(21).sub(flow.mul(.73))));
     const depth=pools.mul(.231).add(under.g.mul(.22)).add(field.b.mul(.16)).add(film.g.mul(.028)).add(.297).toVar();
     const vessel=abs(depth.sub(.49)).toVar();
-    const wall=band(vessel.sub(.062),81).add(band(vessel,93).mul(.51)).toVar();
+    const wall=band(vessel.sub(field.r.mul(.062).add(.024)),52)
+      .mul(smoothstep(.24,.68,under.r)).add(band(vessel,58).mul(.17)).toVar();
     const sacs=smoothstep(.014,.148,vessel);
     const distance=u.sun.sub(positionWorld).length().toVar();
     const wave=pow(clamp(sin(pump.mul(2).sub(distance.mul(1.91)).add(under.b.mul(1.4))).mul(.5).add(.5)),5);
     const beatLight=wave.mul(pressure.add(.12)).add(beat.mul(.34)).add(pulse.mul(.96)).toVar();
     const strength=tissue.mul(mask).toVar();
-    const relief=sacs.mul(.021).add(wall.mul(.0016)).add(film.r.mul(.0014))
+    const relief=sacs.mul(.016).add(wall.mul(.001)).add(field.r.mul(.003))
       .mul(strength).mul(beatLight.mul(.38).add(.84)).toVar();
     const n=normalize(normalWorld).toVar();
     const tx=dFdx(positionWorld),ty=dFdy(positionWorld);
@@ -50,8 +97,8 @@ export function membrane({bird,maps,engine:s}){
       .mul(clamp(dot(normal,lightDir)).add(.35));
     const ridge=wall.mul(veins).mul(beatLight.mul(4.1).add(light.mul(1.83)).add(.26));
     const channels=fluid.mul(ridge).add(iridescent.mul(oil).mul(fresnel.add(sacs.mul(.029))).mul(.54));
-    const horizon=band(r.y.add(.17).add(film.g.mul(.08)),32).mul(2.51);
-    const strip=band(dot(r,normalize(vec3(.16,.73,.61))).sub(.26),45);
+    const horizon=band(r.y.add(.17).add(field.g.mul(.051)),19).mul(1.68);
+    const strip=band(dot(r,normalize(vec3(.16,.73,.61))).sub(.26),29);
     const star=pow(max(0,dot(r,lightDir)),91).mul(6).mul(charge.add(.38));
     const white=pow(max(0,dot(r,u.key)),144).mul(5.8);
     const gloss=vec3(.49,.87,1.32).mul(horizon.add(strip).add(white).add(fresnel.mul(.57)))
@@ -61,6 +108,7 @@ export function membrane({bird,maps,engine:s}){
   })();
 
   const organic=new T.MeshBasicNodeMaterial();
+  const sails=bird.wings.map(wing=>sail(wing,glaze,tissue,s));
   const shellColor=shell.colorNode;
   const enamel=attribute("pigment","vec3");
   const face=float(1).sub(smoothstep(.02,.18,enamel.r)).mul(smoothstep(.21,.61,positionGeometry.y));
@@ -69,8 +117,8 @@ export function membrane({bird,maps,engine:s}){
 
   const glass=new T.MeshBasicNodeMaterial();
   glass.positionNode=Fn(()=>{
-    const swell=sin(uv().x.mul(tau*2.1).sub(pump.mul(2))).mul(.016).add(beat.mul(.023));
-    return positionGeometry.add(normalGeometry.mul(swell.mul(pressure).add(.034).add(pulse.mul(.02)).mul(tissue)));
+    const swell=sin(uv().x.mul(tau*2.1).sub(pump.mul(2))).mul(.011).add(beat.mul(.015));
+    return positionGeometry.add(normalGeometry.mul(swell.mul(pressure).add(.021).add(pulse.mul(.014)).mul(tissue)));
   })();
   glass.colorNode=glaze(vec3(.012,.037,.058),float(1),true);
   const sacs=[];
@@ -95,7 +143,7 @@ export function membrane({bird,maps,engine:s}){
         new T.Vector3(2.05-.067*a,1.65,side*(.771+.05*a)),
         new T.Vector3(2.54-.081*a,2.63,side*(.82+.036*a)),
         new T.Vector3(2.64-.062*a,3.12,side*.782)]);
-      const duct=new T.Mesh(new T.TubeGeometry(route,72,i===0?.11:.047,10),glass);
+      const duct=new T.Mesh(new T.TubeGeometry(route,126,i===0?.1:.045,18),glass);
       layer.add(duct);
     }
   }
@@ -108,6 +156,7 @@ export function membrane({bird,maps,engine:s}){
     flow.value=s.flow; beat.value=s.beat; pump.value=s.breathing;
     pressure.value=s.pressure; charge.value=s.wheel; heat.value=s.heat;
     pulse.value=s.flash; light.value=s.tail;
+    for(const update of sails)update();
     layer.visible=c.tissue>.002;
     for(let i=0;i<sacs.length;i++){
       const k=i%4,b=.79+.224*s.pressure+.092*Math.sin(s.breathing-.58*k)+.111*s.flash;
