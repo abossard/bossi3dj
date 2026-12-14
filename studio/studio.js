@@ -63,6 +63,7 @@ function error(err) {
   modal("error","Check failed",`<div class="notice">${icon("alert","warn")}${esc(err.message)}</div>`,btn("close","Close"));
 }
 function nav() {
+  $("native").hidden=!library.native;
   $("projects").innerHTML = library.groups.map((g,i) =>
     (i===0 ? '<div class="eyebrow">Projects</div>' : i===6 ? '<div class="eyebrow">Studies</div>' : "") +
     `<button class="${show?.group===g.id?"selected":""}" data-do="switch" data-group="${g.id}" ${show?.group===g.id?'aria-current="page"':""}>
@@ -419,7 +420,23 @@ function programDialog() {
     btn("close","Close")+((trial || show.pair)?btn("capture","Record test mix","video","primary",canRecord?"":"disabled"):
     btn("trial","Synthetic project","right")),true);
 }
-const actionNames = {build:"Build project",prepare:"Prepare show",verify:"Verify files",rehearse:"Log rehearsal",preview:"Render preview",render:"Rerender Clip",capture:"Check Magic output"};
+function nativeDialog(){
+  const {ready,size,version}=library.native;
+  const build=btn("prepareNative",ready?"Rebuild":"PREPARE SHOW",ready?"rebuild":"box",
+    ready?"":"primary",busy()?"disabled":"");
+  modal("native","Three Live for Mac",`
+    <div class="nativeStrip"><img src="/films/media/crossing.jpg" alt="The Crossing">
+      <img src="/films/media/swarm-grid.jpg" alt="Four Swarm views"></div>
+    <div class="item"><div><strong>13 scenes · Apple silicon</strong>
+      <small>Switch scenes and cameras in the Mac app or send OSC. Magic is optional.</small></div>
+      <span class="status ${ready?"ok":"warn"}">${ready?"Ready":"Build required"}</span></div>
+    <div class="item"><div><strong>OSC input</strong><small>Send 0 to 12 to /vj/scene</small></div><code>127.0.0.1 · UDP 9201</code></div>
+    <div class="item"><div><strong>Syphon output</strong><small>1920 × 1080 · Full screen</small></div><code>THREE_LIVE - three-host</code></div>
+    <div class="note">The ZIP includes the app, all scenes, the OSC map and a Magic project for BlackHole 2ch.<small>Source version ${esc(version)}</small></div>`,
+    build+(ready?`<a class="nativeZip" download href="/native/Three-Live.zip">Download ZIP · ${(size/1048576).toFixed(1)} MB</a>`+
+      btn("openNative","Open app","play","primary"):""));
+}
+const actionNames = {build:"Build project",prepare:"Prepare show",prepareNative:"Prepare Three Live",verify:"Verify files",rehearse:"Log rehearsal",preview:"Render preview",render:"Rerender Clip",capture:"Check Magic output"};
 function activity() {
   modal("activity","Activity",`<div id="logHead"></div><pre id="log"></pre>`,"",true);
   paintJob();
@@ -428,7 +445,8 @@ function paintJob() {
   const running=job.state==="running";
   const failed=job.state==="failed";
   const source=library.groups.find(g=>g.variants.some(v=>v.id===job.id));
-  const text=job.state?`${source?.title || ""} · ${actionNames[job.action]} · ${running?"In progress":failed?"Failed":"Complete"}`:"No jobs yet.";
+  const name=job.action==="prepareNative"?"Mac":source?.title||"";
+  const text=job.state?`${name} · ${actionNames[job.action]} · ${running?"In progress":failed?"Failed":"Complete"}`:"No jobs yet.";
   $("busyDot").hidden=!running;
   $("banner").hidden=!running && !(failed && job.id===show.id);
   const desc=job.frame?`Rendered ${job.frame} frames`:job.log?.trim().split("\n").at(-1)||"";
@@ -471,7 +489,8 @@ async function poll() {
     if (job.state==="failed") {
       if (openDialog==="activity") paintJob();
       else error(new Error(job.result));
-    } else if (["prepare","verify","rehearse"].includes(job.action)) await archiveDialog();
+    } else if (job.action==="prepareNative") nativeDialog();
+    else if (["prepare","verify","rehearse"].includes(job.action)) await archiveDialog();
     else if (job.action==="capture" && show.id===job.id) programDialog();
     else if (job.id===show.id) toast(show.title+" · "+show.variant+" · "+actionNames[job.action]+" complete.");
   } catch(e) {error(e);}
@@ -499,6 +518,12 @@ document.addEventListener("click",async e=>{
         break;
       case "archive": await archiveDialog(); break;
       case "map": mapDialog(); break;
+      case "native":
+        $("shade").click();
+        library=await api("library");
+        nativeDialog();break;
+      case "openNative": await post(act); $("dialog").close();break;
+      case "prepareNative": await post(act);break;
       case "films": location.href="/films/";break;
       case "visuals": location.href="/films/?scene=crossing&live=1";break;
       case "machines": location.href="/machines/";break;
@@ -556,6 +581,7 @@ async function init() {
   const variants=library.groups.flatMap(g=>g.variants);
   const start=variants.some(v=>v.id===key)?key:variants[0].present===false?"island":"three";
   await select(start);
+  if(key==="native" && library.native)nativeDialog();
   if(job.state==="running")poll();
 }
 init().catch(error);

@@ -18,6 +18,7 @@ import time
 
 from .build import LAUNCHER
 from .live import analysis_js, input_project, stream_osc
+from .native import build as native
 from .preview import PREVIEWS, SAMPLE, robot_signature, scene_signature
 from .projects import (ROOT, LOCAL, ARCHIVE, MAGIC, ROBOT, PROJECTS, MAP, ORCHARD, MACHINES, THREE, decks,
                        digest, inside, mp, read, render_inputs, save, snapshot, stamp)
@@ -83,6 +84,7 @@ def library():
         if previews:
             groups[group]["art"] = previews[0]["poster"]
     return dict(groups=list(groups.values()), tools=[[*row, (ROOT/row[2]).exists()] for row in MAP],
+                native=native.status(),
                 live=[m["id"] for m in MACHINES if live_scene(m["id"])], swarm=bool(live_scene("swarm")))
 
 
@@ -274,6 +276,12 @@ def launch(body):
     selected = body.get("selected", "")
     plate = int(body.get("plate", 0))
     archive = None
+    if action == "openNative":
+        if not (native.status() or {}).get("ready"):
+            raise ValueError("Prepare Three Live again. The app or the scenes changed.")
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", native.APP], check=True)
+        subprocess.run(["open", native.APP], check=True)
+        return {"opened": True}
     if action in ("verify", "rehearse", "folder", "start"):
         archive = archive_path(body["name"])
         if read(archive/"show.json")["id"] != key:
@@ -302,7 +310,9 @@ def launch(body):
                 return {"stopping": True}
         raise ValueError("No render to stop.")
     cmd = [sys.executable, "-u", "-m", "studio.build"]
-    if action == "build" and p["recipe"]:
+    if action == "prepareNative" and native.status():
+        cmd = [sys.executable, "-u", "-m", "studio.native.build"]
+    elif action == "build" and p["recipe"]:
         mix = int(body.get("mix", 0)) if p["group"] == "three" else 0
         if mix not in range(101):
             raise ValueError("Opening mix must be between 0 and 100.")
@@ -394,6 +404,8 @@ class Handler(BaseHTTPRequestHandler):
         self.headers_for(206 if requested else 200, mimetypes.guess_type(path)[0] or "text/plain", last-first+1, import_map)
         if path.suffix == ".gz":
             self.send_header("Content-Encoding", "gzip")
+        if path == native.ZIP:
+            self.send_header("Content-Disposition", 'attachment; filename="Three Live.zip"')
         if requested:
             self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
         self.end_headers()
@@ -419,6 +431,10 @@ class Handler(BaseHTTPRequestHandler):
             path = url.path
             if path == "/api/library":
                 return self.reply(library())
+            if path == "/native/Three-Live.zip":
+                if not (native.status() or {}).get("ready"):
+                    return self.reply({"error": "Prepare Three Live again."}, 409)
+                return self.stream(native.ZIP)
             if path == "/api/show":
                 return self.reply(details(parse_qs(url.query)["id"][0]))
             if path == "/api/shows":

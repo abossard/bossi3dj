@@ -172,6 +172,10 @@ dialog::backdrop,#shade{background:#07080bb0;backdrop-filter:blur(5px)}
 .dialogHead{top:0;justify-content:space-between;border-bottom:1px solid var(--edge)}
 #foot{bottom:0;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--edge)}
 #foot:empty{display:none}
+.nativeStrip{display:flex;gap:6px;margin-bottom:8px}
+.nativeStrip img{width:calc(50% - 3px);aspect-ratio:16/9;border-radius:7px;object-fit:cover}
+.nativeZip{color:var(--accent);font-size:13px;padding:10px 5px;text-decoration:none}
+.nativeZip:hover{text-decoration:underline}
 #body{padding:20px 23px;color:#d7d9df;line-height:1.55;overflow-wrap:anywhere}
 #body p+p,#body .notice+p{margin-top:12px}
 #body h3{font-size:17px;color:#fff;margin-bottom:6px}

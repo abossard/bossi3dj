@@ -3,15 +3,44 @@ from tempfile import TemporaryDirectory
 import json
 import plistlib
 import subprocess
+import time
 
 from studio.build import copy, run, stage_host
 from studio.live import input_project
-from studio.projects import LOCAL, ROOT, THREE
+from studio.projects import LOCAL, MAGIC, PROJECTS, ROOT, THREE, digest, read, save, sources, stamp
 
 NAME = "Three Live"
 OUT = LOCAL/"native"
+APP = OUT/NAME/(NAME+".app")
+ZIP = OUT/(NAME+".zip")
 SCENES = ("dawn_carrier", "swarm", "swarm_variations", "worldwalker",
           "orbital_machine", "tidal_engine", "gravity_lattice")
+
+
+def source_key():
+    if not (THREE/"host/Cargo.toml").is_file():
+        return None
+    runtime = sources(PROJECTS["three"])
+    paths = [*runtime["Scene kit"], *runtime["Scene host"], ROOT/"osc/contract.json",
+             MAGIC/"magicproj.py", MAGIC/"magic_modules_v3.json", MAGIC/"synthwave_magic.py",
+             ROOT/"studio/live.py", ROOT/"studio/build.py", ROOT/"studio/logo.svg",
+             ROOT/"studio/native/ThreeLive.swift", Path(__file__)]
+    for name in (*SCENES,"native_set"):
+        base = THREE/"scenes"/name
+        paths += [base/"scene.js", *base.glob("*.js")]
+    if not all(path.is_file() for path in paths):
+        return None
+    return digest({str(path.relative_to(ROOT)): stamp(path) for path in set(paths)})
+
+
+def status():
+    key = source_key()
+    if not key:
+        return None
+    report = read(OUT/"build.json", {})
+    current = (key == report.get("sources") and APP.is_dir() and ZIP.is_file()
+               and stamp(ZIP) == report.get("sha256"))
+    return {"ready": current, "version": key[:10], "size": ZIP.stat().st_size if current else 0}
 
 
 def stage(work, resources):
@@ -59,12 +88,12 @@ def application(work, folder):
     stage(work, resources)
     binary = contents/"MacOS"/NAME
     binary.parent.mkdir()
-    run("swiftc", "-O", "-F", THREE/"host/frameworks", "-framework", "Syphon",
+    run("swiftc", "-O", "-target", "arm64-apple-macosx26.0", "-F", THREE/"host/frameworks", "-framework", "Syphon",
         "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
         ROOT/"studio/native/ThreeLive.swift", "-o", binary)
     info = dict(CFBundleDisplayName=NAME, CFBundleExecutable=NAME, CFBundleName=NAME,
                 CFBundleIdentifier="ch.bossi3dj.ThreeLive", CFBundlePackageType="APPL",
-                CFBundleIconFile="ThreeLive.icns",
+                CFBundleIconFile="ThreeLive.icns", LSMinimumSystemVersion="26.0",
                 CFBundleShortVersionString="1.0", CFBundleVersion="1",
                 NSHighResolutionCapable=True, NSPrincipalClass="NSApplication",
                 NSAppTransportSecurity={"NSAllowsLocalNetworking": True})
@@ -74,6 +103,9 @@ def application(work, folder):
 
 
 def build():
+    key = source_key()
+    if not key:
+        raise ValueError("Build Three Live in the Three Show checkout with the scene kit, host and npm packages.")
     OUT.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=OUT) as tmp:
         work = Path(tmp)
@@ -84,23 +116,32 @@ def build():
         (folder/(NAME + ".magic")).write_bytes(input_project(rows))
         scene = next(r for r in rows if r["address"] == "/vj/scene")
         guide = [
-            NAME, "", "Open Three Live.app. Magic is optional.",
+            NAME, "", "Open Three Live.app on an Apple silicon Mac. Magic is optional.",
+            "Use the up and down arrows to change scenes. Keys 1 to 9 select camera positions.",
+            "Press Space for Launch or Drop. P sends a pulse. F opens full screen. Esc returns.",
             "To use music, send audio to BlackHole 2ch. Open Three Live.magic in Magic.",
             "OSC input    127.0.0.1 UDP 9201",
             "Syphon       THREE_LIVE - three-host",
             "Controls     http://127.0.0.1:9210/", "",
             "Send the scene number to /vj/scene.",
             *(f"{s['wire']:>2}    {s['name']}" for s in scene["stops"]), "",
+            "For manual flight, set /vj/flight_auto to 0. Wait for Ready. Send 1 then 0 to /vj/launch.",
+            "For Orbital Swarm, drag on the picture. Release to send a wave.",
             "Send 1 then 0 for each trigger. Send integer controls as whole numbers.",
             *(f"{r['address']:<20} {r['kind']:<8} {r['min']}..{r['max']:<4} {r['plain']}" for r in rows)]
         (folder/"OSC.txt").write_text("\n".join(guide) + "\n")
         archive = work/(NAME + ".zip")
         run("ditto", "-c", "-k", "--keepParent", folder, archive)
+        if key != source_key():
+            raise ValueError("The scenes changed during the build. Prepare the show again.")
         if (OUT/NAME).exists():
-            (OUT/NAME).rename(work/"previous")
+            previous = OUT/"archive"/str(time.time_ns())
+            previous.mkdir(parents=True)
+            (OUT/NAME).rename(previous/NAME)
         folder.rename(OUT/NAME)
-        archive.replace(OUT/archive.name)
-        print(OUT/archive.name)
+        archive.replace(ZIP)
+        save(OUT/"build.json", {"sources": key, "sha256": stamp(ZIP)})
+        print(ZIP)
 
 
 if __name__ == "__main__":

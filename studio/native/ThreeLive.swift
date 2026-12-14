@@ -2,10 +2,11 @@ import AppKit
 import MetalKit
 import Syphon
 
-let testing = CommandLine.arguments.contains("--test")
-let port = testing ? 19492 : 9201
+let soundcheck = CommandLine.arguments.contains("--test-soundcheck")
+let testing = soundcheck || CommandLine.arguments.contains("--test")
+let port = soundcheck ? 19377 : testing ? 19492 : 9201
 let page = testing ? 19493 : 9210
-let serverName = testing ? "THREE_TEST_NATIVE" : "THREE_LIVE"
+let serverName = soundcheck ? "STUDIO_TEST_0" : testing ? "THREE_TEST_NATIVE" : "THREE_LIVE"
 let resources = Bundle.main.resourceURL!
 let lime = NSColor(srgbRed: 0.753, green: 0.98, blue: 0.443, alpha: 1)
 let ink = NSColor(srgbRed: 0.065, green: 0.071, blue: 0.08, alpha: 1)
