@@ -36,6 +36,8 @@
         <div class="frame" id="other" hidden>
           <video id="reference" preload="auto" muted playsinline loop></video>
         </div>
+        <div class="frame" hidden><video preload="auto" muted playsinline loop></video></div>
+        <div class="frame" hidden><video preload="auto" muted playsinline loop></video></div>
       </div>
       <div class="transport">
         <div id="playback">
@@ -70,7 +72,8 @@
   </section>
   <nav id="library" aria-label="Films">
     <h2>Full scene</h2><div id="feature"></div>
-    <h2>Swarm variations</h2><div id="swarm"></div>
+    <div class="group"><h2>Swarm variations</h2><button id="all" hidden>All four</button></div>
+    <div id="swarm"></div>
   </nav>
 </main>
 </body>

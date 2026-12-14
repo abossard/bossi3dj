@@ -10,28 +10,28 @@
   {
     "id": "armillary",
     "title": "Armillary",
-    "poster": 8.85,
+    "poster": 7.79,
     "description": "Five rings rotate in opposite directions. The tracks fold into one belt and open on separate axes.",
     "seconds": 15
   },
   {
     "id": "magnetar",
     "title": "Magnetar",
-    "poster": 8.85,
+    "poster": 7.79,
     "description": "Particles follow magnetic loops between the poles. Twin jets break through as the field opens.",
     "seconds": 15
   },
   {
     "id": "roche",
     "title": "Roche",
-    "poster": 8.85,
+    "poster": 3.75,
     "description": "A moon feeds a stream of bright dust into the larger planet’s orbit. Follow the crossing between the two worlds.",
     "seconds": 15
   },
   {
     "id": "superbloom",
     "title": "Superbloom",
-    "poster": 8.85,
+    "poster": 8.38,
     "description": "Seven spiral arms draw close to the planet. Each stream curls back as it expands.",
     "seconds": 15
   }

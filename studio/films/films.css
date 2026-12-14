@@ -32,6 +32,11 @@ h2{font-size:12px;letter-spacing:.104em;font-weight:630;color:var(--muted);text-
 #modes button:hover{color:#fff}
 #player{background:var(--panel);border:1px solid var(--edge);border-radius:13px;overflow:hidden}
 #screens{display:flex;background:#000;align-items:center}
+#screens.grid{display:grid;grid-template-columns:1fr 1fr;align-content:center}
+#screens.compare:not(:fullscreen) .frame::after{
+  content:attr(data-title);position:absolute;left:9px;bottom:7px;font-size:12px;font-weight:550;
+  padding:2px 6px;color:#e3e6e9;background:#0009;pointer-events:none;border-radius:4px
+}
 #screens:fullscreen{height:100%;width:100%}
 .frame{position:relative;aspect-ratio:16/9;flex:1;overflow:hidden;background:#000;display:grid;place-items:center}
 #other{border-left:1px solid #35363a}
@@ -62,6 +67,9 @@ footer{border-top:1px solid var(--edge);margin-top:20px;padding:16px 0;justify-c
 #download{color:var(--accent);font-size:14px}
 #download:hover{color:#fff}
 nav{padding-top:42px}
+.group{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#all{color:var(--accent);font-size:13px}
+#all:hover{color:#fff}
 #feature{border-bottom:1px solid var(--edge);padding-bottom:18px;margin-bottom:23px}
 #swarm{display:grid;gap:10px}
 nav a{justify-content:flex-start;gap:14px;border-radius:10px;border:1px solid transparent;padding:8px;margin:0 -9px}
@@ -103,6 +111,7 @@ nav strong{font-size:clamp(14px,1.12vw,18px);font-weight:620;letter-spacing:-.02
   #screens{flex-direction:column}
   #screens:fullscreen{justify-content:center}
   .frame{flex:auto;width:100%;max-height:100%}
+  #screens.grid .frame::after{left:2px;bottom:2px;font-size:10px;padding:1px 4px}
   #screens:fullscreen .frame{flex:0 1 auto}
   #other{border-top:1px solid #35363a;border-left:none}
   #player{border-radius:9px}

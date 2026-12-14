@@ -1,8 +1,10 @@
 """Measure decoded frames and the wrap between the last frame and the first."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import numpy as np
 
@@ -63,6 +65,76 @@ def publish(movie, report):
     preview.replace(target.with_suffix(".mp4"))
 
 
+def check_host():
+    import three_host as host
+    from PIL import Image
+
+    if not os.environ.get("BOSSI3DJ_GPU_LOCK_HELD"):
+        raise ValueError("Run under tools/gpu_lock.py")
+    output = Path("studio/local/films/host")
+    output.mkdir(exist_ok=True, parents=True)
+    host.CACHE_DIR = str(output.resolve())
+    osc, port = 19483, 19484
+    if host.get_status(port, osc)["running"]:
+        raise ValueError("Film check port is busy")
+    entries = json.loads(Path("studio/films/entries.json").read_text())
+    scenes = Path("three/scenes")
+    for scene in ("dawn_carrier", "swarm_variations"):
+        subprocess.run(["node", "three/kit/build.mjs", scenes/scene], check=True)
+    slot = host.parse_slot_arg(f"film={scenes}/dawn_carrier/dist,THREE_TEST_FILMS,{port}")
+    session = host.start_or_attach([slot], osc_port=osc, page_query="seed=9")
+    if not session["started"]:
+        raise ValueError("Film check host is already running")
+    stills = []
+    try:
+        for i, entry in enumerate(entries):
+            key = entry["id"]
+            if i:
+                host.switch_scene("film", scenes/"swarm_variations/dist", port=port,
+                                  page_query=f"seed=9&formation={key}")
+            shots = []
+            for state, value in (("build", 1), ("drop", 0)):
+                code, reply = host.http_json(port, "POST", "/api/set", {
+                    "values": {"/vj/build": value, "/vj/cam": int(i == 0), "/vj/energy": 1}, "hold": True})
+                if code != 200:
+                    raise ValueError(reply)
+                if not value:
+                    code, reply = host.http_json(port, "POST", "/api/fire", {"address": "/vj/drop", "strength": 1})
+                    if code != 200:
+                        raise ValueError(reply)
+                start = time.monotonic()
+                while True:
+                    live, data, error = host.probe_slot_state(port)
+                    if not live or data["host"]["pid"] != session["pid"]:
+                        raise ValueError(error or "The host changed")
+                    rows = (data.get("kit") or {}).get("values", {})
+                    elapsed = time.monotonic()-start
+                    if (elapsed > (1 if value else 3.6 if not i else 1.22)
+                            and rows.get("/vj/build", {}).get("value") == value
+                            and (value or rows["/vj/drop"]["hits_total"] >= 1)):
+                        break
+                    if elapsed > 12:
+                        raise ValueError(f"{key} did not respond to {state}")
+                    time.sleep(.1)
+                target = output/f"{key}-{state}.png"
+                host.grab_slot("film", str(target), port=port, osc_port=osc)
+                with Image.open(target) as image:
+                    shots.append(np.asarray(image.convert("L").resize((256, 144)), float))
+                stills.append(target)
+            delta = np.abs(shots[0] - shots[1]).mean()
+            lit = [int(np.sum(frame > 18)) for frame in shots]
+            print(key, data.get("backend"), "lit pixels", lit, "change", round(delta, 2), flush=True)
+            if min(lit) < 80 or delta < .2:
+                raise ValueError(f"{key} has a black or stale Syphon output")
+    finally:
+        host.stop_host(port=port, osc_port=osc)
+    subprocess.run(["magick", "montage", *stills, "-tile", "2x", "-geometry", "480x270+2+2",
+                    "-background", "#18191b", "-quality", "97", output/"sheet.jpg"], check=True)
+
+
+if sys.argv[1:] == ["--host"]:
+    check_host()
+    sys.exit()
 for name in sys.argv[1:]:
     if name == "--publish":
         continue
