@@ -1,0 +1,11 @@
+# Pane borg-far: item far-lights
+
+You build the item `far-lights` of `three/scenes/synth_borg/project/TODO.md`: the lights of the city from far away, the same streets at every height. The goal of the user is hyperrealism.
+
+1. Read `three/scenes/synth_borg/briefs/wave-1-rules.md`. Then `project/BRIEF.md`, and in `TODO.md` the sections "How an item closes", "Limits for builders", the order paragraph (the visual rating) and the entry `far-lights`. Read the rows of `project/FEATURES.md` that name `far-lights`.
+2. Read `project/approach/proof/STAGE1C.md`: the far image is design B (linear radiance of the ground, `beacons.radiance`), the network exposure is in channel A, and the last section is the rule for this item. Read `project/city-package/proof/PACKAGE.md` section 7. Read the look target `project/moodboard/direction-2.md` and `project/first-look-round1.md` (orbit: no light spots).
+3. Read the Blender graphs as a source, not a recipe: `blender/scenes/synth_borg/materials.py:236-259` (`district_light`), `455-463` (`orbit_light`), `591-608` (street glow). Read the accepted scene: `project/kit-scene/proof/PROOF.md`, `look.js` (yours) and `scene.js`.
+4. Build the far lights as TSL graphs in `far.js` and `look.js`: the far image on the ground, the planet batches and the coarse batches, the district light, the street glow from a distance. The far lights replace the geometry light by one weight `w` for each place and height (rule 1 of `STAGE1C.md`); exposure and tone mapping once, on the summed linear light.
+5. Write the one command under `three/scenes/synth_borg/tools/far_lights*`. It shows every "Done when" line of the entry. Name the channel (RGB or A) of the correlation test and of the trunk test.
+6. `night_blocks`: the user's word is "experiment and visual rating". Build a graph that reads `map:night_blocks` and render the same poses from orbit to roof height with it and without it. The judge rates the two sets with one frozen rubric line (the judge tool of `judge-calibration`, through the lead), and the frames go to the user. Put both sets and the rating in the proof.
+7. Run the command twice. Write `project/far-lights/proof/PROOF.md`. Mail `PROOF READY far-lights`. Then wait for mail from the lead.
