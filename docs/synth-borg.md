@@ -219,3 +219,9 @@
 - [2] The 2,048 × 2,048 facade map has 1,143,976 glass pixels. All 202,782 lit pixels fall inside that mask. Shelves, desk legs and a display move behind the jambs with the view. The front image measured 27.96 mean luminance with light and 9.66 without it. Dark seams stop at the opening. The lamp divider, rim and fluted lens survive blackout.
 - [3] The local UVs locate an opening. The view ray intersects a wall, floor or ceiling, with eight room layouts and variable depth. These are virtual rooms. The lamps use a separate lens projection. Metal and glass share the same physical dimensions across the renderers.
 - [2] The light remains similar across several rooms. The unlit glass has weak reflections in the close view. Use `facade=room3` in the MCP review tool and the `--maps` check for this comparison.
+
+### Approach continuity
+
+- [4] Infer the distant light pattern from the physical city. Do not align two independently drawn maps by hand.
+- [3] Create one set of curved lamp runs in survey metres. The near meshes and the orbital raster must share each emitting path, colour family and gap. Suppress the separate far-city drawing in this footprint. Preserve position and direction as detail changes.
+- [1 target] Sample projected points along the physical runs, including secondary streets. Test the high and low representations against each other. Follow a continuous descent through the transition with frozen inputs. Look for new bright paths, disappearing intersections, clipping and sudden brightness changes.
