@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYNTH-BORG target look</title>
+<meta name="claude:search" content="A dark mood board of night city pictures: film stills, concept art, night photographs and renders of the current scene. Mark each picture as target or avoid, tick what it means, write a note, set look sliders, compare a picture with the current render, and copy the whole direction as text. Also called a reference board or art direction board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0e;--panel:#14161a;--line:#262930;--ink:#e9e7e2;--mute:#9b9ea6;--hit:#a6dcff;--no:#ff7a6b}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,32px)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1600px;margin:0 auto}
+header p{color:var(--mute);margin:10px 0 0;max-width:68ch}
+.tally{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px;align-items:baseline}
+.tally b{font:600 36px/1 "Barlow Semi Condensed",sans-serif;margin-right:6px}
+.tally .t b{color:var(--hit)}.tally .a b{color:var(--no)}
+#status{color:var(--mute);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:rgba(11,12,14,.94);border-bottom:1px solid var(--line);padding:8px max(4vw,16px)}
+nav .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:1600px;margin:0 auto}
+nav .sep{width:1px;height:28px;background:var(--line);margin:0 6px}
+button,select,textarea,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#3a3e47}
+button[aria-pressed=true]{background:#e9e7e2;color:#0b0c0e;border-color:#e9e7e2}
+button.tg[aria-pressed=true]{background:var(--hit);border-color:var(--hit);color:#06131c}
+button.av[aria-pressed=true]{background:var(--no);border-color:var(--no);color:#1c0806}
+:focus-visible{outline:2px solid var(--hit);outline-offset:2px}
+section.group h2{display:flex;gap:12px;align-items:baseline}
+section.group h2 span{font:500 16px Barlow,sans-serif;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.card.target{border-color:var(--hit);box-shadow:0 0 0 1px var(--hit)}
+.card.avoid{border-color:var(--no);box-shadow:0 0 0 1px var(--no)}
+.card .pic{display:block;width:100%;aspect-ratio:16/10;padding:0;border:0;border-radius:0;background:#000;min-height:0}
+.card .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.card .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{font-size:19px}
+.meta{color:var(--mute);font-size:14px}
+.marks{display:flex;gap:8px;margin-top:auto}
+.marks button{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--ink)}
+.note{font-size:14px;color:var(--ink);opacity:.85;margin:0;overflow-wrap:anywhere}
+.hide{display:none!important}
+#axes .rows{display:grid;gap:14px;margin-top:18px;max-width:1100px}
+.axis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) 120px;gap:12px;align-items:center}
+.axis .l{text-align:right}
+.axis .v{display:flex;gap:6px;align-items:center;justify-content:space-between;color:var(--mute);font-size:14px}
+.axis .v button{min-height:36px;padding:0 10px;font-size:14px}
+.axis.unset input{opacity:.35}
+input[type=range]{width:100%;height:44px;accent-color:var(--hit)}
+textarea{width:100%;background:#0f1114;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:16px;min-height:88px;resize:vertical}
+label.lab{display:block;margin:18px 0 6px;color:var(--mute)}
+@media(max-width:700px){.axis{grid-template-columns:1fr 1fr}.axis .l{text-align:left}.axis input{grid-column:1/-1;grid-row:2}.axis .v{grid-column:1/-1}}
+#out pre{background:#0f1114;border:1px solid var(--line);border-radius:6px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Barlow,sans-serif;max-height:420px;overflow:auto}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+dialog{width:min(1500px,100vw);max-width:100vw;height:100%;max-height:100vh;margin:0 auto;padding:0;border:0;background:#060708;color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100%}
+.stage{display:grid;gap:8px;padding:12px;grid-auto-rows:minmax(0,1fr);min-height:0}
+.stage.two{grid-template-columns:1fr 1fr}
+.stage figure{margin:0;display:flex;flex-direction:column;min-height:0}
+.stage img{width:100%;height:100%;object-fit:contain;min-height:0;flex:1}
+.stage figcaption{font-size:13px;color:var(--mute);padding-top:4px}
+.side{background:var(--panel);border-left:1px solid var(--line);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.side .top{display:flex;gap:8px}
+.side .top button{flex:1}
+.side .marks{margin-top:0}
+.asp{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.asp label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}
+.asp input{width:20px;height:20px;accent-color:var(--hit)}
+select{background:#0f1114;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 10px;width:100%;font-size:16px}
+@media(max-width:900px){.view{grid-template-columns:1fr;grid-template-rows:minmax(240px,55%) auto;overflow:auto}.side{border-left:0;border-top:1px solid var(--line)}.stage.two{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>SYNTH-BORG target look</h1>
+  <p>Mark the pictures that show the look the Three.js city must reach, and the pictures that show what to avoid. Open a picture to tick what the mark means, write a note and compare it with Three.js now. Your marks stay for the next visit.</p>
+  <div class="tally"><span class="t"><b id="nT">0</b>target</span><span class="a"><b id="nA">0</b>avoid</span><span><b id="nP">0</b>pictures</span><span id="status">Loading the saved marks.</span></div>
+</div></header>
+<nav aria-label="Filters"><div class="row" id="filters"></div></nav>
+<main id="groups"></main>
+<section class="band" id="axes"><div class="wrap">
+  <h2>Look axes</h2>
+  <p class="meta">Move a slider to set it. A slider that you did not move is not part of the direction.</p>
+  <div class="rows" id="axisRows"></div>
+  <label class="lab" for="gnote">General note to the builders</label>
+  <textarea id="gnote" placeholder="For example: the street must feel wet and dense, the high flight calm and hazy."></textarea>
+</div></section>
+<section class="band" id="out"><div class="wrap">
+  <h2>Direction as text</h2>
+  <div class="bar"><button id="copy" type="button">Copy the direction</button><span class="meta" id="copied"></span></div>
+  <pre id="dtext"></pre>
+</div></section>
+<footer class="band"><div class="wrap">The pictures are a private reference. Their rights are not cleared. Do not share this page.</div></footer>
+<dialog id="dlg" aria-label="Picture">
+  <div class="view">
+    <div class="stage" id="stage"></div>
+    <div class="side">
+      <div class="top"><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button><button type="button" id="close">Close</button></div>
+      <h3 id="vTitle"></h3>
+      <div class="meta" id="vMeta"></div>
+      <div class="marks"><button type="button" class="tg" id="vT">Target</button><button type="button" class="av" id="vA">Avoid</button></div>
+      <div><div class="meta">The mark means</div><div class="asp" id="vAsp"></div></div>
+      <div><label class="meta" for="vNote">Note</label><textarea id="vNote"></textarea></div>
+      <div><label class="meta" for="vCmp">Three.js now beside</label><select id="vCmp"></select></div>
+    </div>
+  </div>
+</dialog>
+<script>
+{
+const ASPECTS=[["colour","Colour"],["density","Light density"],["haze","Haze and depth"],["architecture","Architecture"],["contrast","Darkness and contrast"],["wet","Wet surfaces and reflection"],["signs","Signs"],["traffic","Traffic"],["lighting","Realistic lighting"],["relief","Surface relief"],["rooms","Rooms behind windows"]];
+const AXES=[["real","Stylized","Hyperreal"],["light","Warm sodium light","Cyan and magenta neon"],["haze","Clear air","Thick haze"],["density","Few lights","Dense lights"],["wet","Dry","Wet"],["form","Monument towers","Street grit"],["contrast","Soft contrast","Deep black, hard contrast"],["traffic","Calm sky","Busy traffic"]];
+const BANDS=[["","All heights"],["orbit","Orbit"],["high flight","High flight"],["roof height","Roof height"],["street","Street"],["none","No height"]];
+const SHOWS=[["all","All"],["marked","Marked"],["open","Not marked"]];
+const S={pics:[],groups:[],marks:{},axes:{},gnote:"",band:"",show:"all",cur:-1,cmp:"auto"};
+let db=null,marksIn=false,axesIn=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const markOf=id=>S.marks[id]||{mark:"",aspects:[],note:""};
+const aspName=k=>(ASPECTS.find(a=>a[0]===k)||[k,k])[1];
+const status=t=>{$("status").textContent=t};
+
+/* saving: one write at a time for each document */
+const pend={},busy={},timers={};
+async function flush(path){
+  busy[path]=true;
+  while(pend[path]){const d=pend[path];pend[path]=null;
+    try{await db.doc(path).set(d);status("Saved.")}
+    catch(e){status(e&&e.code==="invalid_argument"?"You cannot save on this page.":"Not saved. Try again.");}}
+  busy[path]=false;
+}
+function save(path,data){
+  if(!db){try{localStorage.setItem("borg-moodboard-v1",JSON.stringify({marks:S.marks,axes:S.axes,gnote:S.gnote}))}catch(e){}return}
+  pend[path]=data;status("Saving.");if(!busy[path])flush(path);
+}
+function later(key,fn,ms){clearTimeout(timers[key]);timers[key]=setTimeout(()=>{delete timers[key];fn()},ms)}
+function saveMark(id){const m=markOf(id);save("marks/"+id,{mark:m.mark,aspects:m.aspects,note:m.note,at:new Date().toISOString()});saveText()}
+function saveAxes(){save("direction/axes",{values:S.axes,note:S.gnote,at:new Date().toISOString()});saveText()}
+let lastText="";
+function saveText(){later("text",()=>{const t=directionText();if(!db||!marksIn||!axesIn||t===lastText)return;lastText=t;save("direction/text",{text:t,at:new Date().toISOString()})},1500)}
+
+/* direction text */
+function word(v,l,r){return v<=20?l:v<=40?"toward "+l.toLowerCase():v<60?"middle":v<80?"toward "+r.toLowerCase():r}
+function directionText(){
+  const d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const L=["SYNTH-BORG target look, direction of "+day,"","Look axes (0 is the left end, 100 is the right end):"];
+  const set=AXES.filter(a=>typeof S.axes[a[0]]==="number");
+  if(!set.length)L.push("- none set");
+  set.forEach(([k,l,r])=>L.push("- "+l+" to "+r+": "+S.axes[k]+" ("+word(S.axes[k],l,r)+")"));
+  if(S.gnote.trim())L.push("","General note: "+S.gnote.trim());
+  for(const [kind,head] of [["target","Target pictures"],["avoid","Avoid pictures"]]){
+    const list=S.pics.filter(p=>markOf(p.id).mark===kind);
+    L.push("",head+" ("+list.length+"):");
+    if(!list.length)L.push("- none");
+    list.forEach(p=>{const m=markOf(p.id);
+      L.push("- "+p.label+" ["+p.id+", "+groupName(p.group)+(p.band?", "+p.band:"")+"]"+(m.aspects.length?": "+m.aspects.map(aspName).join(", ").toLowerCase():": all aspects"));
+      if(m.note.trim())L.push("  Note: "+m.note.trim().replace(/\n+/g," "));});
+  }
+  const noted=S.pics.filter(p=>!markOf(p.id).mark&&markOf(p.id).note.trim());
+  if(noted.length){L.push("","Notes on pictures without a mark:");noted.forEach(p=>L.push("- "+p.label+" ["+p.id+"]: "+markOf(p.id).note.trim().replace(/\n+/g," ")))}
+  return L.join("\n");
+}
+const groupName=g=>(S.groups.find(x=>x.id===g)||{name:g}).name;
+
+/* board */
+function cardHtml(p){
+  return '<article class="card" id="c-'+esc(p.id)+'" data-id="'+esc(p.id)+'">'+
+    '<button type="button" class="pic" data-open="'+esc(p.id)+'" aria-label="Open '+esc(p.label)+'"><img loading="lazy" src="'+esc(p.src)+'" alt="'+esc(p.label)+'" width="'+p.w+'" height="'+p.h+'"></button>'+
+    '<div class="body"><h3>'+esc(p.label)+'</h3><div class="meta">'+esc(p.band||"no height")+' · '+esc(p.credit)+'</div>'+
+    '<div class="chips"></div><p class="note"></p>'+
+    '<div class="marks"><button type="button" class="tg" data-mark="target" aria-pressed="false">Target</button><button type="button" class="av" data-mark="avoid" aria-pressed="false">Avoid</button></div></div></article>';
+}
+function build(){
+  $("filters").innerHTML=BANDS.map(([k,n])=>'<button type="button" data-band="'+k+'" aria-pressed="'+(k===S.band)+'">'+n+'</button>').join("")+'<span class="sep"></span>'+
+    SHOWS.map(([k,n])=>'<button type="button" data-show="'+k+'" aria-pressed="'+(k===S.show)+'">'+n+'</button>').join("");
+  $("groups").innerHTML=S.groups.map(g=>{const ps=S.pics.filter(p=>p.group===g.id);
+    return '<section class="band group" id="g-'+esc(g.id)+'"><div class="wrap"><h2>'+esc(g.name)+'<span>'+ps.length+' pictures</span></h2><div class="grid">'+ps.map(cardHtml).join("")+'</div></div></section>'}).join("");
+  $("axisRows").innerHTML=AXES.map(([k,l,r])=>'<div class="axis" id="ax-'+k+'"><span class="l">'+l+'</span><input type="range" min="0" max="100" step="1" id="r-'+k+'" aria-label="'+l+' to '+r+'"><span>'+r+'</span><span class="v"><span id="v-'+k+'"></span><button type="button" data-clear="'+k+'">Clear</button></span></div>').join("");
+  $("vAsp").innerHTML=ASPECTS.map(([k,n])=>'<label><input type="checkbox" id="asp-'+k+'" data-asp="'+k+'">'+n+'</label>').join("");
+  const three=S.pics.filter(p=>p.group==="three");
+  $("vCmp").innerHTML='<option value="auto">Same height, if there is one</option><option value="off">None</option>'+three.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.label)+'</option>').join("");
+  $("nP").textContent=S.pics.length;
+}
+function paintCard(id){
+  const el=$("c-"+id);if(!el)return;const m=markOf(id);
+  el.classList.toggle("target",m.mark==="target");el.classList.toggle("avoid",m.mark==="avoid");
+  el.querySelectorAll("[data-mark]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mark===m.mark)));
+  el.querySelector(".chips").innerHTML=m.aspects.map(k=>'<span>'+esc(aspName(k))+'</span>').join("");
+  el.querySelector(".note").textContent=m.note.length>140?m.note.slice(0,140)+"…":m.note;
+}
+function filter(){
+  S.pics.forEach(p=>{const m=markOf(p.id).mark,b=p.band||"none";
+    const ok=(!S.band||S.band===b)&&(S.show==="all"||(S.show==="marked")===!!m);
+    $("c-"+p.id).classList.toggle("hide",!ok)});
+  S.groups.forEach(g=>{const any=[...document.querySelectorAll("#g-"+g.id+" .card")].some(c=>!c.classList.contains("hide"));$("g-"+g.id).classList.toggle("hide",!any)});
+  document.querySelectorAll("[data-band]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.band===S.band)));
+  document.querySelectorAll("[data-show]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.show===S.show)));
+}
+function paintAxes(){
+  AXES.forEach(([k,l,r])=>{const v=S.axes[k],has=typeof v==="number",inp=$("r-"+k);
+    if(document.activeElement!==inp)inp.value=has?v:50;
+    $("ax-"+k).classList.toggle("unset",!has);$("v-"+k).textContent=has?v+" · "+word(v,l,r):"not set"});
+  if(document.activeElement!==$("gnote"))$("gnote").value=S.gnote;
+}
+function paintAll(){
+  S.pics.forEach(p=>paintCard(p.id));filter();paintAxes();
+  $("nT").textContent=S.pics.filter(p=>markOf(p.id).mark==="target").length;
+  $("nA").textContent=S.pics.filter(p=>markOf(p.id).mark==="avoid").length;
+  $("dtext").textContent=directionText();
+  if(S.cur>=0)paintView(false);
+}
+const wait=k=>{if(db&&!(k==="axes"?axesIn:marksIn)){status("Wait: the saved marks still load.");paintAll();return true}return false};
+function setMark(id,kind){if(wait("marks"))return;const m={...markOf(id)};m.mark=m.mark===kind?"":kind;S.marks[id]=m;saveMark(id);paintAll()}
+
+/* viewer */
+function visible(){return S.pics.filter(p=>!$("c-"+p.id).classList.contains("hide"))}
+function cmpPic(p){
+  if(p.group==="three"||S.cmp==="off")return null;
+  if(S.cmp==="auto")return S.pics.find(x=>x.group==="three"&&x.band&&x.band===p.band)||null;
+  return S.pics.find(x=>x.id===S.cmp)||null;
+}
+function paintView(full){
+  const p=S.pics[S.cur],m=markOf(p.id),c=cmpPic(p);
+  if(full){
+    $("stage").className="stage"+(c?" two":"");
+    $("stage").innerHTML='<figure><img src="'+esc(p.src)+'" alt="'+esc(p.label)+'"><figcaption>'+esc(p.label)+'</figcaption></figure>'+
+      (c?'<figure><img src="'+esc(c.src)+'" alt="'+esc(c.label)+'"><figcaption>'+esc(c.label)+' (Three.js now)</figcaption></figure>':"");
+    $("vTitle").textContent=p.label;
+    $("vMeta").textContent=groupName(p.group)+" · "+(p.band||"no height")+" · "+p.credit+" · "+p.w+" × "+p.h+" px";
+    $("vCmp").value=S.cmp;
+  }
+  $("vT").setAttribute("aria-pressed",String(m.mark==="target"));$("vA").setAttribute("aria-pressed",String(m.mark==="avoid"));
+  ASPECTS.forEach(([k])=>{$("asp-"+k).checked=m.aspects.includes(k)});
+  if(document.activeElement!==$("vNote"))$("vNote").value=m.note;
+}
+function open(id){S.cur=S.pics.findIndex(p=>p.id===id);paintView(true);if(!$("dlg").open)$("dlg").showModal()}
+function step(d){const v=visible();if(!v.length)return;let i=v.findIndex(p=>p.id===S.pics[S.cur].id);i=(i+d+v.length)%v.length;open(v[i].id)}
+
+/* events */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.open)open(t.dataset.open);
+  else if(t.dataset.mark)setMark(t.closest(".card").dataset.id,t.dataset.mark);
+  else if(t.dataset.band!==undefined){S.band=t.dataset.band;filter()}
+  else if(t.dataset.show){S.show=t.dataset.show;filter()}
+  else if(t.dataset.clear){if(wait("axes"))return;delete S.axes[t.dataset.clear];saveAxes();paintAll()}
+});
+$("axisRows").addEventListener("input",e=>{if(wait("axes"))return;const k=e.target.id.slice(2);S.axes[k]=+e.target.value;paintAxes();$("dtext").textContent=directionText();later("axes",saveAxes,500)});
+$("gnote").addEventListener("input",()=>{if(wait("axes"))return;S.gnote=$("gnote").value;$("dtext").textContent=directionText();later("axes",saveAxes,800)});
+$("vT").onclick=()=>setMark(S.pics[S.cur].id,"target");
+$("vA").onclick=()=>setMark(S.pics[S.cur].id,"avoid");
+$("vAsp").addEventListener("change",e=>{if(wait("marks"))return;const id=S.pics[S.cur].id,m={...markOf(id)},k=e.target.dataset.asp;
+  m.aspects=e.target.checked?[...m.aspects.filter(x=>x!==k),k]:m.aspects.filter(x=>x!==k);
+  m.aspects=ASPECTS.map(a=>a[0]).filter(x=>m.aspects.includes(x));S.marks[id]=m;saveMark(id);paintAll()});
+$("vNote").addEventListener("input",()=>{if(wait("marks"))return;const id=S.pics[S.cur].id;S.marks[id]={...markOf(id),note:$("vNote").value};paintCard(id);$("dtext").textContent=directionText();later("m-"+id,()=>saveMark(id),800)});
+$("vCmp").onchange=()=>{S.cmp=$("vCmp").value;paintView(true)};
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);$("close").onclick=()=>$("dlg").close();
+$("dlg").addEventListener("close",()=>{S.cur=-1});
+$("dlg").addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(directionText());$("copied").textContent="Copied."}catch(e){$("copied").textContent="Copy is not possible here. Select the text below."}};
+
+/* data */
+function takeMarks(snap){
+  snap.docs.forEach(d=>{const id=d.id,x=d.data()||{};
+    if(timers["m-"+id]||pend["marks/"+id]||busy["marks/"+id])return;
+    S.marks[id]={mark:typeof x.mark==="string"?x.mark:"",aspects:Array.isArray(x.aspects)?x.aspects.filter(a=>typeof a==="string"):[],note:typeof x.note==="string"?x.note:""}});
+  if(!snap.metadata.fromCache)marksIn=true;
+}
+function takeAxes(snap){
+  if(timers.axes||pend["direction/axes"]||busy["direction/axes"])return;
+  const x=snap.exists?snap.data()||{}:{};const v=x.values&&typeof x.values==="object"?x.values:{};
+  S.axes={};AXES.forEach(([k])=>{if(typeof v[k]==="number")S.axes[k]=v[k]});
+  S.gnote=typeof x.note==="string"?x.note:"";
+  if(!snap.metadata.fromCache)axesIn=true;
+}
+async function connect(){
+  db=window.claude&&window.claude.use?await window.claude.use("db"):null;
+  if(!db){
+    try{const x=JSON.parse(localStorage.getItem("borg-moodboard-v1")||"{}");S.marks=x.marks||{};S.axes=x.axes||{};S.gnote=x.gnote||""}catch(e){}
+    status("Marks save only in this browser here.");paintAll();return;
+  }
+  const slow=setTimeout(()=>status("The saved marks cannot be reached yet."),10000);
+  const done=()=>{if(marksIn&&axesIn){clearTimeout(slow);status("All marks loaded.")}};
+  db.collection("marks").onSnapshot(s=>{takeMarks(s);paintAll();done()},e=>{clearTimeout(slow);status("The saved marks cannot be read.")});
+  db.doc("direction/axes").onSnapshot(s=>{takeAxes(s);paintAll();done()},e=>{clearTimeout(slow);status("The saved axes cannot be read.")});
+}
+fetch("pictures.json").then(r=>r.json()).then(j=>{S.groups=j.groups;S.pics=j.pictures;build();paintAll();connect()})
+  .catch(()=>status("The picture list did not load."));
+}
+</script>
+</body>
+</html>
