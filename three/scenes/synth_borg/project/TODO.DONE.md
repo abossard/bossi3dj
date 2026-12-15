@@ -2,6 +2,17 @@
 
 Only the reviewer adds an entry here, newest first, with the date, the number of rounds and the path of its review file.
 
+### director
+Accepted: 2026-12-15, rounds: 1, review: `three/scenes/synth_borg/project/director/proof/review-1.md`.
+The camera of the show in JavaScript: the views, the cuts and the tracking.
+- Done when: one command runs the camera port for 180 s at diagnostic seed 1 on the trace of `simulation-core` and compares position, aim and lens at each picture update with the Python `Director`: within 1 cm and 0.01 degree.
+- Done when: the run holds each of the ten entries of `camera.py` `SHOTS` (Director, Orbit, Approach, Night Exchange, Ride, Street, Platform, Swarm, Skyline, Power grid), and the subject of each view is inside the frame, by a projection of its trace position. For the Swarm view the proof reports how much of the flock is inside the frame (its centre, its newest wake point, the share of its points); the bar "the centre of the flock is inside the frame" belongs to `swarm-flight`.
+- Done when: a full pulse changes the focal length of no view (0 %), and the Ride camera is inside no block of the city section in 180 s.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `simulation-core`.
+- Added by the lead on 2026-12-15 from the root `PLAN.md` (items 15 and 17): `views` needs the camera, and no item held it.
+- Changed by the lead on 2026-12-15, before the first review round: the Swarm sentence of the second line. The Python `Director` itself puts the centre of flock 0 outside the frame in 344 of 357 Swarm updates (`director/proof/PROOF.md`, line 2: the camera flies inside the tail of the flock, `camera.py:54-61`). This item is a port and changes no motion. The lack is a warning here and a bar in `swarm-flight`.
+
 ### frame-budget
 Accepted: 2026-12-15, rounds: 1, review: `three/scenes/synth_borg/project/frame-budget/proof/review-1.md`.
 The scene GPU time that the kit's Syphon path carries at 60 fps and at 30 fps.

@@ -67,7 +67,7 @@ The 25 rows of the Blender scene `borg` and the 6 other core rows of the kit (`o
 
 | Feature | Source | State in Three.js | Item |
 |---|---|---|---|
-| Director: the automatic choice of the next view | `shot:Director` `module:camera` `camera.py:133-142` | none: stored poses | `director` |
+| Director: the automatic choice of the next view | `shot:Director` `module:camera` `camera.py:133-142` | done: in the port (`director/proof/review-1.md`, level 1) | `director` |
 | View Orbit | `shot:Orbit` `camera.py:33-36` | none: stored poses (one fixed orbit pose) | `views` |
 | View Approach: one descent from orbit to Night Exchange and back | `shot:Approach` `plan:14a.3` `camera.py:20-28`, `camera.py:147-151` | none: stored poses. The pose `high` is not on the path (`approach/proof/STAGE1.md` section 5, row 9) | `approach` |
 | View Night Exchange | `shot:Night Exchange` `camera.py:39-48` | none: stored poses | `views` |
@@ -77,8 +77,8 @@ The 25 rows of the Blender scene `borg` and the 6 other core rows of the kit (`o
 | View Swarm: follows the centre of one flock | `shot:Swarm` `camera.py:53-61` | none: stored poses, no glider | `views` |
 | View Skyline: around the highest tower | `shot:Skyline` `camera.py:62-69` | none: stored poses | `views` |
 | View Power grid: high above the city | `shot:Power grid` `camera.py:70` | none: stored poses | `views` |
-| Steady lens: a pulse changes no focal length | `plan:7` `camera.py:28-70` (each view gives a fixed lens) | none: stored poses | `director` |
-| Ride camera stays out of the blocks | `camera.py:112-119` | none: stored poses | `director` |
+| Steady lens: a pulse changes no focal length | `plan:7` `camera.py:28-70` (each view gives a fixed lens) | done: in the port (`director/proof/review-1.md`, level 1) | `director` |
+| Ride camera stays out of the blocks | `camera.py:112-119` | done: in the port (`director/proof/review-1.md`, level 1) | `director` |
 | Heavier flight and tracking, thrust after the light | `plan:15` `docs/synth-borg.md:134-143`, `camera.py:105-111` | none: no camera rig | `camera-weight` |
 | Subject choice by interest, with free sight lines | `plan:17` `docs/synth-borg.md:191-197` | none: no Director | `subject-choice` |
 | Free flight: a pose from outside the Director | `plan:10a` `runtime.py:151-164`, `runtime.py:290` | none: stored poses | `free-flight` |
