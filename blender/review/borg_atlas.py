@@ -99,12 +99,27 @@ def main():
     height, width = data.shape[:2]
     seam = np.mean(np.abs(data[:, 0] - data[:, -1]), axis=0)
     adjacent = np.mean(np.abs(data[:, 1:32] - data[:, :31]), axis=(0, 1))
-    x = np.linspace(-2200, 2200, 513, dtype=np.float32)
-    east, north = MODULE.plane(x, np.zeros_like(x))
+    network = []
+    field = MODULE.guide_distance()
+    offset_error = []
+    trunk = []
+    for edge,material,offset,base,length,beam,power in MODULE.guides():
+        along=np.linspace(-length*.49,length*.49,31)
+        x,y=MODULE.street_point(edge,along,offset)
+        east,north=MODULE.plane(x,y)
+        u=np.arctan2(east,MODULE.RADIUS)/(2*np.pi)+.5
+        v=np.arctan2(north,np.hypot(east,MODULE.RADIUS))/np.pi+.5
+        light=sample(data,u,v)[:,int(material=="route")]
+        network.append(np.min(light))
+        layer=0 if offset==0 else 1 if material=="amber" else 2
+        offset_error.append(np.max(sample(field,x/4096+.5,y/4096+.5)[:,layer])*48)
+        if offset==0:trunk.append(np.column_stack((x,y)))
+    x,y=np.concatenate(trunk).T
+    east, north = MODULE.plane(x, y)
     route_u = np.arctan(east / 16000) / (2 * np.pi) + 0.5
     route_v = np.arctan2(north, np.sqrt(east * east + 16000 ** 2)) / np.pi + 0.5
     route = sample(data, route_u, route_v)[:, 0]
-    off_east, off_north = MODULE.plane(x, np.full_like(x, 120))
+    off_east, off_north = MODULE.plane(x, y+120)
     between = sample(data, np.arctan(off_east / 16000) / (2 * np.pi) + 0.5, np.arctan2(off_north, np.sqrt(off_east * off_east + 16000 ** 2)) / np.pi + 0.5)[:, 0]
     belt_lon = np.linspace(-np.pi, np.pi, 2048)
     belt_xyz = MODULE._trunk(belt_lon)
@@ -133,6 +148,11 @@ def main():
         "pole_rows_channel_span": np.ptp(data[[0, -1]], axis=1).tolist(),
         "main_route_sample_min": float(np.min(route)),
         "main_route_sample_mean": float(np.mean(route)),
+        "physical_runs": len(network),
+        "physical_samples": len(network)*31,
+        "dimmest_run_sample": float(min(network)),
+        "connected_edges": len(trunk),
+        "max_middle_registration_m":float(max(offset_error)),
         "route_offset_120m_sample_mean": float(np.mean(between)),
         "route_uses_layout_plane": True,
         "layout_anchor_error_metres": float(np.hypot(anchor[0] - 120, anchor[1] + 26)),
@@ -141,6 +161,7 @@ def main():
         "night_exchange_uv": [float(np.arctan2(120, 16078) / (2 * np.pi) + 0.5), float(np.arcsin(-26 / 16000) / np.pi + 0.5)],
     }
     checks["numeric_checks_pass"] = all(checks[key] for key in ("finite", "nonnegative", "reflectance_and_power_in_0_1", "deterministic_1024")) and checks["seed_change_mean_absolute"] > 0.001 and checks["main_route_sample_min"] > 0.5 and checks["planetary_trunk_sample_min"] > 0.2
+    checks["numeric_checks_pass"] &= bool(min(network)>.01 and max(offset_error)<1.5 and len(trunk)==len(MODULE.trunk())-1)
     (args.out / "metrics.json").write_text(json.dumps(checks, indent=2) + "\n")
     if args.save_atlas:
         np.save(args.out / "atlas.npy", data)

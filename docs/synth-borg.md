@@ -281,3 +281,8 @@
 
 - [4] The older swarm flies too fast for the apparent vehicle scale. Slow its travel and make the response to steering, braking, disturbance and reunion visibly heavy.
 - [1 target] Compare the same flight at different masses with equal thrust. Limit the rate of thrust change. Measure delayed acceleration, braking distance, bank and coast after a cue. Keep separation and collision clearance active during the delay. Verify the individual motion and the group shot at normal playback speed.
+
+### 9. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern
+
+- [1] The built lamp positions determine the orbital raster and the intermediate glow. The copper crossing uses 18 connected road edges, including a northward diversion around the missing eastbound street. The independent exchange rings and separate street formula were removed. The intermediate distance map retains thin strips until they are wide enough to see as geometry.
+- [2] `blender/review/borg_atlas.py` verified every one of the 10,664 samples and a maximum centre offset of 0.77 m in the intermediate map. The `descent=approach1` sequence kept the amber route through the handover near the drum. The tops of a few buildings still form dark edges. Keep checking the skyline after adding the higher districts.

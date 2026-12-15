@@ -1,11 +1,11 @@
 """The occupied cross-section of the city, measured in survey metres."""
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from functools import lru_cache
 from math import cos, floor, hypot, sin
 from random import Random
 
-from .traffic import BLOCK, OPEN_LINKS
+from .traffic import BLOCK, NODES, OPEN_LINKS
 
 STREETS=tuple(sorted((a,b) for a,b in OPEN_LINKS if a<b))
 DECK=-.08
@@ -51,6 +51,40 @@ def street_point(edge,along=0.,across=0.):
     (i,j),(u,v)=edge
     return (((i+u)*BLOCK*.5)+(u-i)*along+(v-j)*across,
             ((j+v)*BLOCK*.5)+(v-j)*along+(u-i)*across)
+
+
+@lru_cache(maxsize=1)
+def trunk():
+    """Route the primary light through the same open links that carry traffic."""
+    end=max(i for i,j in NODES if j==0)
+    queue=deque([((-end,0),)])
+    visited={(-end,0)}
+    while queue:
+        path=queue.popleft()
+        if path[-1]==(end,0):return path
+        for target in sorted(NODES[path[-1]],key=lambda p:(abs(p[1]),-p[0])):
+            if target not in visited:
+                visited.add(target)
+                queue.append((*path,target))
+    raise ValueError("No connected city crossing")
+
+
+@lru_cache(maxsize=1)
+def guides():
+    """Emitter centre lines, mounting heights, widths and relative radiance."""
+    route=trunk()
+    primary={tuple(sorted(edge)) for edge in zip(route,route[1:])}
+    runs=[]
+    for edge in STREETS:
+        (i,j),(x,y)=edge
+        axis=int(i==x)
+        if edge in primary:
+            runs.append((edge,"amber",0.,DECK,BLOCK,.46,3.1))
+        for side in (-1,1):
+            if (i*13+j*3+axis+2*side)%5<2:
+                length=107+(i*11+j*41)%55
+                runs.append((edge,"route" if axis else "amber",side*28.82,.74,length,.22,.62))
+    return tuple(runs)
 
 
 @lru_cache(maxsize=1)

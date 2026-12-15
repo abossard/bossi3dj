@@ -4,7 +4,7 @@ from random import Random
 
 from .fabric import BLOCK, EXCHANGE, WORLD
 from .traffic import make_stops, LANES, OPEN_LINKS
-from .section import ARCADE_FLOOR, street_point
+from .section import ARCADE_FLOOR, guides, street_point
 
 TAU = 2*pi
 METAL = ("iron", "hull", "panel", "black", "edge")
@@ -240,14 +240,11 @@ def avenues():
                             b.drum("roof",cx,cy,h-1,r*.77,3,10)
                             if k%2:b.drum(rng.choice(LAMPS),cx,cy,h*.77,r*1.012,.64,10)
                     continue
-                if hypot(x,y)>1960:continue
                 def slab(mat,lateral,z,w,h,length=239.9):
                     b.box(mat,x+lateral*axis,y+lateral*(1-axis),z,w if axis else length,length if axis else w,h)
                 for s in (-1,1):
                     slab("pavement",s*36,.15,14,.65,167)
                     slab("edge",s*29,.0,.43,1.03,164)
-                    if (i*13+j*3+axis+2*s)%5<2:
-                        slab("route" if axis else "amber",s*28.7,.7,.19,.18,107+(i*11+j*41)%55)
                     if i in range(-4,4) and j in range(-4,4):
                         for k in range(8):
                             offset=(k-3.5)*24
@@ -258,8 +255,10 @@ def avenues():
                             if k%2==0:
                                 b.box("black",dx,dy,.6,1.88,1.32,3.7)
                                 b.box("cyan" if axis else "amber",dx,dy,4.3,1.94,1.4,.23)
-                if abs(i)<=4 and abs(j)<=4:
-                    slab("white",0,.016,.24,.031,155)
+    for edge,material,across,z,length,width,_ in guides():
+        x,y=street_point(edge,across=across)
+        w,d=(length,width) if edge[0][1]==edge[1][1] else (width,length)
+        b.box(material,x,y,z,w,d,.108 if across==0 else .18)
     for i in range(-8,8):
         if ((i,0),(i+1,0)) not in OPEN_LINKS:continue
         x=BLOCK*i+120
