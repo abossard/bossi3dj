@@ -130,3 +130,20 @@
 - [2] The new silent rehearsal used seed 2708070858. It recorded 66 arrivals, 62 waves, 17 reroutes and six closure events. All ten camera samples retained 12 hue ranges. Four of the 1,272 capture slots repeated. All 254 sampled pairs changed. No frame was black.
 - [2] Repeated the visual check on the camera, the Magic return, the controllers and the Studio views. The passenger silhouette, open door, car lights and stepped interchange were distinct. The amber and green groups remained visible. No control overlay was present in the output.
 - [1] `make test` passed again. The earlier Path Camera limit remains a separate failure in `make verify`. The test did not replace the unsaved Blender file or measure a cold start on another Mac. Use the complete extracted folder at the venue.
+
+### Wet surfaces and camera weight
+
+- [4] Make the live city feel slower and heavier. Use procedural metal, fine relief and wet surfaces. Keep the colours, people and darkness.
+- [3] Work first on the Street, Platform and Ride views. Match their scale to the widths of the traffic lanes, the vehicles and the passenger door. Use shared material maps in metres. Keep illumination, surface colour, relief, roughness and water separate. Pack generated maps with the scene.
+- [3] Compare with edition `7d295e5d7b95` and with the original mood study. Change the reflection angle while holding the light fixed. Change Rain while holding the camera and the light fixed. Check the camera pace and vehicle response on the same trip. Preserve the OSC addresses and music timing.
+- [2 target] In Street, light from the lamps breaks up on rough wet pavement. Pools gather in low places. Reject a painted stripe, a uniform mirror, obvious texture tiles or rain attached to the camera.
+- [2 target] In Ride, the roof, paint, bare edges, lamp glass and dirty recesses have different responses to light. The marks stay on the car as it banks. The vehicle remains readable through turns. Reject flat colour, sparkles, plastic highlights and sudden jumps.
+- [2 target] In Platform, the door, passengers and reflected lamps remain readable together. Metal, joints and the wet floor are distinct. Reject floating figures, black crush or a white doorway that hides the people.
+- [2 target] Preserve the skyline, the dark orbital edge, coloured windows, amber and green groups and the travelling light signal. Check both live outputs and the downloaded package. Record unresolved differences.
+
+### Swarm motion
+
+- [4] Use Boids for the live Swarm. Each member uses neighbours for separation, alignment and cohesion.
+- [3] Keep 12 groups of 128. Let streets, closures and light affect route choice. Let each member carry position and velocity between updates. Use velocity to turn and bank the body. Follow the measured centre of the group with the On-Air Camera.
+- [1 target] Test the response to a nearby member, an isolated member, a disruption and recovery. Measure spacing, speed, turning, deterministic replay and frame cost. Check the selected group against the moving city.
+- [2] In the previous edition, metal and pavement used emission. The baseline pictures show broad red streaks, a flat vehicle roof and very little contact shadow under waiting people. Keep a copy of the edition while changing these views.
