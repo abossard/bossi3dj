@@ -3,6 +3,7 @@ import bpy
 from mathutils import Vector
 
 from .fabric import node, project
+from .section import vaults,ceiling_lights
 
 ICE=(.24,.61,1.)
 JADE=(.14,1.,.77)
@@ -55,6 +56,16 @@ def install(collection):
               12900,15,1.2,99)
         strip("Gantry %d"%x,(x+29,side*42,128),(x+12,0,78),ICE if side<0 else PEARL,
               41000,32,5,113)
+    for edge,vault in vaults().items():
+        if abs(vault.y)>10 or abs(vault.x)>520:continue
+        for u in (-55,0,55):
+            side=-1 if not u else 1
+            x=vault.x+u
+            strip(f"Inspection {x}",(x,side*19.53,vault.bottom-2.13),
+                  (x+3,0,vault.bottom-.3),ICE if side==1 else PEARL,2160,4.42,.34,36)
+        for j,(x,y,z,side) in enumerate(ceiling_lights(edge)):
+            strip(f"Tunnel {x} {j}",(x,y,z-.2),(x+7,y*.84,0),ICE if side<0 else SODIUM,
+                  3200,7.6,.64,35,x<0 and x>-240 and side<0)
     for i in range(CLOSE):
         for k,side in enumerate(("Left","Right")):
             obj=light("%s %d"%(side,i),"SPOT",WHITE,1900,68,i==0 and k==0)

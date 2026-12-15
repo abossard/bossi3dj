@@ -184,7 +184,18 @@ def flight(scene,label):
     folder.mkdir(parents=True,exist_ok=True)
     poses=[]
     orientations={}
-    if label.startswith("upper"):
+    if label.startswith("covered"):
+        from synth_borg.section import vents
+        for i,x in enumerate((-217,-179,-142,-99,-56,-21,5,42)):
+            poses.append((f"ground-{i}",project(x,-20.6,2.1),project(x+74,-10,8.3),25))
+        for i,h in enumerate((34,74,210)):
+            poses.append((f"roof-{i}",project(-128,-11,h),project(-119,-.4,2),25))
+        for i,eye in enumerate(((-177,-20,2.1),(-157,-17,3.4))):
+            outlet=vents()[((-1,0),(0,0))][0]
+            poses.append((f"grate-{i}",project(*eye),project(*outlet),42))
+        for i in range(3):
+            poses.append((f"up-{i}",project(-120+i*59,2,1.7),project(-119+i*59,2,28),21))
+    elif label.startswith("upper"):
         from synth_borg.camera import descent,shot
         from synth_borg.high_city import stacks
         from synth_borg.section import spans
@@ -324,6 +335,25 @@ def run(actions):
             result["facade"]=facade(scene,action.split("=",1)[1])
         if action.startswith(("study=","relight=")):
             result["samples"]=study(scene,action.split("=",1)[1],action.startswith("relight="))
+        if action=="cover":
+            from mathutils import Vector
+            from mathutils.bvhtree import BVHTree
+            from synth_borg.section import STREETS,street_point,vaults
+            from synth_borg.fabric import project,CENTRE
+            obj=scene.objects["Borg.Vaults"]
+            tree=BVHTree.FromObject(obj,bpy.context.evaluated_depsgraph_get())
+            top=bottom=0
+            for edge in STREETS:
+                for offset in range(-115,120,10):
+                    x,y=street_point(edge,offset)
+                    low=Vector(project(x,y,1.7))
+                    axis=(low-Vector(CENTRE)).normalized()
+                    high=Vector(project(x,y,35))
+                    bottom+=tree.ray_cast(low,axis,32)[0] is not None
+                    top+=tree.ray_cast(high,-axis,32)[0] is not None
+            n=len(STREETS)*24
+            result["roof_hits"]=[bottom,top,n]
+            assert min(bottom,top)>.7*n and max(bottom,top)<n and abs(top-bottom)<.003*n
         if action=="observer":
             from mathutils import Vector
             live=NS["synth_borg"]

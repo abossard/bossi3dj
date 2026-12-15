@@ -8,7 +8,7 @@ from .architecture import Batch, build_block, districts
 from .fabric import EXCHANGE, RADIUS, WORLD, project, sector, unproject
 from .layout import heading as street_heading, plane
 from .traffic import BLOCK, LANES, NODES
-from .section import FOUNDATION, spans, towers, vaults
+from .section import FOUNDATION, spans, towers, vaults, vents
 from .high_city import _ends, _guard_levels, _profile, stacks
 
 
@@ -319,9 +319,13 @@ class Catalog:
             parent = sector(a)
             tags = ("road",)
             links = [sector(b)] + [_lane(k, edge) for k in LANES]
-        cover = vaults()[tuple(sorted(edge))]
+        street = tuple(sorted(edge))
+        cover = vaults()[street]
+        surfaces = () if kind or a>b else tuple(
+            _surface(key,f"vent{i}",pos,("vent","heat","drain")) for i,pos in enumerate(vents().get(street,())))
         return _record(key, parent, position, bounds, tags, links,
-                       dict(edge=edge, closed=edge in self.fabric.traffic.closed, vault=cover.bounds), heading=heading)
+                       dict(edge=edge, closed=edge in self.fabric.traffic.closed, vault=cover.bounds),
+                       surfaces, heading=heading)
 
     def near(self, x, y, h, radius=120, limit=12):
         if not all(map(isfinite, (x, y, h, radius))) or radius < 0 or limit < 0:
