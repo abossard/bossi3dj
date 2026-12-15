@@ -54,6 +54,7 @@ Each line is one item of the [open items](three/scenes/synth_borg/project/TODO.m
 
 - `focus` (old item 20): build it or not.
 - `camera-weight`, `swarm-flight`, `subject-choice` (old items 15 to 17) and `scene-page`: they are in the feature set because the old plan and the old scene page hold them. The user can drop them.
+- The Swarm view loses its flock: the centre of the flock is outside the frame in 344 of 357 updates, and 43 % of its points are inside on average (`director/proof/PROOF.md`). The fix is a line of `swarm-flight`. If that item is dropped, the camera rule of the Swarm view still needs the fix.
 - The map `night_blocks` is in the package, and no material of the old city reads it: use it for the far lights or drop it.
 - The city package is 2.77 GB: how `show-package` carries it.
 
