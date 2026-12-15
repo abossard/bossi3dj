@@ -13,7 +13,7 @@
 - [x] 2. Generate metal, deck, paving and water maps from a fixed seed. [2] Both runs produced four identical pairs of 1,536 × 1,536 maps.
 - [x] 3. Build physically based surfaces with relief, worn paint, wet coats and real reflections. [2] Blender reopened 15 Principled materials. The platform reflects the door and people.
 - [x] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps. [1] The paired lamps moved 7.01 m with the vehicle. The local signal more than doubled the canopy light.
-- [ ] 5. Align window recesses, frames, light housings and seams with the procedural light patterns.
+- [ ] 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping.
 - [ ] 6. Refine Street, Platform and the vehicles from the full-resolution comparisons.
 - [ ] 7. Give the camera and traffic a slower, heavier response.
 - [ ] 8. Steer the Swarm with local Boids and track its actual centre.
