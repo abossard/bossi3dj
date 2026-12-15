@@ -182,7 +182,19 @@ def flight(scene,label):
     folder.mkdir(parents=True,exist_ok=True)
     poses=[]
     orientations={}
-    if label=="bearings":
+    if label.startswith("worlds"):
+        for key,radius in (("Relay",5870),("Ember",2790)):
+            obj=scene.objects["Borg."+key]
+            anchor=obj.location.copy()
+            up=(anchor-Vector(CENTRE)).normalized()
+            side=up.orthogonal().normalized()
+            for angle in (0,1.1):
+                radial=up*math.cos(angle)+side*math.sin(angle)
+                for h in (125,1000,12500):
+                    eye=Vector(CENTRE)+radial*(RADIUS+h)
+                    lens=(anchor-eye).length*5.4/radius
+                    poses.append((f"{key}-{angle}-{h}",tuple(eye),tuple(anchor),lens))
+    elif label=="bearings":
         for i,j in ((-2,1),(1,1),(2,-2),(3,-2)):
             x,y=i*240,j*240+120
             h=66+((i+j)%3)*49

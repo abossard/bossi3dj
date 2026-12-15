@@ -10,6 +10,8 @@ import numpy as np
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from synth_borg.architecture import Batch,static_batches
+from synth_borg.neighbourhood import SLOTS,fill,network
+from synth_borg import globe,substrate
 from synth_borg.exchange import commuter
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
@@ -84,30 +86,20 @@ def sphere(collection,name,radius,mat,res=384):
     return obj
 
 
-def far_city(collection,mats):
-    rng=np.random.default_rng(WORLD)
-    count=28700
-    normal=rng.normal(size=(count,3))
-    normal/=np.linalg.norm(normal,axis=1,keepdims=True)
-    normal=normal[normal[:,2]<.961]
-    right=np.cross(normal,(0,1,0))
-    right/=np.linalg.norm(right,axis=1,keepdims=True)
-    across=np.cross(normal,right)
-    count=len(normal)
-    right*=rng.uniform(15,54,(count,1))
-    across*=rng.uniform(14,61,(count,1))
-    height=9+85*rng.random((count,1))**2.85
-    points=np.empty((count,8,3))
-    for i,(a,b) in enumerate(((-1,-1),(1,-1),(1,1),(-1,1))):
-        points[:,i,:]=normal*(RADIUS-20)+a*right+b*across
-        points[:,i+4,:]=normal*(RADIUS+height)+.8*(a*right+b*across)
-    points[:,:,2]-=RADIUS
-    faces=np.array(((0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7)))
-    mesh=bpy.data.meshes.new("Borg.Periphery")
-    mesh.from_pydata(points.reshape(-1,3),[],(faces+np.arange(count)[:,None,None]*8).reshape(-1,4).tolist())
-    mesh.materials.append(mats["industrial"])
-    mesh.update()
-    add(collection,"Periphery",mesh)
+def urban_shell(collection,mats,raw):
+    points,faces,uv=substrate.skin()
+    ground=bpy.data.meshes.new("Borg.Night")
+    ground.from_pydata(points,[],faces.tolist())
+    ground.uv_layers.new(name="Metres").data.foreach_set("uv",uv.ravel())
+    ground.materials.append(mats["planet"])
+    ground.polygons.foreach_set("use_smooth",np.ones(len(faces),dtype=bool))
+    ground.update()
+    add(collection,"Night",ground)
+    for batch in globe.build(raw,WORLD):
+        mesh=bpy.data.meshes.new("Borg."+batch.name)
+        fill(mesh,batch)
+        district=add(collection,batch.name,mesh)
+        district["cells"]=len(batch.districts)
 
 
 def ribbon(collection,key,n,m):
@@ -150,6 +142,7 @@ def compositor(scene):
 def make(width=4096):
     scene=bpy.data.scenes.new("SYNTH-BORG")
     scene["world"]=WORLD
+    scene["atlas_width"]=width
     scene["borg"]=1
     scene.render.engine="BLENDER_EEVEE"
     scene.render.resolution_x,scene.render.resolution_y=1920,1080
@@ -182,7 +175,8 @@ def make(width=4096):
         items[name]=group
     items["Library"].hide_render=items["Library"].hide_viewport=True
     print("Creating orbital surface",flush=True)
-    tex=data_textures(width)
+    raw=network(width)
+    tex=data_textures(raw)
     sky(scene,tex)
     install(items["Lighting"])
     moon=bpy.data.lights.new("Borg.Moonlight","SUN")
@@ -190,12 +184,16 @@ def make(width=4096):
     moon.energy=1.42
     moon.angle=.145
     add(items["Planet"],"Moonlight",moon).rotation_euler=(.52,.75,-.61)
-    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","rain","dust","relay","ember")}
-    sphere(items["Planet"],"Night",RADIUS-7,mats["planet"])
+    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","limb","rain","dust","relay","ember")}
+    urban_shell(items["Planet"],mats,raw)
+    for i in range(SLOTS):
+        slot=add(items["City"],f"Local.{i}",bpy.data.meshes.new(f"Borg.Local.{i}"))
+        slot.hide_render=slot.hide_viewport=True
+    del raw
     sphere(items["Planet"],"Air",RADIUS+158,mats["atmosphere"],192).visible_shadow=False
+    sphere(items["Planet"],"Limb",RADIUS+3900,mats["limb"],256).visible_shadow=False
     sphere(items["Planet"],"Relay",5870,mats["relay"],180)
     sphere(items["Planet"],"Ember",2790,mats["ember"],128)
-    far_city(items["Planet"],mats)
     print("Constructing district plates",flush=True)
     batches=static_batches()
     report=brace(batches)

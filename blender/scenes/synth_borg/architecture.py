@@ -396,10 +396,13 @@ def static_batches():
         x,y,_=lot["position"]
         build_block(batches["District.%d.%d"%(x//960,y//960)],lot)
     street=batches["Street"]
-    for i in range(-84,84):
-        for j in range(-84,84):
+    def grade(x,y):
+        t=max(0.,(max(abs(x),abs(y))-2016.)/96.)
+        return x,y,DECK-(3+DECK)*t*t*(3-2*t)
+    for i in range(-88,88):
+        for j in range(-88,88):
             x,y=i*24,j*24
-            street.quad("street",(x,y,DECK),(x+24,y,DECK),(x+24,y+24,DECK),(x,y+24,DECK))
+            street.quad("street",grade(x,y),grade(x+24,y),grade(x+24,y+24),grade(x,y+24))
     batches.update({"Access":avenues(),"Platforms":platforms(),"Arcade":corner(),"Freight loop":old_quarter()})
     batches["Exchange"].mesh(*exchange())
     return batches

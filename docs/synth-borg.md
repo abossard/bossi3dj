@@ -318,3 +318,10 @@
 - [4] The other worlds appear too clearly from street level. Distant street lights resemble painted bands.
 - [1 target] Use the actual viewing altitude and ray elevation to control the transmission of light from the other worlds. Reduce surface detail and contrast through longer air paths. Preserve their clearer orbital appearance.
 - [2 target] Derive the light field from the same guide runs as the actual streets. Separate the light sources from the spill. Break up the response with discrete fixtures, roughness and distance. Keep continuity of path and brightness while descending.
+
+### 10b. Build a continuous inhabited surface with local streets across the Planet
+
+- [1] `borg_coverage.py` tested 15,493 ray directions, both triangulations and 3,720 low flight positions. No rays missed. The 96 m graded apron reduced the worst change in height over two survey metres from 1.059 m to 0.167 m. The global surface is an indexed spherified cube. It keeps the fictional 16 km radius and the local survey.
+- [1] `borg_globe.py` reproduced 30,941 district IDs, 2,806 raised terraces, 444,398 faces and 149 spatial batches from the same power distribution that drives the orbital lights. `borg_precinct.py --all` tested 600 addresses, 1,200 shared edges and 284,581 nearby plots. The largest detail patch has 13,860 faces. The live scene reserves 16 slots.
+- [2] Repeated all 24 pilot views three times. The first pass filled the blue void but retained a hard material transition. The second pass populated the lower streets. The third pass kept the illuminated routes through the higher views. The repeat at the rear seam had a mean pixel difference of zero. A few tower silhouettes remain prominent in the 7,800 m horizon view. Keep the lower rim in the anti-aliasing check.
+- [2] Twelve companion views at 125 m, 1,000 m and 12,500 m showed the other worlds obscured through the low atmosphere. The lamps and rims gradually became legible in space. The original orbit overlay no longer projects across nearby building faces.

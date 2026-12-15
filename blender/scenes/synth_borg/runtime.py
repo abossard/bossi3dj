@@ -16,6 +16,7 @@ from .camera import Director,ease
 from .layout import plane,heading as bearing
 from .catalog import Catalog
 from .lighting import CLOSE,illuminate
+from .neighbourhood import Neighbourhood
 
 HERE=Path(__file__).resolve().parent
 REGISTRY="synth_borg"
@@ -54,8 +55,7 @@ class Display:
         self.director=Director(self.fabric.seed)
         self.c=controls()
         self.camera=scene.camera
-        self.periphery=scene.objects["Borg.Periphery"]
-        self.districts=[obj for obj in scene.objects if obj.name.startswith("Borg.District.")]
+        self.neighbourhood=Neighbourhood(scene)
         self.companions=[scene.objects["Borg.Relay"],scene.objects["Borg.Ember"]]
         self.field=bpy.data.images["Borg.Field"]
         self.pixels=np.ones((18,18,4),np.float32)
@@ -116,13 +116,7 @@ class Display:
         cam.data.lens=lens
         altitude=(Vector(pos)-Vector(CENTRE)).length-RADIUS
         space=ease((altitude-1700)/5800)
-        for objects,depth in (((self.periphery,),135*ease((altitude-1250)/2300)),
-                              (self.districts,740*ease((altitude-3650)/3800))):
-            scale=1-depth/RADIUS
-            for obj in objects:
-                if abs(obj.scale.x-scale)>1e-7:
-                    obj.scale=(scale,scale,scale)
-                    obj.location.z=-depth
+        self.neighbourhood.visit(pos,altitude,complete=dt==0)
         cam.data.clip_start=max(.25,min(400,(altitude-700)*.014))
         p=self.pixels
         p[:17,:17,:3]=f.current
