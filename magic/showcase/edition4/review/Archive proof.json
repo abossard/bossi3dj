@@ -1,0 +1,445 @@
+{
+  "scenes": {
+    "Twin Suns": {
+      "route": 0,
+      "clock": 399.1044616699219,
+      "archive": "Fractal Mountain",
+      "original_distance_to_native_A_B": [
+        0.083,
+        44.006
+      ],
+      "archive_distance_to_native_A_B": [
+        43.945,
+        0.097
+      ],
+      "A_to_hybrid": 23.09,
+      "hybrid_to_archive": 24.128,
+      "original_to_archive": 43.971,
+      "archive_pixels": {
+        "mean_luma": 74.48,
+        "p95_minus_p05": 126.04,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Trench Run": {
+      "route": 1,
+      "clock": 399.1044616699219,
+      "archive": "Pixel Tunnel",
+      "original_distance_to_native_A_B": [
+        0.209,
+        46.722
+      ],
+      "archive_distance_to_native_A_B": [
+        46.759,
+        0.388
+      ],
+      "A_to_hybrid": 18.138,
+      "hybrid_to_archive": 31.221,
+      "original_to_archive": 46.745,
+      "archive_pixels": {
+        "mean_luma": 58.58,
+        "p95_minus_p05": 100.32,
+        "lit_share": 0.8719,
+        "white_share": 0.0
+      }
+    },
+    "Hyperdrive": {
+      "route": 2,
+      "clock": 399.1044616699219,
+      "archive": "Interstellar",
+      "original_distance_to_native_A_B": [
+        0.164,
+        23.007
+      ],
+      "archive_distance_to_native_A_B": [
+        22.964,
+        0.053
+      ],
+      "A_to_hybrid": 4.005,
+      "hybrid_to_archive": 19.256,
+      "original_to_archive": 22.993,
+      "archive_pixels": {
+        "mean_luma": 9.61,
+        "p95_minus_p05": 39.43,
+        "lit_share": 0.3627,
+        "white_share": 0.0
+      }
+    },
+    "Cloud City": {
+      "route": 3,
+      "clock": 399.1044616699219,
+      "archive": "Brown Smoke",
+      "original_distance_to_native_A_B": [
+        0.081,
+        47.879
+      ],
+      "archive_distance_to_native_A_B": [
+        47.791,
+        0.098
+      ],
+      "A_to_hybrid": 20.236,
+      "hybrid_to_archive": 34.759,
+      "original_to_archive": 47.831,
+      "archive_pixels": {
+        "mean_luma": 78.55,
+        "p95_minus_p05": 133.82,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Ring Shepherd": {
+      "route": 4,
+      "clock": 399.1044616699219,
+      "archive": "Circle",
+      "original_distance_to_native_A_B": [
+        0.177,
+        56.597
+      ],
+      "archive_distance_to_native_A_B": [
+        56.617,
+        0.203
+      ],
+      "A_to_hybrid": 9.626,
+      "hybrid_to_archive": 47.31,
+      "original_to_archive": 56.636,
+      "archive_pixels": {
+        "mean_luma": 61.66,
+        "p95_minus_p05": 70.96,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Solar Sail": {
+      "route": 5,
+      "clock": 399.1044616699219,
+      "archive": "Circuit Cells",
+      "original_distance_to_native_A_B": [
+        0.118,
+        53.951
+      ],
+      "archive_distance_to_native_A_B": [
+        53.952,
+        0.096
+      ],
+      "A_to_hybrid": 16.919,
+      "hybrid_to_archive": 37.343,
+      "original_to_archive": 53.968,
+      "archive_pixels": {
+        "mean_luma": 59.07,
+        "p95_minus_p05": 41.39,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Singularity": {
+      "route": 6,
+      "clock": 399.1044616699219,
+      "archive": "LOPYFrac 3D \u00b7 Orthographic Evolution",
+      "original_distance_to_native_A_B": [
+        0.484,
+        32.515
+      ],
+      "archive_distance_to_native_A_B": [
+        32.295,
+        0.072
+      ],
+      "A_to_hybrid": 6.501,
+      "hybrid_to_archive": 26.138,
+      "original_to_archive": 32.524,
+      "archive_pixels": {
+        "mean_luma": 39.07,
+        "p95_minus_p05": 131.37,
+        "lit_share": 0.8071,
+        "white_share": 0.0008
+      }
+    },
+    "Magnetar": {
+      "route": 7,
+      "clock": 399.1044616699219,
+      "archive": "Spiked Ball",
+      "original_distance_to_native_A_B": [
+        0.102,
+        36.828
+      ],
+      "archive_distance_to_native_A_B": [
+        36.882,
+        0.158
+      ],
+      "A_to_hybrid": 6.939,
+      "hybrid_to_archive": 30.141,
+      "original_to_archive": 36.835,
+      "archive_pixels": {
+        "mean_luma": 36.88,
+        "p95_minus_p05": 86.75,
+        "lit_share": 0.8781,
+        "white_share": 0.0
+      }
+    },
+    "Mycelium Relay": {
+      "route": 8,
+      "clock": 399.1044616699219,
+      "archive": "Fork Truchet",
+      "original_distance_to_native_A_B": [
+        0.174,
+        73.86
+      ],
+      "archive_distance_to_native_A_B": [
+        74.084,
+        0.134
+      ],
+      "A_to_hybrid": 17.506,
+      "hybrid_to_archive": 56.682,
+      "original_to_archive": 73.939,
+      "archive_pixels": {
+        "mean_luma": 103.12,
+        "p95_minus_p05": 102.0,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Reef Engine": {
+      "route": 9,
+      "clock": 399.1044616699219,
+      "archive": "Taste of Noise 7 (Flowers)",
+      "original_distance_to_native_A_B": [
+        0.21,
+        44.793
+      ],
+      "archive_distance_to_native_A_B": [
+        44.665,
+        0.373
+      ],
+      "A_to_hybrid": 12.614,
+      "hybrid_to_archive": 32.648,
+      "original_to_archive": 44.755,
+      "archive_pixels": {
+        "mean_luma": 16.67,
+        "p95_minus_p05": 69.69,
+        "lit_share": 0.4699,
+        "white_share": 0.0
+      }
+    },
+    "Glass Hive": {
+      "route": 10,
+      "clock": 399.1044616699219,
+      "archive": "Glass Fractal Flight Twist",
+      "original_distance_to_native_A_B": [
+        0.139,
+        67.392
+      ],
+      "archive_distance_to_native_A_B": [
+        67.391,
+        0.159
+      ],
+      "A_to_hybrid": 28.957,
+      "hybrid_to_archive": 39.447,
+      "original_to_archive": 67.385,
+      "archive_pixels": {
+        "mean_luma": 77.89,
+        "p95_minus_p05": 181.67,
+        "lit_share": 0.9213,
+        "white_share": 0.0
+      }
+    },
+    "Spore Fleet": {
+      "route": 11,
+      "clock": 399.1044616699219,
+      "archive": "Ethereal Waves \u2013 Star",
+      "original_distance_to_native_A_B": [
+        0.083,
+        55.825
+      ],
+      "archive_distance_to_native_A_B": [
+        55.862,
+        0.078
+      ],
+      "A_to_hybrid": 30.922,
+      "hybrid_to_archive": 25.715,
+      "original_to_archive": 55.846,
+      "archive_pixels": {
+        "mean_luma": 89.44,
+        "p95_minus_p05": 165.01,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Asteroid Foundry": {
+      "route": 12,
+      "clock": 1.0517250299453735,
+      "archive": "Rhodium Liquid Carbon",
+      "original_distance_to_native_A_B": [
+        0.07,
+        22.019
+      ],
+      "archive_distance_to_native_A_B": [
+        22.112,
+        0.382
+      ],
+      "A_to_hybrid": 3.497,
+      "hybrid_to_archive": 18.711,
+      "original_to_archive": 22.081,
+      "archive_pixels": {
+        "mean_luma": 34.51,
+        "p95_minus_p05": 84.85,
+        "lit_share": 0.9938,
+        "white_share": 0.0
+      }
+    },
+    "Gravity Loom": {
+      "route": 13,
+      "clock": 1.0517250299453735,
+      "archive": "The Weave",
+      "original_distance_to_native_A_B": [
+        0.349,
+        77.818
+      ],
+      "archive_distance_to_native_A_B": [
+        77.954,
+        0.111
+      ],
+      "A_to_hybrid": 49.643,
+      "hybrid_to_archive": 35.027,
+      "original_to_archive": 77.846,
+      "archive_pixels": {
+        "mean_luma": 135.06,
+        "p95_minus_p05": 211.53,
+        "lit_share": 1.0,
+        "white_share": 0.0401
+      }
+    },
+    "Ion Choir": {
+      "route": 14,
+      "clock": 1.0517250299453735,
+      "archive": "Ring Lattice Godrays",
+      "original_distance_to_native_A_B": [
+        0.077,
+        28.729
+      ],
+      "archive_distance_to_native_A_B": [
+        28.825,
+        0.086
+      ],
+      "A_to_hybrid": 11.818,
+      "hybrid_to_archive": 17.089,
+      "original_to_archive": 28.783,
+      "archive_pixels": {
+        "mean_luma": 51.21,
+        "p95_minus_p05": 77.21,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Clockwork Eclipse": {
+      "route": 15,
+      "clock": 1.0517250299453735,
+      "archive": "Chains",
+      "original_distance_to_native_A_B": [
+        0.119,
+        40.674
+      ],
+      "archive_distance_to_native_A_B": [
+        40.717,
+        0.133
+      ],
+      "A_to_hybrid": 13.075,
+      "hybrid_to_archive": 28.629,
+      "original_to_archive": 40.707,
+      "archive_pixels": {
+        "mean_luma": 80.35,
+        "p95_minus_p05": 97.39,
+        "lit_share": 1.0,
+        "white_share": 0.0
+      }
+    },
+    "Lava Ballet": {
+      "route": 16,
+      "clock": 399.1044616699219,
+      "archive": "Procedural Fire",
+      "original_distance_to_native_A_B": [
+        0.093,
+        49.245
+      ],
+      "archive_distance_to_native_A_B": [
+        49.216,
+        0.027
+      ],
+      "A_to_hybrid": 12.348,
+      "hybrid_to_archive": 37.238,
+      "original_to_archive": 49.251,
+      "archive_pixels": {
+        "mean_luma": 45.99,
+        "p95_minus_p05": 191.13,
+        "lit_share": 0.4884,
+        "white_share": 0.0
+      }
+    },
+    "Paper Comet": {
+      "route": 17,
+      "clock": 399.1044616699219,
+      "archive": "Fireball",
+      "original_distance_to_native_A_B": [
+        0.083,
+        52.749
+      ],
+      "archive_distance_to_native_A_B": [
+        52.696,
+        0.036
+      ],
+      "A_to_hybrid": 17.358,
+      "hybrid_to_archive": 36.841,
+      "original_to_archive": 52.742,
+      "archive_pixels": {
+        "mean_luma": 17.23,
+        "p95_minus_p05": 95.17,
+        "lit_share": 0.1952,
+        "white_share": 0.0
+      }
+    },
+    "Velvet Radar": {
+      "route": 18,
+      "clock": 399.1044616699219,
+      "archive": "Carbon Lattice",
+      "original_distance_to_native_A_B": [
+        0.156,
+        91.151
+      ],
+      "archive_distance_to_native_A_B": [
+        91.266,
+        0.099
+      ],
+      "A_to_hybrid": 27.785,
+      "hybrid_to_archive": 63.605,
+      "original_to_archive": 91.214,
+      "archive_pixels": {
+        "mean_luma": 128.08,
+        "p95_minus_p05": 187.87,
+        "lit_share": 0.9961,
+        "white_share": 0.0
+      }
+    },
+    "Porcelain Storm": {
+      "route": 19,
+      "clock": 399.1044616699219,
+      "archive": "Polyhedral Lens",
+      "original_distance_to_native_A_B": [
+        0.09,
+        57.068
+      ],
+      "archive_distance_to_native_A_B": [
+        57.087,
+        0.227
+      ],
+      "A_to_hybrid": 14.723,
+      "hybrid_to_archive": 43.842,
+      "original_to_archive": 57.079,
+      "archive_pixels": {
+        "mean_luma": 82.71,
+        "p95_minus_p05": 219.42,
+        "lit_share": 0.7932,
+        "white_share": 0.0062
+      }
+    }
+  },
+  "flags": []
+}

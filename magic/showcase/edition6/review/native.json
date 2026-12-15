@@ -1,0 +1,98 @@
+{
+  "Lantern Fair": {
+    "checks": {
+      "raster": true,
+      "held": true,
+      "loop": true,
+      "distinct": true,
+      "jump": true,
+      "reveal": true,
+      "travel": true,
+      "localized_audio": true,
+      "opaque_picture": true
+    },
+    "grid_error": 0,
+    "held_frame_error": 0,
+    "loop_error": 0,
+    "opposite": 35.32532986111111,
+    "jump": 0.8381018518518518,
+    "wide": 25.865219907407408,
+    "moved": 11.997621527777778,
+    "audio": [
+      174,
+      153
+    ]
+  },
+  "Briar Causeway": {
+    "checks": {
+      "raster": true,
+      "held": true,
+      "loop": true,
+      "distinct": true,
+      "jump": true,
+      "reveal": true,
+      "travel": true,
+      "localized_audio": true,
+      "opaque_picture": true
+    },
+    "grid_error": 0,
+    "held_frame_error": 0,
+    "loop_error": 0,
+    "opposite": 33.6065625,
+    "jump": 0.7670949074074074,
+    "wide": 24.55450810185185,
+    "moved": 10.302494212962962,
+    "audio": [
+      252,
+      181
+    ]
+  },
+  "Puppet Mill": {
+    "checks": {
+      "raster": true,
+      "held": true,
+      "loop": true,
+      "distinct": true,
+      "jump": true,
+      "reveal": true,
+      "travel": true,
+      "localized_audio": true,
+      "opaque_picture": true
+    },
+    "grid_error": 0,
+    "held_frame_error": 0,
+    "loop_error": 0,
+    "opposite": 41.564797453703704,
+    "jump": 0.7835358796296297,
+    "wide": 28.359947916666666,
+    "moved": 15.127841435185186,
+    "audio": [
+      431,
+      27
+    ]
+  },
+  "Shadow Parade": {
+    "checks": {
+      "raster": true,
+      "held": true,
+      "loop": true,
+      "distinct": true,
+      "jump": true,
+      "reveal": true,
+      "travel": true,
+      "localized_audio": true,
+      "opaque_picture": true
+    },
+    "grid_error": 0,
+    "held_frame_error": 0,
+    "loop_error": 0,
+    "opposite": 22.494629629629628,
+    "jump": 0.8750694444444445,
+    "wide": 22.61258101851852,
+    "moved": 9.727702546296296,
+    "audio": [
+      113,
+      75
+    ]
+  }
+}

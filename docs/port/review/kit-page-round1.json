@@ -1,0 +1,4 @@
+{"round": 1, "rubric": "three/tests/page_shots/rubric.md", "reviewer": "shot-reviewer (kit session)", "verdict": "pass",
+ "shots": {"page_1440x900_deck.png": "pass", "page_1440x900_check.png": "pass", "page_1024x768_deck.png": "pass", "page_1024x768_check.png": "pass"},
+ "minor": ["KIT CONTROL pill wraps to two lines at 1024 px", "the preview is the brightest area on the page and may glare in a dark booth",
+           "slider rows sit at different heights inside a card row at 1440 px", "some DEF pills have low contrast", "deck shots do not show the trigger pads"]}

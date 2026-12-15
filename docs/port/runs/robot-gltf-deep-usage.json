@@ -1,0 +1,142 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 798626520000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 1554563
+    },
+    "cache_read": {
+      "tokenCount": 8122808
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 140277
+    }
+  },
+  "totalApiDurationMs": 1428386,
+  "sessionStartTime": "2026-12-02T13:55:41.399Z",
+  "codeChanges": {
+    "linesAdded": 2508,
+    "linesRemoved": 22,
+    "filesModifiedCount": 3,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/build/export_gltf.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/build/gltf/.gitignore",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/build/review/gltf_parity.py"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 40,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 9677371,
+        "outputTokens": 140277,
+        "cacheReadTokens": 8122808,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 58876
+      },
+      "totalNanoAiu": 798626520000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 1554563
+        },
+        "cache_read": {
+          "tokenCount": 8122808
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 140277
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 1428386,
+      "totalNanoAiu": 798626520000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 40,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 9677371,
+            "outputTokens": 140277,
+            "cacheReadTokens": 8122808,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 58876
+          },
+          "totalNanoAiu": 798626520000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 1554563
+            },
+            "cache_read": {
+              "tokenCount": 8122808
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 140277
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 40,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 9677371,
+          "outputTokens": 140277,
+          "cacheReadTokens": 8122808,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 58876
+        },
+        "totalNanoAiu": 798626520000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 1554563
+          },
+          "cache_read": {
+            "tokenCount": 8122808
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 140277
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 352543,
+  "lastCallOutputTokens": 177
+}

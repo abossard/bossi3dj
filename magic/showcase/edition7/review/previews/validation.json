@@ -1,0 +1,38 @@
+{
+  "scenes": 33,
+  "view_urls": 132,
+  "unique_media": 297,
+  "clips": 33,
+  "closest_opening_edges": {
+    "signature": {
+      "left": "paper-comet",
+      "right": "porcelain-storm",
+      "displaced_edges": 0.188,
+      "pairs": 528
+    },
+    "overhead": {
+      "left": "ring-shepherd",
+      "right": "clockwork-eclipse",
+      "displaced_edges": 0.3054,
+      "pairs": 528
+    },
+    "isometric": {
+      "left": "ring-shepherd",
+      "right": "clockwork-eclipse",
+      "displaced_edges": 0.3344,
+      "pairs": 528
+    },
+    "low": {
+      "left": "singularity",
+      "right": "clockwork-eclipse",
+      "displaced_edges": 0.3211,
+      "pairs": 528
+    }
+  },
+  "low_camera_sheet": "Low camera after travel.jpg",
+  "browser_decodes": [
+    "#dune-freight/isometric",
+    "#lantern-fair/signature",
+    "#bathyal-engine/overhead"
+  ]
+}

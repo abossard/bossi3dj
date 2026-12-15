@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternQuarry.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "6b0ae52e13476d72b247ef8182f1ff833a4e514e75c958e322672bbfea98fa68",
+    "after-travel": "e8104c2cadc5516fba4f165b34eb76be7f8a1dc59e6a9b0cc31ead7661a630a2"
+  },
+  "opening": "media/mycelium-relay/signature-opening.jpg",
+  "keys": {
+    "opening": "3f629487c9309e14a838d0feea07a3496e15345716f2b01bcf186227fadff859",
+    "after-travel": "eca56312ef21bf04e9d4ad6a886b9cb0e1bdec5edfec7501ff0ed0913fda41ea"
+  },
+  "after-travel": "media/mycelium-relay/signature-after-travel.jpg"
+}

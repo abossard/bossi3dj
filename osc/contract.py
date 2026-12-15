@@ -15,6 +15,14 @@ A row's `direction` says who sends it: "to_scene" (the default, Magic sends and 
 and Magic reads, on udp MAGIC_PORT). Only "to_scene" rows are inputs: the bridge's SCALES, the QLC+ fixture and the scene
 pages leave the others out.
 
+A row a three.js scene reads says in `three.scenes` which: "core" (every three.js scene) or a folder name under three/scenes/.
+An optional `three.effects` dict maps names from `three.scenes` to one Markdown-safe sentence on what that scene shows.
+three/kit/build.mjs builds a scene's control list from `three.scenes`.
+
+Validation separates hard errors (`problems()`) from warnings (`warnings()`):
+- Hard errors fail `contract.py check` and `contract.py sync`: `three` on a `"to_magic"` row, unknown `three` keys, missing/empty/duplicate/non-string `three.scenes`, a scene name not in `{"core"} | THREE_PLANNED_SCENES | three_built_scenes()`, or invalid `three.effects` (non-dict, key not in `three.scenes`, empty/multiline/pipe value).
+- Warnings print cleanly without failing `check`: a name in `THREE_PLANNED_SCENES` (`swarm`, `gravity_lattice`) whose `three/scenes/<name>/scene.js` does not exist yet.
+
 Every Blender row says in `blender.scenes` which Blender scenes read it: "planet" (synthwave_planet), "island"
 (synthwave_pyramids), "robot" (the live Robot scene, robot/). The manual's Scene column names the scenes unless they are the planet and the island.
 
@@ -35,6 +43,8 @@ MANUAL_IMAGES = os.path.join("docs", "images", "readme", "osc")      # relative 
 TABLE_BEGIN, TABLE_END = "<!-- contract-table:begin -->", "<!-- contract-table:end -->"
 MANUAL_BEGIN, MANUAL_END = "<!-- osc-manual:begin -->", "<!-- osc-manual:end -->"
 BLENDER_SCENES = ("planet", "island", "robot", "borg")     # blender.scenes: the Blender scenes that read a row (synthwave_planet, synthwave_pyramids, the live Robot scene)
+THREE_PLANNED_SCENES = ("swarm", "gravity_lattice")      # declared three.js show slots (allowed with a warning until three/scenes/<name>/scene.js exists)
+THREE_KEYS = frozenset(("scenes", "effects"))
 DIRECTIONS = ("to_scene", "to_magic")             # direction: who sends the row; absent means "to_scene"
 MAGIC_PORT = 9202                                  # Magic's OSC input, where a "to_magic" row is sent
 SYNTHWAVE_SCENES = ("planet", "island")            # the synthwave show's scenes (synthwave_runtime.py); the manual calls a row of both "Blender"
@@ -55,26 +65,104 @@ def direction(row):
 
 def inputs(rows=None):
     """The rows a scene reads: direction "to_scene"."""
-    return [r for r in (rows or load()) if direction(r) == "to_scene"]
+    rows = load() if rows is None else rows
+    return [r for r in rows if direction(r) == "to_scene"]
 
 
-def problems(rows=None):
-    """Rows the contract tools cannot trust: an unknown direction, a Blender row without `scenes`, or naming a scene that is
-    not in BLENDER_SCENES."""
+def three_built_scenes(root=ROOT):
+    """Sorted folder names under three/scenes/ that hold a scene.js entry point."""
+    scenes_dir = os.path.join(root, "three", "scenes")
+    if not os.path.isdir(scenes_dir):
+        return ()
+    return tuple(sorted(
+        name for name in os.listdir(scenes_dir)
+        if os.path.isfile(os.path.join(scenes_dir, name, "scene.js"))
+    ))
+
+
+def three_known_scenes(root=ROOT):
+    """Valid scene names in `three.scenes`: 'core', built scene.js folders, and declared slots."""
+    return {"core"} | set(THREE_PLANNED_SCENES) | set(three_built_scenes(root))
+
+
+def three_rows(name, rows=None):
+    """The rows three.js scene `name` reads, matching three/kit/build.mjs:sceneRows()."""
+    return [
+        r for r in inputs(rows)
+        if r.get("three") and ("core" in r["three"]["scenes"] or name in r["three"]["scenes"])
+    ]
+
+
+def problems(rows=None, root=ROOT):
+    """Hard contract errors: unknown direction, malformed three/blender fields, unknown scene names,
+    incompatible direction, or bad three.effects."""
+    rows = load() if rows is None else rows
+    known_three = three_known_scenes(root)
     out = []
-    for r in rows or load():
+    for r in rows:
+        addr = r["address"]
         if direction(r) not in DIRECTIONS:
-            out.append("%s: direction %r, known %s" % (r["address"], r.get("direction"), list(DIRECTIONS)))
+            out.append("%s: direction %r, known %s" % (addr, r.get("direction"), list(DIRECTIONS)))
+        t = r.get("three")
+        if t is not None:
+            if not isinstance(t, dict):
+                out.append("%s: three must be an object" % addr)
+            else:
+                if direction(r) == "to_magic":
+                    out.append("%s: three is incompatible with direction 'to_magic'" % addr)
+                extra = sorted(set(t) - THREE_KEYS)
+                if extra:
+                    out.append("%s: three has unknown keys %s" % (addr, extra))
+                ts = t.get("scenes")
+                valid_scenes = False
+                if not isinstance(ts, list) or not ts:
+                    out.append("%s: three.scenes missing or empty" % addr)
+                elif any(not isinstance(x, str) or not x or x != x.strip() for x in ts):
+                    out.append("%s: three.scenes must contain non-empty strings" % addr)
+                elif len(set(ts)) != len(ts):
+                    out.append("%s: three.scenes has duplicates %s" % (addr, ts))
+                else:
+                    bad = [x for x in ts if x not in known_three]
+                    if bad:
+                        out.append("%s: three.scenes unknown %s, known %s" % (addr, bad, sorted(known_three)))
+                    else:
+                        valid_scenes = True
+                if "effects" in t:
+                    eff = t["effects"]
+                    if not isinstance(eff, dict):
+                        out.append("%s: three.effects must be an object" % addr)
+                    else:
+                        allowed = set(ts) if valid_scenes else (set(x for x in ts if isinstance(x, str)) if isinstance(ts, list) else set())
+                        for k, v in eff.items():
+                            if not isinstance(k, str) or k not in allowed:
+                                out.append("%s: three.effects key %r not in three.scenes %s" % (addr, k, ts))
+                            if not isinstance(v, str) or not v.strip() or "|" in v or "\n" in v or "\r" in v:
+                                out.append("%s: three.effects[%r] must be a non-empty Markdown-safe string" % (addr, k))
         b = r.get("blender")
         if b is None:
             continue
         s = b.get("scenes")
         if not isinstance(s, list) or not s:
-            out.append("%s: blender.scenes missing or empty" % r["address"])
+            out.append("%s: blender.scenes missing or empty" % addr)
             continue
         bad = [x for x in s if x not in BLENDER_SCENES]
         if bad or len(set(s)) != len(s):
-            out.append("%s: blender.scenes %s, known %s" % (r["address"], s, list(BLENDER_SCENES)))
+            out.append("%s: blender.scenes %s, known %s" % (addr, s, list(BLENDER_SCENES)))
+    return out
+
+
+def warnings(rows=None, root=ROOT):
+    """Non-fatal contract warnings: planned three.js slot names whose scene.js does not exist yet."""
+    rows = load() if rows is None else rows
+    built = set(three_built_scenes(root))
+    out = []
+    for r in rows:
+        t = r.get("three")
+        if not isinstance(t, dict) or not isinstance(t.get("scenes"), list):
+            continue
+        for x in t["scenes"]:
+            if isinstance(x, str) and x in THREE_PLANNED_SCENES and x not in built:
+                out.append("%s: three.scenes names planned scene %r without three/scenes/%s/scene.js" % (r["address"], x, x))
     return out
 
 
@@ -126,16 +214,22 @@ def _cell(row, who):
     return scene["effect"]
 
 
+def _three_cell(row):
+    t = row.get("three")
+    if t is None:
+        return "not used"
+    scenes = t["scenes"]
+    effects = t.get("effects") or {}
+    if not effects:
+        return ", ".join(scenes)
+    return "; ".join("%s: %s" % (s, effects[s]) if s in effects else s for s in scenes)
+
+
 def render_table(rows=None):
+    rows = load() if rows is None else rows
     lines = ["| Address | Wire | Blender (`blender/scenes`) | Godot (`godot/colossus`) | three.js (`three/scenes`) |", "|---|---|---|---|---|"]
-    for r in rows or load():
-        three = r.get("three", {})
-        effects = three.get("effects", {})
-        names = three.get("scenes", [])
-        cell = ", ".join(names) or "not used"
-        if effects:
-            cell = "; ".join(f"{name}: {effects[name]}" if name in effects else name for name in names)
-        lines.append("| `%s` | %s | %s | %s | %s |" % (r["address"], _wire(r), _cell(r, "blender"), _cell(r, "godot"), cell))
+    for r in rows:
+        lines.append("| `%s` | %s | %s | %s | %s |" % (r["address"], _wire(r), _cell(r, "blender"), _cell(r, "godot"), _three_cell(r)))
     return "\n".join(lines)
 
 
@@ -158,8 +252,10 @@ def _scenes(row):
     if blender is None:
         if row["godot"]:
             return "Godot"
-        scenes = row.get("three", {}).get("scenes", [])
-        return "three.js" if scenes == ["core"] else "three.js " + " and ".join(scenes)
+        t = row.get("three")
+        if t and t.get("scenes") != ["core"]:
+            return "three.js " + " and ".join(t["scenes"])
+        return "three.js"
     if direction(row) == "to_magic":
         return "sent by %s to Magic" % blender
     if row["godot"] is None:
@@ -251,6 +347,8 @@ def sync():
     bad = problems(rows)
     if bad:
         raise SystemExit("contract.json: " + "; ".join(bad))
+    for w in warnings(rows):
+        print("warning: " + w, file=sys.stderr)
     for path, begin, end, body, keep in ((CONTROLS_MD, TABLE_BEGIN, TABLE_END, render_table(rows), True),
                                          (BRIDGE_PY, SCALES_BEGIN, SCALES_END, render_scales(rows), False),
                                          (README_MD, MANUAL_BEGIN, MANUAL_END, render_manual(rows), True)):
@@ -287,7 +385,10 @@ def main(argv):
     elif cmd == "manual":
         print(render_manual())
     elif cmd == "check":
-        s = problems() + stale()
+        rows = load()
+        for w in warnings(rows):
+            print("warning: " + w)
+        s = problems(rows) + stale()
         for name in s:
             print(name if ":" in name else "out of step with contract.json: " + name)
         return 1 if s else 0

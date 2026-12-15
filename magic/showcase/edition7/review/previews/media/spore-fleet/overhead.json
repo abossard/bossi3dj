@@ -1,0 +1,48 @@
+{
+  "title": "Overhead",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsSporeFleet.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsSporeFleet.fs": "9a0833ca3be8c46151e83e4deff86c9705e2489a1542e28e729fb4947bee3da8",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "f527d2245eaf645da54def2c881ca44c20a75f812b79a175915b30879dae03f5",
+    "after-travel": "00544651e2f561dda0c89e6436cb2b70c0906452cb7a31c5b6e01b5f151e29bb"
+  },
+  "opening": "media/spore-fleet/overhead-opening.jpg",
+  "keys": {
+    "opening": "2d7f937f606995e63526227d98be3b89fd34b6c4e2c65d61be9d482fffff09de",
+    "after-travel": "98a247287714ceb57511e34f66e6a08bcc75ed7141f325c565c151a49a7ed6db"
+  },
+  "after-travel": "media/spore-fleet/overhead-after-travel.jpg"
+}

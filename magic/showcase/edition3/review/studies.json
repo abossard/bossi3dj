@@ -1,0 +1,26 @@
+{
+  "Drosera": {
+    "mean_absolute_delta_between_poses": [
+      7.16,
+      5.0
+    ]
+  },
+  "Relief": {
+    "mean_absolute_delta_between_poses": [
+      12.1,
+      10.35
+    ]
+  },
+  "FoldStage": {
+    "mean_absolute_delta_between_poses": [
+      42.25,
+      42.39
+    ]
+  },
+  "Aurelia": {
+    "mean_absolute_delta_between_poses": [
+      22.26,
+      19.72
+    ]
+  }
+}

@@ -1,0 +1,241 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 33152475000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 1228569
+    },
+    "cache_read": {
+      "tokenCount": 6039040
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 130737
+    }
+  },
+  "totalApiDurationMs": 1370642,
+  "sessionStartTime": "2026-12-02T16:40:16.203Z",
+  "codeChanges": {
+    "linesAdded": 0,
+    "linesRemoved": 0,
+    "filesModifiedCount": 0,
+    "filesModified": []
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 1,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 47948,
+        "outputTokens": 4459,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 2099
+      },
+      "totalNanoAiu": 21072900000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 47948
+        },
+        "cache_read": {
+          "tokenCount": 0
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 4459
+        }
+      }
+    },
+    "mai-code-2-flash": {
+      "requests": {
+        "count": 72,
+        "cost": 0
+      },
+      "usage": {
+        "inputTokens": 7219661,
+        "outputTokens": 126278,
+        "cacheReadTokens": 6039040,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 86097
+      },
+      "totalNanoAiu": 12079575000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 1180621
+        },
+        "cache_read": {
+          "tokenCount": 6039040
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 126278
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 47342,
+      "totalNanoAiu": 21072900000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 1,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 47948,
+            "outputTokens": 4459,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 2099
+          },
+          "totalNanoAiu": 21072900000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 47948
+            },
+            "cache_read": {
+              "tokenCount": 0
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 4459
+            }
+          }
+        }
+      }
+    },
+    "explore": {
+      "agentName": "explore",
+      "invocationCount": 4,
+      "totalApiDurationMs": 1323300,
+      "totalNanoAiu": 12079575000,
+      "modelMetrics": {
+        "mai-code-2-flash": {
+          "requests": {
+            "count": 72,
+            "cost": 0
+          },
+          "usage": {
+            "inputTokens": 7219661,
+            "outputTokens": 126278,
+            "cacheReadTokens": 6039040,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 86097
+          },
+          "totalNanoAiu": 12079575000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 1180621
+            },
+            "cache_read": {
+              "tokenCount": 6039040
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 126278
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 1,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 47948,
+          "outputTokens": 4459,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 2099
+        },
+        "totalNanoAiu": 21072900000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 47948
+          },
+          "cache_read": {
+            "tokenCount": 0
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 4459
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    },
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "mai-code-2-flash",
+      "metrics": {
+        "requests": {
+          "count": 72,
+          "cost": 0
+        },
+        "usage": {
+          "inputTokens": 7219661,
+          "outputTokens": 126278,
+          "cacheReadTokens": 6039040,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 86097
+        },
+        "totalNanoAiu": 12079575000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 1180621
+          },
+          "cache_read": {
+            "tokenCount": 6039040
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 126278
+          }
+        }
+      },
+      "modelDisplayName": "MAI Code 2 Flash"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 47948,
+  "lastCallOutputTokens": 4459
+}

@@ -1,0 +1,37 @@
+{
+ "state": "hue4",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.875,
+  "lockCam": true,
+  "particleCount": 131072,
+  "state": "hue4",
+  "captureT": 8.52,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": null,
+  "timestampSupported": true,
+  "drawCalls": 20,
+  "switchCompileMs": 3.7,
+  "dispersion": null,
+  "shaped": {
+   "level": 0.63,
+   "bass": 0.725,
+   "beat": 0.712,
+   "hue": 0.5,
+   "intensity": 0.84,
+   "agitation": 0.743,
+   "buildFactor": 1,
+   "rupture": 1.277,
+   "shockActivity": 0.893,
+   "idleBlend": 0
+  }
+ },
+ "errors": []
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternVoxel.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 6,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 6,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "d90ce4ed724d0f799f12bbc103e985bcf183c44c4839cfda1001fa955ff5a885",
+    "after-travel": "75c3bfe0daa3477d4c5d349e3f19d2b5bc2ba32a2501f60bf872cfe550a07de1"
+  },
+  "opening": "media/magnetar/signature-opening.jpg",
+  "keys": {
+    "opening": "3f5287b871b508dc8dca677f9bc33df19a2eeb7a71147eedd352b850158e3055",
+    "after-travel": "351a787978ca81796b89065dc17bdca64e48588b198e1618cb35d5f744fd9631"
+  },
+  "after-travel": "media/magnetar/signature-after-travel.jpg"
+}

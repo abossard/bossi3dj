@@ -1,0 +1,93 @@
+{
+  "scene": "Ion Choir",
+  "edition": 5,
+  "bank": 4,
+  "slot": 2,
+  "route_before_frame": {
+    "RouteTarget": 18.0,
+    "RouteIndex": 18.0,
+    "Zoom": 0.5,
+    "FaceMix": 0.0,
+    "ArchivePrintMix": 0.0
+  },
+  "route_after_frame": {
+    "RouteTarget": 18.0,
+    "RouteIndex": 18.0,
+    "Zoom": 0.5,
+    "FaceMix": 0.0,
+    "ArchivePrintMix": 0.0
+  },
+  "syphon": {
+    "size": [
+      1920,
+      1080
+    ],
+    "mean_rgb": [
+      36.9,
+      28.8,
+      22.8
+    ],
+    "lit": 0.997,
+    "grid": [
+      [
+        [
+          23,
+          21,
+          23
+        ],
+        [
+          38,
+          28,
+          24
+        ],
+        [
+          17,
+          19,
+          23
+        ]
+      ],
+      [
+        [
+          32,
+          25,
+          23
+        ],
+        [
+          21,
+          19,
+          20
+        ],
+        [
+          14,
+          15,
+          18
+        ]
+      ],
+      [
+        [
+          14,
+          13,
+          12
+        ],
+        [
+          14,
+          12,
+          11
+        ],
+        [
+          16,
+          14,
+          13
+        ]
+      ]
+    ],
+    "server": "Night Orchard Rehearsal - Magic",
+    "luma_p05_p50_p95": [
+      13.86,
+      19.65,
+      93.2
+    ]
+  },
+  "frame": "Ion Choir.png",
+  "passed": true
+}

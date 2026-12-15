@@ -1,0 +1,168 @@
+{
+  "ipc": {
+    "mode": "ipc",
+    "app_name": "three-host",
+    "status_before": {
+      "load_1m": 23.9,
+      "fps_trustworthy": false
+    },
+    "status_after": {
+      "load_1m": 26.6,
+      "fps_trustworthy": false
+    },
+    "grab_white": {
+      "full_mean_luma": 0.9638,
+      "cube_pixels": 147442,
+      "app_name": "three-host",
+      "cube_centroid_y": 0.3734,
+      "server": "THREE_TEST",
+      "width": 1920,
+      "cube_mean_diff": 0.5384,
+      "lower_right_cube_pixels": 20658,
+      "cube_centroid_x": 0.7017,
+      "center_luma": 1,
+      "cube_fraction": 0.0711,
+      "height": 1080,
+      "background_mean_luma": 1,
+      "cube_visible": true,
+      "upright": true,
+      "upper_right_cube_pixels": 126784,
+      "png": null
+    },
+    "grab_black": {
+      "full_mean_luma": 0.0275,
+      "cube_pixels": 135109,
+      "app_name": "three-host",
+      "cube_centroid_y": 0.3946,
+      "server": "THREE_TEST",
+      "width": 1920,
+      "cube_mean_diff": 0.3964,
+      "lower_right_cube_pixels": 22126,
+      "cube_centroid_x": 0.7008,
+      "center_luma": 0,
+      "cube_fraction": 0.0652,
+      "height": 1080,
+      "background_mean_luma": 0,
+      "cube_visible": true,
+      "upright": true,
+      "upper_right_cube_pixels": 112983,
+      "png": null
+    },
+    "latency_probe": {
+      "p50_ms": 21.653,
+      "p95_ms": 31.143,
+      "p99_ms": 64.516,
+      "max_ms": 94.478,
+      "missed": 0,
+      "count": 50,
+      "frames_seen": 1551,
+      "mean_ms": 22.988
+    },
+    "monitor_probe": {
+      "refresh_interval_ms": 16.667,
+      "fps": 59.32,
+      "frame_interval_ms": {
+        "max": 273.822,
+        "mean": 16.855,
+        "count": 3559,
+        "p50": 16.57,
+        "p95": 20.094,
+        "p99": 24.643
+      },
+      "app_name": "three-host",
+      "server": "THREE_TEST",
+      "width": 1920,
+      "duration_s": 60.018,
+      "expected_frames": 3601,
+      "frames_dropped": 41,
+      "height": 1080,
+      "display_hz": 120,
+      "refresh_hz": 60,
+      "frames_received": 3560
+    },
+    "inproc_window": {
+      "frames_published": 3584,
+      "publish_cost_ms": {
+        "count": 3584,
+        "p50": 11.0,
+        "p95": 13.0,
+        "p99": 15.0,
+        "max": 267.0,
+        "mean": 11.219
+      },
+      "gpu_cost_ms": {
+        "count": 3584,
+        "p50": 0.1211,
+        "p95": 0.2724,
+        "p99": 0.5863,
+        "max": 1.7036,
+        "mean": 0.148
+      },
+      "in_process_interval_ms": {
+        "count": 3583,
+        "p50": 16.5864,
+        "p95": 19.7495,
+        "p99": 24.0957,
+        "max": 273.1326,
+        "mean": 16.8536
+      }
+    },
+    "host_stats": {
+      "capture_mode": "ipc",
+      "syphon_name": "THREE_TEST",
+      "osc_port": 19201,
+      "width": 1920,
+      "height": 1080,
+      "frames_published": 5291,
+      "frames_dropped_ipc": 0,
+      "raf_frames_rendered": 5291,
+      "sck_non_complete": 0,
+      "osc_packets": 2717,
+      "osc_messages": 2717,
+      "osc_messages_dropped": 0,
+      "osc_queue_dropped": 0,
+      "osc_take_calls": 5292,
+      "frame_interval_ms": {
+        "count": 5290,
+        "p50": 16.5743,
+        "p95": 20.3025,
+        "p99": 26.2097,
+        "max": 273.1325,
+        "mean": 16.893
+      },
+      "publish_cost_ms": {
+        "count": 5290,
+        "p50": 11.0,
+        "p95": 13.0,
+        "p99": 16.0,
+        "max": 267.0,
+        "mean": 11.3384
+      },
+      "gpu_cost_ms": {
+        "count": 5291,
+        "p50": 0.1204,
+        "p95": 0.2751,
+        "p99": 0.573,
+        "max": 1.7036,
+        "mean": 0.1476
+      },
+      "ipc_read_ms": {
+        "count": 5291,
+        "p50": 6.0,
+        "p95": 7.0,
+        "p99": 8.0,
+        "max": 14.0,
+        "mean": 5.8119
+      },
+      "ipc_metal_ms": {
+        "count": 5291,
+        "p50": 0.98,
+        "p95": 1.2388,
+        "p99": 1.3248,
+        "max": 3.6197,
+        "mean": 0.9884
+      }
+    },
+    "host_log": "three-host: display=\"Built-in Retina Display\" id=1 res=3456x2234@120.0Hz scale=2.00 window_pt=960x540 backing_px=1920x1080 capture_px=1920x1080 win_id=9167\nthree-host: OSC listening on udp://127.0.0.1:19201\nthree-host: ready mode=ipc syphon=THREE_TEST size=1920x1080 scene=<embedded-proof>"
+  }
+}

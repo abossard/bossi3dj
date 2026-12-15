@@ -1,0 +1,120 @@
+{
+  "camera": {
+    "lensZoom": 0.28,
+    "lensX": 0.57,
+    "lensY": 0.44,
+    "lensRoll": 0.535
+  },
+  "controls": {
+    "motionClock": 13.4,
+    "TIME": 13.4,
+    "opposite": 0.22,
+    "detail": 0.55,
+    "shape": 0.5,
+    "bass": 0.5434349029814187,
+    "kick": 0.014652511110987294,
+    "snare": 1.387166231959686e-05,
+    "hats": 0.06350256730258838,
+    "energy": 0.58,
+    "width": 0.47,
+    "structure": 0.57
+  },
+  "render_size": [
+    480,
+    270
+  ],
+  "archive_mix": [
+    0,
+    0.5,
+    0.8,
+    1
+  ],
+  "compositor_sha256": "ae176eade5cbfd05fa3aa476edc14a955d7fca25ef8ad4953379efa5fb39076f",
+  "routes": {
+    "CloudCity": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        24.3737,
+        0.0934,
+        0.0194,
+        0.0
+      ],
+      "midpoint_difference_from_original": 14.426,
+      "scene": "magic/showcase/edition4/shaders/CloudCity.fs",
+      "scene_sha256": "f62e961e0deb3cf3845d3b3788d65f09c9d9cd4d5bb47dc0be0d9e76e3e1b192",
+      "partner": "magic/showcase/edition4/archive/CloudCityArchive.fs",
+      "partner_sha256": "b77c8ab2819521ed131316b910b2d588cba663f9f72a6a3050f6f966f5c3c0d3"
+    },
+    "PaperComet": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        48.5689,
+        1.0366,
+        0.0766,
+        0.0
+      ],
+      "midpoint_difference_from_original": 1.061,
+      "scene": "magic/showcase/edition4/shaders/PaperComet.fs",
+      "scene_sha256": "fa303924d391f4aa3030d89ddd5930e29b48d063c90eacdfae6946299e5809a4",
+      "partner": "magic/showcase/edition4/archive/PaperCometArchive.fs",
+      "partner_sha256": "d6a1b5df9f4ca4c42ea6998bfaa80891eb39f36efb9e93ec67b860bcd8cc9268"
+    },
+    "IonChoir": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        8.9516,
+        0.0469,
+        0.0025,
+        0.0
+      ],
+      "midpoint_difference_from_original": 1.53,
+      "scene": "magic/showcase/edition4/shaders/IonChoir.fs",
+      "scene_sha256": "39fbae2941711e82b2db0e8d34965a52fa869f2cd6f4291e18e325df1fb9db49",
+      "partner": "magic/showcase/edition4/archive/IonChoirArchive.fs",
+      "partner_sha256": "05463035284e03f39b57d61b4eab55d6c9bfcc49feeca13354dcaac676e9e680"
+    },
+    "SolarSail": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        51.5329,
+        0.9845,
+        0.1002,
+        0.0
+      ],
+      "midpoint_difference_from_original": 4.66,
+      "scene": "magic/showcase/edition4/shaders/SolarSail.fs",
+      "scene_sha256": "f568dad34d641ec3d4067c199254480fe337733c888b3643e40caff1286cf071",
+      "partner": "magic/showcase/edition4/archive/SolarSailArchive.fs",
+      "partner_sha256": "c1c5910017c81f150b420e122d1adde0b57b644819377e04adb1cba45450a061"
+    },
+    "MyceliumRelay": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        88.9309,
+        1.7199,
+        0.2834,
+        0.0
+      ],
+      "midpoint_difference_from_original": 11.228,
+      "scene": "magic/showcase/edition5/shaders/MyceliumRelay.fs",
+      "scene_sha256": "0cf018b8b3d6b4832c15f464c36e6ea5b21d386dce96ba340b5d7ca3de7353b0",
+      "partner": "magic/showcase/edition4/archive/MyceliumRelayArchive.fs",
+      "partner_sha256": "3a04bbe489e92f82f9e16219edbf232421f0a3cbfb83f836b87fb364ef1e938f"
+    },
+    "RingShepherd": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        73.7453,
+        1.0915,
+        0.0,
+        0.0
+      ],
+      "midpoint_difference_from_original": 2.054,
+      "scene": "magic/showcase/edition4/shaders/RingShepherd.fs",
+      "scene_sha256": "a0278ebad53993ae1204bfc5c7ef66704c7749e026f730cef8879a27acedd0a4",
+      "partner": "magic/showcase/edition4/archive/RingShepherdArchive.fs",
+      "partner_sha256": "8f1d9186752b05c40344519283a2e4c957a14f320b83e44c2a12d93a20391cb7"
+    }
+  },
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7"
+}

@@ -1,0 +1,70 @@
+{
+  "fixture": "matched ISF controls and stage finish; no video compression",
+  "scenes": {
+    "Starter": {
+      "paths_sha256": [
+        "27000c8f4e58dbfa3e034b1f1cb62531dcb9e8abaa8c195bedfc361fa9119a91",
+        "b2ed52ae8283756e5b635f8a14b278dbe5b4043512740b3b555a96ee35dfc82e"
+      ]
+    },
+    "Build": {
+      "paths_sha256": [
+        "11e6fc77c68689cec84dd46ea20771807441f1f2b4d39b581134747614d01835",
+        "d61b70e9ea2e00bfd28fd41a4afb312be06aef95a5bdd41f739afdabc6a3ce47"
+      ]
+    },
+    "Peak": {
+      "paths_sha256": [
+        "e96f5fbead16f50bff4aa77f5ae873f6862788904e03ceefb01be72dbdee74e9",
+        "2e145f0479f45c19ae53123b7e3126de7eeea407699394010e0272308ad3c935"
+      ]
+    },
+    "Release": {
+      "paths_sha256": [
+        "e7e728929b764cb36852df640f35d170949b9ceceb2000e7b8af0df8bfe10ff0",
+        "1a19f2f3ca1f1abd278bdcffcb03d7b91db3e499ddd586857cce17825e33c009"
+      ],
+      "sunset_identity": {
+        "size": [
+          480,
+          270
+        ],
+        "opposite": 0,
+        "finish": null,
+        "cases": [
+          {
+            "clock": 0.0,
+            "controls": "ISF defaults",
+            "changed_rgb_bytes": 0
+          },
+          {
+            "clock": 0.0,
+            "controls": "audio fixture + hue",
+            "changed_rgb_bytes": 0
+          },
+          {
+            "clock": 4.25,
+            "controls": "ISF defaults",
+            "changed_rgb_bytes": 0
+          },
+          {
+            "clock": 4.25,
+            "controls": "audio fixture + hue",
+            "changed_rgb_bytes": 0
+          },
+          {
+            "clock": 7.6,
+            "controls": "ISF defaults",
+            "changed_rgb_bytes": 0
+          },
+          {
+            "clock": 7.6,
+            "controls": "audio fixture + hue",
+            "changed_rgb_bytes": 0
+          }
+        ]
+      }
+    }
+  },
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7"
+}

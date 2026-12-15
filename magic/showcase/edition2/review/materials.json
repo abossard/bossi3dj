@@ -1,0 +1,125 @@
+{
+  "baseline": "09d7527",
+  "render": "offscreen",
+  "seconds_per_chapter": 6,
+  "fps": 24,
+  "chapters": {
+    "Starter": {
+      "track": "2026-05hh/Richard Grey ft Lissat & Kamafro - Stayin Alive (Afro Disco Mix) (Extended Mix).mp3",
+      "seek_sec": 72,
+      "baseline_bpm": 118.15,
+      "revised_bpm": 118.15,
+      "baseline_shader_sha256": "0bfcc1d8669363e0022fd269934cc87f4efb30948f8a96059f85ba33216536ef",
+      "revised_shader_sha256": "27000c8f4e58dbfa3e034b1f1cb62531dcb9e8abaa8c195bedfc361fa9119a91"
+    },
+    "Release": {
+      "track": "2026-09/Maxim Lany - Renaissance (Extended Mix) 2019 [123 D Minor].mp3",
+      "seek_sec": 72,
+      "baseline_bpm": 122.97,
+      "revised_bpm": 122.97,
+      "baseline_shader_sha256": "1ca86a45b43e4c708349ff03d8d4101f33f5836c878e9cbdba604977113dafa3",
+      "revised_shader_sha256": "e7e728929b764cb36852df640f35d170949b9ceceb2000e7b8af0df8bfe10ff0"
+    }
+  },
+  "spring": {
+    "seconds_after_impulse": [
+      0,
+      0.13,
+      0.25,
+      0.5,
+      1.5
+    ],
+    "signed_pins": [
+      {
+        "stemBend": 0.0,
+        "tipBend": 0.0,
+        "stemVelocity": 0.0,
+        "tipVelocity": 0.0
+      },
+      {
+        "stemBend": 0.63562,
+        "tipBend": 0.390243,
+        "stemVelocity": -0.024516,
+        "tipVelocity": 0.439995
+      },
+      {
+        "stemBend": 0.276156,
+        "tipBend": 0.857803,
+        "stemVelocity": -0.378097,
+        "tipVelocity": 0.002896
+      },
+      {
+        "stemBend": -0.136843,
+        "tipBend": -0.404283,
+        "stemVelocity": 0.070001,
+        "tipVelocity": -0.147717
+      },
+      {
+        "stemBend": 0.001491,
+        "tipBend": 0.00625,
+        "stemVelocity": -0.00159,
+        "tipVelocity": -0.005246
+      }
+    ],
+    "rgb_difference_from_rest": [
+      0.0,
+      11.074,
+      13.645,
+      8.2,
+      0.279
+    ]
+  },
+  "motion_mean_luma_difference_0_to_255": {
+    "Stayin Alive": 2.25,
+    "Renaissance": 1.48
+  },
+  "soundtrack_correlation_lr": [
+    0.999,
+    0.99904
+  ],
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "encoded_size": [
+    1536,
+    472
+  ],
+  "sunset_equality": {
+    "size": [
+      480,
+      270
+    ],
+    "opposite": 0,
+    "finish": null,
+    "cases": [
+      {
+        "clock": 0.0,
+        "controls": "ISF defaults",
+        "changed_rgb_bytes": 0
+      },
+      {
+        "clock": 0.0,
+        "controls": "audio fixture + hue",
+        "changed_rgb_bytes": 0
+      },
+      {
+        "clock": 4.25,
+        "controls": "ISF defaults",
+        "changed_rgb_bytes": 0
+      },
+      {
+        "clock": 4.25,
+        "controls": "audio fixture + hue",
+        "changed_rgb_bytes": 0
+      },
+      {
+        "clock": 7.6,
+        "controls": "ISF defaults",
+        "changed_rgb_bytes": 0
+      },
+      {
+        "clock": 7.6,
+        "controls": "audio fixture + hue",
+        "changed_rgb_bytes": 0
+      }
+    ]
+  }
+}

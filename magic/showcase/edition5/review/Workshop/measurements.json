@@ -1,0 +1,90 @@
+{
+  "GravityLoom": {
+    "sha256": "03342db2b48c1a58e31cfa8af9e931212ef3c13f0c67db9d1eebb2db675218f8",
+    "shader": "magic/showcase/edition5/shaders/GravityLoom.fs",
+    "checks": {
+      "A": {
+        "still": {
+          "mean_luma": 59.42,
+          "p95_minus_p05": 101.57,
+          "lit_share": 1.0,
+          "white_share": 0.0
+        },
+        "independent_host_time": 0.0,
+        "two_seconds": 7.6385,
+        "quiet_to_hit": 7.2856
+      },
+      "B": {
+        "still": {
+          "mean_luma": 59.16,
+          "p95_minus_p05": 139.85,
+          "lit_share": 1.0,
+          "white_share": 0.0
+        },
+        "independent_host_time": 0.0,
+        "two_seconds": 6.9824,
+        "quiet_to_hit": 5.5423
+      }
+    },
+    "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+    "midpoint_rgb_mean_control_delta": {
+      "motionClock": 6.3931,
+      "opposite": 32.8401,
+      "bodyHue": 5.4001,
+      "accentHue": 2.5445,
+      "detail": 0.263,
+      "shape": 5.5226,
+      "bass": 1.5789,
+      "kick": 0.6997,
+      "snare": 0.4709,
+      "hats": 1.9381,
+      "energy": 3.973,
+      "width": 8.5404,
+      "structure": 9.9876
+    }
+  },
+  "ClockworkEclipse": {
+    "sha256": "45316e85ad7847a263214c03011e614498480eefe053e67a1183bbdada223918",
+    "shader": "magic/showcase/edition5/shaders/ClockworkEclipse.fs",
+    "checks": {
+      "A": {
+        "still": {
+          "mean_luma": 39.46,
+          "p95_minus_p05": 104.64,
+          "lit_share": 1.0,
+          "white_share": 0.0002
+        },
+        "independent_host_time": 0.0,
+        "two_seconds": 5.4379,
+        "quiet_to_hit": 10.6154
+      },
+      "B": {
+        "still": {
+          "mean_luma": 48.96,
+          "p95_minus_p05": 102.07,
+          "lit_share": 1.0,
+          "white_share": 0.0
+        },
+        "independent_host_time": 0.0,
+        "two_seconds": 2.3938,
+        "quiet_to_hit": 15.5581
+      }
+    },
+    "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+    "midpoint_rgb_mean_control_delta": {
+      "motionClock": 4.5961,
+      "opposite": 33.0461,
+      "bodyHue": 3.8702,
+      "accentHue": 2.4162,
+      "detail": 0.5377,
+      "shape": 1.4405,
+      "bass": 3.1948,
+      "kick": 3.2249,
+      "snare": 0.86,
+      "hats": 7.2952,
+      "energy": 3.4445,
+      "width": 8.1519,
+      "structure": 10.5164
+    }
+  }
+}

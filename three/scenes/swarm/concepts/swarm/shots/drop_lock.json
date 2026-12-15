@@ -1,0 +1,46 @@
+{
+ "state": "drop_lock",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.875,
+  "lockCam": true,
+  "particleCount": 131072,
+  "state": "drop_lock",
+  "captureT": 8.52,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": null,
+  "timestampSupported": true,
+  "drawCalls": 20,
+  "switchCompileMs": 4.1,
+  "dispersion": {
+   "ringRadialMean": 1.7498,
+   "ringRadialStd": 0.3259,
+   "ringRadialP95": 2.299,
+   "ringVerticalMean": 0.5001,
+   "ringVerticalP95": 0.8426,
+   "crustMeanAlt": 0.0462,
+   "crustP95Alt": 0.3421,
+   "crustMaxAlt": 0.3551
+  },
+  "shaped": {
+   "level": 0.63,
+   "bass": 0.725,
+   "beat": 0.712,
+   "hue": 0.856,
+   "intensity": 0.84,
+   "agitation": 0.743,
+   "buildFactor": 1,
+   "rupture": 1.277,
+   "shockActivity": 0.893,
+   "idleBlend": 0
+  }
+ },
+ "errors": []
+}

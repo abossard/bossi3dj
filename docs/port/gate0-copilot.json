@@ -1,0 +1,29 @@
+{
+ "asked": {
+  "model": "gemini-4-neon",
+  "effort": "xhigh",
+  "tier": "long_context"
+ },
+ "exit": 0,
+ "tail": [
+  "AI Credits 4.06 (11s)",
+  "Tokens     \u2191 26.0k (15.5k cached) \u2022 \u2193 437 (435 reasoning)",
+  "Resume     copilot --resume=c1cc47cf-039e-4de9-844d-80435e770987"
+ ],
+ "answered_by": [
+  "gemini-4-neon"
+ ],
+ "premium_requests": 1,
+ "catalog_name": "Gemini 4 Neon",
+ "limits": {
+  "max_context_window_tokens": 1048576,
+  "max_output_tokens": 65536,
+  "max_prompt_tokens": 983040
+ },
+ "efforts": [
+  "low",
+  "medium",
+  "high",
+  "xhigh"
+ ]
+}

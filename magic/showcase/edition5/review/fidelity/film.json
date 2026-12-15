@@ -1,0 +1,43 @@
+{
+  "music": "Goliath",
+  "baseline": "517afd6",
+  "render_sha256": "c8a28e5cd849d5ab45f0ec797af81c018a9061d89e796186d066192eae3d6c56",
+  "cues": [
+    {
+      "cue": "Reef Engine",
+      "clip_sec": 0,
+      "previous_source_read_sec": 83.99648,
+      "revised_source_read_sec": 83.99702
+    },
+    {
+      "cue": "Spore Fleet",
+      "clip_sec": 6,
+      "previous_source_read_sec": 95.99648,
+      "revised_source_read_sec": 95.99702
+    },
+    {
+      "cue": "Gravity Loom",
+      "clip_sec": 12,
+      "previous_source_read_sec": 107.99648,
+      "revised_source_read_sec": 107.99702
+    },
+    {
+      "cue": "Clockwork Eclipse",
+      "clip_sec": 18,
+      "previous_source_read_sec": 119.99648,
+      "revised_source_read_sec": 119.99702
+    },
+    {
+      "cue": "Disco Jungle",
+      "clip_sec": 24,
+      "previous_source_read_sec": 149.99648,
+      "revised_source_read_sec": 149.99702
+    },
+    {
+      "cue": "Dark Buildup",
+      "clip_sec": 30,
+      "previous_source_read_sec": 155.99648,
+      "revised_source_read_sec": 155.99702
+    }
+  ]
+}

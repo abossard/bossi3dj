@@ -1,0 +1,145 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 591733980000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 1049502
+    },
+    "cache_read": {
+      "tokenCount": 6641292
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 118176
+    }
+  },
+  "totalApiDurationMs": 1198389,
+  "sessionStartTime": "2026-12-02T13:01:19.561Z",
+  "codeChanges": {
+    "linesAdded": 1891,
+    "linesRemoved": 23,
+    "filesModifiedCount": 6,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/osc/contract.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/osc/tests/test_contract.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/magic/synthwave_magic.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/magic/three_show_magic.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/magic/tests/test_three_show.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/docs/port/kit-contract-magic-notes.md"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 32,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 7690794,
+        "outputTokens": 118176,
+        "cacheReadTokens": 6641292,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 70320
+      },
+      "totalNanoAiu": 591733980000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 1049502
+        },
+        "cache_read": {
+          "tokenCount": 6641292
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 118176
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 1198389,
+      "totalNanoAiu": 591733980000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 32,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 7690794,
+            "outputTokens": 118176,
+            "cacheReadTokens": 6641292,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 70320
+          },
+          "totalNanoAiu": 591733980000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 1049502
+            },
+            "cache_read": {
+              "tokenCount": 6641292
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 118176
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 32,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 7690794,
+          "outputTokens": 118176,
+          "cacheReadTokens": 6641292,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 70320
+        },
+        "totalNanoAiu": 591733980000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 1049502
+          },
+          "cache_read": {
+            "tokenCount": 6641292
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 118176
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 345232,
+  "lastCallOutputTokens": 1592
+}

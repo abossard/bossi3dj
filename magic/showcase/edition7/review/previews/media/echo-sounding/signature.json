@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternVoxel.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 1,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 1,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "2d1ef727b36156b408636c1741fd5f8302f8db5dee2a30a9eaebef650b51ea3d",
+    "after-travel": "ed8a3498c07b56b6c8612aca30d640b1c0320bcda86bb6a5cc0b1d32020da83d",
+    "film": "04371b7e3ad0bff33c3159d53359c041601180c7194df8cd4c7297bedfcb26a2"
+  },
+  "opening": "media/echo-sounding/signature-opening.jpg",
+  "keys": {
+    "opening": "40c64a7f1152c5014164dba03e5b615d3394760071cfd03eb8e8fe7a212f73b4",
+    "after-travel": "c64589b497b4cf80a131e659c6fad9272e64b4d63bfb991330dc94a07af7ffa6",
+    "film": "7fbcf2276a2703e593089291d1b76aacef3ece84f718bd70054b59571f81d9fc"
+  },
+  "after-travel": "media/echo-sounding/signature-after-travel.jpg",
+  "film": "media/echo-sounding/signature-motion.mp4"
+}

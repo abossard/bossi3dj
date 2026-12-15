@@ -1,0 +1,48 @@
+{
+  "title": "Low perspective",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsDuneFreight.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsDuneFreight.fs": "a90891c36791a6711f5252be7f6548b7278dac7c100384f0afaa7e6f41c619f4",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 3,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "4466c9d84321e2a2096829876e4fffbd02563ea25bb7527cc9aa6761eaede0f3",
+    "after-travel": "28f5969bcce88b2410f5fe729f7a86aad283cb37d0e3067babdaa5715fd65861"
+  },
+  "opening": "media/dune-freight/low-opening.jpg",
+  "keys": {
+    "opening": "44dbc2d344121592f9f768b1b6da406728bda889c032b41b797931a2caaabd28",
+    "after-travel": "f68a7b2ec6ef5e2450e4e0a7da74f5561416771efa994c72eea5c656ce61b916"
+  },
+  "after-travel": "media/dune-freight/low-after-travel.jpg"
+}

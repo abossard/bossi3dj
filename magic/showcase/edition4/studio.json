@@ -1,0 +1,334 @@
+{
+  "duration": 12,
+  "bpm": 120,
+  "signals": {
+    "motionClock": "time",
+    "bass": "bass",
+    "kick": "kick",
+    "snare": "snare",
+    "hats": "hats",
+    "energy": "energy",
+    "width": "width",
+    "stemBend": "mass1",
+    "tipBend": "mass2",
+    "stemVelocity": "velocity1",
+    "tipVelocity": "velocity2",
+    "beatPhase": "phase",
+    "beatPulse": "beatPulse"
+  },
+  "title": "Night Orchard IV",
+  "controls": [
+    "opposite",
+    "structure",
+    "detail",
+    "shape",
+    "bodyHue",
+    "accentHue"
+  ],
+  "scenes": [
+    {
+      "name": "Twin Suns",
+      "current": {
+        "shader": "shaders/TwinSuns.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/TwinSunsArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Twin Suns",
+        "previous": "Fractal Mountain"
+      }
+    },
+    {
+      "name": "Trench Run",
+      "current": {
+        "shader": "shaders/TrenchRun.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/TrenchRunArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Trench Run",
+        "previous": "Pixel Tunnel"
+      }
+    },
+    {
+      "name": "Hyperdrive",
+      "current": {
+        "shader": "shaders/Hyperdrive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/HyperdriveArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Hyperdrive",
+        "previous": "Interstellar"
+      }
+    },
+    {
+      "name": "Cloud City",
+      "current": {
+        "shader": "shaders/CloudCity.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/CloudCityArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Cloud City",
+        "previous": "Brown Smoke"
+      }
+    },
+    {
+      "name": "Ring Shepherd",
+      "current": {
+        "shader": "shaders/RingShepherd.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/RingShepherdArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Ring Shepherd",
+        "previous": "Circle"
+      }
+    },
+    {
+      "name": "Solar Sail",
+      "current": {
+        "shader": "shaders/SolarSail.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/SolarSailArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Solar Sail",
+        "previous": "Circuit Cells"
+      }
+    },
+    {
+      "name": "Singularity",
+      "current": {
+        "shader": "shaders/Singularity.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/SingularityArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Singularity",
+        "previous": "LOPYFrac 3D \u00b7 Orthographic Evolution"
+      }
+    },
+    {
+      "name": "Magnetar",
+      "current": {
+        "shader": "shaders/Magnetar.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/MagnetarArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Magnetar",
+        "previous": "Spiked Ball"
+      }
+    },
+    {
+      "name": "Mycelium Relay",
+      "current": {
+        "shader": "shaders/MyceliumRelay.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/MyceliumRelayArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Mycelium Relay",
+        "previous": "Fork Truchet"
+      }
+    },
+    {
+      "name": "Reef Engine",
+      "current": {
+        "shader": "shaders/ReefEngine.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/ReefEngineArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Reef Engine",
+        "previous": "Taste of Noise 7 (Flowers)"
+      }
+    },
+    {
+      "name": "Glass Hive",
+      "current": {
+        "shader": "shaders/GlassHive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/GlassHiveArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Glass Hive",
+        "previous": "Glass Fractal Flight Twist"
+      }
+    },
+    {
+      "name": "Spore Fleet",
+      "current": {
+        "shader": "shaders/SporeFleet.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/SporeFleetArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Spore Fleet",
+        "previous": "Ethereal Waves \u2013 Star"
+      }
+    },
+    {
+      "name": "Asteroid Foundry",
+      "current": {
+        "shader": "shaders/AsteroidFoundry.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/AsteroidFoundryArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Asteroid Foundry",
+        "previous": "Rhodium Liquid Carbon"
+      }
+    },
+    {
+      "name": "Gravity Loom",
+      "current": {
+        "shader": "shaders/GravityLoom.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/GravityLoomArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Gravity Loom",
+        "previous": "The Weave"
+      }
+    },
+    {
+      "name": "Ion Choir",
+      "current": {
+        "shader": "shaders/IonChoir.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/IonChoirArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Ion Choir",
+        "previous": "Ring Lattice Godrays"
+      }
+    },
+    {
+      "name": "Clockwork Eclipse",
+      "current": {
+        "shader": "shaders/ClockworkEclipse.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/ClockworkEclipseArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Clockwork Eclipse",
+        "previous": "Chains"
+      }
+    },
+    {
+      "name": "Lava Ballet",
+      "current": {
+        "shader": "shaders/LavaBallet.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/LavaBalletArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Lava Ballet",
+        "previous": "Procedural Fire"
+      }
+    },
+    {
+      "name": "Paper Comet",
+      "current": {
+        "shader": "shaders/PaperComet.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/PaperCometArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Paper Comet",
+        "previous": "Fireball"
+      }
+    },
+    {
+      "name": "Velvet Radar",
+      "current": {
+        "shader": "shaders/VelvetRadar.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/VelvetRadarArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Velvet Radar",
+        "previous": "Carbon Lattice"
+      }
+    },
+    {
+      "name": "Porcelain Storm",
+      "current": {
+        "shader": "shaders/PorcelainStorm.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "previous": {
+        "shader": "archive/PorcelainStormArchive.fs",
+        "finish": "../edition2/shaders/OrchardStage.fs"
+      },
+      "labels": {
+        "current": "Porcelain Storm",
+        "previous": "Polyhedral Lens"
+      }
+    }
+  ],
+  "labels": {
+    "current": "Night Orchard IV",
+    "previous": "Synesthesia library"
+  }
+}

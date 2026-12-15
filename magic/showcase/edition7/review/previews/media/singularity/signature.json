@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternPassage.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 2,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 2,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "44722eb35022ff1724a17c58263a542fbabaaceadc1dfa2c912e75f7353fbd2d",
+    "after-travel": "376d73706fb598e68cd5fc991a92681dca7f90eca800923c5f9fdb5110e9bedb",
+    "film": "ddae7cfe4ae43dd526cd4d2b0ae4c3f88b5a752ae218b19bfad74b821bb15bb0"
+  },
+  "opening": "media/singularity/signature-opening.jpg",
+  "keys": {
+    "opening": "5b23b38d2b82ac39c8d627769cdf7e431871047d8aaf6ff407dd5dbe5e3a9ea1",
+    "after-travel": "f7687a32931614cbb9411181ffa729bb0461afe1326ce7370bff9d8618db2e0b",
+    "film": "db7bc0377f757932713217b8769788180bf34de732035a7bf1f386166cf78766"
+  },
+  "after-travel": "media/singularity/signature-after-travel.jpg",
+  "film": "media/singularity/signature-motion.mp4"
+}

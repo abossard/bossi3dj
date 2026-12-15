@@ -375,6 +375,24 @@ def synthetic_globals():
             out.append((name, src, value, ops))
     return out
 
+
+def analysis_globals(synthetic=False):
+    """Audio analysis slice of GLOBALS (Sub..ShockT), excluding synthwave's Moves and per-control
+    Takeover helpers. With synthetic=True, replaces the 5 audio bands with the 24-bar synthetic song
+    without altering manual controls. Unused by synthwave_pyramids.magic and show.magic."""
+    names = [g[0] for g in GLOBALS]
+    lo, hi = names.index("Sub"), names.index("ShockT")
+    skip = {"Moves"} | {g[0] for n in STEERED for g in takeover(n)}
+    out = []
+    for name, src, value, ops in GLOBALS[lo:hi + 1]:
+        if name in skip:
+            continue
+        if synthetic and name in SYNTHETIC:
+            out.append((name, "calc", 0, [ex(SYNTHETIC[name]), ("Random", 0.02, "x"), ex("x*Gain*4")]))
+        else:
+            out.append((name, src, value, ops))
+    return out
+
 METERS = ["Sub", "Low", "Mid", "HiMid", "Air", "Kick", "Snare", "Hat", "Pulse", "Lock", "BeatNow",
           "EnergyNow", "EnergyAvg", "Build", "Breakdown", "NoKick", "DropEnv", "Follow"]
 

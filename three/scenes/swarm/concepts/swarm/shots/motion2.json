@@ -1,0 +1,37 @@
+{
+ "state": "motion2",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.875,
+  "lockCam": false,
+  "particleCount": 131072,
+  "state": "motion2",
+  "captureT": 8.7333,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": null,
+  "timestampSupported": true,
+  "drawCalls": 20,
+  "switchCompileMs": 3.9,
+  "dispersion": null,
+  "shaped": {
+   "level": 0.461,
+   "bass": 0.417,
+   "beat": 0,
+   "hue": 0.831,
+   "intensity": 0.158,
+   "agitation": 0.428,
+   "buildFactor": 0.981,
+   "rupture": 0.003,
+   "shockActivity": 0,
+   "idleBlend": 0
+  }
+ },
+ "errors": []
+}

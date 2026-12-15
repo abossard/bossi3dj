@@ -1,0 +1,132 @@
+{
+  "syphon_server": "Night Orchard Rehearsal",
+  "checks": {
+    "stationary baseline": {
+      "passed": true,
+      "baseline_rgb_delta": 0.0
+    },
+    "Blast": {
+      "passed": true,
+      "peak": 1.0,
+      "tail": 0.03642633184790611,
+      "other_voice_max": 0.0,
+      "rgb_delta": 15.846,
+      "frame_after_press_sec": 0.118
+    },
+    "Shards": {
+      "passed": true,
+      "peak": 1.0,
+      "tail": 0.0,
+      "other_voice_max": 0.0,
+      "rgb_delta": 27.295,
+      "frame_after_press_sec": 0.125
+    },
+    "Echo": {
+      "passed": true,
+      "peak": 1.0,
+      "tail": 0.2627612054347992,
+      "other_voice_max": 0.0,
+      "rgb_delta": 19.775,
+      "frame_after_press_sec": 0.12
+    },
+    "IrisHit": {
+      "passed": true,
+      "peak": 1.0,
+      "tail": 0.0,
+      "other_voice_max": 0.0,
+      "rgb_delta": 36.908,
+      "frame_after_press_sec": 0.146
+    },
+    "OrbitHit": {
+      "passed": true,
+      "peak": 1.0,
+      "tail": 0.26770466566085815,
+      "other_voice_max": 0.0,
+      "rgb_delta": 28.045,
+      "frame_after_press_sec": 0.114
+    },
+    "Flare": {
+      "passed": true,
+      "peak": 1.0,
+      "tail": 0.0,
+      "other_voice_max": 0.0,
+      "rgb_delta": 14.056,
+      "frame_after_press_sec": 0.106
+    },
+    "simultaneous buttons": {
+      "passed": true,
+      "arrival_skew_sec": 1.5333062037825584e-05
+    },
+    "clear": {
+      "passed": true,
+      "envelopes": {
+        "Blast": 0.0,
+        "Shards": 0.0,
+        "Echo": 0.0,
+        "IrisHit": 0.0,
+        "OrbitHit": 0.0,
+        "Flare": 0.0
+      }
+    },
+    "tap 150": {
+      "passed": true,
+      "beat_seconds": 0.39678341150283813
+    },
+    "tap 120": {
+      "passed": true,
+      "beat_seconds": 0.5164949297904968
+    },
+    "HalfRate": {
+      "passed": true,
+      "rate": 0.5,
+      "travel_per_sec": 0.9592
+    },
+    "NormalRate": {
+      "passed": true,
+      "rate": 1.0,
+      "travel_per_sec": 1.8548
+    },
+    "DoubleRate": {
+      "passed": true,
+      "rate": 2.0,
+      "travel_per_sec": 3.8581
+    },
+    "travel scales with rate": {
+      "passed": true
+    },
+    "hold and release freeze": {
+      "passed": true,
+      "held_drift": 0.0,
+      "travel_after_release": 0.6664767265319824
+    },
+    "quantized tap survives release": {
+      "passed": true,
+      "phase_at_press": 0.18939685821533203,
+      "phase_at_hit": 0.1764366626739502,
+      "seconds_to_hit": 0.5279305410804227,
+      "beat_seconds": 0.5164949297904968
+    },
+    "clear cancels queued hit": {
+      "passed": true,
+      "echo_peak": 0.0
+    },
+    "last-voice half-beat roll": {
+      "passed": true,
+      "edges": 5,
+      "repeat_interval": 0.2577704999712296,
+      "beat_seconds": 0.5164949297904968,
+      "post_release_events": 0
+    },
+    "Supernova stagger": {
+      "passed": true,
+      "onset_beats": {
+        "Blast": 0.133,
+        "Shards": 0.452,
+        "Flare": 0.822,
+        "Echo": 1.178
+      },
+      "rgb_delta": 36.315
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,48 @@
+{
+  "title": "Overhead",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsDuneFreight.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsDuneFreight.fs": "a90891c36791a6711f5252be7f6548b7278dac7c100384f0afaa7e6f41c619f4",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "a3e6f16348c1a15becdca6d9117c36a5601b54526001bbe39b68d1cba22f97c1",
+    "after-travel": "9e8d07692483dd2f77239166000d2975efa9080fecf469cc8b8527986582110c"
+  },
+  "opening": "media/dune-freight/overhead-opening.jpg",
+  "keys": {
+    "opening": "c85b4cf02d8e981a447a87f714d6fbc4b2f4491e9b8dcfd0e3d81e7b3e1f6e09",
+    "after-travel": "6d70c610288c99ba9ad69f3f3a8d15458e0efef4e1ab97695f51b361bc261217"
+  },
+  "after-travel": "media/dune-freight/overhead-after-travel.jpg"
+}

@@ -1,0 +1,58 @@
+{
+  "TwinSuns": {
+    "title": "Fractal Mountain",
+    "path": "magic/ISF-bareimage/Release.4/IM-FractalMountain-optimized.fs",
+    "sha256": "721fb83c89c0caa174ec47d6cfa96807a90f81a579ee6614efe64a414a5ec042",
+    "credit": "Original GLSL by @YoheiNishitsuji (https://x.com/YoheiNishitsuji/status/1918213871375892638). ISF 2.0 Version by @dot2dot.",
+    "adaptation": "The original nested sinusoidal distance field is traversed on Magic’s transport, with solar hues, a playable ridgeline aperture and drum-driven relief.",
+    "notice": "The source shader carries the MIT License and its full permission and warranty notice."
+  },
+  "TrenchRun": {
+    "title": "Pixel Tunnel",
+    "path": "magic/ISF-bareimage/Release.5/IM-PixelTunnel.fs",
+    "sha256": "fd5ab3dfbe87b4db06932bb2bac2dde3d8d6081cd353012d67faf8b6295817e4",
+    "credit": "Original by @dot2dot (bareimage). ISF 2.0 Conversion by @dot2dot (bareimage)",
+    "adaptation": "Retains the mirrored cellular tunnel and its boxed voxel faces; MIDImix controls tunnel scale, wandering and the three painted channel colours.",
+    "notice": "The source shader carries the MIT License and its full permission and warranty notice."
+  },
+  "Hyperdrive": {
+    "title": "Interstellar",
+    "path": "magic/Layers/Interstellar.fs",
+    "sha256": "6dabd5f6591755f0eb6c93c97b458a9359816249636919273a97b9365acfb471",
+    "credit": "Hazel Quantock · Interstellar (CC0).",
+    "adaptation": "Retains Quantock’s depth-seeded stepped star volumes and chromatic exposure; the control surface steers drift, population and jump length.",
+    "notice": "Hazel Quantock places the full Interstellar shader under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)."
+  },
+  "CloudCity": {
+    "title": "Brown Smoke",
+    "path": "swift-vj/Shaders/glsl/brownsmoke.txt",
+    "sha256": "7cd770244e62f506fc0bc4306ed570ef5f680010d14f1ed30a66e6c255312422",
+    "credit": "Source brownsmoke, with smoke adjustments signed _gtoledo3; classic three-dimensional noise by Stefan Gustavson, with contributions acknowledged to Ian McEwan and Ashima Arts.",
+    "adaptation": "Retains the source’s three frequency bands of absolute classic noise. The weather front moves through a projected cloud layer with counterlight and shaped wind shear.",
+    "notice": "The source names Stefan Gustavson and the MIT license for the embedded classic-noise implementation. The file gives no separate license for its remaining smoke composition."
+  },
+  "RingShepherd": {
+    "title": "Circle",
+    "path": "magic/ISF-bareimage/Release.4/IM-Circle.fs",
+    "sha256": "08d56f74731c877dc2f7f45c839de8a195e28796c15ca711ef2264e2b7ae428d",
+    "credit": "Original twigl.app shader by @YoheiNishitsuji (https://x.com/YoheiNishitsuji?ref_src=twsrc%5Egoogle%7Ctwcamp%5Eserp%7Ctwgr%5Eauthor), ISF V2.0 Version by @dot2dot",
+    "adaptation": "Retains the folded torus distance and accumulated inverse-glow rendering; the thirty componentwise folds are evaluated analytically for show performance.",
+    "notice": "The source shader carries the MIT License and its full permission and warranty notice."
+  },
+  "SolarSail": {
+    "title": "Circuit Cells",
+    "path": "swift-vj/Shaders/glsl/circuitcells.txt",
+    "sha256": "67da6eae335525cb1b7158cbd61d652330e67c952035784562e2a617e2282d5e",
+    "credit": "Source circuitcells; cellular Worley implementation by Stefan Gustavson (2011), with its MIT notice in the shader.",
+    "adaptation": "Retains the source’s Manhattan F1/F2 distances and nine alternating circuit contours. The cell bed is tensioned and twisted across a moving copper and indigo field.",
+    "notice": "The source names Stefan Gustavson and the MIT license for the embedded cellular-noise implementation. The file gives no separate license for its remaining circuit composition."
+  },
+  "Singularity": {
+    "title": "LOPYFrac 3D · Orthographic Evolution",
+    "path": "magic/ISF-bareimage/Release.4/IM-LOPYFrac3D-OrthoFractal-Evolution.fs",
+    "sha256": "26981e2c0285ac811a2865c95026b04bd0ac221babd36838f28fd700301ae960",
+    "credit": "Original algorith @YoheiNishitsuji (https://twigl.app/?ol=true&ss=-ORucwaeIgR3O6O9Rg5e). Re-architected with manual evolution control by @dot2dot. ISF 2.0 Version @dot2dot",
+    "adaptation": "Retains the nested spherical inversion, cyclic depth walk and manual fractal evolution; our controls traverse orthographic slices of the source geometry.",
+    "notice": "The source shader carries the MIT License and its full permission and warranty notice."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "bossi3dj-three",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:proof": "node scenes/proof/build.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.6"
+  }
+}

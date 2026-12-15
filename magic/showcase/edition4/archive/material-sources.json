@@ -1,0 +1,50 @@
+{
+  "IonChoir": {
+    "title": "Ring Lattice Godrays",
+    "path": "swift-vj/Shaders/glsl/RingLattice_Godrays.txt",
+    "sha256": "0797f035b378ae6697c5e73eb84dbde17048e911ac2fc5666c083f1862e6ec71",
+    "credit": "Synesthesia Visuals / Swift-VJ, RingLattice_Godrays, based on RGBringlattice3D (author unnamed in source).",
+    "adaptation": "Preserves the crossed-ring distance field, rotor, shadow rays and volumetric integration. The curtain opens the cells while kick brightens their shadowed shafts.",
+    "notice": "No whole-work license stated in this file."
+  },
+  "ClockworkEclipse": {
+    "title": "Chains",
+    "path": "swift-vj/Shaders/glsl/chainfield.txt",
+    "sha256": "aad93f7f9797e648564f99fbd017005c2f1fc25d535d5725db83e4a90ad8d732",
+    "credit": "@P_Malin",
+    "adaptation": "Preserves the linked metallic distance fields, orbit camera, material reflections and Fresnel lighting. Opposite flies from an edge-on chain assembly into an open view along its axes.",
+    "notice": "No whole-work license stated in this file."
+  },
+  "LavaBallet": {
+    "title": "Procedural Fire",
+    "path": "swift-vj/Shaders/glsl/basicfire.txt",
+    "sha256": "c9a23e014499b321344b9c54815e73971e1e0b49aff1d418af74d91e114df30c",
+    "credit": "Thygate (thygate@gmail.com); simplex noise by Ian McEwan and Ashima Arts, MIT.",
+    "adaptation": "Keeps Thygate’s paired simplex flames, wobble, plume silhouette and black-body colour ramp. A density response ahead of the original heat clamp restores turbulent red folds to the bright column. Opposite opens the curtain across the stage, bass lifts it and Structure bends its columns.",
+    "notice": "No whole-work license stated in this file. The embedded simplex noise by Ian McEwan and Ashima Arts is MIT-licensed; its copyright and permission notice accompany the port."
+  },
+  "PaperComet": {
+    "title": "Fireball",
+    "path": "swift-vj/Shaders/glsl/fireball.txt",
+    "sha256": "858fa300702ba831800d564e1462676ec01e0f96013ee1ba950eeed25e962b16",
+    "credit": "Awd / @AlexWDunn; simplex noise by Ian McEwan and Ashima Arts, MIT.",
+    "adaptation": "Keeps Awd’s sphere intersection, turbulence band limit, displaced sphere and gradient march. Opposite pulls the camera from distant nucleus to molten close-up, while kick and bass swell the surface.",
+    "notice": "No whole-work license stated in this file. The embedded simplex noise by Ian McEwan and Ashima Arts is MIT-licensed; its copyright and permission notice accompany the port."
+  },
+  "VelvetRadar": {
+    "title": "Carbon Lattice",
+    "path": "archive/processing-vj/src/VJUniverse/data/shaders/masks/BWcarbonlattice.glsl",
+    "sha256": "aaeef0ba6c4162ef54409018e9870d435ed3bb3fcc32ffdc30b6ec9f46f7eee8",
+    "credit": "kabuto; fork and optimization by tigrou ind, 2013-01-22.",
+    "adaptation": "Uses the original 90-step component-distance lattice accumulation, including its repeated beads. Opposite bends the tunnel off-axis and resolves the three accumulated directions into separate phosphor colours.",
+    "notice": "No whole-work license stated in this file."
+  },
+  "PorcelainStorm": {
+    "title": "Polyhedral Lens",
+    "path": "swift-vj/Shaders/glsl/polyhedrallens.txt",
+    "sha256": "7aae595e73b3763d7d857f2c51774a58fb1e6034f31273b55b580ad513d721fa",
+    "credit": "pk / @pa_kt",
+    "adaptation": "Keeps the fisheye march through repeated cells, distance booleans and internal ray refraction of polyhedral lenses. Original frequency inputs follow Magic bass and snare, while Opposite changes the camera lens.",
+    "notice": "No whole-work license stated in this file."
+  }
+}

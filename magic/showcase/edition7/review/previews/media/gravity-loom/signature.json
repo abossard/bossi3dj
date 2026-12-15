@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternVoxel.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 7,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 7,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "3a7883015f77886f73c33f6deb3c6a21cfadc86e325936faad4e72ff77d1f7da",
+    "after-travel": "ca2e92b7e91911a806f51fefdf663aed26e08f6b4f507f799d6f3ffc9b069e00"
+  },
+  "opening": "media/gravity-loom/signature-opening.jpg",
+  "keys": {
+    "opening": "09fb2826886dd12bb9bfa6f554ac08518a525036e147ee43aff7cc0c26ab1dcc",
+    "after-travel": "457217e8960991d8c827b250c95db71009997aee044bc6f6d008dd33fe2fa926"
+  },
+  "after-travel": "media/gravity-loom/signature-after-travel.jpg"
+}

@@ -1,0 +1,401 @@
+{
+  "endpoint": "MIDI Mix",
+  "matched": 49,
+  "continuous": 33,
+  "programmable_buttons": 16,
+  "controls": [
+    {
+      "control": "AutoDirector",
+      "global_name": "CCAutoDirector",
+      "channel": 1,
+      "number": 16,
+      "project_binding": "midi:MIDImix:Control Change:16",
+      "matched": true
+    },
+    {
+      "control": "FadeTime",
+      "global_name": "CCFadeTime",
+      "channel": 1,
+      "number": 17,
+      "project_binding": "midi:MIDImix:Control Change:17",
+      "matched": true
+    },
+    {
+      "control": "Structure",
+      "global_name": "CCStructure",
+      "channel": 1,
+      "number": 18,
+      "project_binding": "midi:MIDImix:Control Change:18",
+      "matched": true
+    },
+    {
+      "control": "Shape",
+      "global_name": "CCShape",
+      "channel": 1,
+      "number": 20,
+      "project_binding": "midi:MIDImix:Control Change:20",
+      "matched": true
+    },
+    {
+      "control": "Detail",
+      "global_name": "CCDetail",
+      "channel": 1,
+      "number": 21,
+      "project_binding": "midi:MIDImix:Control Change:21",
+      "matched": true
+    },
+    {
+      "control": "MotionSwing",
+      "global_name": "CCMotionSwing",
+      "channel": 1,
+      "number": 22,
+      "project_binding": "midi:MIDImix:Control Change:22",
+      "matched": true
+    },
+    {
+      "control": "BassGain",
+      "global_name": "CCBassGain",
+      "channel": 1,
+      "number": 24,
+      "project_binding": "midi:MIDImix:Control Change:24",
+      "matched": true
+    },
+    {
+      "control": "KickGain",
+      "global_name": "CCKickGain",
+      "channel": 1,
+      "number": 25,
+      "project_binding": "midi:MIDImix:Control Change:25",
+      "matched": true
+    },
+    {
+      "control": "SnareGain",
+      "global_name": "CCSnareGain",
+      "channel": 1,
+      "number": 26,
+      "project_binding": "midi:MIDImix:Control Change:26",
+      "matched": true
+    },
+    {
+      "control": "HatGain",
+      "global_name": "CCHatGain",
+      "channel": 1,
+      "number": 28,
+      "project_binding": "midi:MIDImix:Control Change:28",
+      "matched": true
+    },
+    {
+      "control": "EnergyGain",
+      "global_name": "CCEnergyGain",
+      "channel": 1,
+      "number": 29,
+      "project_binding": "midi:MIDImix:Control Change:29",
+      "matched": true
+    },
+    {
+      "control": "WidthGain",
+      "global_name": "CCWidthGain",
+      "channel": 1,
+      "number": 30,
+      "project_binding": "midi:MIDImix:Control Change:30",
+      "matched": true
+    },
+    {
+      "control": "CenterX",
+      "global_name": "CCCenterX",
+      "channel": 1,
+      "number": 46,
+      "project_binding": "midi:MIDImix:Control Change:46",
+      "matched": true
+    },
+    {
+      "control": "CenterY",
+      "global_name": "CCCenterY",
+      "channel": 1,
+      "number": 47,
+      "project_binding": "midi:MIDImix:Control Change:47",
+      "matched": true
+    },
+    {
+      "control": "Rotation",
+      "global_name": "CCRotation",
+      "channel": 1,
+      "number": 48,
+      "project_binding": "midi:MIDImix:Control Change:48",
+      "matched": true
+    },
+    {
+      "control": "ZonePosition",
+      "global_name": "CCZonePosition",
+      "channel": 1,
+      "number": 50,
+      "project_binding": "midi:MIDImix:Control Change:50",
+      "matched": true
+    },
+    {
+      "control": "ZoneWidth",
+      "global_name": "CCZoneWidth",
+      "channel": 1,
+      "number": 51,
+      "project_binding": "midi:MIDImix:Control Change:51",
+      "matched": true
+    },
+    {
+      "control": "ZoneAngle",
+      "global_name": "CCZoneAngle",
+      "channel": 1,
+      "number": 52,
+      "project_binding": "midi:MIDImix:Control Change:52",
+      "matched": true
+    },
+    {
+      "control": "BodyHue",
+      "global_name": "CCBodyHue",
+      "channel": 1,
+      "number": 54,
+      "project_binding": "midi:MIDImix:Control Change:54",
+      "matched": true
+    },
+    {
+      "control": "AccentHue",
+      "global_name": "CCAccentHue",
+      "channel": 1,
+      "number": 55,
+      "project_binding": "midi:MIDImix:Control Change:55",
+      "matched": true
+    },
+    {
+      "control": "ZoneHue",
+      "global_name": "CCZoneHue",
+      "channel": 1,
+      "number": 56,
+      "project_binding": "midi:MIDImix:Control Change:56",
+      "matched": true
+    },
+    {
+      "control": "ZoneSoftness",
+      "global_name": "CCZoneSoftness",
+      "channel": 1,
+      "number": 58,
+      "project_binding": "midi:MIDImix:Control Change:58",
+      "matched": true
+    },
+    {
+      "control": "ZoneShape",
+      "global_name": "CCZoneShape",
+      "channel": 1,
+      "number": 59,
+      "project_binding": "midi:MIDImix:Control Change:59",
+      "matched": true
+    },
+    {
+      "control": "InkLift",
+      "global_name": "CCInkLift",
+      "channel": 1,
+      "number": 60,
+      "project_binding": "midi:MIDImix:Control Change:60",
+      "matched": true
+    },
+    {
+      "control": "Chapter",
+      "global_name": "CCChapter",
+      "channel": 1,
+      "number": 19,
+      "project_binding": "midi:MIDImix:Control Change:19",
+      "matched": true
+    },
+    {
+      "control": "Opposite",
+      "global_name": "CCOpposite",
+      "channel": 1,
+      "number": 23,
+      "project_binding": "midi:MIDImix:Control Change:23",
+      "matched": true
+    },
+    {
+      "control": "React",
+      "global_name": "CCReact",
+      "channel": 1,
+      "number": 27,
+      "project_binding": "midi:MIDImix:Control Change:27",
+      "matched": true
+    },
+    {
+      "control": "MotionSpeed",
+      "global_name": "CCMotionSpeed",
+      "channel": 1,
+      "number": 31,
+      "project_binding": "midi:MIDImix:Control Change:31",
+      "matched": true
+    },
+    {
+      "control": "Zoom",
+      "global_name": "CCZoom",
+      "channel": 1,
+      "number": 49,
+      "project_binding": "midi:MIDImix:Control Change:49",
+      "matched": true
+    },
+    {
+      "control": "ZoneMix",
+      "global_name": "CCZoneMix",
+      "channel": 1,
+      "number": 53,
+      "project_binding": "midi:MIDImix:Control Change:53",
+      "matched": true
+    },
+    {
+      "control": "Saturation",
+      "global_name": "CCSaturation",
+      "channel": 1,
+      "number": 57,
+      "project_binding": "midi:MIDImix:Control Change:57",
+      "matched": true
+    },
+    {
+      "control": "Contrast",
+      "global_name": "CCContrast",
+      "channel": 1,
+      "number": 61,
+      "project_binding": "midi:MIDImix:Control Change:61",
+      "matched": true
+    },
+    {
+      "control": "MasterLight",
+      "global_name": "CCMasterLight",
+      "channel": 1,
+      "number": 62,
+      "project_binding": "midi:MIDImix:Control Change:62",
+      "matched": true
+    },
+    {
+      "control": "Mute 1",
+      "global_name": "HitBlast",
+      "channel": 1,
+      "number": 1,
+      "project_binding": "midi:MIDImix:Note Velocity:1",
+      "matched": true
+    },
+    {
+      "control": "Mute 2",
+      "global_name": "HitShards",
+      "channel": 1,
+      "number": 4,
+      "project_binding": "midi:MIDImix:Note Velocity:4",
+      "matched": true
+    },
+    {
+      "control": "Mute 3",
+      "global_name": "HitEcho",
+      "channel": 1,
+      "number": 7,
+      "project_binding": "midi:MIDImix:Note Velocity:7",
+      "matched": true
+    },
+    {
+      "control": "Mute 4",
+      "global_name": "HitIris",
+      "channel": 1,
+      "number": 10,
+      "project_binding": "midi:MIDImix:Note Velocity:10",
+      "matched": true
+    },
+    {
+      "control": "Mute 5",
+      "global_name": "HitOrbit",
+      "channel": 1,
+      "number": 13,
+      "project_binding": "midi:MIDImix:Note Velocity:13",
+      "matched": true
+    },
+    {
+      "control": "Mute 6",
+      "global_name": "HitFlare",
+      "channel": 1,
+      "number": 16,
+      "project_binding": "midi:MIDImix:Note Velocity:16",
+      "matched": true
+    },
+    {
+      "control": "Mute 7",
+      "global_name": "HitSupernova",
+      "channel": 1,
+      "number": 19,
+      "project_binding": "midi:MIDImix:Note Velocity:19",
+      "matched": true
+    },
+    {
+      "control": "Mute 8",
+      "global_name": "ClearHits",
+      "channel": 1,
+      "number": 22,
+      "project_binding": "midi:MIDImix:Note Velocity:22",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 1",
+      "global_name": "HalfRate",
+      "channel": 1,
+      "number": 3,
+      "project_binding": "midi:MIDImix:Note Velocity:3",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 2",
+      "global_name": "NormalRate",
+      "channel": 1,
+      "number": 6,
+      "project_binding": "midi:MIDImix:Note Velocity:6",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 3",
+      "global_name": "DoubleRate",
+      "channel": 1,
+      "number": 9,
+      "project_binding": "midi:MIDImix:Note Velocity:9",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 4",
+      "global_name": "ToggleBeatSync",
+      "channel": 1,
+      "number": 12,
+      "project_binding": "midi:MIDImix:Note Velocity:12",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 5",
+      "global_name": "ToggleQuantize",
+      "channel": 1,
+      "number": 15,
+      "project_binding": "midi:MIDImix:Note Velocity:15",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 6",
+      "global_name": "HoldRoll",
+      "channel": 1,
+      "number": 18,
+      "project_binding": "midi:MIDImix:Note Velocity:18",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 7",
+      "global_name": "TapTempo",
+      "channel": 1,
+      "number": 21,
+      "project_binding": "midi:MIDImix:Note Velocity:21",
+      "matched": true
+    },
+    {
+      "control": "Rec Arm 8",
+      "global_name": "HoldFreeze",
+      "channel": 1,
+      "number": 24,
+      "project_binding": "midi:MIDImix:Note Velocity:24",
+      "matched": true
+    }
+  ],
+  "request": "F0 47 00 31 66 00 01 F7"
+}

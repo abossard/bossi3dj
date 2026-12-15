@@ -1,0 +1,54 @@
+{
+  "parallax": {
+    "far skyline": {
+      "leftward_logical_pixels": 10,
+      "aligned_mean_error": 1.8243
+    },
+    "frozen wheel": {
+      "leftward_logical_pixels": 19,
+      "aligned_mean_error": 0.0
+    },
+    "front rail": {
+      "leftward_logical_pixels": 32,
+      "aligned_mean_error": 0.0
+    },
+    "road": {
+      "leftward_logical_pixels": 29,
+      "aligned_mean_error": 0.0
+    }
+  },
+  "rail_overlap_pixels": 38,
+  "rail_overlap_clock": 6.375,
+  "static_pixel": {
+    "transport_0_equals_480": true,
+    "640x360_equals_exact_2x": true
+  },
+  "loop_boundary": {
+    "matched_minus_and_plus_point02": {
+      "480.0": [
+        6.5374,
+        0.0064
+      ],
+      "5.0": [
+        5.9312,
+        0.0033
+      ],
+      "10.0": [
+        5.5595,
+        0.0123
+      ],
+      "15.0": [
+        5.4404,
+        0.3044
+      ]
+    },
+    "rgb_near_boundary": 6.5374
+  },
+  "source_lens": {
+    "wide_world_width_pixels": 566.89,
+    "neutral_width": 320,
+    "close_world_width_pixels": 180.63,
+    "wide_mean_image_change": 33.048,
+    "close_mean_image_change": 38.335
+  }
+}

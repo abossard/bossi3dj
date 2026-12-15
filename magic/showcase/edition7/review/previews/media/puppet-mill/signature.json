@@ -1,0 +1,32 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition6/shaders/LanternRun.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 2,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 2,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "d5d0e3a247aee063cb50bfb867903dc107db553e4a4e5e54a573608aedc88cdc",
+    "after-travel": "5763fabdf4b1cac401159d76d12e05c11791737bf08d7e46199190eb399f56b7"
+  },
+  "opening": "media/puppet-mill/signature-opening.jpg",
+  "keys": {
+    "opening": "4cc9fe2f3096274bc926da6a962fbeab634e1ea7b18f3c28d71925e7f204bc1a",
+    "after-travel": "9c1926fc8bdf41fabb2e9e57165f1875dcf06f2fed46a188d6cd55520cd2efa3"
+  },
+  "after-travel": "media/puppet-mill/signature-after-travel.jpg"
+}

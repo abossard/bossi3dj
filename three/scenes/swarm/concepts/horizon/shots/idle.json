@@ -1,0 +1,25 @@
+{
+ "state": "idle",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": null,
+  "p50Ms": null,
+  "p95Ms": null,
+  "maxMs": null,
+  "gpuRenderMs": null,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 4.3,
+  "state": "idle",
+  "captureTime": 30,
+  "inclinationDeg": 18.824,
+  "camRadius": 18.011,
+  "activeShocks": 0
+ },
+ "errors": []
+}

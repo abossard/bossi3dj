@@ -1,0 +1,409 @@
+{
+  "seconds_per_cue": 7,
+  "routed": [
+    {
+      "scene": "Twin Suns",
+      "expected": 0,
+      "settled_route": 0.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.7613790035247803
+    },
+    {
+      "scene": "Trench Run",
+      "expected": 1,
+      "settled_route": 1.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.7644194960594177
+    },
+    {
+      "scene": "Hyperdrive",
+      "expected": 2,
+      "settled_route": 2.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.7149245142936707
+    },
+    {
+      "scene": "Cloud City",
+      "expected": 3,
+      "settled_route": 3.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 0.8219628930091858,
+      "volume_peak": 0.4816400110721588
+    },
+    {
+      "scene": "Ring Shepherd",
+      "expected": 4,
+      "settled_route": 4.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6615970134735107
+    },
+    {
+      "scene": "Solar Sail",
+      "expected": 5,
+      "settled_route": 5.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6514769792556763
+    },
+    {
+      "scene": "Singularity",
+      "expected": 6,
+      "settled_route": 6.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 0.44750797748565674,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6598550081253052
+    },
+    {
+      "scene": "Magnetar",
+      "expected": 7,
+      "settled_route": 7.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6574620008468628
+    },
+    {
+      "scene": "Mycelium Relay",
+      "expected": 8,
+      "settled_route": 8.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6487814784049988
+    },
+    {
+      "scene": "Reef Engine",
+      "expected": 9,
+      "settled_route": 9.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6131855249404907
+    },
+    {
+      "scene": "Glass Hive",
+      "expected": 10,
+      "settled_route": 10.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.624020516872406
+    },
+    {
+      "scene": "Spore Fleet",
+      "expected": 11,
+      "settled_route": 11.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6392670273780823
+    },
+    {
+      "scene": "Asteroid Foundry",
+      "expected": 12,
+      "settled_route": 12.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.739313006401062
+    },
+    {
+      "scene": "Gravity Loom",
+      "expected": 13,
+      "settled_route": 13.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.7407990097999573
+    },
+    {
+      "scene": "Ion Choir",
+      "expected": 14,
+      "settled_route": 14.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.735807478427887
+    },
+    {
+      "scene": "Clockwork Eclipse",
+      "expected": 15,
+      "settled_route": 15.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 0.6551233530044556,
+      "volume_peak": 0.25154900550842285
+    },
+    {
+      "scene": "Lava Ballet",
+      "expected": 16,
+      "settled_route": 16.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.629643976688385
+    },
+    {
+      "scene": "Paper Comet",
+      "expected": 17,
+      "settled_route": 17.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6381794810295105
+    },
+    {
+      "scene": "Velvet Radar",
+      "expected": 18,
+      "settled_route": 18.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.636321485042572
+    },
+    {
+      "scene": "Porcelain Storm",
+      "expected": 19,
+      "settled_route": 19.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 1.0,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0,
+      "volume_peak": 0.6112470030784607
+    }
+  ],
+  "syphon": {
+    "frames": 3360,
+    "new_frames": 3340,
+    "repeats": 20,
+    "size": "960x540",
+    "seconds_wall": 140.14,
+    "bytes": 48250639,
+    "audio_start_minus_capture_ms": -11.7
+  },
+  "picture": {
+    "decoded_frames": 3360,
+    "longest_static_sec": 0.25,
+    "rgb_step_p95": 31.634,
+    "max_mean_luma_jump": 42.709
+  },
+  "visibility": {
+    "Twin Suns": {
+      "min_mean_rgb": 78.0,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Trench Run": {
+      "min_mean_rgb": 38.34,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Hyperdrive": {
+      "min_mean_rgb": 23.94,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Cloud City": {
+      "min_mean_rgb": 40.02,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Ring Shepherd": {
+      "min_mean_rgb": 16.86,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Solar Sail": {
+      "min_mean_rgb": 38.72,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Singularity": {
+      "min_mean_rgb": 10.23,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Magnetar": {
+      "min_mean_rgb": 14.37,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Mycelium Relay": {
+      "min_mean_rgb": 24.97,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Reef Engine": {
+      "min_mean_rgb": 18.45,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Glass Hive": {
+      "min_mean_rgb": 21.98,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Spore Fleet": {
+      "min_mean_rgb": 55.98,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Asteroid Foundry": {
+      "min_mean_rgb": 21.13,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Gravity Loom": {
+      "min_mean_rgb": 26.82,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Ion Choir": {
+      "min_mean_rgb": 22.58,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Clockwork Eclipse": {
+      "min_mean_rgb": 33.32,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Lava Ballet": {
+      "min_mean_rgb": 48.79,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Paper Comet": {
+      "min_mean_rgb": 15.93,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Velvet Radar": {
+      "min_mean_rgb": 13.3,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    },
+    "Porcelain Storm": {
+      "min_mean_rgb": 49.87,
+      "black_frames": 0,
+      "longest_black_sec": 0.0
+    }
+  },
+  "audio": {
+    "Space Opera": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 12,
+        "correlation": 0.989
+      },
+      {
+        "at_sec": 14.0,
+        "source_minus_video_ms": 12,
+        "correlation": 0.994
+      },
+      {
+        "at_sec": 26.75,
+        "source_minus_video_ms": 12,
+        "correlation": 0.991
+      }
+    ],
+    "Orbital Astronomy": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 12,
+        "correlation": 0.981
+      },
+      {
+        "at_sec": 14.0,
+        "source_minus_video_ms": 12,
+        "correlation": 0.997
+      },
+      {
+        "at_sec": 26.75,
+        "source_minus_video_ms": 12,
+        "correlation": 0.998
+      }
+    ],
+    "Alien Biology": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 12,
+        "correlation": 0.999
+      },
+      {
+        "at_sec": 14.0,
+        "source_minus_video_ms": 12,
+        "correlation": 0.999
+      },
+      {
+        "at_sec": 26.75,
+        "source_minus_video_ms": 12,
+        "correlation": 0.999
+      }
+    ],
+    "Orbital Machines": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 12,
+        "correlation": 0.996
+      },
+      {
+        "at_sec": 14.0,
+        "source_minus_video_ms": 12,
+        "correlation": 0.995
+      },
+      {
+        "at_sec": 26.75,
+        "source_minus_video_ms": 12,
+        "correlation": 0.999
+      }
+    ],
+    "Material Collisions": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 12,
+        "correlation": 0.998
+      },
+      {
+        "at_sec": 14.0,
+        "source_minus_video_ms": 12,
+        "correlation": 0.994
+      },
+      {
+        "at_sec": 26.75,
+        "source_minus_video_ms": 12,
+        "correlation": 0.997
+      }
+    ]
+  }
+}

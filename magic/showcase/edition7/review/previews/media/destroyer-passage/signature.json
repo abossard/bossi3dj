@@ -1,0 +1,39 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternVoxel.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 0,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "394c8af06176d578be0ca0539f4993cebf7bc9440dad167e3cfc0a499c0c2fb7",
+    "after-travel": "09849f5ac04fa1cc63e65e0b7265c8409b2379917f0417b3903932da78557e57",
+    "film": "e9bf83c90705737d76905952b4644c3cff0cc0be63b0a13d8b6be769651168e0"
+  },
+  "opening": "media/destroyer-passage/signature-opening.jpg",
+  "keys": {
+    "opening": "aeb664fcb9cc394762939717b5263c6341805cd631685188155c7482d2427a8d",
+    "after-travel": "92d8429a5c1802029fabb2035215a7df37907652b8bdadff62d3937061b2cc3c",
+    "film": "3507ed9c8dc8d2f66086e0ef91b5043052cbaf1f34529d1961933a05a2734baf"
+  },
+  "after-travel": "media/destroyer-passage/signature-after-travel.jpg",
+  "film": "media/destroyer-passage/signature-motion.mp4"
+}

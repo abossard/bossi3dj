@@ -1,0 +1,124 @@
+{
+  "file": "Night Orchard.mp4",
+  "audio_streams": 0,
+  "segments": [
+    {
+      "cue": "Starter",
+      "decoded_frames": 288,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 3.249,
+      "max_mean_luma_jump": 0.396,
+      "audio_start_minus_video_ms": -23.66,
+      "new_frames": 288,
+      "repeats": 0,
+      "frames": 288,
+      "seconds_wall": 12.15
+    },
+    {
+      "cue": "Build",
+      "decoded_frames": 288,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 0.51,
+      "max_mean_luma_jump": 0.722,
+      "audio_start_minus_video_ms": -10.5,
+      "new_frames": 288,
+      "repeats": 0,
+      "frames": 288,
+      "seconds_wall": 12.07
+    },
+    {
+      "cue": "Peak",
+      "decoded_frames": 288,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 9.02,
+      "max_mean_luma_jump": 3.75,
+      "audio_start_minus_video_ms": -5.61,
+      "new_frames": 288,
+      "repeats": 0,
+      "frames": 288,
+      "seconds_wall": 12.13
+    },
+    {
+      "cue": "Release",
+      "decoded_frames": 288,
+      "longest_static_sec": 0.042,
+      "rgb_step_p95": 4.339,
+      "max_mean_luma_jump": 5.592,
+      "audio_start_minus_video_ms": -43.38,
+      "new_frames": 177,
+      "repeats": 111,
+      "frames": 288,
+      "seconds_wall": 12.11
+    }
+  ],
+  "local_audio_match": {
+    "Starter": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 24,
+        "correlation": 1.0
+      },
+      {
+        "at_sec": 6.0,
+        "source_minus_video_ms": 24,
+        "correlation": 1.0
+      },
+      {
+        "at_sec": 10.75,
+        "source_minus_video_ms": 24,
+        "correlation": 1.0
+      }
+    ],
+    "Build": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 10,
+        "correlation": 1.0
+      },
+      {
+        "at_sec": 6.0,
+        "source_minus_video_ms": 10,
+        "correlation": 0.999
+      },
+      {
+        "at_sec": 10.75,
+        "source_minus_video_ms": 10,
+        "correlation": 0.999
+      }
+    ],
+    "Peak": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 6,
+        "correlation": 0.992
+      },
+      {
+        "at_sec": 6.0,
+        "source_minus_video_ms": 6,
+        "correlation": 0.99
+      },
+      {
+        "at_sec": 10.75,
+        "source_minus_video_ms": 6,
+        "correlation": 0.989
+      }
+    ],
+    "Release": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 43,
+        "correlation": 0.999
+      },
+      {
+        "at_sec": 6.0,
+        "source_minus_video_ms": 43,
+        "correlation": 0.997
+      },
+      {
+        "at_sec": 10.75,
+        "source_minus_video_ms": 43,
+        "correlation": 0.999
+      }
+    ]
+  }
+}

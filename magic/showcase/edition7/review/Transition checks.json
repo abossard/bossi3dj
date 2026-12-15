@@ -1,0 +1,226 @@
+{
+  "pure_recolor_control": 0.0,
+  "route_matrix": {
+    "Signature": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.1788,
+          "Paper Comet",
+          "Porcelain Storm"
+        ],
+        [
+          0.2355,
+          "Velvet Radar",
+          "Porcelain Storm"
+        ],
+        [
+          0.2543,
+          "Paper Comet",
+          "Briar Causeway"
+        ],
+        [
+          0.269,
+          "Lantern Fair",
+          "Shadow Parade"
+        ],
+        [
+          0.2698,
+          "Mycelium Relay",
+          "Velvet Radar"
+        ],
+        [
+          0.2731,
+          "Velvet Radar",
+          "Disco Jungle"
+        ],
+        [
+          0.2777,
+          "Briar Causeway",
+          "Puppet Mill"
+        ],
+        [
+          0.2805,
+          "Paper Comet",
+          "Velvet Radar"
+        ]
+      ]
+    },
+    "Bird\u2019s-eye": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.2292,
+          "Clockwork Eclipse",
+          "Peak"
+        ],
+        [
+          0.2351,
+          "Asteroid Foundry",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.2434,
+          "Magnetar",
+          "Gravity Loom"
+        ],
+        [
+          0.2458,
+          "Singularity",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.2489,
+          "Lava Ballet",
+          "Peak"
+        ],
+        [
+          0.2579,
+          "Hyperdrive",
+          "Puppet Mill"
+        ],
+        [
+          0.2583,
+          "Asteroid Foundry",
+          "Lava Ballet"
+        ],
+        [
+          0.2617,
+          "Singularity",
+          "Reef Engine"
+        ]
+      ]
+    },
+    "Isometric": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.2567,
+          "Echo Sounding",
+          "Occultation Station"
+        ],
+        [
+          0.2671,
+          "Cloud City",
+          "Singularity"
+        ],
+        [
+          0.2782,
+          "Singularity",
+          "Ion Choir"
+        ],
+        [
+          0.2812,
+          "Cloud City",
+          "Dark Buildup"
+        ],
+        [
+          0.2819,
+          "Cloud City",
+          "Ion Choir"
+        ],
+        [
+          0.2912,
+          "Glass Hive",
+          "Ion Choir"
+        ],
+        [
+          0.2959,
+          "Porcelain Storm",
+          "Peak"
+        ],
+        [
+          0.2964,
+          "Occultation Station",
+          "Trench Run"
+        ]
+      ]
+    },
+    "Low perspective": {
+      "pairs": 528,
+      "closest": [
+        [
+          0.2467,
+          "Clockwork Eclipse",
+          "Peak"
+        ],
+        [
+          0.2581,
+          "Mycelium Relay",
+          "Paper Comet"
+        ],
+        [
+          0.2634,
+          "Clockwork Eclipse",
+          "Velvet Radar"
+        ],
+        [
+          0.2644,
+          "Destroyer Passage",
+          "Echo Sounding"
+        ],
+        [
+          0.269,
+          "Ring Shepherd",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.2718,
+          "Mycelium Relay",
+          "Clockwork Eclipse"
+        ],
+        [
+          0.2756,
+          "Clockwork Eclipse",
+          "Paper Comet"
+        ],
+        [
+          0.2789,
+          "Spore Fleet",
+          "Disco Jungle"
+        ]
+      ]
+    }
+  },
+  "camera_minima": {
+    "Destroyer Passage": 0.4359,
+    "Echo Sounding": 0.4146,
+    "Dune Freight": 0.3453,
+    "Occultation Station": 0.3579,
+    "Twin Suns": 0.3977,
+    "Trench Run": 0.3663,
+    "Hyperdrive": 0.383,
+    "Cloud City": 0.3588,
+    "Ring Shepherd": 0.4207,
+    "Solar Sail": 0.3724,
+    "Singularity": 0.3171,
+    "Magnetar": 0.378,
+    "Mycelium Relay": 0.3759,
+    "Reef Engine": 0.4134,
+    "Glass Hive": 0.4054,
+    "Spore Fleet": 0.3769,
+    "Asteroid Foundry": 0.4149,
+    "Gravity Loom": 0.3846,
+    "Ion Choir": 0.3398,
+    "Clockwork Eclipse": 0.3023,
+    "Lava Ballet": 0.3431,
+    "Paper Comet": 0.4043,
+    "Velvet Radar": 0.4028,
+    "Porcelain Storm": 0.3323,
+    "Disco Jungle": 0.3499,
+    "Dark Buildup": 0.3536,
+    "Peak": 0.348,
+    "Release": 0.3535,
+    "Lantern Fair": 0.3994,
+    "Briar Causeway": 0.3663,
+    "Puppet Mill": 0.3608,
+    "Shadow Parade": 0.3458,
+    "Bathyal Engine": 0.3608
+  },
+  "original_new": {
+    "Lantern Fair": 0.4288,
+    "Briar Causeway": 0.337,
+    "Puppet Mill": 0.3969,
+    "Shadow Parade": 0.6962
+  }
+}

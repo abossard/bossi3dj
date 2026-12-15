@@ -1,0 +1,80 @@
+{
+  "camera": {
+    "lensZoom": 0.5,
+    "lensX": 0.5,
+    "lensY": 0.5,
+    "lensRoll": 0.5
+  },
+  "controls": {
+    "motionClock": 7.6,
+    "TIME": 7.6,
+    "opposite": 0.73,
+    "detail": 0.55,
+    "shape": 0.5,
+    "bass": 0.29656509701858097,
+    "kick": 0.2943035529371549,
+    "snare": 0.20481206410029829,
+    "hats": 0.1413275625962596,
+    "energy": 0.58,
+    "width": 0.47,
+    "structure": 0.57
+  },
+  "render_size": [
+    480,
+    270
+  ],
+  "archive_mix": [
+    0,
+    0.5,
+    0.8,
+    0.9,
+    0.95,
+    1
+  ],
+  "compositor_sha256": "c36294ba3829e2bfd1c2a78d242555bbcd42f45ea93bfbd2b205c62d1a5df218",
+  "routes": {
+    "PaperComet": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        34.9968,
+        1.0404,
+        0.094,
+        0.0
+      ],
+      "midpoint_difference_from_original": 3.249,
+      "scene": "magic/showcase/edition4/shaders/PaperComet.fs",
+      "scene_sha256": "fa303924d391f4aa3030d89ddd5930e29b48d063c90eacdfae6946299e5809a4",
+      "partner": "magic/showcase/edition4/archive/PaperCometArchive.fs",
+      "partner_sha256": "d6a1b5df9f4ca4c42ea6998bfaa80891eb39f36efb9e93ec67b860bcd8cc9268",
+      "difference_between_levels": [
+        3.249,
+        30.922,
+        26.133,
+        12.995,
+        6.427
+      ]
+    },
+    "CloudCity": {
+      "endpoints_byte_identical": true,
+      "distance_to_archive_80_98_99_999": [
+        15.6326,
+        0.1863,
+        0.0367,
+        0.0
+      ],
+      "midpoint_difference_from_original": 7.263,
+      "scene": "magic/showcase/edition5/shaders/CloudCity.fs",
+      "scene_sha256": "74a81cac2ef9b4f30602e3095a96b2d7d72a059f3117934e307b5318443debdd",
+      "partner": "magic/showcase/edition5/archive/CloudCityArchive.fs",
+      "partner_sha256": "7c2847fe7448a6b1a230b6ceb770804f7a0bcdbb3dceebc9450f7e7b2bf86906",
+      "difference_between_levels": [
+        7.263,
+        6.395,
+        9.339,
+        4.74,
+        1.553
+      ]
+    }
+  },
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7"
+}

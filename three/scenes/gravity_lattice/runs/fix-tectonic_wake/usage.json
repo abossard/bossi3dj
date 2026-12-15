@@ -1,0 +1,141 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 1314024015000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 2853727
+    },
+    "cache_read": {
+      "tokenCount": 7219261
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 233078
+    }
+  },
+  "totalApiDurationMs": 2270126,
+  "sessionStartTime": "2026-12-02T13:34:45.506Z",
+  "codeChanges": {
+    "linesAdded": 2025,
+    "linesRemoved": 1637,
+    "filesModifiedCount": 2,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/tectonic_wake/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/tectonic_wake/concept.md"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 44,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 10072988,
+        "outputTokens": 233078,
+        "cacheReadTokens": 7219261,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 52024
+      },
+      "totalNanoAiu": 1314024015000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 2853727
+        },
+        "cache_read": {
+          "tokenCount": 7219261
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 233078
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 2270126,
+      "totalNanoAiu": 1314024015000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 44,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 10072988,
+            "outputTokens": 233078,
+            "cacheReadTokens": 7219261,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 52024
+          },
+          "totalNanoAiu": 1314024015000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 2853727
+            },
+            "cache_read": {
+              "tokenCount": 7219261
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 233078
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 44,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 10072988,
+          "outputTokens": 233078,
+          "cacheReadTokens": 7219261,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 52024
+        },
+        "totalNanoAiu": 1314024015000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 2853727
+          },
+          "cache_read": {
+            "tokenCount": 7219261
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 233078
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 356835,
+  "lastCallOutputTokens": 3128
+}

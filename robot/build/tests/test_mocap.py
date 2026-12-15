@@ -1,5 +1,6 @@
-"""Mocap Clips: the time map puts Anchors and Hits on beats, the ends blend into Key Poses or loop, travel comes out,
-planted feet hold still on the floor. No Blender.
+"""Mocap Clips at capture speed: the sync Hit lands on its beat, Segments fit the Clip, joins decay to zero without
+overshoot, travel spreads monotonically, planted feet are low and slow, poles turn smoothly, breathing vanishes at
+the ends. No Blender.
 Run: python3 -m unittest discover robot/build/tests"""
 import math
 import os
@@ -9,41 +10,40 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import mocap  # noqa: E402
 import moves  # noqa: E402
-import weight  # noqa: E402
-
-FPB = moves.frames_per_beat()
 
 
-class TimeMapTests(unittest.TestCase):
-    def test_anchors_land_on_their_beat(self):
+class LayoutTests(unittest.TestCase):
+    def test_sync_hit_on_its_beat(self):
         for clip in mocap.CLIPS.values():
-            for beat, src in clip.anchors:
-                with self.subTest(clip=clip.name, beat=beat):
-                    self.assertAlmostEqual(mocap.src_frame(clip, beat * FPB), src)
-
-    def test_time_runs_forward(self):
-        for clip in mocap.CLIPS.values():
-            seq = [mocap.src_frame(clip, f) for f in range(mocap.frames(clip))]
+            if clip.idle:
+                continue
+            hit, beat = clip.sync
             with self.subTest(clip=clip.name):
-                self.assertTrue(all(b > a for a, b in zip(seq, seq[1:])))
+                self.assertEqual(mocap.hit_frame(clip, clip.hits[hit]), moves.beat_frame(beat))
 
-    def test_hits_on_the_beat_of_their_anchor(self):
-        cases = [("mocap_flip_uppercut", 0, 5.0, 73), ("mocap_flip_uppercut", 1, 6.0, 87)]
-        for name, i, beat, frame in cases:
-            clip = mocap.CLIPS[name]
-            with self.subTest(clip=name, hit=i):
-                self.assertAlmostEqual(mocap.hits(clip)[i].beat, beat)
-                self.assertEqual(moves.beat_frame(mocap.hits(clip)[i].beat), frame)
-
-    def test_hits_hold_then_catch_up(self):
+    def test_segments_fit_with_room_to_settle(self):
         for clip in mocap.CLIPS.values():
-            src = mocap.warp(clip)
-            for h, limb, strength in mocap.stops(clip):
-                with self.subTest(clip=clip.name, frame=h):
-                    hold = src[h:h + weight.hold_frames(strength, limb) + 1]
-                    self.assertEqual(hold, [mocap.src_frame(clip, h)] * len(hold))
-            with self.subTest(clip=clip.name, end="last"):
-                self.assertAlmostEqual(src[-1], mocap.src_frame(clip, mocap.frames(clip) - 1))
+            with self.subTest(clip=clip.name):
+                self.assertGreaterEqual(mocap.layout(clip)[0], 0)
+                if clip.idle:
+                    self.assertEqual(clip.segments[0].frames, mocap.frames(clip))
+                else:
+                    self.assertGreaterEqual(mocap.tail(clip), mocap.TAIL_MIN)
+
+    def test_hits_inside_their_segment(self):
+        for clip in mocap.CLIPS.values():
+            for h in clip.hits:
+                seg = clip.segments[h.segment]
+                with self.subTest(clip=clip.name, src=h.src):
+                    self.assertTrue(seg.start <= h.src < seg.start + seg.frames)
+
+    def test_timeline_covers_the_clip_once(self):
+        for clip in mocap.CLIPS.values():
+            tl = mocap.timeline(clip)
+            with self.subTest(clip=clip.name):
+                self.assertEqual(len(tl), mocap.frames(clip))
+                self.assertEqual(sum(1 for k, _i in tl if 0 <= k < len(clip.segments)),
+                                 sum(s.frames for s in clip.segments))
 
     def test_variants_share_their_base_way(self):
         for clip in mocap.CLIPS.values():
@@ -51,78 +51,76 @@ class TimeMapTests(unittest.TestCase):
                 base = mocap.CLIPS[clip.variant_of]
                 with self.subTest(clip=clip.name):
                     self.assertIsNone(base.variant_of)
-                    self.assertEqual((clip.key_in, clip.key_out, clip.tier, clip.idle),
-                                     (base.key_in, base.key_out, base.tier, base.idle))
-                    self.assertNotEqual(clip.anchors, base.anchors)
+                    self.assertEqual((clip.key_in, clip.key_out, clip.tier, clip.idle, clip.beats),
+                                     (base.key_in, base.key_out, base.tier, base.idle, base.beats))
 
-    def test_clips_last_whole_bars(self):
-        for clip in mocap.CLIPS.values():
-            with self.subTest(clip=clip.name):
-                self.assertIn(clip.beats, (4, 8, 16))
-                self.assertEqual(clip.anchors[0][0], 0)
-                self.assertEqual(clip.anchors[-1][0], clip.beats)
-
-
-class EndTests(unittest.TestCase):
-    def test_key_weights(self):
-        clip = mocap.CLIPS["mocap_flip_uppercut"]
-        last = mocap.frames(clip) - 1
-        cases = [(0, (1.0, 0.0)), (round(FPB), (0.0, 0.0)), (last // 2, (0.0, 0.0)), (last, (0.0, 1.0))]
-        for frame, expected in cases:
-            with self.subTest(frame=frame):
-                for got, want in zip(mocap.key_weight(clip, frame), expected):
-                    self.assertAlmostEqual(got, want)
-
-    def test_loop_weights(self):
-        clip = mocap.CLIPS["mocap_idle"]
-        last = mocap.frames(clip) - 1
-        cases = [(0, 0.0), (last - mocap.LOOP_FRAMES, 0.0), (last, 1.0)]
-        for frame, want in cases:
-            with self.subTest(frame=frame):
-                self.assertAlmostEqual(mocap.loop_weight(clip, frame), want)
+    def test_source_frame_wraps_a_loop(self):
+        cases = [(mocap.Segment("x", 69, 58, 71), 0, 69), (mocap.Segment("x", 69, 58, 71), 3, 1),
+                 (mocap.Segment("x", 10, 20), 5, 15)]
+        for seg, i, want in cases:
+            with self.subTest(seg=seg, i=i):
+                self.assertEqual(mocap.source_frame(seg, i), want)
 
 
-def _walk(n, speed):
-    return [(0.0, -speed * f) for f in range(n)]
+class CurveTests(unittest.TestCase):
+    def test_decay_starts_at_offset_ends_at_zero(self):
+        cases = [(0.1, 0.0, 8), (0.1, 0.02, 8), (-0.05, -0.01, 12), (0.0, 0.03, 10)]
+        for x0, v0, T in cases:
+            with self.subTest(x0=x0, v0=v0):
+                self.assertAlmostEqual(mocap.decay(x0, v0, 0, T), x0)
+                self.assertAlmostEqual(mocap.decay(x0, v0, 1e-4, T) - x0, v0 * 1e-4, places=6)
+                self.assertEqual(mocap.decay(x0, v0, T, T), 0.0)
 
+    def test_decay_toward_zero_never_overshoots(self):
+        for x0, v0 in [(0.1, -0.05), (-0.2, 0.08)]:
+            with self.subTest(x0=x0, v0=v0):
+                vals = [mocap.decay(x0, v0, t / 4, 12) for t in range(49)]
+                self.assertTrue(all(v * x0 >= -1e-12 for v in vals))
 
-class TravelTests(unittest.TestCase):
-    def test_travel_comes_out(self):
-        cases = [("straight", _walk(30, 0.02)), ("still", [(0.1, 0.2)] * 10),
-                 ("there and back", [(0.0, -0.05 * min(f, 20 - f)) for f in range(21)])]
-        for name, path in cases:
-            off = mocap.travel_offsets(path)
-            with self.subTest(path=name):
-                self.assertEqual(len(off), len(path))
-                self.assertEqual(off[0], (0.0, 0.0))
-                end = (path[-1][0] + off[-1][0], path[-1][1] + off[-1][1])
-                self.assertAlmostEqual(math.dist(end, path[0]), 0.0)
-
-
-class FootLockTests(unittest.TestCase):
-    def test_plants(self):
-        z = moves.ANKLE_Z
-        cases = [("standing", [(0.1, 0.0, z + 0.01)] * 8, [True] * 8),
-                 ("lifted", [(0.1, 0.0, z + 0.2)] * 8, [False] * 8),
-                 ("sliding", [(0.1, -0.05 * f, z) for f in range(8)], [False] * 8),
-                 ("too short", [(0.1, 0.0, z + 0.3)] * 3 + [(0.1, 0.0, z)] * 2 + [(0.1, 0.0, z + 0.3)] * 3,
-                  [False] * 8)]
-        for name, ankles, want in cases:
+    def test_spread_rises_from_first_to_last(self):
+        cases = [("even", [1.0] * 40, 5, 30), ("flight", [0.25] * 10 + [1.0] * 5 + [0.25] * 25, 2, 35)]
+        for name, w, first, last in cases:
+            s = mocap.spread(w, first, last)
             with self.subTest(case=name):
-                self.assertEqual(mocap.plants(ankles), want)
+                self.assertEqual(s[first], 0.0)
+                self.assertAlmostEqual(s[last], 1.0)
+                self.assertTrue(all(b >= a for a, b in zip(s, s[1:])))
 
-    def test_locked_run_holds_on_the_floor(self):
-        z = moves.ANKLE_Z
-        jitter = [(0.1 + 0.003 * (f % 2), 0.002 * f, z + 0.02) for f in range(10)]
-        step = [(0.1, 0.02 + 0.08 * f, z + 0.15) for f in range(1, 6)]
-        ankles, weights = mocap.lock_feet(jitter + step)
-        for f in range(10):
-            with self.subTest(frame=f):
-                self.assertEqual(weights[f], 1.0)
-                self.assertEqual(ankles[f], ankles[0])
-                self.assertAlmostEqual(ankles[f][2], z)
-        self.assertEqual(weights[-1], 0.0)
-        self.assertEqual(ankles[-1], step[-1])
+    def test_planted_is_low_and_slow(self):
+        cases = [("standing", 0.018, 0.001, True), ("lifted", 0.06, 0.001, False),
+                 ("skimming", 0.025, 0.08, False), ("shuffling", 0.02, 0.015, True)]
+        for name, z, v, want in cases:
+            with self.subTest(case=name):
+                self.assertEqual(mocap.planted([z], [v]), [want])
+
+    def test_step_lifts_before_it_travels(self):
+        h, lift = mocap.step_curve(1 / 7)
+        self.assertEqual(h, 0.0)
+        self.assertGreater(lift, 0.4)
+        self.assertAlmostEqual(mocap.step_curve(1.0)[0], 1.0)
+
+    def test_breath_rests_at_the_ends(self):
+        for n, cyc in [(58, 1), (116, 2)]:
+            with self.subTest(n=n):
+                self.assertAlmostEqual(mocap.breath(0, n, cyc), 0.0)
+                self.assertAlmostEqual(mocap.breath(n - 1, n, cyc), 0.0)
+                self.assertAlmostEqual(max(mocap.breath(f, n, cyc) for f in range(n)), 1.0, places=2)
+
+
+class PoleTests(unittest.TestCase):
+    def test_turns_smoothly_square_to_the_axis(self):
+        n = 20
+        axes = [(0.0, 0.0, 1.0)] * n
+        dirs = [(1.0, 0.0, 0.0)] * 10 + [(-1.0, 0.0, 0.0)] * 10       # a pole pop
+        out = mocap.smooth_dirs(dirs, [0.1] * n, axes, pinned=(0, n - 1))
+        lim = mocap.SWIVEL_MAX_DEG + 1e-6
+        self.assertEqual(out[0], dirs[0])
+        self.assertEqual(out[-1], dirs[-1])
+        for a, b in zip(out, out[1:]):
+            with self.subTest(frame=out.index(b)):
+                self.assertLessEqual(math.degrees(math.acos(max(-1.0, min(1.0, sum(x * y for x, y in zip(a, b)))))),
+                                     lim)
+                self.assertAlmostEqual(b[2], 0.0)
 
 
 if __name__ == "__main__":

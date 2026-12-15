@@ -1,0 +1,37 @@
+[kit-conformance 20:22:33] (a) Running host Check all on 'swarm' (60 Hz burst + steady)...
+[kit-conformance 20:23:29] (a) Running external syphon_probe sweep on 'swarm'...
+[kit-conformance 20:24:55] (b) Replaying /docs/port/osc/three_show__synthetic_sim.jsonl.gz at rate=10.0x on 'swarm'...
+[kit-conformance 20:25:09] (c) Running same-frame 1 -> 0 pulse conformance on 'swarm'...
+{
+  "scene": "swarm",
+  "out": "three/scenes/swarm/runs/verify-build/kit-conformance.json",
+  "pass": true,
+  "sweep_counts": {
+    "total": 17,
+    "kit_control": 1,
+    "scene_effect": 16,
+    "scene_no_effect": 0,
+    "syphon_direct_effect": 16,
+    "host_check_effect": 16
+  },
+  "sweep_pass": true,
+  "replay_pass": true,
+  "replay_triggers": {
+    "/vj/drop": {
+      "expected_hits": 5,
+      "observed_hits": 5,
+      "match": true
+    },
+    "/vj/shock": {
+      "expected_hits": 38,
+      "observed_hits": 38,
+      "match": true
+    },
+    "/vj/hit": {
+      "expected_hits": 0,
+      "observed_hits": 0,
+      "match": true
+    }
+  },
+  "pulse_pass": true
+}

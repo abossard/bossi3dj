@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternQuarry.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 3,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "9eccdc861b9909ef1ad6239dc33ac980eaa6b1dcaecb73bd87153e4a74a9e889",
+    "after-travel": "8a7b558aa637873e3d936eb17b613fa92c22ea6319c309ea9535ab9100fa8a36"
+  },
+  "opening": "media/porcelain-storm/signature-opening.jpg",
+  "keys": {
+    "opening": "ad507bb59fa0c6b92c836e331a850247b64f4fe521a8e1d9594acb43c981cea0",
+    "after-travel": "a81fa89599f7b5240151144c3217353de5cf5bc88670c5f7853c6f03b9b38a6d"
+  },
+  "after-travel": "media/porcelain-storm/signature-after-travel.jpg"
+}

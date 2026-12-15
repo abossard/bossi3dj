@@ -1,0 +1,87 @@
+{
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "frame_size": [
+    480,
+    270
+  ],
+  "seed_check_clock": 6.2,
+  "boundary_delta_clock": 0.024,
+  "scope": "Geometry and materials before the program lens; all audio and performer controls held.",
+  "scenes": {
+    "Echo Sounding": {
+      "shader_sha256": "9367597fc78b83d78e7cca76adffeb75601330c7a7a14c05abb00ef56cc59185",
+      "long_clock_quarter_step_rgb": 10.4547,
+      "seed_lattice_boundary_rgb": 0.1554,
+      "fresh_seed_rgb": 19.4801,
+      "seed_changed_pixel_share_gt8": 0.46914,
+      "same_seed_and_clock_identical": true,
+      "same_seed_rgb": 0.0,
+      "repeat_max_channel_error": 0,
+      "to_1803_rgb": 30.8174,
+      "to_999990_rgb": 31.6509,
+      "boundary_clock": 102.9412,
+      "boundary_step_rgb": 2.5723,
+      "long_clock_lit_share": 1.0
+    },
+    "Destroyer Passage": {
+      "shader_sha256": "8d005e827bb5dd795eb1638ff00fe64acd0f57edca1414ab8cd8e7c74f379031",
+      "long_clock_quarter_step_rgb": 0.5254,
+      "seed_lattice_boundary_rgb": 0.0,
+      "fresh_seed_rgb": 1.6554,
+      "seed_changed_pixel_share_gt8": 0.11829,
+      "same_seed_and_clock_identical": true,
+      "same_seed_rgb": 0.0,
+      "repeat_max_channel_error": 0,
+      "to_1803_rgb": 42.6305,
+      "to_999990_rgb": 37.8635,
+      "boundary_clock": 19.2308,
+      "boundary_step_rgb": 0.1702,
+      "long_clock_lit_share": 0.7155
+    },
+    "Dune Freight": {
+      "shader_sha256": "692b8eb216b6c0ae5c90a06f62da46bc5565eec5a78e6e92cf3981c8de5424f8",
+      "long_clock_quarter_step_rgb": 12.3173,
+      "seed_lattice_boundary_rgb": 0.0007,
+      "fresh_seed_rgb": 11.3455,
+      "seed_changed_pixel_share_gt8": 0.32688,
+      "same_seed_and_clock_identical": true,
+      "same_seed_rgb": 0.0,
+      "repeat_max_channel_error": 0,
+      "to_1803_rgb": 41.1756,
+      "to_999990_rgb": 43.8977,
+      "boundary_clock": 10.8122,
+      "boundary_step_rgb": 5.1305,
+      "long_clock_lit_share": 0.99962
+    },
+    "Occultation Station": {
+      "shader_sha256": "8f412be97e310d6aeac4f96b7395c38f92fa87bb5ec72791925bce02fd898e19",
+      "long_clock_quarter_step_rgb": 3.1678,
+      "seed_lattice_boundary_rgb": 0.0486,
+      "fresh_seed_rgb": 2.325,
+      "seed_changed_pixel_share_gt8": 0.06727,
+      "same_seed_and_clock_identical": true,
+      "same_seed_rgb": 0.0,
+      "repeat_max_channel_error": 0,
+      "to_1803_rgb": 10.9379,
+      "to_999990_rgb": 7.5769,
+      "boundary_clock": 16.3666,
+      "boundary_step_rgb": 0.6018,
+      "long_clock_lit_share": 1.0
+    },
+    "Bathyal Engine": {
+      "shader_sha256": "5cbc366dc6b698938a2c97e0c32820829ba68cef406a104f2fbc0f2d9ffd2961",
+      "long_clock_quarter_step_rgb": 8.1665,
+      "seed_lattice_boundary_rgb": 0.2547,
+      "fresh_seed_rgb": 16.7946,
+      "seed_changed_pixel_share_gt8": 0.46589,
+      "same_seed_and_clock_identical": true,
+      "same_seed_rgb": 0.0,
+      "repeat_max_channel_error": 0,
+      "to_1803_rgb": 23.7594,
+      "to_999990_rgb": 24.1179,
+      "boundary_clock": 20.4082,
+      "boundary_step_rgb": 2.6354,
+      "long_clock_lit_share": 0.99905
+    }
+  }
+}

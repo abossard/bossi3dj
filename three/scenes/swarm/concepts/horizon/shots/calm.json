@@ -1,0 +1,25 @@
+{
+ "state": "calm",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.75,
+  "msPerFrame": 5.535,
+  "p50Ms": 4.7,
+  "p95Ms": 8.3,
+  "maxMs": 50.3,
+  "gpuRenderMs": 39.885,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 14,
+  "switchCompileMs": 8.6,
+  "state": "calm",
+  "captureTime": 8.65,
+  "inclinationDeg": 26.027,
+  "camRadius": 19.706,
+  "activeShocks": 0
+ },
+ "errors": []
+}

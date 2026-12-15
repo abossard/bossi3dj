@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternQuarry.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 4,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 4,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "2085dced3c23554659452d5e63e4832f9562fcd59b2456b6860cd7dd6c86fca6",
+    "after-travel": "a8251271c444662779ab1a03437d917db563fbe4a4f1552e87f3a3ce3ef77f8f"
+  },
+  "opening": "media/disco-jungle/signature-opening.jpg",
+  "keys": {
+    "opening": "2363665da09fa435fc900245e0d790fff93376b22407accc2a4927a18a9b7528",
+    "after-travel": "26cd698dedce951da50b8881360502f518a506f220404ad41d1994e561dfe6d8"
+  },
+  "after-travel": "media/disco-jungle/signature-after-travel.jpg"
+}

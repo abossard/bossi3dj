@@ -1,0 +1,30 @@
+✔ contract parity: controls.js DEFAULTS match all 17 osc/contract.json swarm+core rows (1.070166ms)
+✔ continuous row /vj/level responds monotonically across 0..1 with no dead zone (4.794708ms)
+✔ continuous row /vj/bass responds monotonically across 0..1 with no dead zone (2.935875ms)
+✔ continuous row /vj/beat responds monotonically across 0..1 with no dead zone (2.532709ms)
+✔ continuous row /vj/intensity responds monotonically across 0..1 with no dead zone (1.095417ms)
+✔ continuous row /vj/strobe responds monotonically across 0..1 with no dead zone (2.862625ms)
+✔ continuous row /vj/energy responds monotonically across 0..1 with no dead zone (1.590541ms)
+✔ continuous row /vj/build responds monotonically across 0..1 with no dead zone (2.498583ms)
+✔ continuous row /vj/breakdown responds monotonically across 0..1 with no dead zone (2.569959ms)
+✔ continuous row /vj/drop_env responds monotonically across 0..1 with no dead zone (2.663041ms)
+✔ continuous row /vj/orbit responds monotonically across 0..1 with no dead zone (1.253042ms)
+✔ continuous row /vj/sun_angle responds monotonically across 0..1 with no dead zone (1.221792ms)
+✔ remapIntensity is strictly monotonic across [0, 1] with zero dead zone (0.086208ms)
+✔ /vj/hue smooths along shortest unit-circle arc across 0.99 -> 0.01 seam (0.376708ms)
+✔ /vj/beat float rising-edge detection spawns traveling wave and decays without f.hits.beat (0.405708ms)
+✔ multi-edge triggers (/vj/shock, /vj/hit, /vj/drop) accumulate and populate 4-slot shock buffer (2.27575ms)
+✔ seizure-safe /vj/strobe caps flashes to <= 3 per any 1.0 s sliding window under worst-case pulsing (1.835959ms)
+✔ /vj/cam shots 0..5 produce distinct framings and compose safely with /vj/orbit 0..1 (0.250125ms)
+✔ /vj/sun_angle rotates sun cleanly from backlit eclipse (0) to wide lit side (1) (0.104417ms)
+✔ fixed-substep integration converges identically across 30/60/120 Hz and dt=0.1 s hitches (1.809208ms)
+✔ idle mode activates gently during 30 s silence without overriding held non-default controls (6.564083ms)
+✔ flat JS heap across 10,000 ticks (zero hot-path allocations) (54.659334ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 151.906833

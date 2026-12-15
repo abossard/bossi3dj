@@ -6,7 +6,7 @@ SCENE   ?= planet
 BLEND_planet = $(SCENES)/synthwave_planet.blend
 BLEND_island = $(SCENES)/synthwave_pyramids.blend
 
-.PHONY: help status lab test cache-prune magic-test osc-test blender-test robot-test osc-sync qlc-fixture qlc-install osc-sweep godot-test godot-smoke godot-check godot-page-test godot-capture godot-look godot-framing godot-hitch godot-warmup godot-ablate godot-cost godot-climb-light godot-grock-detail godot-fps godot-readme-pics godot-model-cost godot-models godot-wanderer-motion godot-wanderer-read godot-colossus-rig godot-shake-clips godot-shake-osc godot-import godot-lint \
+.PHONY: orchard-studio orchard-handbook help status lab test cache-prune magic-test osc-test blender-test robot-test osc-sync qlc-fixture qlc-install osc-sweep godot-test godot-smoke godot-check godot-page-test godot-capture godot-look godot-framing godot-hitch godot-warmup godot-ablate godot-cost godot-climb-light godot-grock-detail godot-fps godot-readme-pics godot-model-cost godot-models godot-wanderer-motion godot-wanderer-read godot-colossus-rig godot-shake-clips godot-shake-osc godot-import godot-lint \
         godot-open godot-kill blender-open blender-kill blender-check blender-prepare blender-rebuild blender-paths magic-build venv verify robot-render
 
 # Blender and Godot share one GPU: a live window of one refuses to start while the other runs.
@@ -14,6 +14,8 @@ BLENDER_RUNS   = pgrep -f "Blender.app/Contents/MacOS/Blender" >/dev/null
 GODOT_GUI_RUNS = pgrep -lf "Godot_mono.app/Contents/MacOS/Godot" | grep -v -e "--headless" >/dev/null
 
 help:
+	@echo "  orchard-studio    play the Outer Rim scenes outside Magic (STUDIO=magic/showcase/edition4/studio.json for IV)"
+	@echo "  orchard-handbook  regenerate the offline Night Orchard VI handbook and cached video excerpts"
 	@echo "bossi3dj: Magic -> OSC -> Blender scene + Godot scene -> Syphon -> Magic"
 	@echo ""
 	@echo "  studio            prepare shows, review renders and check bundles on http://127.0.0.1:8770"
@@ -25,7 +27,7 @@ help:
 	@echo "  osc-test          contract table, CONTROLS.md and sweep tests"
 	@echo "  blender-test      the bridge's wire-to-scene scaling, without Blender"
 	@echo "  robot-test        Robot Manifest, Clip Graph, Magic generator and Move build tests, without Blender or Magic"
-	@echo "  magic-build       regenerate magic/projects/*.magic from the generators (synthwave_pyramids for Blender, show for both scenes), then the generated tables of docs/handbook.md"
+	@echo "  magic-build       rebuild the scene projects, EDM analysis, Night Orchard projects and handbook tables"
 	@echo "  osc-sync          rewrite the CONTROLS.md table and the bridge's SCALES block from osc/contract.json"
 	@echo "  qlc-fixture       write the QLC+ fixture and workspace (qlc/) for Art-Net and the channel table in docs/artnet-qlc.md from the contract"
 	@echo "  qlc-install       copy the fixture into QLC+'s user fixtures folder (~/Library/Application Support/QLC+/Fixtures); prints what it did, never starts QLC+"
@@ -114,10 +116,38 @@ qlc-install:
 osc-sweep:
 	python3 osc/sweep.py $(ARGS)
 
+STUDIO ?= magic/showcase/edition5/studio.json
+orchard-studio:
+	python3 tools/isf_studio.py "$(STUDIO)"
+
+orchard-handbook:
+	.venv/bin/python tools/orchard_handbook.py $(HANDBOOK_ARGS)
+
 magic-build:
 	python3 magic/synthwave_magic.py
 	python3 magic/show_magic.py
 	python3 magic/edm_analysis_magic.py
+	python3 magic/night_orchard.py
+	python3 magic/night_orchard.py --midimix
+	python3 magic/night_orchard.py --midimix --bridge
+	python3 magic/night_orchard.py --edition 2
+	python3 magic/night_orchard.py --edition 2 --midimix
+	python3 magic/night_orchard.py --edition 2 --midimix --bridge
+	python3 magic/night_orchard.py --edition 3
+	python3 magic/night_orchard.py --edition 3 --midimix
+	python3 magic/night_orchard.py --edition 3 --midimix --bridge
+	python3 magic/night_orchard.py --edition 4
+	python3 magic/night_orchard.py --edition 4 --midimix
+	python3 magic/night_orchard.py --edition 4 --midimix --bridge
+	python3 magic/night_orchard.py --edition 5
+	python3 magic/night_orchard.py --edition 5 --midimix
+	python3 magic/night_orchard.py --edition 5 --midimix --bridge
+	python3 magic/night_orchard.py --edition 6
+	python3 magic/night_orchard.py --edition 6 --midimix
+	python3 magic/night_orchard.py --edition 6 --midimix --bridge
+	python3 magic/night_orchard.py --edition 7
+	python3 magic/night_orchard.py --edition 7 --midimix
+	python3 magic/night_orchard.py --edition 7 --midimix --bridge
 	python3 magic/magic_manual.py sync
 
 godot-test:

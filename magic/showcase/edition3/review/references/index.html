@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Orchard III · Reference comparison</title>
+<style>
+:root { color-scheme: dark; font: 16px/1.5 "Helvetica Neue", system-ui, sans-serif; background: #101213; color: #f0eee7; }
+* { box-sizing: border-box; }
+body { max-width: 1460px; margin: 0 auto; padding: 30px clamp(15px, 3.3vw, 58px) 70px; }
+header { margin-bottom: 24px; }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2 { font-family: "Iowan Old Style", Georgia, serif; font-weight: 500; line-height: 1.1; }
+h1 { font-size: clamp(32px, 4.6vw, 64px); letter-spacing: -.038em; }
+header p { margin-top: 10px; color: #c4c5be; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; }
+a { color: #e6cd95; text-underline-offset: .22em; }
+section { padding: 25px 0 30px; border-top: 1px solid #404343; scroll-margin-top: 16px; }
+h2 { font-size: clamp(25px, 2.7vw, 39px); margin-bottom: 15px; }
+.pair { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(8px, 1.6vw, 24px); }
+figure { min-width: 0; }
+figcaption { padding-bottom: 8px; }
+.role { color: #b9bcb4; font-size: .8rem; display: block; }
+h3 { font-size: clamp(16px, 1.6vw, 23px); font-weight: 500; line-height: 1.2; }
+.media { aspect-ratio: 16/9; width: 100%; overflow: hidden; background: #090a0a; display: grid; place-items: center; }
+.media img, .media video, .media iframe { display: block; grid-area: 1/1; width: 100%; height: 100%; min-height: 0; object-fit: contain; border: 0; }
+.media .missing { max-width: 80%; text-align: center; }
+button { font: inherit; font-size: .9rem; padding: 4px 9px; background: #252928; border: 1px solid #515651; color: inherit; border-radius: 3px; cursor: pointer; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 13px; margin-top: 8px; font-size: .87rem; color: #b9bcb4; }
+.note { max-width: 87ch; color: #dbddd5; margin-top: 16px; }
+button:focus-visible, a:focus-visible { outline: 2px solid #f6ce86; outline-offset: 3px; }
+@media (max-width: 780px) { .pair {grid-template-columns:repeat(2,minmax(0,1fr))} .pair figure:first-child {grid-column:1/-1} body { padding-inline: 10px; }.actions { font-size: .77rem; }.role { font-size: .72rem; } h3 { min-height: 2.5em; }.note { font-size: .9rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Night Orchard III</h1>
+  <p>Artist reference and two editions of each chapter, captured from Magic. Play either show clip to run the two takes together. <a href="../Performance%20studies.mp4">Play the four new studies</a></p>
+  <nav aria-label="Comparisons"><a href="#fold">The fold</a><a href="#hall">The architecture</a><a href="#colony">The colony</a><a href="#bell">The bell</a><a href="#drop">The water bead</a></nav>
+</header>
+<main id="pairs"></main>
+<script>
+const examples = [
+  {
+    id: "fold", title: "How a fold makes depth", ref: "Chromos", credit: "Andy Lomas and Max Cooper · film poster",
+    image: "https://i.vimeocdn.com/video/635178991-98778f2a86bf419aef2675f8de1a4b101f995bb09ebc7c48f47aa9d408217b2d-d_2400?region=us",
+    alt: "White loops at the outer edges recede into a dense, dark tangle around an opening.",
+    url: "https://vimeo.com/217857104", player: "https://player.vimeo.com/video/217857104",
+    scene: "Torsion", still: "torsion", stamp: "18.25", start: 18, end: 22.5,
+    note: "Follow the near strands across the hollow and into the finer crossings. Fold uses an original three-dimensional sculpture and its ray-traced shadows. The live shot moves through sixteen depth intervals. The reference reveals finer knots in the distance."
+  },
+  {
+    id: "hall", title: "How light gives architecture scale", ref: "Amon Tobin · ISAM Live", credit: "V Squared Labs, Leviathan and Vita Motus · Xite Labs stage photograph",
+    image: "https://xitelabs.com/wp-content/uploads/2026/11/amontobin_isam2_f.jpg",
+    alt: "Bright white bands wrap a staggered cluster of physical blocks. Large areas of the stage disappear into black.",
+    url: "https://xitelabs.com/work/amon-tobin/", player: "https://www.youtube.com/embed/kYYuItogriE",
+    scene: "Sluice Hall", still: "hall", stamp: "9.25", start: 9, end: 13.5,
+    note: "Relief takes the camera outside the sluice. Follow the ivory drawing around the projecting plywood block and into its shadow. The comparison with ISAM is about what stays visible across the whole stage when its darkest tiers disappear."
+  },
+  {
+    id: "colony", title: "How much life fits between the subjects?", ref: "Order From Chaos", credit: "Maxime Causeret · image from his production study for Max Cooper’s film",
+    image: "https://static.wixstatic.com/media/7f056e_1b3998f324254a9794180dd05e00e102~mv2.png",
+    alt: "Green, violet and cyan organisms extend long, curled filaments over a dimmer field of tiny cellular shapes.",
+    url: "https://www.gridmarkets.com/maxime-causeret", player: "https://player.vimeo.com/video/196269431",
+    scene: "Night Bloom", still: "swimmers", stamp: "33.50", start: 31.25, end: 36,
+    note: "Watch the interval between the lead bell and the lower colony. The comparison is about how many different scales of movement are visible there during the same underwater phrase."
+  },
+  {
+    id: "bell", title: "What makes a bell look translucent?", ref: "Moon Jelly Cam", credit: "Monterey Bay Aquarium · official camera poster",
+    image: "https://i.ytimg.com/vi/zL68biE6wAs/maxresdefault.jpg",
+    alt: "Overlapping blue-white moon jellies, with broad milky bells and fine fringe along the curled rims.",
+    url: "https://www.montereybayaquarium.org/cams-videos/live-cams/moon-jelly-cam", player: "https://www.youtube.com/embed/zL68biE6wAs",
+    scene: "Night Bloom", still: "bell", stamp: "35.75", start: 32.5, end: 36,
+    note: "The pale loops within Aurelia are the four horseshoe-shaped organs of a moon jelly. Follow the rolled rim into violet shadow and compare it with the irregular lip in the aquarium photograph. The two performances use separate camera moves."
+  },
+  {
+    id: "drop", title: "Where the bead meets the plant", ref: "Terracotta Drosera 2k", credit: "Biolapse · film poster",
+    image: "https://i.vimeocdn.com/video/692223751-04fee2470534255380b8cfb36bbf27c9ad3303989be82131da1007e923827904-d_640?region=us",
+    alt: "Fine red hairs tipped with transparent beads surround narrow green sundew leaves.",
+    url: "https://vimeo.com/262848171", player: "https://player.vimeo.com/video/262848171",
+    scene: "Heliconia", still: "heliconia", stamp: "1.50", start: 0, end: 2.75,
+    note: "The earlier heliconia holds one large drop on its lip. The new sundew has several ranks of glands, from the short hairs along the blade to long curved tentacles. Compare the white glints, the colour inside each bead and the focus as the blade bends."
+  }
+];
+
+// The macro performance is a separate take on the same track excerpts.
+const studies = {
+  fold: {file:"fold", name:"Fold", cue:"The Pull"},
+  hall: {file:"relief", name:"Relief", cue:"Your Mind"},
+  bell: {file:"aurelia", name:"Aurelia", cue:"Renaissance"},
+  drop: {file:"sundew", name:"Drosera", cue:"Stayin Alive"}
+};
+const main = document.querySelector("main");
+for (const look of examples) {
+  const study = studies[look.id];
+  const section = document.createElement("section");
+  section.id = look.id;
+  section.innerHTML = `
+    <h2>${look.title}</h2>
+    <div class="pair">
+      <figure>
+        <figcaption><span class="role">Reference</span><h3>${look.ref}</h3></figcaption>
+        <div class="media ref"></div>
+        <div class="actions"><span>${look.credit}</span><a class="original" target="_blank" rel="noopener">Open original ↗</a></div>
+      </figure>
+      <figure>
+        <figcaption><span class="role">Night Orchard II</span><h3>${look.scene}</h3></figcaption>
+        <div class="media"><video class="previous" playsinline muted preload="none" controls></video></div>
+        <div class="actions">Syphon frame · ${look.stamp} s &nbsp; / &nbsp; Cue · ${look.start}–${look.end} s</div>
+      </figure>
+      <figure>
+        <figcaption><span class="role">Night Orchard III</span><h3>${study ? study.name : look.scene}</h3></figcaption>
+        <div class="media"><video class="current" playsinline muted preload="none" controls></video></div>
+        <div class="actions">${study ? "Macro performance · " + study.cue + " · first 4.5 s" : "Syphon frame · " + look.stamp + " s"}</div>
+      </figure>
+    </div>
+    <p class="note"></p>`;
+  main.append(section);
+  section.querySelector(".note").textContent = look.note;
+  section.querySelector(".original").href = look.url;
+  const ref = section.querySelector(".ref");
+  function showStill() {
+    const img = document.createElement("img");
+    img.src = look.image;
+    img.alt = look.alt;
+    img.onerror = () => {
+      const a = document.createElement("a");
+      a.className = "missing";
+      a.href = look.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Open the reference at its source ↗";
+      ref.replaceChildren(a);
+    };
+    ref.replaceChildren(img);
+  }
+  showStill();
+  if (look.player) {
+    const toggle = document.createElement("button");
+    toggle.textContent = "Show reference player";
+    toggle.onclick = () => {
+      if (ref.querySelector("iframe")) {
+        showStill();
+        toggle.textContent = "Show reference player";
+      } else {
+        const player = document.createElement("iframe");
+        player.title = look.ref + " · official player";
+        player.src = look.player;
+        player.allow = "fullscreen; picture-in-picture";
+        player.allowFullscreen = true;
+        ref.replaceChildren(player);
+        toggle.textContent = "Back to still";
+      }
+    };
+    section.querySelector(".actions").append(toggle);
+  }
+  const videos = [...section.querySelectorAll("video")];
+  const pendingSeeks = new WeakMap();
+  const automaticPlay = new WeakSet();
+  let leader = null;
+  function follow(leader, partner) {
+    const time = leader.currentTime;
+    const target = Number.isFinite(partner.duration) ? Math.min(time, partner.duration) : time;
+    if (Math.abs(partner.currentTime - target) > 0.12) {
+      pendingSeeks.set(partner, target);
+      partner.currentTime = target;
+    }
+    // The shorter take holds its last frame until the longer take ends.
+    const atEnd = Number.isFinite(partner.duration) && target >= partner.duration - 0.015;
+    if (!leader.paused && partner.paused && !atEnd) {
+      automaticPlay.add(partner);
+      partner.play().catch(() => automaticPlay.delete(partner));
+    }
+  }
+  for (const clip of videos) {
+    const before = clip.classList.contains("previous");
+    const base = before ? "../../../edition2/review/references/" : "./";
+    clip.setAttribute("aria-label", before ? look.scene + " edition two" : (study?.name || look.scene) + " edition three");
+    const stem = !before && study ? study.file : look.still;
+    clip.poster = base + stem + ".jpg";
+    clip.src = base + stem + ".mp4";
+    clip.addEventListener("play", () => {
+      if (automaticPlay.delete(clip)) return;
+      leader = clip;
+      for (const other of main.querySelectorAll("video")) {
+        if (other === clip) continue;
+        if (!section.contains(other)) other.pause();
+        else follow(clip, other);
+      }
+    });
+    clip.addEventListener("playing", () => {
+      if (leader && leader !== clip && !leader.paused) follow(leader, clip);
+    });
+    clip.addEventListener("timeupdate", () => {
+      if (leader !== clip || clip.paused) return;
+      for (const other of videos) if (other !== clip && !other.paused && !other.seeking) follow(clip, other);
+    });
+    clip.addEventListener("pause", () => {
+      if (clip.ended) return;
+      leader = null;
+      for (const other of videos) if (!other.paused) other.pause();
+    });
+    clip.addEventListener("seeked", () => {
+      const target = pendingSeeks.get(clip);
+      pendingSeeks.delete(clip);
+      if (target !== undefined && Math.abs(clip.currentTime-target) < 0.15) return;
+      if (!clip.paused) leader = clip;
+      for (const other of videos) if (other !== clip) follow(clip, other);
+    });
+  }
+}
+</script>
+</body>
+</html>

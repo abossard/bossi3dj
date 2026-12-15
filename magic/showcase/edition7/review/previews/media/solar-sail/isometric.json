@@ -1,0 +1,51 @@
+{
+  "title": "Isometric",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsSolarSail.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsSolarSail.fs": "f46a595f31713ad888fd3de051e7000245c1bfbeeec220575afc068180d7495e",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 2,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 2,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "8384cd9a63aa141404347a3465c2be6fa97c762538b373de165d409781eadec6",
+    "after-travel": "38e7a83fd9c6da1fd02aa3181ea0242311850483838b995959455f9f3f9364da",
+    "film": "b67c40c4cb8f664ba16af9d27213e5ce18c51f72c7315c2ef38aab83caba53dd"
+  },
+  "opening": "media/solar-sail/isometric-opening.jpg",
+  "keys": {
+    "opening": "ff319b72c61292bf5f000cb7ef317f0a2d11f33a2fe8644442c17654f819fdaa",
+    "after-travel": "481db40cc590f38f2811594fbcd04ebfd6ee07528d7799e64db6d374b559daf0",
+    "film": "877f9bca78f8bb20da91d106707c4b6b598d2a31e1ce53059729738767ffd659"
+  },
+  "after-travel": "media/solar-sail/isometric-after-travel.jpg",
+  "film": "media/solar-sail/isometric-motion.mp4"
+}

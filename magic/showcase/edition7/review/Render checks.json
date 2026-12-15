@@ -1,0 +1,2697 @@
+{
+  "renderer": "Apple M1 Max / 2.1 Metal - 91.7",
+  "resolution": [
+    320,
+    180
+  ],
+  "routes": {
+    "Destroyer Passage": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            23.083,
+            22.396,
+            22.644
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 63.73,
+              "p95_minus_p05": 85.03,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 65.84,
+              "p95_minus_p05": 80.31,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 56.95,
+              "p95_minus_p05": 50.03,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 25.559,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.1107,
+          "debris": 0.1696,
+          "travel": 6.609,
+          "audio": 1.234,
+          "exact_hold": true,
+          "subpixel_detail": 2.818,
+          "focus": 4.789,
+          "new_world_distances": [
+            22.965,
+            22.94,
+            19.516
+          ],
+          "late_continuity": 0.75
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 109.45,
+          "p95_minus_p05": 91.84,
+          "lit_share": 1.0,
+          "white_share": 0.0063,
+          "opposite": 41.331,
+          "zoom": 20.284,
+          "travel": 18.25,
+          "audio": 6.436,
+          "burst_share": 0.0805,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Echo Sounding": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            21.905,
+            20.391,
+            20.523
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 60.25,
+              "p95_minus_p05": 81.17,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 66.18,
+              "p95_minus_p05": 85.04,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 60.26,
+              "p95_minus_p05": 53.02,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 22.714,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0954,
+          "debris": 0.1643,
+          "travel": 5.09,
+          "audio": 0.732,
+          "exact_hold": true,
+          "new_world_distances": [
+            17.365,
+            15.415,
+            17.854
+          ],
+          "late_continuity": 0.891
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 133.06,
+          "p95_minus_p05": 112.58,
+          "lit_share": 1.0,
+          "white_share": 0.0002,
+          "opposite": 37.542,
+          "zoom": 22.13,
+          "travel": 21.002,
+          "audio": 10.998,
+          "burst_share": 0.0533,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Dune Freight": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            19.636,
+            21.164,
+            22.114
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 54.07,
+              "p95_minus_p05": 86.91,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 56.61,
+              "p95_minus_p05": 74.4,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 47.1,
+              "p95_minus_p05": 57.41,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 22.312,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.1074,
+          "debris": 0.1515,
+          "travel": 5.007,
+          "audio": 0.407,
+          "exact_hold": true,
+          "new_world_distances": [
+            21.773,
+            18.943,
+            22.003
+          ],
+          "late_continuity": 0.686
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 119.7,
+          "p95_minus_p05": 94.92,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 33.013,
+          "zoom": 22.079,
+          "travel": 12.08,
+          "audio": 1.28,
+          "burst_share": 0.0035,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Occultation Station": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            24.707,
+            24.393,
+            23.927
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 64.44,
+              "p95_minus_p05": 84.03,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 68.44,
+              "p95_minus_p05": 76.03,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 59.24,
+              "p95_minus_p05": 53.74,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 30.259,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0956,
+          "debris": 0.1507,
+          "travel": 5.649,
+          "audio": 1.587,
+          "exact_hold": true,
+          "new_world_distances": [
+            23.621,
+            23.643,
+            22.376
+          ],
+          "late_continuity": 0.935
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 46.61,
+          "p95_minus_p05": 84.0,
+          "lit_share": 0.9801,
+          "white_share": 0.0025,
+          "opposite": 18.279,
+          "zoom": 7.86,
+          "travel": 1.332,
+          "audio": 2.285,
+          "burst_share": 0.0433,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Twin Suns": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            22.252,
+            26.425,
+            25.112
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 67.65,
+              "p95_minus_p05": 101.5,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 74.88,
+              "p95_minus_p05": 119.83,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 68.12,
+              "p95_minus_p05": 111.35,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 28.145,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.081,
+          "debris": 0.1745,
+          "travel": 5.833,
+          "audio": 1.592,
+          "exact_hold": true,
+          "subpixel_detail": 3.246,
+          "focus": 6.37,
+          "new_world_distances": [
+            32.326,
+            41.789,
+            44.108
+          ],
+          "late_continuity": 0.773
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 113.02,
+          "p95_minus_p05": 85.65,
+          "lit_share": 1.0,
+          "white_share": 0.0105,
+          "opposite": 38.175,
+          "zoom": 17.524,
+          "travel": 1.264,
+          "audio": 6.774,
+          "burst_share": 0.0448,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Trench Run": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            21.246,
+            18.79,
+            19.548
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 58.45,
+              "p95_minus_p05": 75.53,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 67.08,
+              "p95_minus_p05": 66.68,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 57.01,
+              "p95_minus_p05": 40.87,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 22.967,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0949,
+          "debris": 0.1765,
+          "travel": 4.638,
+          "audio": 0.921,
+          "exact_hold": true,
+          "new_world_distances": [
+            20.092,
+            18.037,
+            15.582
+          ],
+          "late_continuity": 0.517
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 44.03,
+          "p95_minus_p05": 126.94,
+          "lit_share": 0.9236,
+          "white_share": 0.0,
+          "opposite": 9.023,
+          "zoom": 26.169,
+          "travel": 28.807,
+          "audio": 8.149,
+          "burst_share": 0.1862,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Hyperdrive": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            21.85,
+            20.825,
+            21.213
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 53.1,
+              "p95_minus_p05": 79.69,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 58.24,
+              "p95_minus_p05": 70.59,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 51.33,
+              "p95_minus_p05": 48.9,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 21.622,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0969,
+          "debris": 0.1658,
+          "travel": 5.277,
+          "audio": 1.443,
+          "exact_hold": true,
+          "new_world_distances": [
+            21.859,
+            19.97,
+            21.459
+          ],
+          "late_continuity": 0.53
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 47.13,
+          "p95_minus_p05": 101.68,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 23.022,
+          "zoom": 25.181,
+          "travel": 19.767,
+          "audio": 4.397,
+          "burst_share": 0.0019,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Cloud City": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            19.323,
+            36.296,
+            37.611
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 53.95,
+              "p95_minus_p05": 68.73,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 59.12,
+              "p95_minus_p05": 62.52,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 74.35,
+              "p95_minus_p05": 127.42,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 19.716,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0559,
+          "debris": 0.1509,
+          "travel": 4.844,
+          "audio": 0.818,
+          "exact_hold": true,
+          "new_world_distances": [
+            18.965,
+            22.059,
+            18.749
+          ],
+          "late_continuity": 0.519
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 68.49,
+          "p95_minus_p05": 87.16,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 16.322,
+          "zoom": 28.852,
+          "travel": 29.013,
+          "audio": 2.973,
+          "burst_share": 0.0724,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Ring Shepherd": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            20.838,
+            19.698,
+            21.184
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 61.6,
+              "p95_minus_p05": 80.53,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 65.34,
+              "p95_minus_p05": 70.39,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 58.16,
+              "p95_minus_p05": 46.95,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 21.226,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0382,
+          "debris": 0.1039,
+          "travel": 5.628,
+          "audio": 0.791,
+          "exact_hold": true,
+          "subpixel_detail": 3.009,
+          "focus": 3.963,
+          "new_world_distances": [
+            18.147,
+            18.079,
+            20.026
+          ],
+          "late_continuity": 0.909
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 48.47,
+          "p95_minus_p05": 179.87,
+          "lit_share": 0.9425,
+          "white_share": 0.0001,
+          "opposite": 35.924,
+          "zoom": 26.337,
+          "travel": 2.051,
+          "audio": 14.236,
+          "burst_share": 0.05,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Solar Sail": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            17.826,
+            20.319,
+            21.719
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 58.68,
+              "p95_minus_p05": 77.17,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 60.59,
+              "p95_minus_p05": 66.75,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 52.94,
+              "p95_minus_p05": 53.59,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 21.608,
+          "projectile": 0.0006,
+          "projectile_age": 0.24,
+          "burst": 0.0583,
+          "debris": 0.1189,
+          "travel": 5.053,
+          "audio": 0.462,
+          "exact_hold": true,
+          "new_world_distances": [
+            19.947,
+            24.692,
+            23.292
+          ],
+          "late_continuity": 0.961
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 42.4,
+          "p95_minus_p05": 84.04,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 17.56,
+          "zoom": 5.558,
+          "travel": 3.56,
+          "audio": 3.295,
+          "burst_share": 0.0584,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Singularity": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            23.101,
+            33.445,
+            33.748
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 62.49,
+              "p95_minus_p05": 85.82,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 65.28,
+              "p95_minus_p05": 76.38,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 83.84,
+              "p95_minus_p05": 70.82,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 28.846,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0878,
+          "debris": 0.1482,
+          "travel": 5.104,
+          "audio": 1.167,
+          "exact_hold": true,
+          "new_world_distances": [
+            19.2,
+            22.817,
+            22.674
+          ],
+          "late_continuity": 0.716
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 31.75,
+          "p95_minus_p05": 88.36,
+          "lit_share": 0.8997,
+          "white_share": 0.0,
+          "opposite": 10.871,
+          "zoom": 27.254,
+          "travel": 31.65,
+          "audio": 10.706,
+          "burst_share": 0.0838,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Magnetar": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            19.37,
+            19.873,
+            20.3
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 66.24,
+              "p95_minus_p05": 79.61,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 68.86,
+              "p95_minus_p05": 69.89,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 63.69,
+              "p95_minus_p05": 51.45,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 19.13,
+          "projectile": 0.0005,
+          "projectile_age": 0.24,
+          "burst": 0.0342,
+          "debris": 0.1088,
+          "travel": 5.068,
+          "audio": 0.884,
+          "exact_hold": true,
+          "new_world_distances": [
+            18.568,
+            20.98,
+            22.011
+          ],
+          "late_continuity": 0.826
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 32.44,
+          "p95_minus_p05": 44.85,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 14.799,
+          "zoom": 4.81,
+          "travel": 2.473,
+          "audio": 4.945,
+          "burst_share": 0.0682,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Mycelium Relay": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            22.443,
+            21.576,
+            22.106
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 54.57,
+              "p95_minus_p05": 99.22,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 60.76,
+              "p95_minus_p05": 97.12,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 54.11,
+              "p95_minus_p05": 77.3,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 25.374,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.071,
+          "debris": 0.1507,
+          "travel": 5.684,
+          "audio": 1.011,
+          "exact_hold": true,
+          "subpixel_detail": 3.163,
+          "focus": 4.004,
+          "new_world_distances": [
+            21.565,
+            22.859,
+            23.113
+          ],
+          "late_continuity": 0.877
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 88.33,
+          "p95_minus_p05": 95.89,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 24.14,
+          "zoom": 23.51,
+          "travel": 10.382,
+          "audio": 2.148,
+          "burst_share": 0.0416,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Reef Engine": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            22.836,
+            26.877,
+            23.179
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 51.24,
+              "p95_minus_p05": 106.63,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 59.8,
+              "p95_minus_p05": 142.93,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 48.1,
+              "p95_minus_p05": 121.32,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 27.711,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0627,
+          "debris": 0.1128,
+          "travel": 4.887,
+          "audio": 2.312,
+          "exact_hold": true,
+          "new_world_distances": [
+            22.504,
+            28.311,
+            30.346
+          ],
+          "late_continuity": 0.5
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 52.29,
+          "p95_minus_p05": 93.24,
+          "lit_share": 0.9974,
+          "white_share": 0.0,
+          "opposite": 11.319,
+          "zoom": 22.579,
+          "travel": 23.619,
+          "audio": 14.331,
+          "burst_share": 0.1777,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Glass Hive": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            22.529,
+            19.251,
+            22.101
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 52.74,
+              "p95_minus_p05": 78.35,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 56.22,
+              "p95_minus_p05": 61.8,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 52.25,
+              "p95_minus_p05": 48.93,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 21.048,
+          "projectile": 0.0001,
+          "projectile_age": 0.24,
+          "burst": 0.0715,
+          "debris": 0.1667,
+          "travel": 5.532,
+          "audio": 2.524,
+          "exact_hold": true,
+          "new_world_distances": [
+            18.522,
+            23.844,
+            23.987
+          ],
+          "late_continuity": 0.588
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 72.15,
+          "p95_minus_p05": 143.76,
+          "lit_share": 0.9988,
+          "white_share": 0.0,
+          "opposite": 53.462,
+          "zoom": 40.019,
+          "travel": 39.534,
+          "audio": 4.854,
+          "burst_share": 0.0703,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Spore Fleet": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            29.016,
+            27.632,
+            30.955
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 57.33,
+              "p95_minus_p05": 123.95,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 63.71,
+              "p95_minus_p05": 152.16,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 58.21,
+              "p95_minus_p05": 155.14,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 41.902,
+          "projectile": 0.0005,
+          "projectile_age": 0.24,
+          "burst": 0.0847,
+          "debris": 0.1591,
+          "travel": 5.582,
+          "audio": 1.801,
+          "exact_hold": true,
+          "new_world_distances": [
+            26.226,
+            23.176,
+            22.564
+          ],
+          "late_continuity": 0.637
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 125.93,
+          "p95_minus_p05": 93.94,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 49.753,
+          "zoom": 22.504,
+          "travel": 12.605,
+          "audio": 2.109,
+          "burst_share": 0.0038,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Asteroid Foundry": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            20.829,
+            18.896,
+            20.115
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 46.47,
+              "p95_minus_p05": 70.57,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 51.77,
+              "p95_minus_p05": 64.14,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 47.33,
+              "p95_minus_p05": 46.0,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 22.042,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0883,
+          "debris": 0.1639,
+          "travel": 4.47,
+          "audio": 0.701,
+          "exact_hold": true,
+          "subpixel_detail": 2.396,
+          "focus": 4.455,
+          "new_world_distances": [
+            20.565,
+            25.014,
+            24.275
+          ],
+          "late_continuity": 0.62
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 90.93,
+          "p95_minus_p05": 128.45,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 46.646,
+          "zoom": 28.086,
+          "travel": 17.673,
+          "audio": 3.503,
+          "burst_share": 0.004,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Gravity Loom": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            19.128,
+            19.859,
+            21.682
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 65.05,
+              "p95_minus_p05": 82.9,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 69.16,
+              "p95_minus_p05": 69.61,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 64.27,
+              "p95_minus_p05": 60.31,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 19.492,
+          "projectile": 0.0004,
+          "projectile_age": 0.24,
+          "burst": 0.0653,
+          "debris": 0.1625,
+          "travel": 4.728,
+          "audio": 0.502,
+          "exact_hold": true,
+          "new_world_distances": [
+            20.375,
+            19.904,
+            18.059
+          ],
+          "late_continuity": 0.588
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 89.03,
+          "p95_minus_p05": 81.31,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 23.745,
+          "zoom": 14.113,
+          "travel": 2.734,
+          "audio": 7.599,
+          "burst_share": 0.0658,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Ion Choir": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            20.256,
+            18.822,
+            20.054
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 57.6,
+              "p95_minus_p05": 81.82,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 63.06,
+              "p95_minus_p05": 86.67,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 58.24,
+              "p95_minus_p05": 56.61,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 22.799,
+          "projectile": 0.0395,
+          "projectile_age": 0.51,
+          "burst": 0.0931,
+          "debris": 0.167,
+          "travel": 4.35,
+          "audio": 0.858,
+          "exact_hold": true,
+          "new_world_distances": [
+            20.291,
+            22.317,
+            19.552
+          ],
+          "late_continuity": 0.482
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 50.73,
+          "p95_minus_p05": 120.79,
+          "lit_share": 0.9762,
+          "white_share": 0.0,
+          "opposite": 9.621,
+          "zoom": 32.786,
+          "travel": 34.502,
+          "audio": 10.595,
+          "burst_share": 0.1359,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Clockwork Eclipse": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            21.634,
+            21.305,
+            21.547
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 55.96,
+              "p95_minus_p05": 101.79,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 60.74,
+              "p95_minus_p05": 95.79,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 56.0,
+              "p95_minus_p05": 72.06,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 27.524,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0617,
+          "debris": 0.1203,
+          "travel": 4.394,
+          "audio": 0.782,
+          "exact_hold": true,
+          "new_world_distances": [
+            20.401,
+            21.391,
+            22.576
+          ],
+          "late_continuity": 0.527
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 101.92,
+          "p95_minus_p05": 161.35,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 37.731,
+          "zoom": 28.526,
+          "travel": 18.998,
+          "audio": 4.415,
+          "burst_share": 0.0041,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Lava Ballet": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            21.724,
+            23.376,
+            23.249
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 51.41,
+              "p95_minus_p05": 143.29,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 58.24,
+              "p95_minus_p05": 150.34,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 53.72,
+              "p95_minus_p05": 154.76,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 28.881,
+          "projectile": 0.0006,
+          "projectile_age": 0.24,
+          "burst": 0.0523,
+          "debris": 0.1419,
+          "travel": 4.913,
+          "audio": 1.635,
+          "exact_hold": true,
+          "subpixel_detail": 2.66,
+          "focus": 5.208,
+          "new_world_distances": [
+            23.145,
+            22.246,
+            27.487
+          ],
+          "late_continuity": 0.984
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 78.98,
+          "p95_minus_p05": 138.17,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 31.05,
+          "zoom": 21.794,
+          "travel": 17.687,
+          "audio": 2.641,
+          "burst_share": 0.0038,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Paper Comet": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            22.175,
+            21.057,
+            20.916
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 48.66,
+              "p95_minus_p05": 68.29,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 55.56,
+              "p95_minus_p05": 71.73,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 51.4,
+              "p95_minus_p05": 61.33,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 24.532,
+          "projectile": 0.0005,
+          "projectile_age": 0.24,
+          "burst": 0.0356,
+          "debris": 0.1086,
+          "travel": 5.814,
+          "audio": 0.691,
+          "exact_hold": true,
+          "new_world_distances": [
+            20.652,
+            25.125,
+            23.91
+          ],
+          "late_continuity": 0.79
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 144.76,
+          "p95_minus_p05": 122.83,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 42.304,
+          "zoom": 30.955,
+          "travel": 14.125,
+          "audio": 0.591,
+          "burst_share": 0.0425,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Velvet Radar": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            16.34,
+            16.996,
+            17.21
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 48.38,
+              "p95_minus_p05": 62.99,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 52.18,
+              "p95_minus_p05": 56.07,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 48.28,
+              "p95_minus_p05": 44.78,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 23.393,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0894,
+          "debris": 0.1519,
+          "travel": 4.48,
+          "audio": 0.686,
+          "exact_hold": true,
+          "new_world_distances": [
+            17.673,
+            18.119,
+            18.717
+          ],
+          "late_continuity": 0.713
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 73.94,
+          "p95_minus_p05": 81.42,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 28.702,
+          "zoom": 26.841,
+          "travel": 12.67,
+          "audio": 2.589,
+          "burst_share": 0.0402,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Porcelain Storm": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            21.173,
+            22.45,
+            22.887
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 51.72,
+              "p95_minus_p05": 86.67,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 60.64,
+              "p95_minus_p05": 88.31,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 57.71,
+              "p95_minus_p05": 82.29,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 26.4,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0745,
+          "debris": 0.1468,
+          "travel": 5.331,
+          "audio": 1.291,
+          "exact_hold": true,
+          "new_world_distances": [
+            20.674,
+            19.916,
+            21.93
+          ],
+          "late_continuity": 1.097
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 147.15,
+          "p95_minus_p05": 114.88,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 73.982,
+          "zoom": 33.679,
+          "travel": 16.037,
+          "audio": 1.088,
+          "burst_share": 0.0428,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Disco Jungle": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            22.806,
+            22.052,
+            23.326
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 54.14,
+              "p95_minus_p05": 92.49,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 57.6,
+              "p95_minus_p05": 90.08,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 54.2,
+              "p95_minus_p05": 80.01,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 26.11,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0686,
+          "debris": 0.1547,
+          "travel": 5.344,
+          "audio": 0.894,
+          "exact_hold": true,
+          "subpixel_detail": 3.1,
+          "focus": 4.898,
+          "new_world_distances": [
+            20.02,
+            17.842,
+            20.928
+          ],
+          "late_continuity": 0.957
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 105.41,
+          "p95_minus_p05": 104.92,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 23.686,
+          "zoom": 23.508,
+          "travel": 9.786,
+          "audio": 2.272,
+          "burst_share": 0.0453,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Dark Buildup": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            19.22,
+            21.051,
+            21.972
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 55.29,
+              "p95_minus_p05": 76.61,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 60.13,
+              "p95_minus_p05": 70.81,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 58.15,
+              "p95_minus_p05": 83.63,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 23.227,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.093,
+          "debris": 0.1785,
+          "travel": 4.861,
+          "audio": 0.606,
+          "exact_hold": true,
+          "new_world_distances": [
+            21.247,
+            23.854,
+            23.553
+          ],
+          "late_continuity": 0.835
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 52.38,
+          "p95_minus_p05": 65.48,
+          "lit_share": 0.9974,
+          "white_share": 0.0,
+          "opposite": 14.867,
+          "zoom": 20.853,
+          "travel": 23.324,
+          "audio": 3.714,
+          "burst_share": 0.1388,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Peak": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            20.237,
+            22.135,
+            20.391
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 43.07,
+              "p95_minus_p05": 63.68,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 49.54,
+              "p95_minus_p05": 65.23,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 43.97,
+              "p95_minus_p05": 49.79,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 25.207,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0913,
+          "debris": 0.1461,
+          "travel": 4.669,
+          "audio": 1.161,
+          "exact_hold": true,
+          "new_world_distances": [
+            21.663,
+            21.15,
+            20.151
+          ],
+          "late_continuity": 0.877
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 92.31,
+          "p95_minus_p05": 106.8,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 36.117,
+          "zoom": 26.225,
+          "travel": 14.549,
+          "audio": 3.36,
+          "burst_share": 0.0036,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Release": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            23.033,
+            22.637,
+            20.054
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 49.28,
+              "p95_minus_p05": 65.35,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 56.03,
+              "p95_minus_p05": 64.2,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 45.46,
+              "p95_minus_p05": 43.22,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 22.305,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0447,
+          "debris": 0.1269,
+          "travel": 5.985,
+          "audio": 2.485,
+          "exact_hold": true,
+          "new_world_distances": [
+            23.209,
+            26.419,
+            25.052
+          ],
+          "late_continuity": 0.731
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 115.3,
+          "p95_minus_p05": 102.19,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 45.888,
+          "zoom": 19.897,
+          "travel": 6.371,
+          "audio": 1.127,
+          "burst_share": 0.0416,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Lantern Fair": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            36.662,
+            38.061,
+            36.741
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 65.21,
+              "p95_minus_p05": 170.11,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 80.81,
+              "p95_minus_p05": 166.69,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 72.78,
+              "p95_minus_p05": 167.31,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 34.249,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0684,
+          "debris": 0.149,
+          "travel": 5.906,
+          "audio": 3.925,
+          "exact_hold": true,
+          "subpixel_detail": 3.297,
+          "focus": 6.934,
+          "new_world_distances": [
+            30.827,
+            28.96,
+            32.14
+          ],
+          "late_continuity": 0.65
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 95.34,
+          "p95_minus_p05": 102.72,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 26.801,
+          "zoom": 30.811,
+          "travel": 10.833,
+          "audio": 1.236,
+          "burst_share": 0.0399,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Briar Causeway": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            35.169,
+            33.789,
+            34.197
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 64.05,
+              "p95_minus_p05": 149.89,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 72.38,
+              "p95_minus_p05": 148.46,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 55.44,
+              "p95_minus_p05": 117.1,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 38.105,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0598,
+          "debris": 0.1701,
+          "travel": 6.247,
+          "audio": 2.832,
+          "exact_hold": true,
+          "new_world_distances": [
+            41.491,
+            40.592,
+            38.088
+          ],
+          "late_continuity": 0.72
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 110.38,
+          "p95_minus_p05": 135.62,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 21.386,
+          "zoom": 27.255,
+          "travel": 8.845,
+          "audio": 1.66,
+          "burst_share": 0.0456,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Puppet Mill": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            28.745,
+            30.461,
+            29.013
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 57.12,
+              "p95_minus_p05": 156.84,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 66.6,
+              "p95_minus_p05": 147.42,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 57.82,
+              "p95_minus_p05": 106.38,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 30.136,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.106,
+          "debris": 0.1606,
+          "travel": 6.011,
+          "audio": 2.18,
+          "exact_hold": true,
+          "new_world_distances": [
+            34.279,
+            41.168,
+            39.697
+          ],
+          "late_continuity": 1.111
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 94.35,
+          "p95_minus_p05": 107.53,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 26.147,
+          "zoom": 22.772,
+          "travel": 14.583,
+          "audio": 2.433,
+          "burst_share": 0.0039,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Shadow Parade": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            27.416,
+            28.979,
+            31.155
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 57.08,
+              "p95_minus_p05": 117.57,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 59.99,
+              "p95_minus_p05": 102.06,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 54.76,
+              "p95_minus_p05": 77.88,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 31.865,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0639,
+          "debris": 0.1408,
+          "travel": 5.558,
+          "audio": 2.558,
+          "exact_hold": true,
+          "new_world_distances": [
+            42.748,
+            44.595,
+            46.851
+          ],
+          "late_continuity": 1.279
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 34.99,
+          "p95_minus_p05": 75.08,
+          "lit_share": 0.9973,
+          "white_share": 0.0004,
+          "opposite": 11.349,
+          "zoom": 24.611,
+          "travel": 23.234,
+          "audio": 4.167,
+          "burst_share": 0.0759,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    },
+    "Bathyal Engine": {
+      "camera": {
+        "checks": {
+          "camera_contrast": true,
+          "projection_spread": true,
+          "wide": true,
+          "projectile": true,
+          "world_burst": true,
+          "flying_debris": true,
+          "live_signals": true,
+          "higher_resolution_detail": true,
+          "miniature_focus": true,
+          "new_worlds": true,
+          "no_clock_reset": true
+        },
+        "measures": {
+          "camera_spread": [
+            17.261,
+            21.317,
+            19.903
+          ],
+          "image_metrics": [
+            {
+              "mean_luma": 45.7,
+              "p95_minus_p05": 47.43,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 49.68,
+              "p95_minus_p05": 45.91,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            },
+            {
+              "mean_luma": 40.34,
+              "p95_minus_p05": 50.82,
+              "lit_share": 1.0,
+              "white_share": 0.0
+            }
+          ],
+          "wide": 17.468,
+          "projectile": 0.0007,
+          "projectile_age": 0.24,
+          "burst": 0.0435,
+          "debris": 0.0955,
+          "travel": 4.108,
+          "audio": 2.207,
+          "exact_hold": true,
+          "subpixel_detail": 2.233,
+          "focus": 4.03,
+          "new_world_distances": [
+            15.571,
+            17.858,
+            17.584
+          ],
+          "late_continuity": 0.511
+        }
+      },
+      "signature": {
+        "checks": {
+          "contrast": true,
+          "opposite": true,
+          "wide": true,
+          "moving": true,
+          "audio": true,
+          "localized_burst": true,
+          "stable": true
+        },
+        "measures": {
+          "mean_luma": 72.5,
+          "p95_minus_p05": 75.72,
+          "lit_share": 1.0,
+          "white_share": 0.0,
+          "opposite": 18.146,
+          "zoom": 17.797,
+          "travel": 5.742,
+          "audio": 0.708,
+          "burst_share": 0.0371,
+          "exact_hold": true,
+          "exact_grid": true
+        }
+      }
+    }
+  },
+  "assets": {
+    "LanternRun.fs": "2e7ec98ae9a0b013d8d2d3af065393ff15bbf3fe4903e133c1af5a237425fd31",
+    "LanternSprites.png": "03b4c86861815e4c518a1c2bfa4202ae88387891771a6a337ff8cfd012bee66b",
+    "LanternCircuit.fs": "260d9c3fe656633018b3fcb37cce668403f7eace3832f513075a6ace517ca564",
+    "LanternMiniature.fs": "09e842305a98c8b16d885eeeedf79528cf028fe8ac70051db72427d69f075ca6",
+    "LanternPassage.fs": "ce3b5957aca46e217a697c11c4732c26156c2064730e620c3b5596df134ecc03",
+    "LanternQuarry.fs": "fe69427e1011f6299a92507245a5318f5bb6d0d613ea82f1a7fa53ec0b6eabec",
+    "LanternQuarryCast.png": "03b4c86861815e4c518a1c2bfa4202ae88387891771a6a337ff8cfd012bee66b",
+    "LanternVolumes.png": "4aab5acb2f93c87a0d26b40dbd95a8fbbd4ad871ce6c964932b9ba5a679009ee",
+    "LanternVoxel.fs": "a21327dd26b7f9c4fe915eac9e963522a746601c103b72e2d6315607b449c7fb",
+    "LanternWorldViews.fs": "3001c2a2b18f2c4829fac73dde7a006dd17ae9b68ffc8bb89dc4a9545bfb39fd"
+  }
+}

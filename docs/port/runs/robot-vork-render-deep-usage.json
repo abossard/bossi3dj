@@ -1,0 +1,148 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 1869415800000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 4655764
+    },
+    "cache_read": {
+      "tokenCount": 14098140
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 174143
+    }
+  },
+  "totalApiDurationMs": 1987807,
+  "sessionStartTime": "2026-12-02T14:48:07.540Z",
+  "codeChanges": {
+    "linesAdded": 3069,
+    "linesRemoved": 125,
+    "filesModifiedCount": 9,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/magic_composite.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/cal_probe.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/__init__.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/exr_io.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/textures.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/encode.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/scene_builder.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/render_clips.py",
+      "/Users/abossard/Desktop/projects/bossi3dj/robot/vork/wedges.py"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 57,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 18753904,
+        "outputTokens": 174143,
+        "cacheReadTokens": 14098140,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 65035
+      },
+      "totalNanoAiu": 1869415800000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 4655764
+        },
+        "cache_read": {
+          "tokenCount": 14098140
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 174143
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 1987807,
+      "totalNanoAiu": 1869415800000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 57,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 18753904,
+            "outputTokens": 174143,
+            "cacheReadTokens": 14098140,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 65035
+          },
+          "totalNanoAiu": 1869415800000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 4655764
+            },
+            "cache_read": {
+              "tokenCount": 14098140
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 174143
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 57,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 18753904,
+          "outputTokens": 174143,
+          "cacheReadTokens": 14098140,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 65035
+        },
+        "totalNanoAiu": 1869415800000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 4655764
+          },
+          "cache_read": {
+            "tokenCount": 14098140
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 174143
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 493089,
+  "lastCallOutputTokens": 563
+}

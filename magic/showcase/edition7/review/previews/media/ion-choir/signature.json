@@ -1,0 +1,36 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition7/shaders/LanternPassage.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 5,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "worldSeed": 0.33,
+      "vignette": 5,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "881f2b534fc4c6d66100f694188660989361030db6b76d4c678c3f98a69fe051",
+    "after-travel": "dbcc9c3364d3c5e09ef0ee43d9c29ae64b2f9dddb7e359fd080d051884e9f857"
+  },
+  "opening": "media/ion-choir/signature-opening.jpg",
+  "keys": {
+    "opening": "3323dd8cc923d283bcaf58551379241f53e4740f3ef763a600922dd2819d9ad4",
+    "after-travel": "0964cc7c899e65dd8aba7d0b95b118d266d099e6cb29cd87ec3718b71abeb191"
+  },
+  "after-travel": "media/ion-choir/signature-after-travel.jpg"
+}

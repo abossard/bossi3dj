@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Three Control</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span id="conn-dot" class="status-dot bad" aria-hidden="true"></span>
+    <h1 id="page-title">Three Control</h1>
+    <span id="scene-badge" class="pill mono">--</span>
+  </div>
+  <div class="telemetry" aria-label="Host telemetry">
+    <span class="pill"><span class="k">FPS</span> <b id="stat-fps" class="num">--</b></span>
+    <span class="pill"><span class="k">SYPHON</span> <b id="stat-syphon" class="mono">--</b> <span id="stat-frames" class="num dim">0</span></span>
+    <span class="pill"><span class="k">OSC</span> <b id="stat-osc" class="num">0</b></span>
+    <span id="replay-pill" class="pill accent-pill" hidden><span class="k">REPLAY</span> <b id="stat-replay" class="num">--</b></span>
+    <span class="pill"><span class="k">GEN</span> <b id="stat-gen" class="num">--</b></span>
+  </div>
+</header>
+
+<div id="offline-banner" class="banner bad" hidden>
+  Host connection lost. Waiting to reconnect to <code>three-host</code>.
+</div>
+
+<div class="workspace">
+  <main class="deck" id="deck">
+    <section class="deck-actions" aria-label="Global controls">
+      <div class="btn-row">
+        <button id="btn-hold-all" type="button" class="btn">Hold all</button>
+        <button id="btn-release-all" type="button" class="btn">Release all</button>
+        <button id="btn-reset-defaults" type="button" class="btn btn-danger-arm" data-armed="false">Reset defaults</button>
+      </div>
+      <div class="legend" aria-label="Source badge key">
+        <span class="badge src-osc">OSC</span>
+        <span class="badge src-page">PAGE</span>
+        <span class="badge src-held">HELD</span>
+        <span class="badge src-default">DEF</span>
+        <span class="dim">Move claims row for Takeover pause; Hold locks out OSC.</span>
+      </div>
+    </section>
+
+    <section id="non-kit-notice" class="panel" hidden>
+      <h2>Non-kit scene</h2>
+      <p class="dim">This slot runs a scene that does not report kit controls. Host telemetry and scene controls remain available.</p>
+    </section>
+
+    <div id="control-groups" class="groups"></div>
+
+    <section id="check-results-panel" class="panel" hidden>
+      <div class="panel-head">
+        <h2>Check all results</h2>
+        <span id="check-summary-line" class="mono dim">--</span>
+      </div>
+      <div id="check-floor-line" class="mono dim small-meta"></div>
+      <div class="table-wrap">
+        <table class="check-table">
+          <thead>
+            <tr>
+              <th>Control</th>
+              <th>Verdict</th>
+              <th class="num">Ratio</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="check-rows-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <aside class="rail" aria-label="Preview and booth tools">
+    <section class="panel preview-panel">
+      <div class="panel-head">
+        <h2>Live output</h2>
+        <label class="toggle-label">
+          <input id="preview-toggle" type="checkbox" checked>
+          <span>Live</span>
+        </label>
+      </div>
+      <div class="preview-stage">
+        <img id="preview-img" class="preview-img" alt="Live scene output preview">
+        <div id="preview-placeholder" class="preview-placeholder">Waiting for frames...</div>
+      </div>
+      <div class="preview-meta mono dim">
+        <span id="preview-status">idle</span>
+        <span id="preview-fps" class="num">-- fps</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Beat simulator</h2>
+        <span id="sim-badge" class="badge src-default">OFF</span>
+      </div>
+      <div class="sim-controls">
+        <button id="btn-sim-toggle" type="button" class="btn btn-primary grow">Start sim</button>
+        <label class="field-inline">
+          <span class="k">BPM</span>
+          <input id="sim-bpm" type="number" min="40" max="220" step="1" value="124" class="input-num">
+        </label>
+        <label class="field-inline">
+          <span class="k">Shock</span>
+          <input id="sim-shock-every" type="number" min="0" max="64" step="1" value="8" class="input-num" title="Fire shock every N beats (0 = off)">
+        </label>
+      </div>
+      <p class="hint">Host-driven beat, bass, and level. Stopping releases Takeover.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Presets</h2>
+        <span id="preset-scene-tag" class="mono dim">--</span>
+      </div>
+      <div class="preset-list" id="preset-list">
+        <button id="btn-preset-defaults" type="button" class="btn btn-preset-builtin btn-danger-arm" data-armed="false">
+          <span>defaults</span>
+          <span class="tag-builtin">built-in</span>
+        </button>
+      </div>
+      <div class="preset-save-row">
+        <input id="preset-name" type="text" maxlength="40" placeholder="Preset name" class="input-text" aria-label="Preset name">
+        <button id="btn-preset-save" type="button" class="btn">Save</button>
+      </div>
+      <div id="preset-msg" class="hint" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Check all</h2>
+        <span id="check-state-badge" class="badge src-default">IDLE</span>
+      </div>
+      <div class="btn-row">
+        <button id="btn-check-start" type="button" class="btn grow">Run Check all</button>
+        <button id="btn-check-abort" type="button" class="btn btn-danger" hidden>Abort</button>
+      </div>
+      <div id="check-progress-wrap" class="progress-wrap" hidden>
+        <div class="progress-track"><div id="check-progress-bar" class="progress-bar"></div></div>
+        <div id="check-progress-text" class="mono dim small-meta">0 / 0</div>
+      </div>
+      <div id="check-counts" class="count-chips" hidden></div>
+    </section>
+  </aside>
+</div>
+
+<script src="/page.js"></script>
+</body>
+</html>

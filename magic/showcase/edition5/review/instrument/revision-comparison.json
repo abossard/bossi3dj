@@ -1,0 +1,476 @@
+{
+  "TwinSuns": {
+    "First": {
+      "shader_sha256": "6f18211c6275093e6d7d2a5dd829449e89c0341570e3940c46372f39981809fa",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 0.6391,
+        "share_over_8": 0.03761,
+        "max": 159
+      },
+      "clock": {
+        "rgb": 0.3559,
+        "share_over_8": 0.01133,
+        "max": 140
+      },
+      "next": {
+        "rgb": 0.0077,
+        "share_over_8": 0.0,
+        "max": 6
+      },
+      "white_max": 0.0
+    },
+    "Current": {
+      "shader_sha256": "619c3a67ae0c301c75f9453ab5d2bca1e699112f488301b57292b8b9bbb6a3a2",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 0.8658,
+        "share_over_8": 0.0509,
+        "max": 159
+      },
+      "clock": {
+        "rgb": 1.7686,
+        "share_over_8": 0.06303,
+        "max": 140
+      },
+      "next": {
+        "rgb": 0.0866,
+        "share_over_8": 0.00156,
+        "max": 21
+      },
+      "white_max": 0.0
+    },
+    "revision_at_rest": {
+      "rgb": 1.2676,
+      "share_over_8": 0.04916,
+      "max": 102
+    }
+  },
+  "CloudCity": {
+    "First": {
+      "shader_sha256": "81b70331f8e97a66cff9838cfd69937ce4ce48bfd0da20cb6e2e1ab152a44cca",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 1.2246,
+        "share_over_8": 0.03885,
+        "max": 190
+      },
+      "clock": {
+        "rgb": 0.8613,
+        "share_over_8": 0.00647,
+        "max": 89
+      },
+      "next": {
+        "rgb": 0.0171,
+        "share_over_8": 0.00012,
+        "max": 38
+      },
+      "white_max": 0.00016
+    },
+    "Current": {
+      "shader_sha256": "e1a0b926f8550b87853c77158546ef5243f514b8cab6eac4d815f287dc70331d",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 1.3124,
+        "share_over_8": 0.04076,
+        "max": 190
+      },
+      "clock": {
+        "rgb": 1.0807,
+        "share_over_8": 0.02009,
+        "max": 89
+      },
+      "next": {
+        "rgb": 0.0525,
+        "share_over_8": 0.00033,
+        "max": 38
+      },
+      "white_max": 0.00016
+    },
+    "revision_at_rest": {
+      "rgb": 0.7346,
+      "share_over_8": 0.02575,
+      "max": 70
+    }
+  },
+  "GravityLoomArchive": {
+    "First": {
+      "shader_sha256": "e760a1893b8463257c43177f3ad716ae4d540acb921d0d760c1b1fbc3cd31e38",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 53.3913,
+        "share_over_8": 0.97631,
+        "max": 236
+      },
+      "clock": {
+        "rgb": 69.6295,
+        "share_over_8": 0.99478,
+        "max": 244
+      },
+      "next": {
+        "rgb": 7.6039,
+        "share_over_8": 0.55442,
+        "max": 135
+      },
+      "white_max": 0.09419
+    },
+    "Current": {
+      "shader_sha256": "2267ce3464a5f7689bdfee30d437e3d5a65ce1285babd2e1349deca7ad5ad7c6",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 48.7567,
+        "share_over_8": 0.99499,
+        "max": 232
+      },
+      "clock": {
+        "rgb": 61.7165,
+        "share_over_8": 0.99536,
+        "max": 238
+      },
+      "next": {
+        "rgb": 6.8018,
+        "share_over_8": 0.5004,
+        "max": 113
+      },
+      "white_max": 0.00162
+    },
+    "revision_at_rest": {
+      "rgb": 10.3131,
+      "share_over_8": 0.65068,
+      "max": 27
+    }
+  },
+  "PorcelainStormArchive": {
+    "First": {
+      "shader_sha256": "dbd1efe05778c72e82f98370317b292c9be22e40d8e5e17e0ef171dfb326510e",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 68.0125,
+        "share_over_8": 0.77255,
+        "max": 255
+      },
+      "clock": {
+        "rgb": 66.7719,
+        "share_over_8": 0.75528,
+        "max": 255
+      },
+      "next": {
+        "rgb": 21.3326,
+        "share_over_8": 0.28097,
+        "max": 255
+      },
+      "white_max": 0.0828
+    },
+    "Current": {
+      "shader_sha256": "adb290602d86d4bba5e5f3da8e2c46d5a546d112461d129af36d6dfaacf716b4",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 29.069,
+        "share_over_8": 0.83101,
+        "max": 222
+      },
+      "clock": {
+        "rgb": 78.5767,
+        "share_over_8": 0.95607,
+        "max": 222
+      },
+      "next": {
+        "rgb": 8.4436,
+        "share_over_8": 0.14137,
+        "max": 219
+      },
+      "white_max": 0.0
+    },
+    "revision_at_rest": {
+      "rgb": 80.9846,
+      "share_over_8": 0.94042,
+      "max": 255
+    }
+  },
+  "TrenchRun": {
+    "First": {
+      "shader_sha256": "8db78a9a2ab168498e4799ddc4b2dffba0639f8b8e5cb766de726c0d0cc8dd90",
+      "repeat": [
+        {
+          "rgb": 0.0525,
+          "share_over_8": 0.00154,
+          "max": 121
+        },
+        {
+          "rgb": 0.0582,
+          "share_over_8": 0.00174,
+          "max": 121
+        },
+        {
+          "rgb": 0.0589,
+          "share_over_8": 0.00174,
+          "max": 130
+        }
+      ],
+      "hit": {
+        "rgb": 17.2805,
+        "share_over_8": 0.50846,
+        "max": 251
+      },
+      "clock": {
+        "rgb": 21.2011,
+        "share_over_8": 0.67049,
+        "max": 252
+      },
+      "next": {
+        "rgb": 5.0603,
+        "share_over_8": 0.16455,
+        "max": 252
+      },
+      "white_max": 0.0
+    },
+    "Current": {
+      "shader_sha256": "6fe6543e430ee87790c6cbbd93479f35ca149a58c0135dcfcdcc045598be3baf",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 17.2118,
+        "share_over_8": 0.50772,
+        "max": 251
+      },
+      "clock": {
+        "rgb": 21.1421,
+        "share_over_8": 0.67025,
+        "max": 252
+      },
+      "next": {
+        "rgb": 5.0173,
+        "share_over_8": 0.16331,
+        "max": 252
+      },
+      "white_max": 0.0
+    },
+    "revision_at_rest": {
+      "rgb": 0.0798,
+      "share_over_8": 0.00333,
+      "max": 136
+    }
+  },
+  "Hyperdrive": {
+    "First": {
+      "shader_sha256": "011f00867001d6e63de975f67ecb5818a7dbbe5abd3c6ee2253a28557960e178",
+      "repeat": [
+        {
+          "rgb": 0.0018,
+          "share_over_8": 7e-05,
+          "max": 30
+        },
+        {
+          "rgb": 0.0008,
+          "share_over_8": 2e-05,
+          "max": 16
+        },
+        {
+          "rgb": 0.0015,
+          "share_over_8": 5e-05,
+          "max": 28
+        }
+      ],
+      "hit": {
+        "rgb": 4.8895,
+        "share_over_8": 0.1059,
+        "max": 252
+      },
+      "clock": {
+        "rgb": 4.6707,
+        "share_over_8": 0.09288,
+        "max": 252
+      },
+      "next": {
+        "rgb": 0.3381,
+        "share_over_8": 0.01219,
+        "max": 165
+      },
+      "white_max": 0.00047
+    },
+    "Current": {
+      "shader_sha256": "cedbd6f04e2e341f1723b652edf2e2ad7bb7b93ca4eb2952fe558d1cba332496",
+      "repeat": [
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        },
+        {
+          "rgb": 0.0,
+          "share_over_8": 0.0,
+          "max": 0
+        }
+      ],
+      "hit": {
+        "rgb": 4.8851,
+        "share_over_8": 0.10569,
+        "max": 252
+      },
+      "clock": {
+        "rgb": 4.6658,
+        "share_over_8": 0.09267,
+        "max": 252
+      },
+      "next": {
+        "rgb": 0.3359,
+        "share_over_8": 0.01208,
+        "max": 165
+      },
+      "white_max": 0.00047
+    },
+    "revision_at_rest": {
+      "rgb": 0.0158,
+      "share_over_8": 0.00075,
+      "max": 52
+    }
+  }
+}

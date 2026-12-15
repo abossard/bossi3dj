@@ -1,0 +1,20 @@
+{
+ "state": "motion5",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.7,
+  "msPerFrame": 2.7,
+  "p50Ms": 2.7,
+  "p95Ms": 2.7,
+  "maxMs": 2.7,
+  "gpuRenderMs": 12.443,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 24,
+  "switchCompileMs": 4.4
+ },
+ "errors": []
+}

@@ -1,0 +1,119 @@
+{
+  "buttons" : [
+    {
+      "channel" : 1,
+      "column" : 1,
+      "number" : 1,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 2,
+      "number" : 4,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 3,
+      "number" : 7,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 4,
+      "number" : 10,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 5,
+      "number" : 13,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 6,
+      "number" : 16,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 7,
+      "number" : 19,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 8,
+      "number" : 22,
+      "row" : "Mute",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 1,
+      "number" : 3,
+      "row" : "Rec Arm",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 2,
+      "number" : 6,
+      "row" : "Rec Arm",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 3,
+      "number" : 9,
+      "row" : "Rec Arm",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 4,
+      "number" : 12,
+      "row" : "Rec Arm",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 5,
+      "number" : 15,
+      "row" : "Rec Arm",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 6,
+      "number" : 18,
+      "row" : "Rec Arm",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 7,
+      "number" : 21,
+      "row" : "Rec Arm",
+      "type" : "note"
+    },
+    {
+      "channel" : 1,
+      "column" : 8,
+      "number" : 24,
+      "row" : "Rec Arm",
+      "type" : "note"
+    }
+  ],
+  "endpoint" : "MIDI Mix",
+  "requestHex" : "F0 47 00 31 66 00 01 F7",
+  "responseHex" : "F0 47 00 31 67 01 0A 00 10 00 11 00 12 00 14 00 15 00 16 00 18 00 19 00 1A 00 1C 00 1D 00 1E 00 2E 00 2F 00 30 00 32 00 33 00 34 00 36 00 37 00 38 00 3A 00 3B 00 3C 00 13 00 17 00 1B 00 1F 00 31 00 35 00 39 00 3D 00 3E 00 00 01 00 00 04 00 00 07 00 00 0A 00 00 0D 00 00 10 00 00 13 00 00 16 00 00 03 00 00 06 00 00 09 00 00 0C 00 00 0F 00 00 12 00 00 15 00 00 18 00 00 02 00 00 05 00 00 08 00 00 0B 00 00 0E 00 00 11 00 00 14 00 00 17 F7"
+}

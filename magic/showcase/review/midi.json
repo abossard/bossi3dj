@@ -1,0 +1,549 @@
+{
+  "virtual_input": "Night Orchard Test MIDI",
+  "coremidi_loopback_passed": true,
+  "available_before_check": [
+    "IAC Driver MagicBus",
+    "APC mini mk2 Control",
+    "APC mini mk2 Notes"
+  ],
+  "server": "Night Orchard MIDI Check 53600",
+  "initial_frame": {
+    "size": [
+      1920,
+      1080
+    ],
+    "mean_rgb": [
+      50.3,
+      98.2,
+      67.1
+    ],
+    "lit": 1.0,
+    "grid": [
+      [
+        [
+          67,
+          111,
+          37
+        ],
+        [
+          45,
+          92,
+          62
+        ],
+        [
+          37,
+          135,
+          101
+        ]
+      ],
+      [
+        [
+          27,
+          113,
+          84
+        ],
+        [
+          224,
+          112,
+          78
+        ],
+        [
+          165,
+          154,
+          66
+        ]
+      ],
+      [
+        [
+          11,
+          53,
+          47
+        ],
+        [
+          41,
+          30,
+          34
+        ],
+        [
+          33,
+          73,
+          56
+        ]
+      ]
+    ],
+    "server": "Night Orchard MIDI Check 53600 - Magic"
+  },
+  "distinct": {
+    "Chapter": {
+      "cc_value": 19,
+      "received": 0.14960630238056183,
+      "passed": true
+    },
+    "AutoDirector": {
+      "cc_value": 22,
+      "received": 0.17322835326194763,
+      "passed": true
+    },
+    "FadeTime": {
+      "cc_value": 25,
+      "received": 0.19685038924217224,
+      "passed": true
+    },
+    "Structure": {
+      "cc_value": 28,
+      "received": 0.22047244012355804,
+      "passed": true
+    },
+    "Opposite": {
+      "cc_value": 31,
+      "received": 0.24409449100494385,
+      "passed": true
+    },
+    "Shape": {
+      "cc_value": 34,
+      "received": 0.26771652698516846,
+      "passed": true
+    },
+    "Detail": {
+      "cc_value": 37,
+      "received": 0.29133859276771545,
+      "passed": true
+    },
+    "MotionSwing": {
+      "cc_value": 40,
+      "received": 0.31496062874794006,
+      "passed": true
+    },
+    "React": {
+      "cc_value": 43,
+      "received": 0.3385826647281647,
+      "passed": true
+    },
+    "BassGain": {
+      "cc_value": 46,
+      "received": 0.36220473051071167,
+      "passed": true
+    },
+    "KickGain": {
+      "cc_value": 49,
+      "received": 0.3858267664909363,
+      "passed": true
+    },
+    "SnareGain": {
+      "cc_value": 52,
+      "received": 0.4094488322734833,
+      "passed": true
+    },
+    "MotionSpeed": {
+      "cc_value": 55,
+      "received": 0.4330708682537079,
+      "passed": true
+    },
+    "HatGain": {
+      "cc_value": 58,
+      "received": 0.4566929042339325,
+      "passed": true
+    },
+    "EnergyGain": {
+      "cc_value": 61,
+      "received": 0.4803149700164795,
+      "passed": true
+    },
+    "WidthGain": {
+      "cc_value": 64,
+      "received": 0.5039370059967041,
+      "passed": true
+    },
+    "Zoom": {
+      "cc_value": 67,
+      "received": 0.5275590419769287,
+      "passed": true
+    },
+    "CenterX": {
+      "cc_value": 70,
+      "received": 0.5511810779571533,
+      "passed": true
+    },
+    "CenterY": {
+      "cc_value": 73,
+      "received": 0.5748031735420227,
+      "passed": true
+    },
+    "Rotation": {
+      "cc_value": 76,
+      "received": 0.5984252095222473,
+      "passed": true
+    },
+    "ZoneMix": {
+      "cc_value": 79,
+      "received": 0.6220472455024719,
+      "passed": true
+    },
+    "ZonePosition": {
+      "cc_value": 82,
+      "received": 0.6456692814826965,
+      "passed": true
+    },
+    "ZoneWidth": {
+      "cc_value": 85,
+      "received": 0.6692913174629211,
+      "passed": true
+    },
+    "ZoneAngle": {
+      "cc_value": 88,
+      "received": 0.6929134130477905,
+      "passed": true
+    },
+    "Saturation": {
+      "cc_value": 91,
+      "received": 0.7165354490280151,
+      "passed": true
+    },
+    "BodyHue": {
+      "cc_value": 94,
+      "received": 0.7401574850082397,
+      "passed": true
+    },
+    "AccentHue": {
+      "cc_value": 97,
+      "received": 0.7637795209884644,
+      "passed": true
+    },
+    "ZoneHue": {
+      "cc_value": 100,
+      "received": 0.787401556968689,
+      "passed": true
+    },
+    "Contrast": {
+      "cc_value": 103,
+      "received": 0.8110235929489136,
+      "passed": true
+    },
+    "ZoneSoftness": {
+      "cc_value": 106,
+      "received": 0.834645688533783,
+      "passed": true
+    },
+    "ZoneShape": {
+      "cc_value": 109,
+      "received": 0.8582677245140076,
+      "passed": true
+    },
+    "InkLift": {
+      "cc_value": 112,
+      "received": 0.8818897604942322,
+      "passed": true
+    },
+    "MasterLight": {
+      "cc_value": 115,
+      "received": 0.9055117964744568,
+      "passed": true
+    }
+  },
+  "zero": {
+    "Chapter": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "AutoDirector": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "FadeTime": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Structure": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Opposite": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Shape": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Detail": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "MotionSwing": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "React": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "BassGain": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "KickGain": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "SnareGain": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "MotionSpeed": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "HatGain": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "EnergyGain": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "WidthGain": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Zoom": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "CenterX": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "CenterY": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Rotation": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "ZoneMix": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "ZonePosition": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "ZoneWidth": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "ZoneAngle": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Saturation": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "BodyHue": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "AccentHue": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "ZoneHue": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "Contrast": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "ZoneSoftness": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "ZoneShape": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "InkLift": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    },
+    "MasterLight": {
+      "cc_value": 0,
+      "received": 0.0,
+      "passed": true
+    }
+  },
+  "dark_frame": {
+    "size": [
+      1920,
+      1080
+    ],
+    "mean_rgb": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "lit": 0.0,
+    "grid": [
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    ],
+    "server": "Night Orchard MIDI Check 53600 - Magic",
+    "png": "/private/tmp/night-orchard-midi-cold/master-zero.png"
+  },
+  "restored_frame": {
+    "size": [
+      1920,
+      1080
+    ],
+    "mean_rgb": [
+      50.1,
+      98.4,
+      67.0
+    ],
+    "lit": 1.0,
+    "grid": [
+      [
+        [
+          66,
+          111,
+          36
+        ],
+        [
+          43,
+          91,
+          62
+        ],
+        [
+          27,
+          129,
+          100
+        ]
+      ],
+      [
+        [
+          26,
+          118,
+          89
+        ],
+        [
+          226,
+          115,
+          78
+        ],
+        [
+          89,
+          116,
+          56
+        ]
+      ],
+      [
+        [
+          26,
+          123,
+          92
+        ],
+        [
+          42,
+          30,
+          34
+        ],
+        [
+          47,
+          81,
+          58
+        ]
+      ]
+    ],
+    "server": "Night Orchard MIDI Check 53600 - Magic",
+    "png": "/private/tmp/night-orchard-midi-cold/master-full.png"
+  },
+  "failed_controls": {
+    "distinct": [],
+    "zero": []
+  },
+  "master_pixels_passed": true
+}

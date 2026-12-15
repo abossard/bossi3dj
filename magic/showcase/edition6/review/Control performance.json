@@ -1,0 +1,2329 @@
+{
+  "render_sha256": "f10c547c4b06222d9be362012842a48ac3e40b6801dea4b8f594ecbbcdaa0a2f",
+  "video_sha256": "ea25bd02ea90c5e41863e73d23fc63498f5fe8674bbe1fae2e3afd2990be28ba",
+  "settings": "Equivalent MIDImix inputs in Magic via OSC",
+  "synthetic_score": "120 BPM fixed stereo percussion, bass and chord fixture",
+  "syphon": {
+    "frames": 7680,
+    "new_frames": 7674,
+    "repeats": 6,
+    "size": "640x360",
+    "source_size": [
+      640,
+      360
+    ],
+    "acquisition_seconds": 320.0002,
+    "seconds_wall": 320.03,
+    "bytes": 54209939,
+    "readbacks": 7675,
+    "buffer_overruns": 0,
+    "max_writer_lag_ms": 204.4
+  },
+  "audio_offset_sec": -0.00447,
+  "controls": {
+    "Zoom": {
+      "scene": "Dune Freight",
+      "begin": -0.00447,
+      "route_min": {
+        "samples": 76,
+        "minimum": 2.0,
+        "maximum": 2.0,
+        "median": 2.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Zoom",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.16,
+        "maximum": 0.16,
+        "median": 0.16
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.78,
+        "maximum": 0.78,
+        "median": 0.78
+      },
+      "states": [
+        {
+          "label": "Wide terrain",
+          "start": 1.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Close view",
+          "start": 2.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "CenterX": {
+      "scene": "Dune Freight",
+      "begin": 4.99553,
+      "route_min": {
+        "samples": 78,
+        "minimum": 2.0,
+        "maximum": 2.0,
+        "median": 2.0
+      },
+      "baseline_route_reached": true,
+      "meter": "CenterX",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.3,
+        "maximum": 0.3,
+        "median": 0.3
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.71,
+        "maximum": 0.71,
+        "median": 0.71
+      },
+      "states": [
+        {
+          "label": "Pan left",
+          "start": 6.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Pan right",
+          "start": 7.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "CenterY": {
+      "scene": "Echo Sounding",
+      "begin": 9.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "baseline_route_reached": true,
+      "meter": "CenterY",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.28,
+        "maximum": 0.28,
+        "median": 0.28
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.73,
+        "maximum": 0.73,
+        "median": 0.73
+      },
+      "states": [
+        {
+          "label": "Pan down",
+          "start": 11.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Pan up",
+          "start": 12.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Rotation": {
+      "scene": "Echo Sounding",
+      "begin": 14.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Rotation",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.43,
+        "maximum": 0.43,
+        "median": 0.43
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.56,
+        "maximum": 0.56,
+        "median": 0.56
+      },
+      "states": [
+        {
+          "label": "Tilt left",
+          "start": 16.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Tilt right",
+          "start": 17.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "React": {
+      "scene": "Echo Sounding",
+      "begin": 19.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "baseline_route_reached": true,
+      "meter": "React",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.001,
+        "maximum": 0.001,
+        "median": 0.001
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Reactive input closed",
+          "start": 21.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Live reaction",
+          "start": 22.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "BassGain": {
+      "scene": "Echo Sounding",
+      "begin": 24.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "baseline_route_reached": true,
+      "meter": "BassDrive",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.00948,
+        "maximum": 0.03043,
+        "median": 0.0183
+      },
+      "effect": {
+        "samples": 46,
+        "minimum": 0.48857,
+        "maximum": 1.0,
+        "median": 0.85023
+      },
+      "states": [
+        {
+          "label": "Soft bass",
+          "start": 26.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Full bass",
+          "start": 27.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "KickGain": {
+      "scene": "Peak",
+      "begin": 29.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 7.04863,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "KickDrive",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.00055,
+        "maximum": 0.02638,
+        "median": 0.00508
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.02841,
+        "maximum": 1.0,
+        "median": 0.22481
+      },
+      "states": [
+        {
+          "label": "Soft kick",
+          "start": 31.233,
+          "seconds": 0.8425339369917049
+        },
+        {
+          "label": "Full kick",
+          "start": 32.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "SnareGain": {
+      "scene": "Peak",
+      "begin": 34.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "SnareDrive",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.0,
+        "maximum": 0.00363,
+        "median": 0.0
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Soft snare",
+          "start": 36.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Full snare",
+          "start": 37.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HatGain": {
+      "scene": "Release",
+      "begin": 39.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 27.0,
+        "maximum": 27.0,
+        "median": 27.0
+      },
+      "baseline_route_reached": true,
+      "meter": "HatDrive",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.00154,
+        "maximum": 0.00722,
+        "median": 0.0046
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.00758,
+        "maximum": 1.0,
+        "median": 0.28245
+      },
+      "states": [
+        {
+          "label": "Soft hats",
+          "start": 41.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Full hats",
+          "start": 42.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "EnergyGain": {
+      "scene": "Asteroid Foundry",
+      "begin": 44.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 16.0,
+        "maximum": 18.97038,
+        "median": 16.0
+      },
+      "baseline_route_reached": true,
+      "meter": "EnergyDrive",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.01522,
+        "maximum": 0.01831,
+        "median": 0.0169
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.74122,
+        "maximum": 0.88196,
+        "median": 0.82896
+      },
+      "states": [
+        {
+          "label": "Low energy",
+          "start": 46.267,
+          "seconds": 0.8085339369917024
+        },
+        {
+          "label": "Full energy",
+          "start": 47.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "WidthGain": {
+      "scene": "Destroyer Passage",
+      "begin": 49.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 0.0,
+        "maximum": 12.985,
+        "median": 0.0
+      },
+      "baseline_route_reached": true,
+      "meter": "WidthDrive",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.01657,
+        "maximum": 0.01965,
+        "median": 0.01852
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.8998,
+        "maximum": 1.0,
+        "median": 0.99928
+      },
+      "states": [
+        {
+          "label": "Narrow response",
+          "start": 51.184,
+          "seconds": 0.8915339369917079
+        },
+        {
+          "label": "Full stereo-width response",
+          "start": 52.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Opposite": {
+      "scene": "Lantern Fair",
+      "begin": 54.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 28.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Opposite",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.03,
+        "maximum": 0.03,
+        "median": 0.03
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.99,
+        "maximum": 0.99,
+        "median": 0.99
+      },
+      "states": [
+        {
+          "label": "Storybook fair",
+          "start": 56.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Fair before dawn",
+          "start": 57.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Structure": {
+      "scene": "Disco Jungle",
+      "begin": 59.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 24.0,
+        "maximum": 24.0,
+        "median": 24.0
+      },
+      "baseline_route_reached": true,
+      "meter": "MacroFocus",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Heliconia",
+          "start": 61.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Drosera study",
+          "start": 62.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Shape": {
+      "scene": "Porcelain Storm",
+      "begin": 64.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 23.0,
+        "maximum": 25.15998,
+        "median": 23.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Shape",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.11,
+        "maximum": 0.11,
+        "median": 0.11
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.92,
+        "maximum": 0.92,
+        "median": 0.92
+      },
+      "states": [
+        {
+          "label": "Tighter form",
+          "start": 66.119,
+          "seconds": 0.9565339369917127
+        },
+        {
+          "label": "Open form",
+          "start": 67.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Detail": {
+      "scene": "Disco Jungle",
+      "begin": 69.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 22.11542,
+        "maximum": 24.0,
+        "median": 24.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Detail",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.08,
+        "maximum": 0.08,
+        "median": 0.08
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.98,
+        "maximum": 0.98,
+        "median": 0.98
+      },
+      "states": [
+        {
+          "label": "Broad features",
+          "start": 71.111,
+          "seconds": 0.9645339369917083
+        },
+        {
+          "label": "Fine features",
+          "start": 72.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "MotionSwing": {
+      "scene": "Lantern Fair",
+      "begin": 74.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 28.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "MotionSwing",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.02,
+        "maximum": 0.02,
+        "median": 0.02
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.98,
+        "maximum": 0.98,
+        "median": 0.98
+      },
+      "states": [
+        {
+          "label": "Steady tempo",
+          "start": 76.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Accented steps",
+          "start": 77.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "MotionSpeed": {
+      "scene": "Lantern Fair",
+      "begin": 79.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 28.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "MotionSpeed",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.2,
+        "maximum": 0.2,
+        "median": 0.2
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.79,
+        "maximum": 0.79,
+        "median": 0.79
+      },
+      "states": [
+        {
+          "label": "Slow scroll",
+          "start": 81.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Fast scroll",
+          "start": 82.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ZoneMix": {
+      "scene": "Peak",
+      "begin": 84.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 26.0,
+        "maximum": 27.84756,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ZoneMix",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.02,
+        "maximum": 0.02,
+        "median": 0.02
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.94,
+        "maximum": 0.94,
+        "median": 0.94
+      },
+      "states": [
+        {
+          "label": "Original colour",
+          "start": 86.12,
+          "seconds": 0.955533936991708
+        },
+        {
+          "label": "Colour in the zone",
+          "start": 87.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ZonePosition": {
+      "scene": "Peak",
+      "begin": 89.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ZonePosition",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.23,
+        "maximum": 0.23,
+        "median": 0.23
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.73,
+        "maximum": 0.73,
+        "median": 0.73
+      },
+      "states": [
+        {
+          "label": "Zone to the left",
+          "start": 91.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Zone to the right",
+          "start": 92.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ZoneWidth": {
+      "scene": "Peak",
+      "begin": 94.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ZoneWidth",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.13,
+        "maximum": 0.13,
+        "median": 0.13
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.68,
+        "maximum": 0.68,
+        "median": 0.68
+      },
+      "states": [
+        {
+          "label": "Narrow zone",
+          "start": 96.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Wide zone",
+          "start": 97.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ZoneAngle": {
+      "scene": "Peak",
+      "begin": 99.99553,
+      "route_min": {
+        "samples": 78,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ZoneAngle",
+      "reference": {
+        "samples": 25,
+        "minimum": 0.22,
+        "maximum": 0.22,
+        "median": 0.22
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.62,
+        "maximum": 0.62,
+        "median": 0.62
+      },
+      "states": [
+        {
+          "label": "Sloping zone",
+          "start": 101.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Across the frame",
+          "start": 102.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ZoneSoftness": {
+      "scene": "Peak",
+      "begin": 104.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ZoneSoftness",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.012,
+        "maximum": 0.012,
+        "median": 0.012
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.99,
+        "maximum": 0.99,
+        "median": 0.99
+      },
+      "states": [
+        {
+          "label": "Hard edge",
+          "start": 106.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Feathered edge",
+          "start": 107.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ZoneShape": {
+      "scene": "Peak",
+      "begin": 109.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ZoneShape",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.02,
+        "maximum": 0.02,
+        "median": 0.02
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.99,
+        "maximum": 0.99,
+        "median": 0.99
+      },
+      "states": [
+        {
+          "label": "Strip",
+          "start": 111.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Spot",
+          "start": 112.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ZoneHue": {
+      "scene": "Peak",
+      "begin": 114.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ZoneHue",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.14,
+        "maximum": 0.14,
+        "median": 0.14
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.6,
+        "maximum": 0.6,
+        "median": 0.6
+      },
+      "states": [
+        {
+          "label": "Warm light",
+          "start": 116.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Blue light",
+          "start": 117.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Saturation": {
+      "scene": "Ring Shepherd",
+      "begin": 119.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 8.0,
+        "maximum": 16.49087,
+        "median": 8.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Saturation",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.02,
+        "maximum": 0.02,
+        "median": 0.02
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.91,
+        "maximum": 0.91,
+        "median": 0.91
+      },
+      "states": [
+        {
+          "label": "Monochrome",
+          "start": 121.146,
+          "seconds": 0.9295339369917117
+        },
+        {
+          "label": "Rich colour",
+          "start": 122.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "BodyHue": {
+      "scene": "Disco Jungle",
+      "begin": 124.99553,
+      "route_min": {
+        "samples": 78,
+        "minimum": 16.29605,
+        "maximum": 24.0,
+        "median": 24.0
+      },
+      "baseline_route_reached": true,
+      "meter": "BodyHue",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.02,
+        "maximum": 0.02,
+        "median": 0.02
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.61,
+        "maximum": 0.61,
+        "median": 0.61
+      },
+      "states": [
+        {
+          "label": "Green canopy",
+          "start": 126.141,
+          "seconds": 0.9345339369917072
+        },
+        {
+          "label": "Violet canopy",
+          "start": 127.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "AccentHue": {
+      "scene": "Magnetar",
+      "begin": 129.99553,
+      "route_min": {
+        "samples": 78,
+        "minimum": 11.0,
+        "maximum": 19.17892,
+        "median": 11.0
+      },
+      "baseline_route_reached": true,
+      "meter": "AccentHue",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.06,
+        "maximum": 0.06,
+        "median": 0.06
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.6,
+        "maximum": 0.6,
+        "median": 0.6
+      },
+      "states": [
+        {
+          "label": "Amber accent",
+          "start": 131.13,
+          "seconds": 0.9455339369917171
+        },
+        {
+          "label": "Blue accent",
+          "start": 132.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Contrast": {
+      "scene": "Briar Causeway",
+      "begin": 134.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 18.95002,
+        "maximum": 29.0,
+        "median": 29.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Contrast",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.09,
+        "maximum": 0.09,
+        "median": 0.09
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.86,
+        "maximum": 0.86,
+        "median": 0.86
+      },
+      "states": [
+        {
+          "label": "Soft tones",
+          "start": 136.095,
+          "seconds": 0.9805339369917137
+        },
+        {
+          "label": "Deeper contrast",
+          "start": 137.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "InkLift": {
+      "scene": "Cloud City",
+      "begin": 139.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 7.0,
+        "maximum": 19.82856,
+        "median": 7.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ArchivePrintMix",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.001,
+        "maximum": 0.001,
+        "median": 0.001
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.28622,
+        "maximum": 0.96,
+        "median": 0.96
+      },
+      "states": [
+        {
+          "label": "City deck",
+          "start": 141.136,
+          "seconds": 0.9395339369917168
+        },
+        {
+          "label": "Brown Smoke archive",
+          "start": 142.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "MasterLight": {
+      "scene": "Peak",
+      "begin": 144.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 16.76786,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "MasterLight",
+      "reference": {
+        "samples": 24,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.18,
+        "maximum": 0.18,
+        "median": 0.18
+      },
+      "states": [
+        {
+          "label": "Full output",
+          "start": 146.117,
+          "seconds": 0.9585339369916939
+        },
+        {
+          "label": "Dimmed output",
+          "start": 147.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Chapter": {
+      "scene": "Disco Jungle",
+      "begin": 149.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 24.0,
+        "maximum": 26.0,
+        "median": 25.99458
+      },
+      "baseline_route_reached": true,
+      "meter": "RouteIndex",
+      "reference": {
+        "samples": 24,
+        "minimum": 24.0,
+        "maximum": 24.0,
+        "median": 24.0
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 24.10599,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "states": [
+        {
+          "label": "Disco Jungle",
+          "start": 151.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Peak",
+          "start": 152.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "FadeTime": {
+      "scene": "Disco Jungle",
+      "begin": 154.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 24.0,
+        "maximum": 25.0,
+        "median": 24.52195
+      },
+      "baseline_route_reached": true,
+      "meter": "Crossfade",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "median": 0.0
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "median": 0.48667
+      },
+      "states": [
+        {
+          "label": "Fast chapter cut",
+          "start": 155.92553,
+          "seconds": 1.02
+        },
+        {
+          "label": "Slow chapter cut",
+          "start": 157.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "AutoDirector": {
+      "scene": "Trench Run",
+      "begin": 159.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 5.0,
+        "maximum": 20.40392,
+        "median": 5.87798
+      },
+      "baseline_route_reached": true,
+      "meter": "RouteIndex",
+      "reference": {
+        "samples": 24,
+        "minimum": 5.0,
+        "maximum": 20.40392,
+        "median": 5.0
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 5.0,
+        "maximum": 6.0,
+        "median": 6.0
+      },
+      "states": [
+        {
+          "label": "Manual chapter",
+          "start": 161.141,
+          "seconds": 0.934533936991693
+        },
+        {
+          "label": "Follow a drop cue",
+          "start": 162.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HitBlast": {
+      "scene": "Peak",
+      "begin": 164.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 11.22965,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Blast",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.0,
+        "maximum": 0.96075,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Before",
+          "start": 166.175,
+          "seconds": 0.9005339369917011
+        },
+        {
+          "label": "Shock front",
+          "start": 167.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HitShards": {
+      "scene": "Peak",
+      "begin": 169.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Shards",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.0,
+        "maximum": 0.98031,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Before",
+          "start": 171.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Prism fragments",
+          "start": 172.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HitEcho": {
+      "scene": "Peak",
+      "begin": 174.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Echo",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.0,
+        "maximum": 0.9885,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Before",
+          "start": 176.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Three staggered exposures",
+          "start": 177.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HitIris": {
+      "scene": "Peak",
+      "begin": 179.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "IrisHit",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.0,
+        "maximum": 0.91373,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Before",
+          "start": 181.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Folding aperture",
+          "start": 182.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HitOrbit": {
+      "scene": "Peak",
+      "begin": 184.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "OrbitHit",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.0,
+        "maximum": 0.95299,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Before",
+          "start": 186.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Twist",
+          "start": 187.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HitFlare": {
+      "scene": "Peak",
+      "begin": 189.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Flare",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.0,
+        "maximum": 0.91382,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Before",
+          "start": 191.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Travelling light slit",
+          "start": 192.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HitSupernova": {
+      "scene": "Peak",
+      "begin": 194.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "EnvSupernova",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.0,
+        "maximum": 0.95177,
+        "median": 0.02462
+      },
+      "states": [
+        {
+          "label": "Before",
+          "start": 196.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Compound burst",
+          "start": 197.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ClearHits": {
+      "scene": "Peak",
+      "begin": 199.99553,
+      "route_min": {
+        "samples": 78,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "EnvSupernova",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.0,
+        "maximum": 0.98866,
+        "median": 0.53035
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Active Supernova",
+          "start": 200.92553,
+          "seconds": 1.02
+        },
+        {
+          "label": "After Clear",
+          "start": 202.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HalfRate": {
+      "scene": "Lantern Fair",
+      "begin": 204.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 25.88508,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "RateFactor",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.5,
+        "maximum": 0.5,
+        "median": 0.5
+      },
+      "states": [
+        {
+          "label": "Normal rate",
+          "start": 206.123,
+          "seconds": 0.9525339369916936
+        },
+        {
+          "label": "Half rate",
+          "start": 207.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "NormalRate": {
+      "scene": "Lantern Fair",
+      "begin": 209.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 28.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "RateFactor",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.5,
+        "maximum": 0.5,
+        "median": 0.5
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Half rate",
+          "start": 211.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Normal rate",
+          "start": 212.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "DoubleRate": {
+      "scene": "Lantern Fair",
+      "begin": 214.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 28.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "RateFactor",
+      "reference": {
+        "samples": 25,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 2.0,
+        "maximum": 2.0,
+        "median": 2.0
+      },
+      "states": [
+        {
+          "label": "Normal rate",
+          "start": 216.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Double rate",
+          "start": 217.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ToggleBeatSync": {
+      "scene": "Lantern Fair",
+      "begin": 219.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 28.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "FreeSpeedMode",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Beat clock",
+          "start": 221.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Free clock",
+          "start": 222.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ToggleQuantize": {
+      "scene": "Peak",
+      "begin": 224.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 26.0,
+        "maximum": 28.14714,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "QuantizeHits",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Immediate hit",
+          "start": 226.059,
+          "seconds": 1.02
+        },
+        {
+          "label": "Hit on the beat",
+          "start": 227.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HoldRoll": {
+      "scene": "Peak",
+      "begin": 229.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 26.0,
+        "maximum": 26.0,
+        "median": 26.0
+      },
+      "baseline_route_reached": true,
+      "meter": "HoldRoll",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "One hit",
+          "start": 230.92553,
+          "seconds": 1.02
+        },
+        {
+          "label": "Repeating half-beat hits",
+          "start": 232.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "TapTempo": {
+      "scene": "Lantern Fair",
+      "begin": 234.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 25.85843,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "BeatSeconds",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.49948,
+        "maximum": 0.50148,
+        "median": 0.5003
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.30835,
+        "maximum": 0.50168,
+        "median": 0.30835
+      },
+      "states": [
+        {
+          "label": "Detected timing",
+          "start": 236.091,
+          "seconds": 0.9845339369917043
+        },
+        {
+          "label": "Three taps set the tempo",
+          "start": 237.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HoldFreeze": {
+      "scene": "Lantern Fair",
+      "begin": 239.99553,
+      "route_min": {
+        "samples": 74,
+        "minimum": 28.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "HoldFreeze",
+      "reference": {
+        "samples": 0,
+        "minimum": null,
+        "maximum": null,
+        "median": null
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Scrolling",
+          "start": 241.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Freeze held",
+          "start": 242.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "BankLeft": {
+      "scene": "Destroyer Passage",
+      "begin": 244.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 0.0,
+        "maximum": 28.0,
+        "median": 28.0
+      },
+      "baseline_route_reached": true,
+      "meter": "BankIndex",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 7.0,
+        "maximum": 7.0,
+        "median": 7.0
+      },
+      "states": [
+        {
+          "label": "Outer Rim",
+          "start": 246.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Lantern Run",
+          "start": 247.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "BankRight": {
+      "scene": "Destroyer Passage",
+      "begin": 249.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 0.0,
+        "maximum": 4.0,
+        "median": 3.88931
+      },
+      "baseline_route_reached": true,
+      "meter": "BankIndex",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Outer Rim",
+          "start": 251.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Space Opera",
+          "start": 252.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "HoldTotality": {
+      "scene": "Destroyer Passage",
+      "begin": 254.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "baseline_route_reached": true,
+      "meter": "EclipseEffectivePhase",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.82,
+        "maximum": 0.82,
+        "median": 0.82
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.5,
+        "maximum": 1.0,
+        "median": 0.69561
+      },
+      "states": [
+        {
+          "label": "Open solar disc",
+          "start": 256.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Hold totality, then release",
+          "start": 257.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "PracticalGlow": {
+      "scene": "Echo Sounding",
+      "begin": 259.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "baseline_route_reached": true,
+      "meter": "PracticalGlow",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.015,
+        "maximum": 0.015,
+        "median": 0.015
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.99,
+        "maximum": 0.99,
+        "median": 0.99
+      },
+      "states": [
+        {
+          "label": "Small hot edges",
+          "start": 261.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Optical bloom",
+          "start": 262.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ChromaticAberration": {
+      "scene": "Dune Freight",
+      "begin": 264.99553,
+      "route_min": {
+        "samples": 75,
+        "minimum": 2.0,
+        "maximum": 2.0,
+        "median": 2.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ChromaticAberration",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.015,
+        "maximum": 0.015,
+        "median": 0.015
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.99,
+        "maximum": 0.99,
+        "median": 0.99
+      },
+      "states": [
+        {
+          "label": "Registered edges",
+          "start": 266.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Chromatic split",
+          "start": 267.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "FocusPlane": {
+      "scene": "Echo Sounding",
+      "begin": 269.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "baseline_route_reached": true,
+      "meter": "FocusPlane",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.16,
+        "maximum": 0.16,
+        "median": 0.16
+      },
+      "effect": {
+        "samples": 47,
+        "minimum": 0.86,
+        "maximum": 0.86,
+        "median": 0.86
+      },
+      "states": [
+        {
+          "label": "Near focus",
+          "start": 271.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Far focus",
+          "start": 272.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "Aperture": {
+      "scene": "Dune Freight",
+      "begin": 274.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 2.0,
+        "maximum": 2.0,
+        "median": 2.0
+      },
+      "baseline_route_reached": true,
+      "meter": "Aperture",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.04,
+        "maximum": 0.04,
+        "median": 0.04
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.96,
+        "maximum": 0.96,
+        "median": 0.96
+      },
+      "states": [
+        {
+          "label": "Deep focus",
+          "start": 276.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Shallower focus",
+          "start": 277.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "LaserLevel": {
+      "scene": "Echo Sounding",
+      "begin": 279.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "baseline_route_reached": true,
+      "meter": "LaserLevel",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.02,
+        "maximum": 0.02,
+        "median": 0.02
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Faint sweep",
+          "start": 281.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Bright search beam",
+          "start": 282.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "MaterialDepth": {
+      "scene": "Gravity Loom",
+      "begin": 284.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 8.65207,
+        "maximum": 17.0,
+        "median": 17.0
+      },
+      "baseline_route_reached": true,
+      "meter": "MaterialPressure",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "states": [
+        {
+          "label": "Shallow load",
+          "start": 286.223,
+          "seconds": 0.8525339369916993
+        },
+        {
+          "label": "Deeper stretch",
+          "start": 287.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "StudyFader": {
+      "scene": "Disco Jungle",
+      "begin": 289.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 20.4413,
+        "maximum": 24.0,
+        "median": 24.0
+      },
+      "baseline_route_reached": true,
+      "meter": "MacroFocus",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.01,
+        "maximum": 0.01,
+        "median": 0.01
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Wide flower",
+          "start": 291.118,
+          "seconds": 0.9575339369917175
+        },
+        {
+          "label": "Macro locked",
+          "start": 292.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "EncounterFader": {
+      "scene": "Destroyer Passage",
+      "begin": 294.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 0.0,
+        "maximum": 15.57109,
+        "median": 0.0
+      },
+      "baseline_route_reached": true,
+      "meter": "EncounterMix",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.01,
+        "maximum": 0.01,
+        "median": 0.01
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.19934,
+        "maximum": 1.0,
+        "median": 1.0
+      },
+      "states": [
+        {
+          "label": "Fleet",
+          "start": 296.186,
+          "seconds": 0.8895339369917339
+        },
+        {
+          "label": "Bathyal Engine",
+          "start": 297.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "EclipsePhase": {
+      "scene": "Destroyer Passage",
+      "begin": 299.99553,
+      "route_min": {
+        "samples": 78,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "baseline_route_reached": true,
+      "meter": "EclipsePhase",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.13,
+        "maximum": 0.13,
+        "median": 0.13
+      },
+      "effect": {
+        "samples": 49,
+        "minimum": 0.5,
+        "maximum": 0.5,
+        "median": 0.5
+      },
+      "states": [
+        {
+          "label": "Sun visible",
+          "start": 301.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Manual totality",
+          "start": 302.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "WorldSeed": {
+      "scene": "Dune Freight",
+      "begin": 304.99553,
+      "route_min": {
+        "samples": 77,
+        "minimum": 2.0,
+        "maximum": 2.0,
+        "median": 2.0
+      },
+      "baseline_route_reached": true,
+      "meter": "WorldSeed",
+      "reference": {
+        "samples": 24,
+        "minimum": 0.21,
+        "maximum": 0.21,
+        "median": 0.21
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.76,
+        "maximum": 0.76,
+        "median": 0.76
+      },
+      "states": [
+        {
+          "label": "Terrain seed 0.21",
+          "start": 306.03553,
+          "seconds": 1.04
+        },
+        {
+          "label": "Terrain seed 0.76",
+          "start": 307.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "ArchiveMix": {
+      "scene": "Reef Engine",
+      "begin": 309.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 4.92219,
+        "maximum": 13.0,
+        "median": 13.0
+      },
+      "baseline_route_reached": true,
+      "meter": "ArchivePrintMix",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.001,
+        "maximum": 0.001,
+        "median": 0.001
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.20202,
+        "maximum": 0.99,
+        "median": 0.99
+      },
+      "states": [
+        {
+          "label": "Original reef",
+          "start": 311.221,
+          "seconds": 0.8545339369917089
+        },
+        {
+          "label": "Synesthesia archive",
+          "start": 312.05553,
+          "seconds": 2.36
+        }
+      ]
+    },
+    "SpaceInkLift": {
+      "scene": "Singularity",
+      "begin": 314.99553,
+      "route_min": {
+        "samples": 76,
+        "minimum": 10.0,
+        "maximum": 12.10045,
+        "median": 10.0
+      },
+      "baseline_route_reached": true,
+      "meter": "SpaceInkLift",
+      "reference": {
+        "samples": 23,
+        "minimum": 0.01,
+        "maximum": 0.01,
+        "median": 0.01
+      },
+      "effect": {
+        "samples": 48,
+        "minimum": 0.98,
+        "maximum": 0.98,
+        "median": 0.98
+      },
+      "states": [
+        {
+          "label": "Black floor",
+          "start": 316.097,
+          "seconds": 0.9785339369917325
+        },
+        {
+          "label": "Lifted shadows",
+          "start": 317.05553,
+          "seconds": 2.36
+        }
+      ]
+    }
+  }
+}

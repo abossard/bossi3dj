@@ -1,0 +1,56 @@
+{
+  "checks": {
+    "physical_midimix_preset_matches_current_project": true,
+    "all_current_generators": true,
+    "all_music_routes": true,
+    "verified_route_gesture_motion_and_alternate": true,
+    "same_project": true,
+    "same_render_assets": true,
+    "matching_tour_listening_copy": true,
+    "measured_source_timing_and_sound": true,
+    "real_time_recording": true,
+    "bit_exact_fixed_inputs": true,
+    "musical_eclipse": true,
+    "moving_ground_shadow": true,
+    "local_material_gesture": true
+  },
+  "renderer": "Magic routed output and matched native generator studies",
+  "glsl_programs": 59,
+  "generators": 53,
+  "routes": 29,
+  "midimix_preset": {
+    "endpoint": "MIDI Mix",
+    "matched": 49,
+    "continuous": 33,
+    "programmable_buttons": 16
+  },
+  "verification_sha256": "42322236d3f0d400e85d8e85a32d1d44fde6880481614252f681a13a571a653e",
+  "render_sha256": "c8a28e5cd849d5ab45f0ec797af81c018a9061d89e796186d066192eae3d6c56",
+  "syphon": {
+    "frames": 4176,
+    "new_frames": 4152,
+    "repeats": 24,
+    "size": "960x540",
+    "source_size": [
+      960,
+      540
+    ],
+    "acquisition_seconds": 174.0018,
+    "seconds_wall": 174.03,
+    "bytes": 76107863,
+    "readbacks": 4152,
+    "buffer_overruns": 0,
+    "max_writer_lag_ms": 152.1
+  },
+  "quiet_motion_notes": {
+    "CloudCityArchive": [
+      "Inspect slow or stalled motion"
+    ],
+    "Singularity": [
+      "Inspect slow or stalled motion"
+    ],
+    "AsteroidFoundry": [
+      "Inspect slow or stalled motion"
+    ]
+  }
+}

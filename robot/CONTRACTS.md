@@ -45,7 +45,7 @@ Pass files, one `.mov` per Clip and Pass, 1920x1080, 30 fps, the Clip's frame co
 | Pass | Codec | Values |
 |---|---|---|
 | beauty | QuickTime Animation (qtrle), 8-bit RGBA | colour, alpha is the Matte |
-| shadow | ProRes 422, grey | the Shadow Pass coverage as in the render, 0 = no shadow |
+| shadow | ProRes 422, grey | the light left on the ground, 1 = no shadow, 0 = full shadow: Magic multiplies it onto the ground (Blend Multiply). Clips rendered before 2026-12-02 (Blender) hold coverage, 0 = no shadow |
 | depth | ProRes 422 HQ, 10-bit grey | distance from the Shot Camera in metres divided by 20, clamped to 0..1; 1 is 20 m or more and where the Android is absent |
 
 ProRes 4444 for beauty decoded below 30 fps at 3 Angles in Magic; qtrle holds 4 (docs/handover/robot-magic.md, 2026-11-16).

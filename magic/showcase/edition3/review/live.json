@@ -1,0 +1,1797 @@
+{
+  "server": "Night Orchard Rehearsal - Magic",
+  "audio_source": "BlackHole 2ch",
+  "excerpt_analysis": {
+    "Starter": {
+      "track": "2026-05hh/Richard Grey ft Lissat & Kamafro - Stayin Alive (Afro Disco Mix) (Extended Mix).mp3",
+      "start_sec": 72,
+      "duration_sec": 10.0,
+      "rms_dbfs": -4.4,
+      "band_energy_percent": {
+        "20\u201380 Hz": 43.19,
+        "80\u2013320 Hz": 31.3,
+        "320\u20131250 Hz": 18.85,
+        "1250\u20135000 Hz": 4.51,
+        "5000\u201316000 Hz": 2.16
+      }
+    },
+    "Build": {
+      "track": "2026-09/Adam Beyer, Bart Skils, Massano, Doriann (IL) - Your Mind (Massano & Doriann Remix) 2025 [128 B Major].mp3",
+      "start_sec": 100,
+      "duration_sec": 10.0,
+      "rms_dbfs": -4.32,
+      "band_energy_percent": {
+        "20\u201380 Hz": 59.18,
+        "80\u2013320 Hz": 33.55,
+        "320\u20131250 Hz": 4.21,
+        "1250\u20135000 Hz": 1.7,
+        "5000\u201316000 Hz": 1.36
+      }
+    },
+    "Peak": {
+      "track": "2026-09/Alex Stein - The Pull (Original Mix) 2026 [130 F Major].mp3",
+      "start_sec": 112,
+      "duration_sec": 10.0,
+      "rms_dbfs": -3.33,
+      "band_energy_percent": {
+        "20\u201380 Hz": 53.05,
+        "80\u2013320 Hz": 30.47,
+        "320\u20131250 Hz": 10.87,
+        "1250\u20135000 Hz": 2.74,
+        "5000\u201316000 Hz": 2.86
+      }
+    },
+    "Release": {
+      "track": "2026-09/Maxim Lany - Renaissance (Extended Mix) 2019 [123 D Minor].mp3",
+      "start_sec": 72,
+      "duration_sec": 10.0,
+      "rms_dbfs": -7.36,
+      "band_energy_percent": {
+        "20\u201380 Hz": 66.89,
+        "80\u2013320 Hz": 30.9,
+        "320\u20131250 Hz": 1.65,
+        "1250\u20135000 Hz": 0.43,
+        "5000\u201316000 Hz": 0.13
+      }
+    }
+  },
+  "silence": {
+    "Starter-A": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 27.53,
+      "p95_minus_p05": 78.54,
+      "lit_share": 0.8733,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.096,
+      "mean_abs_rgb_step": 0.026,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 155,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 155,
+          "min": 0.0,
+          "max": 0.0003,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 155,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 155,
+          "min": 0.0041,
+          "max": 0.9877,
+          "tail_median": 0.5262
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 155,
+          "min": 0.0,
+          "max": 0.0007,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 149,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 155,
+          "min": -0.0002,
+          "max": 0.0007,
+          "tail_median": 0.0001
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 155,
+          "min": -0.0004,
+          "max": 0.0012,
+          "tail_median": -0.0001
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 155,
+          "min": -0.0007,
+          "max": 0.001,
+          "tail_median": 0.0001
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 155,
+          "min": -0.0008,
+          "max": 0.0008,
+          "tail_median": -0.0001
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 155,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        }
+      }
+    },
+    "Starter-B": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 26.6,
+      "p95_minus_p05": 62.5,
+      "lit_share": 0.988,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.097,
+      "mean_abs_rgb_step": 0.01,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 147,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 147,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 147,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 147,
+          "min": 0.0038,
+          "max": 0.9941,
+          "tail_median": 0.5179
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 147,
+          "min": 0.0,
+          "max": 0.0002,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 147,
+          "min": -0.0,
+          "max": 0.0002,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 147,
+          "min": -0.0001,
+          "max": 0.0002,
+          "tail_median": -0.0
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 147,
+          "min": -0.0001,
+          "max": 0.0003,
+          "tail_median": 0.0001
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 147,
+          "min": -0.0002,
+          "max": 0.0002,
+          "tail_median": -0.0
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 147,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        }
+      }
+    },
+    "Build-A": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 25.79,
+      "p95_minus_p05": 43.58,
+      "lit_share": 0.9761,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.102,
+      "mean_abs_rgb_step": 0.01,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 140,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 140,
+          "min": 0.0215,
+          "max": 0.0522,
+          "tail_median": 0.0244
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 140,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 140,
+          "min": 0.006,
+          "max": 0.9965,
+          "tail_median": 0.5819
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 140,
+          "min": 0.0001,
+          "max": 0.0239,
+          "tail_median": 0.0008
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 140,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 140,
+          "min": -0.0063,
+          "max": 0.0275,
+          "tail_median": 0.0018
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 140,
+          "min": -0.0157,
+          "max": 0.0393,
+          "tail_median": -0.0034
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 140,
+          "min": -0.0164,
+          "max": 0.0416,
+          "tail_median": 0.0078
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 140,
+          "min": -0.0243,
+          "max": 0.0328,
+          "tail_median": -0.0053
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 140,
+          "min": 0.0,
+          "max": 0.0004,
+          "tail_median": 0.0
+        }
+      }
+    },
+    "Build-B": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 41.92,
+      "p95_minus_p05": 67.6,
+      "lit_share": 1.0,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.096,
+      "mean_abs_rgb_step": 0.012,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 137,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 137,
+          "min": 0.0027,
+          "max": 0.0134,
+          "tail_median": 0.004
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 137,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 137,
+          "min": 0.0036,
+          "max": 0.9746,
+          "tail_median": 0.4983
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 137,
+          "min": 0.0,
+          "max": 0.006,
+          "tail_median": 0.0003
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 137,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 137,
+          "min": -0.0019,
+          "max": 0.0052,
+          "tail_median": 0.0011
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 137,
+          "min": -0.0043,
+          "max": 0.0096,
+          "tail_median": -0.0009
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 137,
+          "min": -0.0049,
+          "max": 0.0117,
+          "tail_median": 0.0017
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 137,
+          "min": -0.0073,
+          "max": 0.0065,
+          "tail_median": -0.0006
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 137,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        }
+      }
+    },
+    "Peak-A": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 56.81,
+      "p95_minus_p05": 123.44,
+      "lit_share": 0.914,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.1,
+      "mean_abs_rgb_step": 0.062,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 149,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 149,
+          "min": 0.0224,
+          "max": 0.0548,
+          "tail_median": 0.0258
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 149,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 149,
+          "min": 0.0159,
+          "max": 0.9998,
+          "tail_median": 0.4586
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 149,
+          "min": 0.0001,
+          "max": 0.0233,
+          "tail_median": 0.0014
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 149,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 149,
+          "min": -0.0074,
+          "max": 0.0217,
+          "tail_median": 0.0029
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 149,
+          "min": -0.0165,
+          "max": 0.0391,
+          "tail_median": -0.0014
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 149,
+          "min": -0.0207,
+          "max": 0.045,
+          "tail_median": 0.0029
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 149,
+          "min": -0.0282,
+          "max": 0.0265,
+          "tail_median": -0.0038
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 149,
+          "min": 0.0,
+          "max": 0.0006,
+          "tail_median": 0.0
+        }
+      }
+    },
+    "Peak-B": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 49.54,
+      "p95_minus_p05": 123.3,
+      "lit_share": 0.9186,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.097,
+      "mean_abs_rgb_step": 0.047,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 144,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 144,
+          "min": 0.0034,
+          "max": 0.0139,
+          "tail_median": 0.0052
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 144,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 144,
+          "min": 0.0054,
+          "max": 0.9978,
+          "tail_median": 0.5956
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 144,
+          "min": 0.0,
+          "max": 0.0071,
+          "tail_median": 0.0002
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 144,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 144,
+          "min": -0.0018,
+          "max": 0.006,
+          "tail_median": 0.0004
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 144,
+          "min": -0.0035,
+          "max": 0.0112,
+          "tail_median": -0.0012
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 144,
+          "min": -0.0046,
+          "max": 0.0089,
+          "tail_median": 0.0027
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 144,
+          "min": -0.0065,
+          "max": 0.0066,
+          "tail_median": -0.0015
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 144,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        }
+      }
+    },
+    "Release-A": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 91.49,
+      "p95_minus_p05": 85.42,
+      "lit_share": 1.0,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.105,
+      "mean_abs_rgb_step": 0.026,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 135,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 135,
+          "min": 0.0216,
+          "max": 0.0526,
+          "tail_median": 0.0252
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 135,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 135,
+          "min": 0.0018,
+          "max": 0.9908,
+          "tail_median": 0.5468
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 135,
+          "min": 0.0001,
+          "max": 0.0286,
+          "tail_median": 0.0009
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 135,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 135,
+          "min": -0.0081,
+          "max": 0.0253,
+          "tail_median": 0.0031
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 135,
+          "min": -0.0147,
+          "max": 0.0467,
+          "tail_median": -0.0029
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 135,
+          "min": -0.0218,
+          "max": 0.0388,
+          "tail_median": 0.0056
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 135,
+          "min": -0.0236,
+          "max": 0.0305,
+          "tail_median": -0.0038
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 135,
+          "min": 0.0,
+          "max": 0.0003,
+          "tail_median": 0.0
+        }
+      }
+    },
+    "Release-B": {
+      "samples": 16,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 41.24,
+      "p95_minus_p05": 113.02,
+      "lit_share": 0.8924,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.095,
+      "mean_abs_rgb_step": 0.012,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 138,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 138,
+          "min": 0.0034,
+          "max": 0.0138,
+          "tail_median": 0.005
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 138,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 138,
+          "min": 0.0001,
+          "max": 0.9903,
+          "tail_median": 0.5089
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 138,
+          "min": 0.0,
+          "max": 0.0056,
+          "tail_median": 0.0003
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 138,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 138,
+          "min": -0.0017,
+          "max": 0.0067,
+          "tail_median": 0.001
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 138,
+          "min": -0.0039,
+          "max": 0.0093,
+          "tail_median": -0.0008
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 138,
+          "min": -0.0046,
+          "max": 0.0105,
+          "tail_median": 0.002
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 138,
+          "min": -0.0064,
+          "max": 0.0082,
+          "tail_median": -0.0005
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 138,
+          "min": 0.0,
+          "max": 0.0,
+          "tail_median": 0.0
+        }
+      }
+    }
+  },
+  "music": {
+    "Starter-A": {
+      "samples": 46,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 29.22,
+      "p95_minus_p05": 84.39,
+      "lit_share": 0.8922,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.114,
+      "mean_abs_rgb_step": 6.135,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 322,
+          "min": 0.4534,
+          "max": 1.0,
+          "tail_median": 0.8232
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 18,
+          "min": 0.4806,
+          "max": 0.4851,
+          "tail_median": 0.4848
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 285,
+          "min": 0.7377,
+          "max": 1.0,
+          "tail_median": 0.7644
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 382,
+          "min": 0.084,
+          "max": 1.0,
+          "tail_median": 0.1691
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 410,
+          "min": 0.0003,
+          "max": 0.9998,
+          "tail_median": 0.4985
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 406,
+          "min": 0.0002,
+          "max": 1.0,
+          "tail_median": 0.0564
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 239,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 410,
+          "min": -0.0074,
+          "max": 0.8311,
+          "tail_median": 0.2405
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 410,
+          "min": -0.3689,
+          "max": 1.0,
+          "tail_median": -0.049
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 394,
+          "min": -0.2001,
+          "max": 1.0,
+          "tail_median": 0.2922
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 410,
+          "min": -0.484,
+          "max": 0.4866,
+          "tail_median": -0.0557
+        },
+        "/orchard/probe/Vol": {
+          "messages": 183,
+          "min": 0.1615,
+          "max": 0.7549,
+          "tail_median": 0.4272
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 410,
+          "min": 0.0582,
+          "max": 0.1761,
+          "tail_median": 0.1124
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 74,
+          "min": 123.036,
+          "max": 123.9177,
+          "tail_median": 123.6908
+        },
+        "/orchard/probe/aConf": {
+          "messages": 75,
+          "min": 0.1261,
+          "max": 0.734,
+          "tail_median": 0.6873
+        },
+        "/orchard/probe/bDrop": {
+          "messages": 354,
+          "min": 0.0,
+          "max": 0.9168,
+          "tail_median": 0.1622
+        }
+      },
+      "silent_to_music_rgb_delta": 14.641
+    },
+    "Starter-B": {
+      "samples": 47,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 28.85,
+      "p95_minus_p05": 67.56,
+      "lit_share": 0.9927,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.108,
+      "mean_abs_rgb_step": 0.115,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 358,
+          "min": 0.3559,
+          "max": 1.0,
+          "tail_median": 0.751
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 8,
+          "min": 0.4854,
+          "max": 0.4947,
+          "tail_median": 0.49
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 412,
+          "min": 0.5735,
+          "max": 0.6912,
+          "tail_median": 0.6
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 389,
+          "min": 0.0767,
+          "max": 1.0,
+          "tail_median": 0.1939
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 412,
+          "min": 0.0024,
+          "max": 0.9983,
+          "tail_median": 0.4909
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 412,
+          "min": 0.0012,
+          "max": 0.2133,
+          "tail_median": 0.0164
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 412,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 412,
+          "min": 0.0862,
+          "max": 0.3221,
+          "tail_median": 0.2049
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 412,
+          "min": -0.1026,
+          "max": 0.3128,
+          "tail_median": -0.0257
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 412,
+          "min": 0.0664,
+          "max": 0.4626,
+          "tail_median": 0.2619
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 412,
+          "min": -0.1519,
+          "max": 0.1973,
+          "tail_median": -0.0077
+        },
+        "/orchard/probe/Vol": {
+          "messages": 191,
+          "min": 0.1862,
+          "max": 0.7652,
+          "tail_median": 0.4066
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 412,
+          "min": 0.0695,
+          "max": 0.2432,
+          "tail_median": 0.1543
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 83,
+          "min": 122.5759,
+          "max": 123.0673,
+          "tail_median": 122.8352
+        },
+        "/orchard/probe/aConf": {
+          "messages": 85,
+          "min": 0.5262,
+          "max": 0.7038,
+          "tail_median": 0.5732
+        }
+      },
+      "silent_to_music_rgb_delta": 2.457,
+      "opposite_rgb_delta": 29.372
+    },
+    "Build-A": {
+      "samples": 47,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 30.16,
+      "p95_minus_p05": 56.39,
+      "lit_share": 0.9792,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.102,
+      "mean_abs_rgb_step": 0.455,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 360,
+          "min": 0.5968,
+          "max": 1.0,
+          "tail_median": 0.7907
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 15,
+          "min": 0.4806,
+          "max": 0.4913,
+          "tail_median": 0.4842
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 325,
+          "min": 0.6896,
+          "max": 1.0,
+          "tail_median": 0.7251
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 392,
+          "min": 0.0857,
+          "max": 1.0,
+          "tail_median": 0.1712
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 418,
+          "min": 0.0026,
+          "max": 0.9993,
+          "tail_median": 0.5681
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 418,
+          "min": 0.0006,
+          "max": 0.1135,
+          "tail_median": 0.0055
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 417,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0231
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 418,
+          "min": 0.141,
+          "max": 0.3315,
+          "tail_median": 0.1917
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 418,
+          "min": -0.0767,
+          "max": 0.1574,
+          "tail_median": -0.0152
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 418,
+          "min": 0.1595,
+          "max": 0.4707,
+          "tail_median": 0.2415
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 418,
+          "min": -0.1197,
+          "max": 0.1618,
+          "tail_median": -0.0017
+        },
+        "/orchard/probe/Vol": {
+          "messages": 192,
+          "min": 0.2134,
+          "max": 0.6436,
+          "tail_median": 0.394
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 418,
+          "min": 0.1764,
+          "max": 0.3626,
+          "tail_median": 0.2167
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 82,
+          "min": 122.9774,
+          "max": 123.2641,
+          "tail_median": 123.1903
+        },
+        "/orchard/probe/aConf": {
+          "messages": 86,
+          "min": 0.3348,
+          "max": 0.5919,
+          "tail_median": 0.3927
+        },
+        "/orchard/probe/bDrop": {
+          "messages": 367,
+          "min": 0.0,
+          "max": 0.9297,
+          "tail_median": 0.1543
+        }
+      },
+      "silent_to_music_rgb_delta": 4.35
+    },
+    "Build-B": {
+      "samples": 47,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 41.94,
+      "p95_minus_p05": 67.65,
+      "lit_share": 1.0,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.106,
+      "mean_abs_rgb_step": 0.896,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 381,
+          "min": 0.5231,
+          "max": 1.0,
+          "tail_median": 0.7872
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 8,
+          "min": 0.4831,
+          "max": 0.4951,
+          "tail_median": 0.4851
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 406,
+          "min": 0.5605,
+          "max": 0.6647,
+          "tail_median": 0.6277
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 323,
+          "min": 0.0985,
+          "max": 0.2453,
+          "tail_median": 0.1675
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 406,
+          "min": 0.0013,
+          "max": 0.9991,
+          "tail_median": 0.5459
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 403,
+          "min": 0.0011,
+          "max": 1.0,
+          "tail_median": 0.0283
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 406,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0001
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 406,
+          "min": 0.0039,
+          "max": 0.8862,
+          "tail_median": 0.2097
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 406,
+          "min": -0.4239,
+          "max": 1.0,
+          "tail_median": -0.0509
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 395,
+          "min": -0.1858,
+          "max": 1.0,
+          "tail_median": 0.2991
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 406,
+          "min": -0.493,
+          "max": 0.6592,
+          "tail_median": -0.026
+        },
+        "/orchard/probe/Vol": {
+          "messages": 183,
+          "min": 0.2185,
+          "max": 0.6558,
+          "tail_median": 0.4137
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 406,
+          "min": 0.1008,
+          "max": 0.316,
+          "tail_median": 0.2309
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 81,
+          "min": 121.9606,
+          "max": 122.9941,
+          "tail_median": 122.7057
+        },
+        "/orchard/probe/aConf": {
+          "messages": 85,
+          "min": 0.4546,
+          "max": 0.6757,
+          "tail_median": 0.5763
+        }
+      },
+      "silent_to_music_rgb_delta": 3.412,
+      "opposite_rgb_delta": 23.945
+    },
+    "Peak-A": {
+      "samples": 47,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 56.66,
+      "p95_minus_p05": 123.73,
+      "lit_share": 0.9201,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.105,
+      "mean_abs_rgb_step": 3.372,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 373,
+          "min": 0.6103,
+          "max": 1.0,
+          "tail_median": 0.8094
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 12,
+          "min": 0.4793,
+          "max": 0.4923,
+          "tail_median": 0.4859
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 328,
+          "min": 0.7145,
+          "max": 1.0,
+          "tail_median": 0.7449
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 381,
+          "min": 0.0735,
+          "max": 0.2772,
+          "tail_median": 0.152
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 428,
+          "min": 0.0021,
+          "max": 0.9997,
+          "tail_median": 0.5319
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 426,
+          "min": 0.0008,
+          "max": 1.0,
+          "tail_median": 0.0142
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 425,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0014
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 428,
+          "min": -0.0121,
+          "max": 0.791,
+          "tail_median": 0.2119
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 428,
+          "min": -0.3679,
+          "max": 1.0,
+          "tail_median": -0.0351
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 418,
+          "min": -0.2156,
+          "max": 1.0,
+          "tail_median": 0.2804
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 428,
+          "min": -0.5108,
+          "max": 0.6272,
+          "tail_median": -0.0154
+        },
+        "/orchard/probe/Vol": {
+          "messages": 186,
+          "min": 0.225,
+          "max": 0.7443,
+          "tail_median": 0.5044
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 428,
+          "min": 0.1093,
+          "max": 0.2791,
+          "tail_median": 0.1418
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 77,
+          "min": 123.0167,
+          "max": 123.6725,
+          "tail_median": 123.4434
+        },
+        "/orchard/probe/aConf": {
+          "messages": 77,
+          "min": 0.3894,
+          "max": 0.6731,
+          "tail_median": 0.5033
+        },
+        "/orchard/probe/bDrop": {
+          "messages": 374,
+          "min": 0.0,
+          "max": 0.9097,
+          "tail_median": 0.1618
+        }
+      },
+      "silent_to_music_rgb_delta": 14.824
+    },
+    "Peak-B": {
+      "samples": 47,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 54.63,
+      "p95_minus_p05": 130.74,
+      "lit_share": 0.9321,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.111,
+      "mean_abs_rgb_step": 3.11,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 410,
+          "min": 0.5314,
+          "max": 1.0,
+          "tail_median": 0.6817
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 28,
+          "min": 0.4821,
+          "max": 0.4894,
+          "tail_median": 0.487
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 416,
+          "min": 0.5692,
+          "max": 0.6688,
+          "tail_median": 0.5871
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 385,
+          "min": 0.0695,
+          "max": 1.0,
+          "tail_median": 0.1545
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 416,
+          "min": 0.001,
+          "max": 0.9925,
+          "tail_median": 0.4652
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 416,
+          "min": 0.0006,
+          "max": 1.0,
+          "tail_median": 0.0383
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 416,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0036
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 416,
+          "min": -0.0278,
+          "max": 0.8332,
+          "tail_median": 0.1678
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 416,
+          "min": -0.3939,
+          "max": 1.0,
+          "tail_median": -0.0094
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 411,
+          "min": -0.2179,
+          "max": 1.0,
+          "tail_median": 0.2091
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 416,
+          "min": -0.4959,
+          "max": 0.4682,
+          "tail_median": -0.0111
+        },
+        "/orchard/probe/Vol": {
+          "messages": 174,
+          "min": 0.2335,
+          "max": 0.7379,
+          "tail_median": 0.4643
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 416,
+          "min": 0.0725,
+          "max": 0.2056,
+          "tail_median": 0.156
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 69,
+          "min": 122.825,
+          "max": 123.5912,
+          "tail_median": 122.9753
+        },
+        "/orchard/probe/aConf": {
+          "messages": 70,
+          "min": 0.2905,
+          "max": 0.4828,
+          "tail_median": 0.4333
+        }
+      },
+      "silent_to_music_rgb_delta": 13.059,
+      "opposite_rgb_delta": 47.252
+    },
+    "Release-A": {
+      "samples": 47,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 92.97,
+      "p95_minus_p05": 117.89,
+      "lit_share": 1.0,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.104,
+      "mean_abs_rgb_step": 0.776,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 277,
+          "min": 0.3453,
+          "max": 1.0,
+          "tail_median": 0.7241
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 14,
+          "min": 0.4855,
+          "max": 0.5174,
+          "tail_median": 0.49
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 345,
+          "min": 0.6889,
+          "max": 1.0,
+          "tail_median": 0.7618
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 387,
+          "min": 0.0666,
+          "max": 1.0,
+          "tail_median": 0.2218
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 406,
+          "min": 0.0013,
+          "max": 0.9976,
+          "tail_median": 0.4787
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 403,
+          "min": 0.0009,
+          "max": 1.0,
+          "tail_median": 0.1885
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 403,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0104
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 406,
+          "min": -0.0399,
+          "max": 0.8912,
+          "tail_median": 0.3515
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 406,
+          "min": -0.3944,
+          "max": 1.0,
+          "tail_median": -0.0847
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 376,
+          "min": -0.1957,
+          "max": 1.0,
+          "tail_median": 0.3472
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 406,
+          "min": -0.5066,
+          "max": 0.6633,
+          "tail_median": -0.0439
+        },
+        "/orchard/probe/Vol": {
+          "messages": 192,
+          "min": 0.0179,
+          "max": 0.6584,
+          "tail_median": 0.2056
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 406,
+          "min": 0.1341,
+          "max": 0.4722,
+          "tail_median": 0.268
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 56,
+          "min": 123.3242,
+          "max": 124.4686,
+          "tail_median": 124.3454
+        },
+        "/orchard/probe/aConf": {
+          "messages": 7,
+          "min": 0.5263,
+          "max": 1.0,
+          "tail_median": 0.9657
+        },
+        "/orchard/probe/bDrop": {
+          "messages": 354,
+          "min": 0.0,
+          "max": 0.9384,
+          "tail_median": 0.1714
+        }
+      },
+      "silent_to_music_rgb_delta": 2.771
+    },
+    "Release-B": {
+      "samples": 47,
+      "size": [
+        1920,
+        1080
+      ],
+      "luma": 42.13,
+      "p95_minus_p05": 115.62,
+      "lit_share": 0.8875,
+      "white_share": 0.0,
+      "max_sample_gap_sec": 0.1,
+      "mean_abs_rgb_step": 0.89,
+      "osc": {
+        "/orchard/probe/BassDrive": {
+          "messages": 345,
+          "min": 0.2247,
+          "max": 1.0,
+          "tail_median": 0.6709
+        },
+        "/orchard/probe/BeatSeconds": {
+          "messages": 8,
+          "min": 0.4854,
+          "max": 0.494,
+          "tail_median": 0.4871
+        },
+        "/orchard/probe/EnergyDrive": {
+          "messages": 415,
+          "min": 0.5005,
+          "max": 0.6968,
+          "tail_median": 0.6032
+        },
+        "/orchard/probe/HatDrive": {
+          "messages": 406,
+          "min": 0.1007,
+          "max": 1.0,
+          "tail_median": 0.2375
+        },
+        "/orchard/probe/InstrumentPhase": {
+          "messages": 415,
+          "min": 0.0003,
+          "max": 0.9999,
+          "tail_median": 0.5148
+        },
+        "/orchard/probe/KickDrive": {
+          "messages": 410,
+          "min": 0.003,
+          "max": 1.0,
+          "tail_median": 0.0895
+        },
+        "/orchard/probe/SnareDrive": {
+          "messages": 415,
+          "min": 0.0,
+          "max": 1.0,
+          "tail_median": 0.0031
+        },
+        "/orchard/probe/StemBend": {
+          "messages": 415,
+          "min": -0.0807,
+          "max": 0.8281,
+          "tail_median": 0.2935
+        },
+        "/orchard/probe/StemVelocity": {
+          "messages": 415,
+          "min": -0.4343,
+          "max": 1.0,
+          "tail_median": -0.1016
+        },
+        "/orchard/probe/TipBend": {
+          "messages": 384,
+          "min": -0.2768,
+          "max": 1.0,
+          "tail_median": 0.3575
+        },
+        "/orchard/probe/TipVelocity": {
+          "messages": 415,
+          "min": -0.5611,
+          "max": 0.6772,
+          "tail_median": -0.0523
+        },
+        "/orchard/probe/Vol": {
+          "messages": 187,
+          "min": 0.0191,
+          "max": 0.656,
+          "tail_median": 0.2174
+        },
+        "/orchard/probe/WidthDrive": {
+          "messages": 415,
+          "min": 0.2445,
+          "max": 0.6958,
+          "tail_median": 0.5206
+        },
+        "/orchard/probe/aBPM": {
+          "messages": 60,
+          "min": 123.9543,
+          "max": 124.6586,
+          "tail_median": 124.4823
+        }
+      },
+      "silent_to_music_rgb_delta": 3.757,
+      "opposite_rgb_delta": 63.666
+    }
+  },
+  "failures": [],
+  "closest_silent_look": {
+    "Starter-A": {
+      "look": "Build-A",
+      "mean_abs_rgb_delta": 22.898
+    },
+    "Starter-B": {
+      "look": "Build-A",
+      "mean_abs_rgb_delta": 19.694
+    },
+    "Build-A": {
+      "look": "Starter-B",
+      "mean_abs_rgb_delta": 19.694
+    },
+    "Build-B": {
+      "look": "Build-A",
+      "mean_abs_rgb_delta": 23.788
+    },
+    "Peak-A": {
+      "look": "Build-B",
+      "mean_abs_rgb_delta": 34.012
+    },
+    "Peak-B": {
+      "look": "Build-B",
+      "mean_abs_rgb_delta": 38.155
+    },
+    "Release-A": {
+      "look": "Peak-A",
+      "mean_abs_rgb_delta": 58.979
+    },
+    "Release-B": {
+      "look": "Build-B",
+      "mean_abs_rgb_delta": 29.129
+    }
+  },
+  "motion_recording": {
+    "file": "Night Orchard.mp4",
+    "audio_streams": 0,
+    "segments": [
+      {
+        "cue": "Starter",
+        "decoded_frames": 216,
+        "longest_static_sec": 0.0,
+        "rgb_step_p95": 6.367,
+        "max_mean_luma_jump": 11.117,
+        "audio_start_minus_video_ms": -13.0,
+        "new_frames": 216,
+        "repeats": 0,
+        "frames": 216,
+        "seconds_wall": 9.11,
+        "gestures": [
+          {
+            "seconds": 1.628,
+            "control": "pad/HitFlare"
+          },
+          {
+            "seconds": 5.767,
+            "control": "Opposite"
+          },
+          {
+            "seconds": 6.579,
+            "control": "pad/HitEcho"
+          }
+        ]
+      },
+      {
+        "cue": "Build",
+        "decoded_frames": 216,
+        "longest_static_sec": 0.0,
+        "rgb_step_p95": 6.526,
+        "max_mean_luma_jump": 20.605,
+        "audio_start_minus_video_ms": -16.0,
+        "new_frames": 215,
+        "repeats": 1,
+        "frames": 216,
+        "seconds_wall": 9.1,
+        "gestures": [
+          {
+            "seconds": 1.715,
+            "control": "pad/HitIris"
+          },
+          {
+            "seconds": 4.5,
+            "control": "Opposite"
+          },
+          {
+            "seconds": 6.127,
+            "control": "pad/HitShards"
+          }
+        ]
+      },
+      {
+        "cue": "Peak",
+        "decoded_frames": 216,
+        "longest_static_sec": 0.0,
+        "rgb_step_p95": 23.578,
+        "max_mean_luma_jump": 10.812,
+        "audio_start_minus_video_ms": -6.59,
+        "new_frames": 216,
+        "repeats": 0,
+        "frames": 216,
+        "seconds_wall": 9.14,
+        "gestures": [
+          {
+            "seconds": 0.81,
+            "control": "pad/HitBlast"
+          },
+          {
+            "seconds": 2.169,
+            "control": "pad/HitShards"
+          },
+          {
+            "seconds": 4.506,
+            "control": "Opposite"
+          },
+          {
+            "seconds": 5.858,
+            "control": "pad/HitSupernova"
+          },
+          {
+            "seconds": 8.38,
+            "control": "pad/ClearHits"
+          }
+        ]
+      },
+      {
+        "cue": "Release",
+        "decoded_frames": 216,
+        "longest_static_sec": 0.042,
+        "rgb_step_p95": 10.376,
+        "max_mean_luma_jump": 6.196,
+        "audio_start_minus_video_ms": -12.94,
+        "new_frames": 215,
+        "repeats": 1,
+        "frames": 216,
+        "seconds_wall": 9.17,
+        "gestures": [
+          {
+            "seconds": 1.982,
+            "control": "pad/HitOrbit"
+          },
+          {
+            "seconds": 3.879,
+            "control": "pad/ClearHits"
+          },
+          {
+            "seconds": 5.767,
+            "control": "Opposite"
+          }
+        ]
+      }
+    ],
+    "local_audio_match": {
+      "Starter": [
+        {
+          "at_sec": 1.25,
+          "source_minus_video_ms": 13,
+          "correlation": 1.0
+        },
+        {
+          "at_sec": 4.5,
+          "source_minus_video_ms": 13,
+          "correlation": 0.999
+        },
+        {
+          "at_sec": 7.75,
+          "source_minus_video_ms": 13,
+          "correlation": 1.0
+        }
+      ],
+      "Build": [
+        {
+          "at_sec": 1.25,
+          "source_minus_video_ms": 16,
+          "correlation": 1.0
+        },
+        {
+          "at_sec": 4.5,
+          "source_minus_video_ms": 16,
+          "correlation": 1.0
+        },
+        {
+          "at_sec": 7.75,
+          "source_minus_video_ms": 16,
+          "correlation": 0.999
+        }
+      ],
+      "Peak": [
+        {
+          "at_sec": 1.25,
+          "source_minus_video_ms": 6,
+          "correlation": 0.988
+        },
+        {
+          "at_sec": 4.5,
+          "source_minus_video_ms": 6,
+          "correlation": 0.981
+        },
+        {
+          "at_sec": 7.75,
+          "source_minus_video_ms": 6,
+          "correlation": 0.986
+        }
+      ],
+      "Release": [
+        {
+          "at_sec": 1.25,
+          "source_minus_video_ms": 13,
+          "correlation": 0.998
+        },
+        {
+          "at_sec": 4.5,
+          "source_minus_video_ms": 13,
+          "correlation": 0.998
+        },
+        {
+          "at_sec": 7.75,
+          "source_minus_video_ms": 13,
+          "correlation": 0.998
+        }
+      ]
+    }
+  }
+}

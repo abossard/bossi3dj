@@ -1,0 +1,20 @@
+{
+ "state": "idle",
+ "ready": true,
+ "info": {
+  "backend": "webgpu",
+  "width": 1920,
+  "height": 1080,
+  "internalScale": 0.7,
+  "msPerFrame": 3.1,
+  "p50Ms": 3.1,
+  "p95Ms": 3.1,
+  "maxMs": 3.1,
+  "gpuRenderMs": 11.896,
+  "gpuComputeMs": 0,
+  "timestampSupported": true,
+  "drawCalls": 24,
+  "switchCompileMs": 6.1
+ },
+ "errors": []
+}

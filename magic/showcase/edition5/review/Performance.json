@@ -1,0 +1,261 @@
+{
+  "seconds_per_cue": 10,
+  "routed": [
+    {
+      "scene": "Destroyer Passage",
+      "expected": 0,
+      "zoom_target": 0.5,
+      "encounter": 0.0,
+      "settled_route": 0.0,
+      "route_at_end": 0.0,
+      "zoom_at_wide": 0.0,
+      "zoom_min": 0.0,
+      "zoom_max": 0.5,
+      "zoom_at_end": 0.5,
+      "face_at_wide": 0.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 0.7400000095367432,
+      "volume_peak": 0.6664019823074341,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0
+    },
+    {
+      "scene": "Echo Sounding",
+      "expected": 1,
+      "zoom_target": 0.73,
+      "encounter": 0.0,
+      "settled_route": 1.0,
+      "route_at_end": 1.0,
+      "zoom_at_wide": 0.0,
+      "zoom_min": 0.0,
+      "zoom_max": 0.7300000190734863,
+      "zoom_at_end": 0.7300000190734863,
+      "face_at_wide": 0.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 0.7400000095367432,
+      "volume_peak": 0.6631839871406555,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0
+    },
+    {
+      "scene": "Dune Freight",
+      "expected": 2,
+      "zoom_target": 0.62,
+      "encounter": 0.0,
+      "settled_route": 2.0,
+      "route_at_end": 2.0,
+      "zoom_at_wide": 0.0,
+      "zoom_min": 0.0,
+      "zoom_max": 0.6200000047683716,
+      "zoom_at_end": 0.6200000047683716,
+      "face_at_wide": 0.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 0.7400000095367432,
+      "volume_peak": 0.7468559741973877,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0
+    },
+    {
+      "scene": "Occultation Station",
+      "expected": 3,
+      "zoom_target": 0.82,
+      "encounter": 0.0,
+      "settled_route": 3.0,
+      "route_at_end": 3.0,
+      "zoom_at_wide": 0.0,
+      "zoom_min": 0.0,
+      "zoom_max": 0.8199999928474426,
+      "zoom_at_end": 0.8199999928474426,
+      "face_at_wide": 0.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 0.7400000095367432,
+      "volume_peak": 0.6638709902763367,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0
+    },
+    {
+      "scene": "Bathyal Engine",
+      "expected": 0,
+      "zoom_target": 0.6,
+      "encounter": 1.0,
+      "settled_route": 0.0,
+      "route_at_end": 0.0,
+      "zoom_at_wide": 0.0,
+      "zoom_min": 0.0,
+      "zoom_max": 0.6000000238418579,
+      "zoom_at_end": 0.6000000238418579,
+      "face_at_wide": 0.0,
+      "face_at_end": 1.0,
+      "archive_at_end": 0.7400000095367432,
+      "volume_peak": 0.7650910019874573,
+      "kick_peak": 1.0,
+      "bass_peak": 1.0
+    }
+  ],
+  "syphon": {
+    "frames": 1200,
+    "new_frames": 1154,
+    "repeats": 46,
+    "size": "960x540",
+    "seconds_wall": 50.1,
+    "bytes": 7540234,
+    "audio_start_minus_capture_ms": -17.87
+  },
+  "picture": {
+    "decoded_frames": 1200,
+    "longest_static_sec": 0.125,
+    "rgb_step_p95": 10.441,
+    "max_mean_luma_jump": 90.517
+  },
+  "visibility": {
+    "Destroyer Passage": {
+      "min_mean_rgb": 27.54,
+      "black_frames": 0,
+      "longest_black_sec": 0.0,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 7.215
+    },
+    "Echo Sounding": {
+      "min_mean_rgb": 25.6,
+      "black_frames": 0,
+      "longest_black_sec": 0.0,
+      "longest_static_sec": 0.042,
+      "rgb_step_p95": 5.183
+    },
+    "Dune Freight": {
+      "min_mean_rgb": 29.37,
+      "black_frames": 0,
+      "longest_black_sec": 0.0,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 15.14
+    },
+    "Occultation Station": {
+      "min_mean_rgb": 11.6,
+      "black_frames": 0,
+      "longest_black_sec": 0.0,
+      "longest_static_sec": 0.125,
+      "rgb_step_p95": 7.072
+    },
+    "Bathyal Engine": {
+      "min_mean_rgb": 11.98,
+      "black_frames": 0,
+      "longest_black_sec": 0.0,
+      "longest_static_sec": 0.0,
+      "rgb_step_p95": 4.041
+    }
+  },
+  "audio": {
+    "Destroyer Passage": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 18,
+        "correlation": 0.982
+      },
+      {
+        "at_sec": 5.0,
+        "source_minus_video_ms": 18,
+        "correlation": 0.998
+      },
+      {
+        "at_sec": 8.75,
+        "source_minus_video_ms": 18,
+        "correlation": 0.998
+      }
+    ],
+    "Echo Sounding": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 18,
+        "correlation": 0.999
+      },
+      {
+        "at_sec": 5.0,
+        "source_minus_video_ms": 18,
+        "correlation": 0.999
+      },
+      {
+        "at_sec": 8.75,
+        "source_minus_video_ms": 18,
+        "correlation": 0.999
+      }
+    ],
+    "Dune Freight": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 18,
+        "correlation": 0.996
+      },
+      {
+        "at_sec": 5.0,
+        "source_minus_video_ms": 18,
+        "correlation": 0.995
+      },
+      {
+        "at_sec": 8.75,
+        "source_minus_video_ms": 18,
+        "correlation": 0.996
+      }
+    ],
+    "Occultation Station": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 18,
+        "correlation": 0.998
+      },
+      {
+        "at_sec": 5.0,
+        "source_minus_video_ms": 18,
+        "correlation": 0.997
+      },
+      {
+        "at_sec": 8.75,
+        "source_minus_video_ms": 18,
+        "correlation": 0.997
+      }
+    ],
+    "Bathyal Engine": [
+      {
+        "at_sec": 1.25,
+        "source_minus_video_ms": 18,
+        "correlation": 0.989
+      },
+      {
+        "at_sec": 5.0,
+        "source_minus_video_ms": 18,
+        "correlation": 0.99
+      },
+      {
+        "at_sec": 8.75,
+        "source_minus_video_ms": 18,
+        "correlation": 0.993
+      }
+    ]
+  },
+  "music": [
+    {
+      "scene": "Destroyer Passage",
+      "source": "2026-09/Gregor Tresher - Goliath (Original Mix) 2016 [126 D Major].mp3",
+      "seek_seconds": 74
+    },
+    {
+      "scene": "Echo Sounding",
+      "source": "2026-09/Maxim Lany - Renaissance (Extended Mix) 2019 [123 D Minor].mp3",
+      "seek_seconds": 72
+    },
+    {
+      "scene": "Dune Freight",
+      "source": "2026-09/Alex Stein - The Pull (Original Mix) 2026 [130 F Major].mp3",
+      "seek_seconds": 112
+    },
+    {
+      "scene": "Occultation Station",
+      "source": "2026-09/Adam Beyer, Bart Skils, Massano, Doriann (IL) - Your Mind (Massano & Doriann Remix) 2025 [128 B Major].mp3",
+      "seek_seconds": 100
+    },
+    {
+      "scene": "Bathyal Engine",
+      "source": "2026-05hh/Richard Grey ft Lissat & Kamafro - Stayin Alive (Afro Disco Mix) (Extended Mix).mp3",
+      "seek_seconds": 72
+    }
+  ]
+}

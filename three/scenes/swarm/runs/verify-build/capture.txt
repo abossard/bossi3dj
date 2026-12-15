@@ -1,0 +1,55 @@
+[capture] serving repo on http://127.0.0.1:18421/three/scenes/swarm/dist/, chrome CDP on 127.0.0.1:19222, mode=all
+[capture] Running WebGPU driver spy & live scale-switch allocation check...
+[capture] Running calm layer isolation diagnostics (legacy cities vs production)...
+[capture] Capturing 1920x1080 beauty, value, synthetic_sim, corner, hue/sun, motion, and determinism stills...
+  captured calm (a24ba5e3568c)
+  captured build (d70a18d30f04)
+  captured drop (cd25c97391b4)
+  captured calm_lock (7831d1762098)
+  captured build_lock (2e62639d23d2)
+  captured drop_lock (d7488ea21551)
+  captured calm_value (f6a1d4814c5d)
+  captured build_value (377e2dd7d8da)
+  captured drop_value (60a19963d0ff)
+  captured stress_value (baea7485e527)
+  captured syn_breakdown (58de01c4ec65)
+  captured syn_build (341445bc4eac)
+  captured syn_drop (6aa6a6471106)
+  captured stress (34ee94a58791)
+  captured idle (f163935fe0f1)
+  captured corner_orbit0_drop (33e3473b7517)
+  captured corner_orbit1_calm (a2ea51871948)
+  captured corner_sun0_drop (572fb3a3932f)
+  captured corner_sun1_drop (55f4cb6c4c85)
+  captured hue0 (b191ac236fca)
+  captured hue1 (2f7b74c6dc53)
+  captured hue2 (68a53715dfe5)
+  captured hue3 (aa9d2f03c2a4)
+  captured hue4 (67f3952ae861)
+  captured hue5 (df7186171ae6)
+  captured hue6 (888681017760)
+  captured hue7 (dabfc118751f)
+  captured sun0 (b4ccbade1008)
+  captured sun1 (c429e01ee42c)
+  captured sun2 (911a99bc15dd)
+  captured sun3 (635c48791393)
+  captured sun4 (daeae8551b57)
+  captured motion0 (e496ab25e5d1)
+  captured motion1 (cd7d1abd3b21)
+  captured motion2 (b2d91b0b9814)
+  captured motion3 (639bf6c34bba)
+  captured motion4 (920c0314ff9d)
+  captured motion5 (ad906e97dd48)
+  determinism drop exactMatch=true (cd25c97391b4)
+[capture] Running 16-row OSC conformance sweep...
+[capture] Auditing WebGPUTimestampQueryPool.compute across 1800 still steps & 1150 live frames...
+[capture] Running 600-frame fixed-1080p & unlocked-scaler GPU benchmarks...
+  fixed1080 calm: scene=3.157ms bloom=3.611ms timingSum=4.627ms computeTs=0ms wallP50=6.2ms
+  unlocked calm: minScale=1 finalScale=1 hist={"1":600} scene=2.602ms timingSum=3.818ms
+  fixed1080 build: scene=2.716ms bloom=3.113ms timingSum=4.125ms computeTs=0ms wallP50=5.7ms
+  unlocked build: minScale=1 finalScale=1 hist={"1":600} scene=3.086ms timingSum=4.605ms
+  fixed1080 drop: scene=3.253ms bloom=3.664ms timingSum=4.63ms computeTs=0ms wallP50=6.3ms
+  unlocked drop: minScale=1 finalScale=1 hist={"1":600} scene=3.033ms timingSum=4.361ms
+  fixed1080 stress: scene=3.06ms bloom=3.508ms timingSum=4.628ms computeTs=0ms wallP50=6.5ms
+  unlocked stress: minScale=1 finalScale=1 hist={"1":600} scene=3.169ms timingSum=4.641ms
+[capture] wrote /Users/abossard/Desktop/projects/bossi3dj/three/scenes/swarm/tests/out/capture_report.json

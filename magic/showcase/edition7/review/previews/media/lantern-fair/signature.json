@@ -1,0 +1,35 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition6/shaders/LanternRun.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 0,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 0,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "15d0ae5d8165868a6d1a7bc96ee995dc687002b3377ae000b9967e6a21947fa5",
+    "after-travel": "7cd0c8733c41229fe7870dedf7dcdff0ba3cd9fca4685f8d6c8299a67fd34f69",
+    "film": "b28adb83e2e9abbe0163aabf6cb8592897fbe7a7cd8f28208623ea301aca2991"
+  },
+  "opening": "media/lantern-fair/signature-opening.jpg",
+  "keys": {
+    "opening": "0da2ead3ce8fce8ed563c09af207de08fba2866ea4f5c077f55cea8d819e8abc",
+    "after-travel": "f3b3de2cabef1e38ab048397cf3b3c5e75dead91891a74e689107dce88ae6267",
+    "film": "819283b0ac93f40cd306111db170bccef3dcd94b2633f4eed487607e82651d39"
+  },
+  "after-travel": "media/lantern-fair/signature-after-travel.jpg",
+  "film": "media/lantern-fair/signature-motion.mp4"
+}

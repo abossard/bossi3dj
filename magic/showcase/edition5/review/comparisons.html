@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Orchard · Matched performances</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:clamp(18px,4vw,55px);background:#111518;color:#f1efe9;font:17px/1.5 "Helvetica Neue",sans-serif}
+h1{font-size:clamp(37px,5vw,65px);font-weight:500;letter-spacing:-.06em;margin:.05em 0}h2{font-size:24px;font-weight:500;margin:1.3em 0 .25em}
+p{max-width:78ch;margin:.65em 0}a{color:#beddde}video{display:block;background:#0a0b0c;width:100%;aspect-ratio:32/9;margin:.6em 0}small{color:#bfc5bd}
+</style>
+<h1>Matched performances</h1>
+<p>The original is on the left and the revision is on the right. Magic rendered each pair on the same frame while a single stereo excerpt played.</p>
+<h2>Dune Freight</h2>
+<video controls playsinline preload="metadata" data-title="Dune Freight bend" data-seconds="90" id="bend"></video>
+<small>Alex Stein · The Pull. The wide lens stays fixed for the full 90 seconds. At 1:01, follow the skyline above the crawler and the tracks behind its treads.</small>
+<p><button type="button" id="replay-bend">Play the approach from 0:53</button> · <a href="../../review/local/edition5/Dune%20Freight%20bend%200m53s-1m18s%20with%20music.mp4">25-second excerpt with music</a> · <a href="Dune%20Freight%20bend%20comparison.jpg">Matched frames</a> · <a href="Dune%20bend%20sightline.jpg">Mesa visibility</a></p>
+<h2>Echo Sounding</h2>
+<video controls playsinline preload="metadata" data-title="Echo Sounding" data-seconds="28"></video>
+<small>Maxim Lany · Renaissance. Follow one planted foot against a range stake. Watch for the light suspended in the plume and for the cracks responding beneath it.</small>
+<p><a href="Echo%20Sounding%20comparison.jpg">Read the six matched frames</a></p>
+<h2>Destroyer Passage</h2>
+<video controls playsinline preload="metadata" data-title="Destroyer Passage" data-seconds="28"></video>
+<small>Gregor Tresher · Goliath. Watch the escorts move across the planet’s limb and the volley disappear behind the nearer hull.</small>
+<p><a href="Destroyer%20Passage%20comparison.jpg">Six frames from the earlier patrol</a> · <a href="../../review/local/edition5/Destroyer%20solar%20eclipse%20with%20music.mp4">Play the new orbital passage and total eclipse with music</a> · <a href="Destroyer%20solar%20eclipse.jpg">Eclipse contact sheet</a></p>
+<h2>Generative scenery</h2>
+<p>Compare two seeds at a fixed camera position, then follow the changing locations through a freeze and release in Magic.</p>
+<p><a href="../../review/local/edition5/Dune%20Freight%20long%20take%20with%20music.mp4">Dune Freight · 90-second wide shot with music</a> · <a href="Dune%20Freight%20long%20take.mp4">Silent copy</a> · <a href="Dune%20Freight%20long%20take.jpg">Timed frames</a></p>
+<p><a href="Generative%20worlds.jpg">Five scenes at four locations</a> · <a href="World%20handoffs.jpg">Earlier desert dissolves</a> · <a href="optics/Focus%20rack.jpg">Focus pulls</a></p>
+<script>
+for(const video of document.querySelectorAll('video')){
+ const title=video.dataset.title;
+ video.src='../../review/local/edition5/'+title+' comparison with music.mp4';
+ video.addEventListener('error',()=>{video.src=title+' comparison.mp4';},{once:true});
+ video.addEventListener('play',()=>{for(const other of document.querySelectorAll('video'))if(other!==video)other.pause();});
+}
+document.getElementById('replay-bend').onclick=()=>{
+ const bend=document.getElementById('bend');
+ bend.currentTime=53;
+ bend.play();
+};
+</script>
+</html>

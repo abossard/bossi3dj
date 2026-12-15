@@ -1,0 +1,141 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 1099391850000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 2426747
+    },
+    "cache_read": {
+      "tokenCount": 7301450
+    },
+    "cache_write": {
+      "tokenCount": 0
+    },
+    "output": {
+      "tokenCount": 174564
+    }
+  },
+  "totalApiDurationMs": 1710645,
+  "sessionStartTime": "2026-12-02T13:34:45.496Z",
+  "codeChanges": {
+    "linesAdded": 1339,
+    "linesRemoved": 935,
+    "filesModifiedCount": 2,
+    "filesModified": [
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/monolith_weather/scene.js",
+      "/Users/abossard/Desktop/projects/bossi3dj/three/scenes/colossus/concepts/monolith_weather/concept.md"
+    ]
+  },
+  "modelMetrics": {
+    "gemini-4-neon": {
+      "requests": {
+        "count": 46,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 9728197,
+        "outputTokens": 174564,
+        "cacheReadTokens": 7301450,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 50567
+      },
+      "totalNanoAiu": 1099391850000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 2426747
+        },
+        "cache_read": {
+          "tokenCount": 7301450
+        },
+        "cache_write": {
+          "tokenCount": 0
+        },
+        "output": {
+          "tokenCount": 174564
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 1710645,
+      "totalNanoAiu": 1099391850000,
+      "modelMetrics": {
+        "gemini-4-neon": {
+          "requests": {
+            "count": 46,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 9728197,
+            "outputTokens": 174564,
+            "cacheReadTokens": 7301450,
+            "cacheWriteTokens": 0,
+            "reasoningTokens": 50567
+          },
+          "totalNanoAiu": 1099391850000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 2426747
+            },
+            "cache_read": {
+              "tokenCount": 7301450
+            },
+            "cache_write": {
+              "tokenCount": 0
+            },
+            "output": {
+              "tokenCount": 174564
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gemini-4-neon",
+      "metrics": {
+        "requests": {
+          "count": 46,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 9728197,
+          "outputTokens": 174564,
+          "cacheReadTokens": 7301450,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 50567
+        },
+        "totalNanoAiu": 1099391850000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 2426747
+          },
+          "cache_read": {
+            "tokenCount": 7301450
+          },
+          "cache_write": {
+            "tokenCount": 0
+          },
+          "output": {
+            "tokenCount": 174564
+          }
+        }
+      },
+      "modelDisplayName": "Gemini 4 Neon"
+    }
+  ],
+  "currentModel": "gemini-4-neon",
+  "lastCallInputTokens": 308721,
+  "lastCallOutputTokens": 3100
+}

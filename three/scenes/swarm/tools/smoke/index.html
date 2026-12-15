@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js"}}</script></head>
+<body><script type="module">
+import * as THREE from "three/webgpu";
+const q = new URLSearchParams(location.search); const W=+q.get("w")||1920, H=+q.get("h")||1080;
+const r = new THREE.WebGPURenderer({ antialias: true }); r.setSize(W, H); r.setPixelRatio(1); document.body.appendChild(r.domElement);
+await r.init();
+const s = new THREE.Scene(); const c = new THREE.PerspectiveCamera(50, W/H, .1, 100); c.position.z = 4;
+const m = new THREE.Mesh(new THREE.TorusKnotGeometry(1,.3,256,32), new THREE.MeshStandardNodeMaterial({color:0xff3366, roughness:.3}));
+s.add(m, new THREE.DirectionalLight(0xffffff, 3)); m.rotation.y = q.get("state")==="b" ? 1 : 0;
+await r.renderAsync(s, c);
+window.__vjInfo = { backend: r.backend.isWebGPUBackend ? "webgpu" : "webgl2", adapter: navigator.gpu ? "gpu" : "none" };
+window.__vjReady = true;
+</script></body></html>

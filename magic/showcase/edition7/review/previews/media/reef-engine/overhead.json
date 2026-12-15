@@ -1,0 +1,48 @@
+{
+  "title": "Overhead",
+  "source": "magic/showcase/edition7/shaders/LanternWorldViewsReefEngine.fs",
+  "assets": {
+    "magic/showcase/edition7/shaders/LanternWorldViewsReefEngine.fs": "b28dfca65595b08b904d1a55d40af69c8822e7092200ed7aea57e3ab8536a22d",
+    "magic/showcase/edition7/shaders/LanternVolumes.png": "8ff6454e1feab7826c68b98b1bc6c8e5c8f1f321581cfd15e530e04ff40e8b2c"
+  },
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 0.0,
+      "shotJourney": 0.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "fireAge": 4.0,
+      "smokeAge": 9.0,
+      "worldSeed": 0.33,
+      "projection": 1,
+      "journeyClock": 58.0,
+      "shotJourney": 58.0,
+      "cameraZoom": 0.51,
+      "weather": 0.52
+    }
+  ],
+  "hashes": {
+    "opening": "231d49774647b92e82d278a823878c6f00efc8b543eea44369cec69cfe6de640",
+    "after-travel": "733012f9b8069ed4a9d4b8a68f20840b2159ce5ad5a1be26b7ab028fedf9790b"
+  },
+  "opening": "media/reef-engine/overhead-opening.jpg",
+  "keys": {
+    "opening": "17d24f3693ad6a8db42292b6416035f133e75ab9cf0b2255924e4eb4364a1275",
+    "after-travel": "51742c881f4df062c8fa649fa991e51858e29f099902acd9504f82bfcabc6898"
+  },
+  "after-travel": "media/reef-engine/overhead-after-travel.jpg"
+}

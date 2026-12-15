@@ -1,0 +1,35 @@
+{
+  "title": "Signature",
+  "source": "magic/showcase/edition6/shaders/LanternRun.fs",
+  "controls": [
+    {
+      "motionClock": 12.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 3,
+      "cameraZoom": 0.5
+    },
+    {
+      "motionClock": 70.25,
+      "energy": 0.36,
+      "bass": 0.18,
+      "width": 0.54,
+      "episode": 3,
+      "cameraZoom": 0.5
+    }
+  ],
+  "hashes": {
+    "opening": "13911945142dd6530a4a035feaff08d8548badc8ce4bde678b2cc3904d0f3a6e",
+    "after-travel": "dc490b010a2c61e8bb8d5b2bdea7094daca528bb86797386f59b6f304fdd8707",
+    "film": "bd542f72290bfadf68a175ebb68b743eb7fd8ad3c0e82650b9ec5cbe736acb2c"
+  },
+  "opening": "media/shadow-parade/signature-opening.jpg",
+  "keys": {
+    "opening": "60c52263e5242a64fdc2411e6565acc0aa8f1e1dfb20fa30e588b3a11ec15315",
+    "after-travel": "867eeb2e4d64e4262ff0b1881a3cffd6c32872fa6cb0d0ddf08c01f5678deff1",
+    "film": "08b9b9d02b19e792697f1a06736eb27162efcdd5310ce1217c87bd1b3790c5a2"
+  },
+  "after-travel": "media/shadow-parade/signature-after-travel.jpg",
+  "film": "media/shadow-parade/signature-motion.mp4"
+}
