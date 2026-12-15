@@ -153,3 +153,8 @@
 - [4] Show real shadows, reflections and light cast by moving sources in Blender. Compare screenshots against the mood images for realism. If live output cannot carry the detail, provide a separate high-quality render.
 - [2] The previous Blender scene used emission on every material. EEVEE shadows and ray tracing were disabled. The shader could change colour without any light reaching adjacent objects.
 - [1 target] Inspect the same physical surface with a light on and off, a moving source at two locations, and shadows and reflections on and off. Compare contact under people, a vehicle reflection and the platform door. Review matched full-resolution crops, the moving Syphon images and the Magic return.
+
+### 2. Generate metal, deck, paving and water maps from a fixed seed
+
+- [2] The command `.venv/bin/python blender/review/borg_frames.py --maps` checked finite data, range, channel variation and two identical runs. The respective hash prefixes were `03a2e201919a`, `dfd7a9fd2571`, `374fdffedfc7` and `9d589b89c8dc`.
+- [3] The material maps store surface brightness, roughness and height. The water map stores the bead profile, distance from the nearest impact centre and the time offset of each impact. No photograph enters the maps.
