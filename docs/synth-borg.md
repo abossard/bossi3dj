@@ -177,3 +177,8 @@
 - [4] Make this work useful to Three.js while keeping Blender as the live production target.
 - [1 target] Generate the texture data once from the same code and seed. Keep surface colour, material response, dimensions, control ranges and simulation state readable outside Blender. Verify a Three.js study with moving light, wet and dry metal, and the same camera controls. Do not require Blender to run it.
 - [2 target] Compare the same material under grazing light. Document where screen reflections, shadows, lens blur and colour mapping differ between renderers. Keep the existing Three Show scenes intact.
+
+### Light and surface alignment
+
+- [4] A window, seam or indicator must have a physical surface that matches its light. Generate the pattern procedurally.
+- [1 target] Derive the window glass, recess, sill, frame and emission from the same openings and the same local coordinates. Keep physical detail when a room goes dark. Give strip lights and indicators a housing and lens. Check a facade at a grazing angle with the light on and off. Look for a glow that floats on an unrelated flat surface.
