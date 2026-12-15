@@ -147,3 +147,9 @@
 - [3] Keep 12 groups of 128. Let streets, closures and light affect route choice. Let each member carry position and velocity between updates. Use velocity to turn and bank the body. Follow the measured centre of the group with the On-Air Camera.
 - [1 target] Test the response to a nearby member, an isolated member, a disruption and recovery. Measure spacing, speed, turning, deterministic replay and frame cost. Check the selected group against the moving city.
 - [2] In the previous edition, metal and pavement used emission. The baseline pictures show broad red streaks, a flat vehicle roof and very little contact shadow under waiting people. Keep a copy of the edition while changing these views.
+
+### Physical lighting
+
+- [4] Show real shadows, reflections and light cast by moving sources in Blender. Compare screenshots against the mood images for realism. If live output cannot carry the detail, provide a separate high-quality render.
+- [2] The previous Blender scene used emission on every material. EEVEE shadows and ray tracing were disabled. The shader could change colour without any light reaching adjacent objects.
+- [1 target] Inspect the same physical surface with a light on and off, a moving source at two locations, and shadows and reflections on and off. Compare contact under people, a vehicle reflection and the platform door. Review matched full-resolution crops, the moving Syphon images and the Magic return.
