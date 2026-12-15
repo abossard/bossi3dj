@@ -25,6 +25,7 @@
 - [ ] 12. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky. Connect steam outlets to the service ducts and drains.
 - [ ] 13. Shape hulls, glass, rails and architectural edges with curved profiles, selective bevels and shared detail levels.
 - [ ] 14. Refine Street, Platform and the vehicles after construction. Break the continuous road sheen, show drainage and cabin depth, vary passenger silhouettes, and check contact shadows and reflections.
+- [ ] 14b. Give every window interior depth. Use a cheap view-dependent recess for dark and distant panes, full mapped rooms only where useful. Check grazing angles, transitions and per-frame cost.
 - [ ] 15. Make flight and tracking slower and heavier. Interpolate continuous motion between simulation updates. Check lens and subject scale, velocity, acceleration, aim and roll across turns, arrivals, stops and camera settling.
 - [ ] 16. Use local Boids with separation, alignment, cohesion, persistent velocity and bounded acceleration. Verify avoidance, a two-colour split, recovery, replay and tracking the actual centre.
 - [ ] 17. Use interest, recent coverage, music, traffic and light to choose subjects and stopping points. Keep manual views. Reject obstructed angles. Improve composition gradually after settling.

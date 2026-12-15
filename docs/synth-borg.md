@@ -270,3 +270,9 @@
 - [1] `blender/review/borg_traffic.py --pulses --count 144` passed for seeds 1, 1979 and 5803. Amber rooms, cooler rooms, street lamps, one selected vehicle and the Swarm have independent responses. Fifty consecutive selections reached all five categories without immediate repeats. Signals carry the circuit and recipient.
 - [2] The `charge` check held the camera at 34.6 mm. The drive response was 0.727 at 0.2 s and 0.068 at 1.65 s. Retained heat increased from 0.102 to 0.188. The red tail lamps and centre strip stayed visible while the towers, road and nearby traffic held their brightness.
 - [1] The reopened scene passed the lens and attachment checks. The server, catalog and 77 Blender tests passed.
+
+### 14b. Dark windows
+
+- [4] Every window suggests an interior, including rooms with their lights off. Reserve expensive detail for views where it is visible.
+- [3] Keep the opening, sill, reflection and low-cost parallax on dark glass. Use the same coordinates for the detailed room. Keep unlit rooms dark. Avoid per-window objects, lights, geometry or CPU loops for unlit rooms.
+- [1 target] Inspect street walls, tall districts, the platform and vehicle glazing at normal and oblique incidence. Compare material operations, texture access, frame cost and the transition between dark and lit interiors. Check stability during a slow pan.
