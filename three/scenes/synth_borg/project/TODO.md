@@ -51,12 +51,6 @@ How well the Copilot judge finds faults in pictures.
 - Done when: a second run agrees with the first on 90 % or more of the frames.
 - After: `harness`.
 
-### kit-scene
-The scene runs on the kit.
-- Done when: `node three/kit/build.mjs three/scenes/synth_borg` builds, and `python3 three/tests/kit_conformance.py --scene three/scenes/synth_borg` reports an effect for every row of the scene.
-- Done when: a Syphon grab on the test name shows the city, by a pixel check.
-- After: `city-package`. Needs: the kit's writer for the contract rows and for `project` in the skip list of `three/kit/build.mjs`.
-
 ### materials
 The surfaces of the city as TSL graphs: relief, rooms behind the windows, wet paving.
 - Done when: each material recipe of the package has a TSL graph that is made from the recipe, in metres, with relief (a normal or bump input) where the recipe has relief.

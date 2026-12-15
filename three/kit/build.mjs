@@ -9,7 +9,7 @@ const three = resolve(here, "..");
 const repo = resolve(three, "..");
 
 // Scene folder entries that are work material, not runtime: never copied into dist/.
-export const NOT_RUNTIME = new Set(["dist", "node_modules", "out", "runs", "concepts", "briefs", "review", "tests", "tools"]);
+export const NOT_RUNTIME = new Set(["dist", "node_modules", "out", "runs", "concepts", "briefs", "review", "tests", "tools", "project"]);
 
 // The rows a three.js scene reads: three.scenes lists "core" or the scene's name; Magic sends them.
 export function sceneRows(controls, name) {

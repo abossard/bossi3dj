@@ -2,6 +2,13 @@
 
 Only the reviewer adds an entry here, newest first, with the date, the number of rounds and the path of its review file.
 
+### kit-scene
+Accepted: 2026-12-16, rounds: 2, review: `three/scenes/synth_borg/project/kit-scene/proof/review-2.md`.
+The scene runs on the kit.
+- Done when: `node three/kit/build.mjs three/scenes/synth_borg` builds, and `python3 three/tests/kit_conformance.py --scene three/scenes/synth_borg` reports an effect for every row of the scene.
+- Done when: a Syphon grab on the test name shows the city, by a pixel check.
+- After: `city-package`. Needs: the kit's writer for the contract rows and for `project` in the skip list of `three/kit/build.mjs`.
+
 ### director
 Accepted: 2026-12-15, rounds: 1, review: `three/scenes/synth_borg/project/director/proof/review-1.md`.
 The camera of the show in JavaScript: the views, the cuts and the tracking.

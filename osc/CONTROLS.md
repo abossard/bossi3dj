@@ -147,7 +147,7 @@ The source of the rows is [contract.json](contract.json). The table below, the b
 | `/vj/memory` | 0..1, default 0.64 | Set how long the windows keep light after a wave. | not used | not used |
 | `/vj/homes` | 0..1, default 0.54 | Set the strength of warm light in occupied rooms and stations. | not used | not used |
 | `/vj/rain` | 0..1, default 0.36 | Set the intensity of rain and wet reflections in the streets. | not used | not used |
-| `/vj/city_glow` | 0..1, default 0.46 | Adjust the light from signs, passing vehicles and transit lines. | not used | not used |
+| `/vj/city_glow` | 0..1, default 0.46 | Adjust the light from signs, passing vehicles and transit lines. | not used | synth_borg: Changes the light of the lamps and transit lines. |
 <!-- contract-table:end -->
 
 ## Driving a scene without Magic

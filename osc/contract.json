@@ -565,6 +565,7 @@
     {"address": "/vj/city_glow", "kind": "float", "min": 0, "max": 1, "default": 0.46,
      "group": "SYNTH-BORG", "plain": "Adjust the light from signs, passing vehicles and transit lines.", "label": "City glow",
      "blender": {"scenes": ["borg"], "min": 0, "max": 1, "effect": "Adjust the light from signs, passing vehicles and transit lines."},
-     "godot": null}
+     "godot": null,
+     "three": {"scenes": ["synth_borg"], "effects": {"synth_borg": "Changes the light of the lamps and transit lines."}}}
   ]
 }

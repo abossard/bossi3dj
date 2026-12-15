@@ -56,12 +56,12 @@ The 25 rows of the Blender scene `borg` and the 6 other core rows of the kit (`o
 | Homes: warm light in rooms, bays and cabins | `control:/vj/homes` `runtime.py:196`, `materials.py:552`, `materials.py:568` | none: no row for `synth_borg`, no window light | `live-controls` |
 | Rain: intensity of rain and wet reflections | `control:/vj/rain` `runtime.py:196`, `runtime.py:241`, `materials.py:327-392` | none: no row for `synth_borg`, no rain, no wet coat | `live-controls` |
 | City glow: light of signs, lamps and transit lines | `control:/vj/city_glow` `runtime.py:196`, `lighting.py:165`, `materials.py:561` | partial: plain shaping (lamp emission). The row names `synth_borg` | `live-controls` |
-| Strobe, at most 3 flashes each second | `control:/vj/strobe` `three/kit/API.md:86` | partial: `shaping.js:4`, `shaping.js:27`, unit tests | `kit-scene` |
-| Cam: select a stored pose | `control:/vj/cam` `three/kit/API.md:86` | partial: `shaping.js:38`, unit tests | `kit-scene` |
-| Build of a song | `control:/vj/build` `three/kit/API.md:86` | partial: `shaping.js:29`, unit tests | `kit-scene` |
-| Breakdown of a song | `control:/vj/breakdown` `three/kit/API.md:86` | partial: `shaping.js:30`, `shaping.js:34`, unit tests | `kit-scene` |
-| Drop trigger | `control:/vj/drop` `three/kit/API.md:86` | partial: `shaping.js:5`, `shaping.js:31`, unit tests | `kit-scene` |
-| Drop envelope | `control:/vj/drop_env` `three/kit/API.md:86` | partial: `shaping.js:29`, unit tests | `kit-scene` |
+| Strobe, at most 3 flashes each second | `control:/vj/strobe` `three/kit/API.md:86` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
+| Cam: select a stored pose | `control:/vj/cam` `three/kit/API.md:86` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
+| Build of a song | `control:/vj/build` `three/kit/API.md:86` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
+| Breakdown of a song | `control:/vj/breakdown` `three/kit/API.md:86` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
+| Drop trigger | `control:/vj/drop` `three/kit/API.md:86` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
+| Drop envelope | `control:/vj/drop_env` `three/kit/API.md:86` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
 
 ## Views and camera
 
@@ -111,9 +111,9 @@ The batches of the package (`city-package/proof/PACKAGE.md`, section 3). The sce
 
 | Feature | Source | State in Three.js | Item |
 |---|---|---|---|
-| Ground, planet, coarse, fine and local levels in one picture | `city-package/proof/PACKAGE.md` section 3 | partial: start set, unit tests | `kit-scene` |
-| Streaming: the patches near the camera load into fixed slots | `module:neighbourhood` `neighbourhood.py:82-170` | partial: `stream.js:7`, `stream.js:15`, unit tests | `kit-scene` |
-| Planet batches hide behind the horizon | `build.py:117-124`, `neighbourhood.py:147-150` | partial: `scene.js:251-258` (level 3) | `kit-scene` |
+| Ground, planet, coarse, fine and local levels in one picture | `city-package/proof/PACKAGE.md` section 3 | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
+| Streaming: the patches near the camera load into fixed slots | `module:neighbourhood` `neighbourhood.py:82-170` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
+| Planet batches hide behind the horizon | `build.py:117-124`, `neighbourhood.py:147-150` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
 | Equal light flux of a district at each detail level | `light:emission` `city-package/proof/PACKAGE.md` section 6.5 | none: no measure in the scene | `approach` |
 | No visible step at a detail switch | `project/BRIEF.md` section 5 | none: no measure in the scene | `approach` |
 | Stable picture from 0.18 m to 180 km | `runtime.py:190`, `build.py:300` | partial: `frame.js` (depth range, 64-bit offsets), unit tests | `planet-scale` |
@@ -201,7 +201,7 @@ The batches of the package (`city-package/proof/PACKAGE.md`, section 3). The sce
 
 | Feature | Source | State in Three.js | Item |
 |---|---|---|---|
-| Tone mapping (AgX) and exposure | `build.py:186-187` | partial: the kit owns it (`three/kit/API.md:108`, level 3), plain shaping | `kit-scene` |
+| Tone mapping (AgX) and exposure | `build.py:186-187` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
 | Anti-aliasing with no pixel crawl | `plan:21` `build.py:188-189`, `docs/synth-borg.md:172` | partial: the kit has FXAA (`three/kit/API.md:108`, level 3). No flicker number | `anti-aliasing` |
 | Focus tracking and tilt-shift controls | `plan:20` `docs/synth-borg.md:171` | none: the old city had none | `focus` |
 | The look of each height band reaches the target pictures | `plan:1` `plan:23` `project/moodboard/direction-2.md` | none: first look | `look-review` |
