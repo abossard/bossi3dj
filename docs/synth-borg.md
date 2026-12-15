@@ -259,3 +259,8 @@
 - [4] Use very slight smog and a low, faint layer of fog close to the ground. Both should make the scene darker. Preserve visibility of the subject and the individual reflections.
 - [1 target] Check near and far contrast, luminance, floor height and sky separation in matched views. Drive density through the shared control table. Keep the effect out of orbit. Reject a bright grey veil or a hard layer boundary.
 - [3] Complete the numbered list in sequence. A prototype, branch or unchecked image is an input to its item. Count the item only after integration, inspection, verification and a separate push.
+
+### Life between cues
+
+- [4] The numbered items set the minimum. For each one, look for a detail that helps the audience understand the place and its inhabitants. Verify it in context. Keep the order and the individual commits.
+- [3] The charged vehicle stores heat after the first flash. Local service ducts vent steam after street demand rises. Dark exhaust belongs to a working stack. Airflow carries rain, steam and smoke together. An observer should be able to locate each source and see its effect fade.
