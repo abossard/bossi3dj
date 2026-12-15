@@ -371,3 +371,9 @@
 - [1] The `board` run tracked a complete arrival at 30 samples per second. The queue fell from seven to zero. The minimum centre spacing was 0.659 m. The 11 frames show the door opening and passengers passing behind the jamb. The pillar hides some foot contacts.
 - [2] The first two dry Street passes showed a flat brown area. The `detail3` pass uses a fixed aggregate map, transverse cuts, wear, raised drains and low lamps. The same 1,920 × 1,080 views show uneven paving, individual pools and an edge on the lamp housings. Wet highlights at the sill still obscure some detail. The motion check remains open under item 21.
 - [2] The vehicle review includes sealed recessed vents and freight clamps. All 48 bridge bearings and 22,913 footings passed after the kerb changes. All 77 Blender tests passed.
+
+### 14a.1. Measure the lack of occupied streets above the freight lanes
+
+- [2] `blender/review/borg_section.py` checked 24,480 positions on 408 routes. There are 213 cores over 1 km. The street has cover at 80.03% of the positions. Only 207 positions have structure above the 163 m freight clearance. All 66 stops are lower.
+- [2] The independent `layers-before` flight has nine views from 128 to 2,185 m. The mid and upper views show isolated towers. Two gold crowns and thin spires change the profile. There is no visible street with an active district below it. Keep the next three positions unseen until the repeat.
+- [3] The previous checks established structural contact. They missed the lack of elevated places to arrive. Use the same history of construction across the six spherical faces, including the two poles. See [the design references](#city-structure-and-references).
