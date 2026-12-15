@@ -1020,14 +1020,12 @@ def far_lights(pkg, items, raw, points, devices, limit=.018):
             if key in LAMP:
                 hue = np.array(LAMP[key])
                 lookup[i, :3] = hue / max(hue.max(), 1.e-5)
-            elif key in ("tower", "industrial", "mass"):
-                lookup[i, 3] = {"tower": .60, "industrial": .24, "mass": .41}[key]
+            elif key in beacons.WINDOW:
+                lookup[i, 3] = beacons.WINDOW[key]
         if not lookup.any():
             continue
         ids = item["index"].astype(np.int32)
         selected = (lookup.max(axis=1)[ids] > 0)
-        if name.startswith("Borg.Midrise."):
-            selected &= np.arange(len(ids)) % 5 == 4
         centre, area = item["centre"], item["area"]
         energy = lookup[ids[selected]]
         scale = np.where(energy[:, 3] > 0, 137., 8.)

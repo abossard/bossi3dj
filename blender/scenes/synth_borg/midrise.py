@@ -3,6 +3,13 @@
 import numpy as np
 
 from . import globe, precinct, terraces
+from .beacons import WINDOW
+from .neighbourhood import district
+
+
+# Side keys of a proxy, darkest first, and the key of its roof: the fine roofs do not emit.
+SIDES = ("panel", "industrial", "mass", "tower")
+ROOF = "roof"
 
 
 SHELL = np.array(((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
@@ -62,5 +69,46 @@ def build(raw, address, seed=1979):
     label = globe.FACES[face][0]
     parcels = zip(i[cell].tolist(), j[cell].tolist(), slot.tolist())
     districts = {f"precinct:{label}:{a},{b}:{s}": (5*n, 5*n+5) for n, (a, b, s) in enumerate(parcels)}
+    quads = vertices[:, SHELL].astype(np.float64)
+    area = _area(quads)
+    keys = _keys(area[:, :4].sum(1), area[:, 4], list(districts), district(raw, address))
+    side = np.linalg.norm(quads[:, :, 1] - quads[:, :, 0], axis=-1)
+    rise = np.linalg.norm(quads[:, :, 3] - quads[:, :, 0], axis=-1)
+    uv = np.zeros((len(cell), 5, 4, 2), dtype=np.float32)
+    uv[:, :, (1, 2), 0] = side[..., None]
+    uv[:, :, (2, 3), 1] = rise[..., None]
     return globe.GlobeBatch(f"Midrise.{label}.{x}.{y}", vertices.reshape(-1, 3),
-                            faces.reshape(-1, 4), None, None, districts)
+                            faces.reshape(-1, 4), keys, uv.reshape(-1, 2), districts)
+
+
+def _area(quads):
+    """Area of each quad: half the cross product of its diagonals."""
+    return .5 * np.linalg.norm(np.cross(quads[..., 2, :] - quads[..., 0, :], quads[..., 3, :] - quads[..., 1, :]), axis=-1)
+
+
+def _keys(sides, roofs, ids, fine):
+    """Keys of the proxies, so that the window flux of the patch equals the fine one (area x WINDOW weight).
+
+    Each proxy takes the flux of its fine parcel, scaled so that the parcels carry the whole fine patch (streetside
+    and headland included). A side key is chosen for each proxy in turn; the rest of the flux goes on to the next.
+    The roof emits only when the brightest sides cannot carry the flux.
+    """
+    weight = np.array([WINDOW.get(k, 0.) for k in fine.m]) if fine is not None else np.zeros(0)
+    flux = _area(fine.v[fine.f].astype(np.float64)) * weight if fine is not None else np.zeros(0)
+    parcel = np.array([flux[slice(*fine.districts[k])].sum() if fine is not None and k in fine.districts else 0.
+                       for k in ids])
+    total = flux.sum()
+    want = parcel * total / parcel.sum() if parcel.sum() > 0 else sides * total / max(sides.sum(), 1e-9)
+    levels = np.array([WINDOW.get(k, 0.) for k in SIDES])
+    keys, carry = [], 0.
+    for area, roof, target in zip(sides, roofs, want):
+        target += carry
+        k = int(np.argmin(np.abs(area * levels - target)))
+        carry = target - area * levels[k]
+        top = ROOF
+        if k == len(SIDES) - 1 and carry > 0:
+            r = int(np.argmin(np.abs(roof * levels - carry)))
+            top = SIDES[r] if levels[r] > 0 else ROOF
+            carry -= roof * levels[r]
+        keys.extend((SIDES[k],) * 4 + (top,))
+    return tuple(keys)

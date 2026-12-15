@@ -4,6 +4,9 @@ import numpy as np
 from .fabric import CENTRE,RADIUS
 from .strata import surface
 
+# Far-light weight of each window key: the radiance of its windows in the emission rule of the package.
+WINDOW={"tower":.60,"industrial":.24,"mass":.41}
+
 
 def _splat(grid,points,energy):
     offset=points-CENTRE
@@ -61,14 +64,12 @@ def collect(scene,lamps,width,raw,limit=.018):
             if key in lamps:
                 hue=np.array(lamps[key])
                 lookup[i,:3]=hue/max(hue.max(),1.e-5)
-            elif key in ("tower","industrial","mass"):
-                lookup[i,3]={"tower":.60,"industrial":.24,"mass":.41}[key]
+            elif key in WINDOW:
+                lookup[i,3]=WINDOW[key]
         if not lookup.any():continue
         ids=np.empty(len(mesh.polygons),np.int32)
         mesh.polygons.foreach_get("material_index",ids)
         selected=(lookup.max(axis=1)[ids]>0)
-        if obj.name.startswith("Borg.Midrise."):
-            selected&=np.arange(len(ids))%5==4
         points=np.empty((len(ids),3),np.float32)
         area=np.empty(len(ids),np.float32)
         mesh.polygons.foreach_get("center",points.ravel())
