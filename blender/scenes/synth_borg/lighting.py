@@ -73,7 +73,7 @@ def install(collection):
             obj.data.spot_blend=.86
             obj.data.shadow_soft_size=.19
             obj.rotation_mode="QUATERNION"
-        light("Brake %d"%i,"POINT",RED,53,9,False).data.shadow_soft_size=.48
+            light("Brake "+side+f" {i}","POINT",RED,29,9,False).data.shadow_soft_size=.32
         light("Drive %d"%i,"POINT",JADE,82,12,False).data.shadow_soft_size=.64
 
 
@@ -99,14 +99,15 @@ def illuminate(display,position,opening):
             continue
         factor*=1.+2.4*f.drive[index]
         v=f.traffic.vehicles[index]
-        world=display.fleet[index].matrix_world
-        for sign,beam in zip((-1,1),group):
-            beam.location=world@Vector((sign*.212*v.width,v.length*.51,.08*v.height))
+        craft=display.fleet[index]
+        world=craft.matrix_world
+        for sign,side,beam,brake in zip((-1,1),("left","right"),group,group[2:]):
+            beam.location=world@(Vector(craft.data["headlamp_"+side])+Vector((0,.078,0)))
             aim=world.to_3x3()@Vector((sign*.055,1,-.129))
             beam.rotation_quaternion=aim.to_track_quat("-Z","Y")
             beam.data.energy=beam["watts"]*factor
-        brake,drive=group[2:]
-        brake.location=world@Vector((0,-.54*v.length,.05*v.height))
-        brake.data.energy=brake["watts"]*factor*(.47+max(0,-v.acceleration)*.6+1.6*f.heat[index])
+            brake.location=world@(Vector(craft.data["tail_"+side])-Vector((0,.093,0)))
+            brake.data.energy=brake["watts"]*factor*(.47+max(0,-v.acceleration)*.6+1.6*f.heat[index])
+        drive=group[-1]
         drive.location=world@Vector((0,-v.length*.21,-.51*v.height))
         drive.data.energy=drive["watts"]*factor*(.37+v.speed*.049+2.4*f.heat[index])

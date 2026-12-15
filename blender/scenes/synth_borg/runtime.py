@@ -60,9 +60,10 @@ class Display:
         self.field=bpy.data.images["Borg.Field"]
         self.pixels=np.ones((18,18,4),np.float32)
         self.fleet=[scene.objects["Borg.Craft.%03d"%i] for i in range(len(self.fabric.traffic.vehicles))]
+        self.detail=[0]*len(self.fleet)
         self.people=[scene.objects["Borg.Traveller.%d"%i] for i in range(7)]
         self.fixtures=[obj for obj in scene.objects if "junction" in obj]
-        self.beams=[[scene.objects[f"Borg.{key} {i}"] for key in ("Left","Right","Brake","Drive")] for i in range(CLOSE)]
+        self.beams=[[scene.objects[f"Borg.{key} {i}"] for key in ("Left","Right","Brake Left","Brake Right","Drive")] for i in range(CLOSE)]
         self.dock=scene.objects["Borg.Boarding"]
         self.doors=[scene.objects["Borg.Shutter.%d"%i] for i in (-1,1)]
         self.meshes={(v.kind,d):scene.objects[f"Borg.{v.kind}.{d}"].data for v in self.fabric.traffic.vehicles for d in range(3)}
@@ -148,12 +149,15 @@ class Display:
         p[17,6,0]=f.current[:,:,2].max()
         self.field.pixels.foreach_set(p.ravel())
         self.field.update()
-        for v,obj,drive,heat in zip(f.traffic.vehicles,self.fleet,f.drive,f.heat):
+        for i,(v,obj,drive,heat) in enumerate(zip(f.traffic.vehicles,self.fleet,f.drive,f.heat)):
             red,green=1.-min(1.,float(drive)),1.-min(1.,float(heat))
             if abs(obj.color[0]-red)>.001 or abs(obj.color[1]-green)>.001:obj.color=(red,green,1.,1.)
             pt=project(v.x,v.y,v.h)
             distance=math.dist(pt,pos)
-            level=2 if distance<175 or v.id=="vehicle:0000" else 1 if distance<890 else 0
+            pixels=v.length*lens*(1920/36)/max(.5,distance)
+            last=self.detail[i] if dt else 0
+            level=2 if pixels>(107 if last==2 else 136) else 1 if pixels>(19 if last else 26) else 0
+            self.detail[i]=level
             data=self.meshes[v.kind,level]
             if obj.data!=data:obj.data=data
             up=Vector((pt[0],pt[1],pt[2]+RADIUS)).normalized()

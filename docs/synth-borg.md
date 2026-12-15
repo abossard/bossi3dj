@@ -343,3 +343,9 @@
 
 - [2] The `covered2` flight includes eight street views, three views from above, two grates and three views looking straight up. The street passes through a ribbed covered section to an actual opening. Shielded light shows the underside seams and service conduits. The two under-roof views rose from 2.25 and 1.84 mean brightness to 10.73 and 14.75. Darkness remains outside the local pools.
 - [1] The `cover` Blender action cast the same 9,792 rays in both directions against the evaluated vault mesh. Both sets hit 7,857 times. The flat survey, support check, server and catalog checks passed. The 118 outlets have stable IDs and drainage and heat tags for weather effects. Moving rain still needs the shelter pass.
+
+### 13. Shape hulls, glass, rails and architectural edges with curved profiles, selective bevels and shared detail levels
+
+- [1] `borg_vehicles.py` checked the exact outer dimensions, closed volumes, face orientation, lamp sightlines and component attachment of all four vehicle classes at each detail level. Across six viewpoints the minimum silhouette overlap with the close shape was 90.45% at distance and 96.32% at the middle level. The renderer selects shared meshes by projected size with different entry and exit thresholds.
+- [2] The `fleet1` images and native crops show a continuous roof crown, rounded tanks, visible lamp borders, seals and separate wheel arches. The new mounts use lens-face centroids. The reopened Blender library had all 12 meshes. A moving front light stayed within 0.019 mm of its intended location. The taxi vents and dark ground canopy still need better illumination.
+- [2] The generated sections use cubic profile interpolation, chamfers and selective smooth normals. The closest transit body has 17,908 triangles. The most distant version uses 948. Rounded station rails and corners passed the support checks.

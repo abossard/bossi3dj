@@ -19,7 +19,7 @@ from synth_borg.layout import plane
 from synth_borg.lighting import install
 from synth_borg.supports import brace
 from synth_borg.materials import LAMP,SHELL,data_textures,material,sky
-from synth_borg.vehicles import vehicle
+from synth_borg.vehicles import vehicle,lamp_mounts
 
 
 def data(name,batch,mats,curve=True):
@@ -59,6 +59,15 @@ def data(name,batch,mats,curve=True):
             inset[~np.repeat(lit,repeats)]=0
             mesh.uv_layers.new(name="Lens",do_init=False).data.foreach_set("uv",inset.ravel())
             mesh.uv_layers["Metres"].active_render=True
+    vehicle=name.split(".",1)[0] in ("ground","car","transit","freight")
+    if vehicle:
+        for key,point in lamp_mounts(batch.v,batch.f,batch.m).items():
+            mesh[key]=point
+    if vehicle or name in ("Exchange","Arcade","Vaults","High city","Platforms","Freight loop") or name.startswith("District."):
+        smooth=np.fromiter((key in SHELL and len(face)==4 for key,face in zip(batch.m,batch.f)),dtype=bool)
+        mesh.polygons.foreach_set("use_smooth",smooth)
+        mesh.set_sharp_from_angle(angle=math.radians(48 if vehicle else 38))
+        mesh.update()
     return mesh
 
 

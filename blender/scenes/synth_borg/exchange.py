@@ -23,12 +23,20 @@ class _Exchange:
 
     def box(self, x, y, z, width, depth, height, material, angle=0):
         c, s = cos(angle), sin(angle)
-        vertices = [(x + u * c - v * s, y + u * s + v * c, z + w)
-                    for w in (-height / 2, height / 2)
-                    for u, v in ((-width / 2, -depth / 2), (width / 2, -depth / 2),
-                                 (width / 2, depth / 2), (-width / 2, depth / 2))]
-        self.add(vertices, ((0, 3, 2, 1), (0, 1, 5, 4), (1, 2, 6, 5),
-                            (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)), material)
+        r=min(.34,width*.11,depth*.11,height*.23)
+        outline=[]
+        for i,(a,b) in enumerate(((-1,-1),(1,-1),(1,1),(-1,1))):
+            if r<.048:
+                outline.append((a*width/2,b*depth/2))
+            else:
+                for j in range(4):
+                    theta=tau*((i+2)+j/3)/4
+                    outline.append((a*(width/2-r)+r*cos(theta),b*(depth/2-r)+r*sin(theta)))
+        vertices=[(x+u*c-v*s,y+u*s+v*c,z+w) for w in (-height/2,height/2) for u,v in outline]
+        n=len(outline)
+        faces=[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
+        faces.extend((tuple(reversed(range(n))),tuple(range(n,2*n))))
+        self.add(vertices,faces,material)
 
     def tube(self, a, b, radius, material, sides=10, end_radius=None):
         dx, dy, dz = (v - u for u, v in zip(a, b))
@@ -37,6 +45,7 @@ class _Exchange:
         u = (dy / level, -dx / level, 0) if level > 1e-8 else (1, 0, 0)
         v = ((dy * u[2] - dz * u[1]) / length, (dz * u[0] - dx * u[2]) / length,
              (dx * u[1] - dy * u[0]) / length)
+        if radius>=.08:sides=max(sides,14 if radius<1 else 20)
         vertices = []
         for point, r in ((a, radius), (b, end_radius if end_radius is not None else radius)):
             for i in range(sides):

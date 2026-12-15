@@ -184,7 +184,9 @@ def flight(scene,label):
     folder.mkdir(parents=True,exist_ok=True)
     poses=[]
     orientations={}
-    if label.startswith("covered"):
+    if label.startswith("fleet"):
+        pass
+    elif label.startswith("covered"):
         from synth_borg.section import vents
         for i,x in enumerate((-217,-179,-142,-99,-56,-21,5,42)):
             poses.append((f"ground-{i}",project(x,-20.6,2.1),project(x+74,-10,8.3),25))
@@ -269,6 +271,16 @@ def flight(scene,label):
         scene.render.resolution_percentage=100 if label=="bearings" else 75
         scene.eevee.taa_render_samples=5
         display.fabric.advance(4,display.c)
+        if label.startswith("fleet"):
+            display.frame(0.)
+            for kind in ("car","transit","ground","freight"):
+                i,v=min(((i,v) for i,v in enumerate(display.fabric.traffic.vehicles) if v.kind==kind),
+                        key=lambda p: (abs(p[1].y)+abs(p[1].x+120)*.38) if kind!="transit" else p[0])
+                world=display.fleet[i].matrix_world
+                for j,(x,y,h) in enumerate(((.58,-1.25,.42),(-.56,-1.,.27),(.51,.93,.23),(1.32,-.37,.08))):
+                    eye=world@Vector((x*v.length,y*v.length,h*v.length))
+                    focus=world@Vector((0,.07*v.length,.08*v.height))
+                    poses.append((f"{kind}-{i}-{j}",tuple(eye),tuple(focus),34 if j!=3 else 41))
         for i,(name,eye,aim,lens) in enumerate(poses):
             q=orientations.get(name) or (Vector(aim)-Vector(eye)).to_track_quat("-Z","Y")
             display.frame(0.,(eye,q,lens))
@@ -496,6 +508,13 @@ def run(actions):
                 display.fabric.signal((1,0),circuit=0)
                 for _ in range(6):display.frame(1/30)
                 attached=(relative-offset()).length
+                from mathutils import Vector
+                for mesh in display.meshes.values():
+                    assert any(p.use_smooth for p in mesh.polygons)
+                    assert all(name+"_"+side in mesh for name in ("headlamp","tail") for side in ("left","right"))
+                mount=(offset()-Vector(car.data["headlamp_left"])-Vector((0,.078,0))).length
+                assert mount<.002,mount
+                result.update(mount_error_m=mount,library=len(display.meshes))
                 travel=(origin-left.location).length
                 peak=scene.objects["Borg.Canopy 126"].data.energy
                 result.update(travel_m=travel,offset_error_m=attached,spot_watts=left.data.energy,
