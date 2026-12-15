@@ -96,7 +96,12 @@ Start here:
 1. Keep the pane name `borg-lead`. The start hint asks you to name your pane: do not. The builders mail to that name, and they take direction only from this pane (it started them).
 2. No watch script runs. Start `.work/lead/watch.sh` in the background first (only one may run). Read the mail: `tuios read-agent-messages -s session-1 -w borg-lead --unread`.
 3. Read narrow parts of files (the user's word: "be a bit careful which files to read to not put too much into the context"). Read the clock with `date`.
-4. At about 280k tokens of context, clear this pane yourself: bring this file up to date, commit it, stop the watch script, then `tuios queue -s session-1 -w borg-lead '/clear'` and `tuios queue -s session-1 -w borg-lead 'continue from three/scenes/synth_borg/project/HANDOVER.md'`, and end the turn. The user's word: "you clear and create a new session to take over. it's your job".
+4. At about 280k tokens of context, hand over to a new pane. The user's word: "you clear and create a new session to take over. it's your job". Do not use `/clear` with `tuios queue`: the user saw that the lead clears and then nothing happens (2026-12-16, 00:55). Cause (level 3): `queue` types a text when the agent next comes to rest; after `/clear` the pane is already at rest and no turn runs, so the second text is never typed. The method that worked (level 2: `borg-sim` started this pane at 00:50 with `start-agent`):
+   1. Bring this file up to date and commit it by path. Stop the watch script and the other wait loops of this pane.
+   2. Rename this pane: `tuios set-window -s session-1 -w "$TUIOS_PANE_ID" --name borg-lead-old`.
+   3. Start the successor: `tuios start-agent claude -s session-1 --name borg-lead --cwd "$PWD" --model opus --effort high --prompt "You are the pane borg-lead, the lead of SYNTH-BORG in Three.js. Read three/scenes/synth_borg/project/HANDOVER.md, close the pane borg-lead-old, then continue as lead."`
+   4. Read the new pane: `tuios capture-pane -s session-1 -w borg-lead --lines 12`. If the prompt still sits in the input box, send `tuios send-keys -s session-1 -w borg-lead Enter`. Wait until the pane state is `working`.
+   5. End the turn. The successor closes this pane (`tuios close-window -s session-1 borg-lead-old`). Background jobs of a closed pane keep running (level 2: the judge runs of `borg-judge` ran on after its pane closed).
 
 Events that will come, and what to do:
 
