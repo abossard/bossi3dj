@@ -4,13 +4,29 @@ from math import isfinite
 from pathlib import Path
 import sys
 
+import numpy as np
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
+from synth_borg import globe, strata
 from synth_borg.architecture import districts
 from synth_borg.section import STREETS, BLOCK, clear, overhead, spans, street_point, towers, vaults, vents
 from synth_borg.traffic import LANES, make_stops
 
 
 def check():
+    faces=[]
+    boundaries={}
+    for face in range(6):
+        v=globe._face_corners(face)
+        for edge in (v[0],v[-1],v[:,0],v[:,-1]):
+            levels,use,age=strata.history(edge)
+            for point,state in zip(edge,zip(levels,use,age)):
+                assert boundaries.setdefault(tuple(point),state)==state
+        levels,use,age=strata.history(globe._unit((v[:-1,:-1]+v[1:,1:])*.5))
+        faces.append(np.bincount(levels.ravel()).tolist())
+        assert set(np.unique(levels))==set(range(len(strata.HEIGHTS)+1))
+        assert set(np.unique(use))=={0,1,2} and age.min()>=0 and age.max()<=1
+    assert len(boundaries)==12*(globe.CELLS-1)+8
     cores=towers()
     levels=[c.top for c in cores.values()]
     assert max(levels)>3000 and min(levels)>0
@@ -46,7 +62,7 @@ def check():
     for s in stops.values():
         assert clear((s.x,s.y,s.h-1),(s.x,s.y,s.h+1)),s.id
     assert .7<sum(cover)/len(cover)<1
-    print(json.dumps(dict(vents=sum(map(len,vents().values())),cores=len(cores),over_km=sum(h>=1000 for h in levels),
+    print(json.dumps(dict(layers=faces,shared_edges=len(boundaries),vents=sum(map(len,vents().values())),cores=len(cores),over_km=sum(h>=1000 for h in levels),
                           height=max(levels),spans=len(spans()),roads=len(STREETS),samples=len(cover),
                           cover=round(sum(cover)/len(cover),4),stops=len(stops),
                           highest_stop_m=max(s.h for s in stops.values()),base_lots=len(lots),
