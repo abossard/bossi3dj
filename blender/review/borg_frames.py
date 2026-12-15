@@ -51,6 +51,25 @@ def flight(folder):
         row=dict(view=pose["name"],bright=int((neutral>112).sum()),mean=round(float(y.mean()),2),
                  dark=round(float((y<12).mean()),3),edges=round(float((gradients>14).mean()),4),
                  repeat_mae=repeat)
+        if pose["name"].startswith("orbit-"):
+            sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
+            from synth_borg.globe import RADIUS,CENTRE
+            distance=np.linalg.norm(np.asarray(pose["eye"])-CENTRE)
+            yy,xx=np.ogrid[:h,:w]
+            radius=np.hypot(yy+.5-h*.5,xx+.5-w*.5)
+            altitude=distance*radius/np.hypot(radius,w*pose["lens"]/36.)-RADIUS
+            bins=np.arange(-1600.,4701.,100.)
+            blue=rgb[:,:,2]-.5*(rgb[:,:,0]+rgb[:,:,1])
+            profile=np.histogram(altitude,bins,weights=blue)[0]/np.maximum(1,np.histogram(altitude,bins)[0])
+            row["blue_peak_m"]=int(bins[profile.argmax()]+50)
+            row["blue_strength"]=round(float(profile.max()),2)
+            if pose["name"].startswith("orbit-zenith"):
+                sphere=RADIUS+2240
+                arc=np.arange(0,8500,500)/RADIUS
+                bounds=w*pose["lens"]/36.*(sphere*np.sin(arc))/(distance-sphere*np.cos(arc))
+                levels=np.histogram(radius,bounds,weights=y)[0]/np.histogram(radius,bounds)[0]
+                row["centre_luma"]=levels.round(1).tolist()
+                row["join_delta"]=round(float(np.abs(np.diff(levels[5:13])).max()),2)
         rows.append(row)
         print(*row.values())
     (folder/"readings.json").write_text(json.dumps(rows,indent=2)+"\n")

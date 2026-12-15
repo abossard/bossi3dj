@@ -137,10 +137,33 @@ def anchors():
     return np.array(positions),devices
 
 
+def active_lamps(display):
+    keys=tuple(o.get("parcel") if not o.hide_render else None for o in display.neighbourhood.slots)
+    if keys==getattr(display,"lamp_keys",None):return display.lamp_data
+    display.lamp_keys=keys
+    local,lamps=anchors()
+    if not hasattr(display,"ports"):
+        display.ports=[np.asarray(obj.data["sockets"]).reshape(-1,7) for obj in display.neighbourhood.outer
+                       if "sockets" in obj.data]
+    sources=display.ports+[np.asarray(slot.data["sockets"]).reshape(-1,7) for slot in display.neighbourhood.slots
+                           if not slot.hide_render and "sockets" in slot.data]
+    if sources:
+        actual=np.concatenate(sources)
+        lamps=lamps.copy()
+        for x,y,z,dx,dy,dz,kind in actual:
+            hue=(PEARL,ICE,SODIUM)[(int(kind)-1)%3]
+            junction=(int(x/814)%17-8,int((y+z)/1047)%17-8)
+            lamps.append((Vector((dx,dy,dz)).to_track_quat("-Z","Y"),hue,1970 if kind>6 else 320 if kind>3 else 8300,junction))
+        local=np.vstack((local,actual[:,:3]))
+    display.lamp_data=local,lamps
+    for lamp in display.pools:lamp["anchor"]=-1
+    return display.lamp_data
+
+
 def illuminate(display,position,opening):
     f,c=display.fabric,display.c
     scale=(.19+1.69*c["city_glow"])*(.4+1.21*c["intensity"])
-    points,devices=anchors()
+    points,devices=active_lamps(display)
     delta=points-np.asarray(position)
     d2=np.einsum("ij,ij->i",delta,delta)
     selected=np.argpartition(d2,POOLS)[:POOLS+1]

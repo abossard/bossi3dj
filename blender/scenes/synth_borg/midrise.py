@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from . import globe, precinct
+from . import globe, precinct, terraces
 
 
 SHELL = np.array(((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
@@ -24,8 +24,11 @@ def _corners(rings, height, grain, style):
         widths = np.linalg.norm(rings[:, 2:, 1] - rings[:, 2:, 5], axis=-1)
         points[:, 1] += (points[:, 1] - centres[:, 1]) * (.6 * (widths[:, 0] / widths[:, 1] - 1))[:, None, None]
     points += ends.mean(axis=2, keepdims=True) - points.mean(axis=2, keepdims=True)
-    radii = globe.RADIUS + height[:, (0, -1)]
-    return globe._unit(points - globe.CENTRE) * radii[:, :, None, None] + globe.CENTRE
+    centre_height = height[:, (0, -1)].mean(axis=2)
+    radial = np.linalg.norm(points - globe.CENTRE, axis=3)
+    offset = np.where(centre_height[:, :, None] > 1500, radial - radial.mean(axis=2, keepdims=True), 0.)
+    radii = globe.RADIUS + centre_height[:, :, None] + offset
+    return globe._unit(points - globe.CENTRE) * radii[..., None] + globe.CENTRE
 
 
 def build(raw, address, seed=1979):
@@ -51,8 +54,9 @@ def build(raw, address, seed=1979):
         lot, positions = cell[group], slot[group]
         if not len(lot):
             continue
+        grade, clearance = terraces.occupy(face, i[lot], j[lot], low[lot, positions], high[lot, positions], grain[group, 6])
         rings, heights, style = precinct._model(corners[lot], low[lot, positions], high[lot, positions],
-                                                 demand[lot], grain[group], tall)
+                                                 demand[lot], grain[group], tall, grade, clearance)
         vertices[group] = _corners(rings, heights, grain[group], style).reshape(-1, 8, 3)
     faces = SHELL + np.arange(len(cell), dtype=np.int32)[:, None, None] * 8
     label = globe.FACES[face][0]

@@ -161,7 +161,9 @@ def _plan(raw, face, x, y, corners, seed):
     return ids, variation, occupied, left, right, route_x, route_y, demand, height, spires
 
 
-def _dimensions(corners, left, right, height, demand, v, spires, stepped):
+def _dimensions(corners, left, right, height, demand, v, spires, stepped, grade):
+    from .terraces import UPPER_FOOT, relief_at
+
     broad = right - left
     midpoint = (right + left) * .5
     style = np.minimum(3, (v[:, 11] * 4).astype(np.int32))
@@ -193,7 +195,11 @@ def _dimensions(corners, left, right, height, demand, v, spires, stepped):
     outline /= (np.abs(c) + np.abs(s))[..., None]
     uv = centres[:, :, None, :] + broad[:, None, None, :] * scale[..., None, None] * outline[:, None, :, :]
     normal = _interpolate(corners, uv)
-    return normal * (RADIUS + z)[..., None, None] + CENTRE, z, style
+    upper = grade > 1500
+    z[upper, 0] = UPPER_FOOT
+    datum = np.where(upper[:, None, None], relief_at(corners, uv, upper), grade[:, None, None])
+    altitude = z[..., None] + np.broadcast_to(datum, uv.shape[:-1])
+    return normal * (RADIUS + altitude)[..., None] + CENTRE, altitude, style
 
 
 def _metres(world, altitude):
@@ -207,7 +213,8 @@ def _metres(world, altitude):
         first = 1 + 4 * r
         rounds = loops[:, first:first + 4]
         rounds[..., 0] = np.stack((start[:, 0], ends[:, r], ends[:, r+1], start[:, 0]), axis=-1)
-        rounds[..., 1] = altitude[:, None, (r, r, r+1, r+1)]
+        rounds[..., 1] = np.stack((altitude[:, r], np.roll(altitude[:, r], -1, axis=1),
+                                   np.roll(altitude[:, r+1], -1, axis=1), altitude[:, r+1]), axis=-1)
     for index, layer in ((0, 0), (-1, levels - 1)):
         ring = world[:, layer]
         along = _unit(ring[:, 1] - ring[:, 0])
@@ -220,6 +227,8 @@ def _metres(world, altitude):
 
 
 def _batch(raw, face, x, y, corners, seed, name):
+    from .terraces import crown_height, occupy
+
     ids, variation, chosen, left, right, _, _, demand, height, spires = _plan(raw, face, x, y, corners, seed)
     if not chosen.any():
         return None
@@ -230,6 +239,10 @@ def _batch(raw, face, x, y, corners, seed, name):
         ("iron", ("brass", "panel", "iron", "panel"), "tower", "iron"),
     )
     terrace = (demand > .24) & ((variation[:, 6] > .60) | spires)
+    grade, clearance = occupy(face, x, y, left, right, variation[:, 9])
+    upper = grade > 1500
+    old = np.minimum(height, 108 + 280 * demand + 56 * variation[:, 8])
+    height = np.where(upper, crown_height(corners, right-left, demand, variation), np.minimum(old, clearance))
     vertices, faces, metres, materials, ranges = [], [], [], [], {}
     vertex_base = face_base = 0
     for stepped in (False, True):
@@ -237,7 +250,7 @@ def _batch(raw, face, x, y, corners, seed, name):
         if not use.any():
             continue
         world, altitude, style = _dimensions(corners[use], left[use], right[use], height[use], demand[use],
-                                            variation[use], spires[use], stepped)
+                                            variation[use], spires[use], stepped, grade[use])
         levels = world.shape[1]
         shell_faces = SHELLS[levels]
         count = len(world)

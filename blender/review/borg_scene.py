@@ -173,6 +173,22 @@ def facade(scene,name):
     return outputs
 
 
+def hemispheres():
+    from mathutils import Vector
+    from synth_borg.fabric import CENTRE,RADIUS
+    poses=[]
+    from synth_borg.globe import FACES
+    origin=Vector(CENTRE)
+    for name,normal,side,axis in FACES:
+        up=Vector(normal)
+        eye=origin+up*(RADIUS+34200)
+        poses.append((f"orbit-{name}",tuple(eye),CENTRE,22))
+        eye=origin+up*(RADIUS+13740)
+        aim=origin+Vector(side)*10900+up*12200
+        poses.append((f"edge-{name}",tuple(eye),tuple(aim),35))
+    return poses
+
+
 def flight(scene,label):
     import json
     import math
@@ -186,6 +202,47 @@ def flight(scene,label):
     orientations={}
     if label.startswith("fleet"):
         pass
+    elif label.startswith("hemisphere"):
+        poses.extend(hemispheres())
+    elif label.startswith("seam"):
+        from synth_borg.relief import direction
+        from synth_borg.strata import surface
+        for arc,angle in enumerate((.32,1.44,2.67,3.49,4.82,5.57)):
+            c,s=math.cos(angle),math.sin(angle)
+            for i,r in enumerate((3820,4390,4980)):
+                xy=r*c,r*s
+                h=surface(direction([xy]))[0][0]
+                centre=4420*c-76*s,4420*s+76*c
+                deck=surface(direction([centre]))[0][0]
+                eye=project(*xy,h+(706 if i!=1 else 494))
+                aim=project(*centre,deck)
+                poses.append((f"district-{arc}-{i}",eye,aim,30))
+    elif label.startswith("oldports"):
+        shots=json.loads((OUT/"flight/ports1/poses.json").read_text())
+        poses.extend((p["name"],p["eye"],p["aim"],p["lens"]) for p in shots)
+    elif label.startswith("ports"):
+        from synth_borg import lower_links
+        from synth_borg.neighbourhood import network
+        routes=list(lower_links.centrelines(network(scene["atlas_width"])))
+        for level in range(3):
+            active=sorted((p for p in routes if p[1]==level),key=lambda p:len(p[2]))
+            for n,(port,tier,path) in enumerate(([active[0],active[-1]] if len(active)>1 else active)):
+                for j,fraction in enumerate((.08,.47,.92)):
+                    index=max(1,min(len(path)-2,round(fraction*len(path))))
+                    point=Vector(path[index])
+                    up=(point-Vector(CENTRE)).normalized()
+                    along=(Vector(path[index+1])-Vector(path[index-1])).normalized()
+                    side=along.cross(up).normalized()
+                    eye=point+up*(9 if j!=1 else 24)-along*13+side*(3 if j!=1 else 26)
+                    target=point+along*21
+                    poses.append((f"port-{level}-{n}-{j}",tuple(eye),tuple(target),25))
+                for j,end in enumerate((0,-1)):
+                    point=Vector(path[end])
+                    up=(point-Vector(CENTRE)).normalized()
+                    along=(Vector(path[3 if not end else -4])-point).normalized()
+                    side=along.cross(up).normalized()
+                    eye=point+up*25+along*34+side*(18 if j else -18)
+                    poses.append((f"threshold-{level}-{n}-{j}",tuple(eye),tuple(point-along*7),28))
     elif label.startswith(("forum","clayforum")):
         from synth_borg.wards import forums,BLOCK,HEIGHTS
         from synth_borg.fabric import unproject
@@ -432,7 +489,7 @@ def flight(scene,label):
             render=model or scene
             if model:
                 render.render.resolution_percentage=scene.render.resolution_percentage
-                for ob in [scene.objects["Borg.Air"],scene.objects["Borg.Limb"],*display.streaks.values()]:
+                for ob in [scene.objects["Borg.Limb"],*display.streaks.values()]:
                     hidden.setdefault(ob,ob.hide_render)
                     ob.hide_render=True
             modes=("all","no-signs","no-specular","no-moon","no-areas","rough-deck") if label.startswith("roofprobe") else ("",)
@@ -593,6 +650,63 @@ def passage(scene,label):
         if live:live.frame(0)
 
 
+def energy(scene,label):
+    import json
+    from mathutils import Vector
+    import numpy as np
+    from synth_borg.runtime import Display
+    from synth_borg import beacons
+    from synth_borg.fabric import RADIUS
+    from synth_borg.materials import LAMP
+    from synth_borg.neighbourhood import network
+    live=NS.get("synth_borg")
+    display=Display(scene,seed=19)
+    im=bpy.data.images["Borg.Beacons"]
+    w,h=im.size
+    pixels=np.empty(w*h*4,np.float32)
+    im.pixels.foreach_get(pixels)
+    source=beacons.collect(scene,LAMP,w,network(scene["atlas_width"]),limit=None)[:,:,:3]
+    work=pixels.reshape(h,w,4).copy()
+    folder=OUT/"flight"/label
+    folder.mkdir(parents=True,exist_ok=True)
+    poses=[]
+    saved=scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples
+    reference=hemispheres()
+    lat,lon=(np.arange(h)+.5-h/2)*np.pi/h,(np.arange(w)+.5-w/2)*np.pi*2/w
+    dist=RADIUS*np.arccos(np.cos(lat[:,None])*np.cos(lon)[None,:])
+    signals=[]
+    try:
+        scene.render.resolution_percentage=75
+        scene.eevee.taa_render_samples=5
+        display.fabric.advance(4,display.c)
+        for limit in (None,0,.006,.018,.052):
+            work[:,:,:3]=source if limit is None else beacons.expose(source,limit) if limit else 0.
+            im.pixels.foreach_set(work.ravel())
+            im.update()
+            bands=np.arange(0,8500,500)
+            averages=np.histogram(dist,bands,weights=work[:,:,:3].mean(axis=2))[0]/np.histogram(dist,bands)[0]
+            signals.append([limit,averages.round(5).tolist()])
+            for j in (0,1,6):
+                name,eye,target,lens=reference[j]
+                pose=dict(name=name,eye=eye,aim=target,lens=lens)
+                eye,aim=Vector(pose["eye"]),Vector(pose["aim"])
+                q=(aim-eye).to_track_quat("-Z","Y")
+                display.frame(0.,(tuple(eye),q,pose["lens"]))
+                pose["name"]+="-"+str(limit).replace(".","")
+                scene.render.filepath=str(folder/f"{len(poses):02d}-{pose['name']}.png")
+                bpy.ops.render.render(write_still=True,scene=scene.name)
+                poses.append(pose)
+        (folder/"poses.json").write_text(json.dumps(poses,indent=2)+"\n")
+        (folder/"levels.json").write_text(json.dumps(signals)+"\n")
+        return signals
+    finally:
+        im.pixels.foreach_set(pixels)
+        im.update()
+        display.close()
+        scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples=saved
+        if live:live.frame(0)
+
+
 def run(actions):
     sys.path[:0]=[str(ROOT/"blender/scenes"),str(ROOT/"blender")]
     result={}
@@ -712,6 +826,30 @@ def run(actions):
             report=run_path(str(ROOT/"blender/review/borg_sight.py"))["exchange"](scene)
             (OUT/(name+".json")).write_text(json.dumps(report,indent=2)+"\n")
             result["exchange"]=report["best"],report["seconds"]
+        if action.startswith("paving="):
+            from runpy import run_path
+            from synth_borg.runtime import Display
+            label=action.split("=",1)[1]
+            if not label.isalnum():raise ValueError(label)
+            display=Display(scene,seed=19)
+            live=NS.get("synth_borg")
+            try:
+                result["paving"]=run_path(str(ROOT/"blender/review/borg_sight.py"))["paving"](scene,OUT/"flight"/label,display)
+            finally:
+                display.close()
+                if live:live.frame(0.)
+        if action.startswith("energy="):
+            name=action.split("=",1)[1]
+            if not name.isalnum():raise ValueError(name)
+            result["photometry"]=energy(scene,name)
+        if action=="beacons":
+            from synth_borg.beacons import collect
+            from synth_borg.materials import LAMP
+            import numpy as np
+            from synth_borg.neighbourhood import network
+            lights=collect(scene,LAMP,2048,network(scene["atlas_width"]))[:,:,:3]
+            result["lights"]=dict(means=lights.mean((0,1)).tolist(),lit=float((lights.max(2)>.08).mean()),
+                                  peaks=np.percentile(lights,[50,90,95,99,99.9],axis=(0,1)).tolist())
         if action.startswith("highlights="):
             from runpy import run_path
             label=action.split("=",1)[1]

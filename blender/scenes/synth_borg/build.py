@@ -12,7 +12,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from synth_borg.architecture import Batch,static_batches
 from synth_borg.neighbourhood import SLOTS,fill,network
-from synth_borg import globe,midrise,motorway,precinct,substrate
+from synth_borg import beacons,globe,lower_links,midrise,motorway,precinct,seam,substrate,terraces
 from synth_borg.exchange import QUEUE,commuter,lift_cabin
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
@@ -63,7 +63,7 @@ def data(name,batch,mats,curve=True):
     if vehicle:
         for key,point in lamp_mounts(batch.v,batch.f,batch.m).items():
             mesh[key]=point
-    if vehicle or name.startswith("Traveller.") or name in ("Exchange","Arcade","Vaults","High city","Roof streets","Upper city","Promenade","Platforms","Freight loop") or name.startswith("District."):
+    if vehicle or name.startswith("Traveller.") or name in ("Exchange","Arcade","Vaults","High city","Roof streets","Upper city","Rim","Promenade","Platforms","Freight loop") or name.startswith("District."):
         smooth=np.fromiter((key in SHELL and len(face)==4 for key,face in zip(batch.m,batch.f)),dtype=bool)
         mesh.polygons.foreach_set("use_smooth",smooth)
         mesh.set_sharp_from_angle(angle=math.radians(48 if vehicle else 38))
@@ -105,7 +105,11 @@ def urban_shell(collection,mats,raw):
     ground.polygons.foreach_set("use_smooth",np.ones(len(faces),dtype=bool))
     ground.update()
     add(collection,"Night",ground)
-    for batch in chain(globe.build(raw,WORLD),motorway.build(raw,WORLD)):
+    band=seam.build(WORLD)
+    rim=add(collection,"Rim",data("Rim",band,mats,False))
+    rim["cells"]=len(band.districts)
+    for batch in chain(globe.build(raw,WORLD),motorway.build(raw,WORLD),terraces.build(raw,WORLD),
+                      lower_links.build(raw,WORLD)):
         mesh=bpy.data.meshes.new("Borg."+batch.name)
         fill(mesh,batch)
         district=add(collection,batch.name,mesh)
@@ -211,14 +215,12 @@ def make(width=4096):
     moon.energy=1.42
     moon.angle=.145
     add(items["Planet"],"Moonlight",moon).rotation_euler=(.52,.75,-.61)
-    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"mass","planet","atmosphere","limb","rain","dust","relay","ember")}
+    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"mass","planet","limb","rain","dust","relay","ember")}
     urban_shell(items["Planet"],mats,raw)
     for i in range(SLOTS):
         slot=add(items["City"],f"Local.{i}",bpy.data.meshes.new(f"Borg.Local.{i}"))
         slot.hide_render=slot.hide_viewport=True
-    del raw
-    sphere(items["Planet"],"Air",RADIUS+158,mats["atmosphere"],192).visible_shadow=False
-    sphere(items["Planet"],"Limb",RADIUS+3900,mats["limb"],256).visible_shadow=False
+    sphere(items["Planet"],"Limb",RADIUS+4820,mats["limb"],384).visible_shadow=False
     sphere(items["Planet"],"Relay",5870,mats["relay"],180)
     sphere(items["Planet"],"Ember",2790,mats["ember"],128)
     print("Constructing district plates",flush=True)
@@ -231,6 +233,11 @@ def make(width=4096):
         obj=add(target,name,data(label,b,mats))
         if label=="Exchange":obj["entity"]="landmark:exchange"
     del batches
+    orbital=tex["beacons"]
+    orbital.pixels.foreach_set(beacons.collect(scene,LAMP,orbital.size[0],raw).ravel())
+    del raw
+    orbital.update()
+    orbital.pack()
     b=Batch()
     b.mesh(*lift_cabin())
     cabin=data("Lift cage",b,mats,False)

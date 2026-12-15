@@ -12,7 +12,7 @@ import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
 from synth_borg.atlas import atlas
-from synth_borg import globe, motorway
+from synth_borg import globe, motorway, terraces
 
 
 def _solid(faces):
@@ -93,7 +93,7 @@ def _geometry(raw, seed):
     t = perf_counter()
     names = set()
     optical_faces = Counter()
-    faces = 0
+    faces = raised_faces = upper_faces = 0
     fingerprint = sha256()
     for batch in motorway.build(raw, seed):
         assert np.isfinite(batch.v).all() and np.isfinite(batch.uv).all()
@@ -102,18 +102,34 @@ def _geometry(raw, seed):
         assert set(batch.m) <= {"express", "edge", "iron", "service", "amber", "cyan"}
         assert not (names & batch.districts.keys())
         names.update(batch.districts)
+        radial = np.linalg.norm(batch.v.astype(float) - globe.CENTRE, axis=1) - globe.RADIUS
+        for key, (first, last) in batch.districts.items():
+            if key.endswith(":upper"):
+                values = radial[batch.f[first:last]]
+                assert values.min() > 1650 and values.max() < 2900
+                upper_faces += last - first
+                continue
+            if ":deck" not in key:
+                continue
+            level = terraces.LEVELS[int(key.rsplit(":deck", 1)[1])]
+            value = radial[batch.f[first:last]]
+            assert level - 4.5 < value.min() < level - 3
+            assert value.max() < level + 1
+            raised_faces += last - first
         optical_faces.update(k for k in batch.m if k in ("service", "amber", "cyan"))
         faces += len(batch.f)
         _fingerprint(fingerprint, batch)
     elapsed = perf_counter() - t
-    assert 10000 < faces < 180000
+    assert 10000 < faces - raised_faces - upper_faces < 180000
+    assert raised_faces > 0 and upper_faces > 0
     assert len(optical_faces) >= 2
     repeated = sha256()
     for batch in motorway.build(raw, seed):
         _fingerprint(repeated, batch)
     assert fingerprint.hexdigest() == repeated.hexdigest()
     assert not list(motorway.build(np.zeros((32, 64, 4), dtype=np.float32), seed))
-    return dict(faces=faces, fixtures=dict(optical_faces), seconds=round(elapsed, 3), sha256=fingerprint.hexdigest())
+    return dict(faces=faces, elevated_faces=raised_faces, upper_faces=upper_faces, fixtures=dict(optical_faces),
+                seconds=round(elapsed, 3), sha256=fingerprint.hexdigest())
 
 
 if __name__ == "__main__":
