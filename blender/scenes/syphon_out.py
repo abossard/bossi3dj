@@ -92,6 +92,10 @@ def metal_texture(lib, offscreen):
 def camera_rect(context):
     """Camera frame in region pixels (x, y, w, h), lower-left origin."""
     region, rv3d, space = context.region, context.region_data, context.space_data
+    if rv3d.view_perspective == "PERSP" and context.scene.get("borg"):
+        w = min(region.width, region.height * SIZE[0] // SIZE[1])
+        h = w * SIZE[1] // SIZE[0]
+        return (region.width - w) // 2, (region.height - h) // 2, w, h
     cam = space.camera if space.use_local_camera and space.camera else context.scene.camera
     if cam is None:
         return None
@@ -138,7 +142,10 @@ class Sender:
             bpy.app.timers.register(self.close)
             return
         context = bpy.context
-        if self.failed or context.region_data is None or context.region_data.view_perspective != "CAMERA":
+        if self.failed or context.region_data is None:
+            return
+        mode = context.region_data.view_perspective
+        if mode != "CAMERA" and not (mode == "PERSP" and context.scene.get("borg")):
             return
         viewport = self.lib["bound_viewport"](context.region.as_pointer())
         rect = camera_rect(context) if viewport else None

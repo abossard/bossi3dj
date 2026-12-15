@@ -774,7 +774,7 @@ function renderStatus() {
   indicator.dataset.tone = phase === "On air" ? "live" : phase === "Standby" ? "idle" : "wait";
   const stale = shownTime > 0 && now - shownTime > 2800;
   const view = cameras.get(valueFor("vj_city_view"));
-  const switching = view && view.name !== "Director" && view.name !== id("camera-name").textContent;
+  const switching = view && state?.camera !== "Free flight" && view.name !== "Director" && view.name !== id("camera-name").textContent;
   id("preview-status").textContent = stale ? "Last Syphon frame" : switching ? "Switching to " + view.name : "Syphon";
   id("preview-status").dataset.stale = String(stale);
 }

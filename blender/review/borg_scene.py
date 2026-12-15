@@ -30,7 +30,9 @@ def cleanup():
         live.close()
         NS.pop("synth_borg",None)
         sender=NS.pop("syphon_out",None)
-        if sender:sender.close()
+        if sender:
+            sender.close()
+            sys.modules.pop("syphon_out",None)
     original=NS.get("borg_original")
     if original is not None:
         for window in bpy.context.window_manager.windows:
@@ -240,9 +242,8 @@ def flight(scene,label):
         scene.eevee.taa_render_samples=5
         display.fabric.advance(4,display.c)
         for i,(name,eye,aim,lens) in enumerate(poses):
-            display.director.frame=lambda dt,f,c:(eye,aim,lens,0)
-            display.frame(0.)
-            if name in orientations:scene.camera.rotation_quaternion=orientations[name]
+            q=orientations.get(name) or (Vector(aim)-Vector(eye)).to_track_quat("-Z","Y")
+            display.frame(0.,(eye,q,lens))
             scene.render.filepath=str(folder/f"{i:02d}-{name}.png")
             bpy.ops.render.render(write_still=True,scene=scene.name)
             frames.append(dict(name=name,eye=eye,aim=aim,lens=lens))
@@ -306,6 +307,42 @@ def run(actions):
             result["facade"]=facade(scene,action.split("=",1)[1])
         if action.startswith(("study=","relight=")):
             result["samples"]=study(scene,action.split("=",1)[1],action.startswith("relight="))
+        if action=="observer":
+            from mathutils import Vector
+            live=NS["synth_borg"]
+            view=next(a.spaces.active for a in live.window.screen.areas if a.type=="VIEW_3D"
+                      and a.spaces.active.camera==scene.camera)
+            rv=view.region_3d
+            if rv.view_perspective=="CAMERA" and not view.lock_camera:
+                previous=(rv.view_location.copy(),rv.view_rotation.copy(),rv.view_distance,rv.view_camera_zoom)
+                try:
+                    rv.view_perspective="PERSP"
+                    samples=[]
+                    for point in ((-103.,-18.,6.),(16040.,0.,-16000.),(-103.,-18.,6.)):
+                        eye=Vector(point)
+                        front=Vector((.24,.93,-.2)).normalized()
+                        rv.view_distance=32
+                        rv.view_location=eye+front*32
+                        rv.view_rotation=front.to_track_quat("-Z","Y")
+                        rv.update()
+                        observation=live.observer()
+                        assert observation is not None
+                        delta=(Vector(observation[0])-eye).length
+                        live.frame(0,observation)
+                        slots=[o.get("parcel") for o in live.neighbourhood.slots if not o.hide_viewport]
+                        samples.append((delta,len(slots),tuple(sorted(slots))))
+                    assert max(row[0] for row in samples)<.04 and samples[1][1]>0,samples
+                    assert samples[0][2]==samples[-1][2],samples
+                    result["observer"]=samples
+                finally:
+                    rv.view_location,rv.view_rotation,rv.view_distance,rv.view_camera_zoom=previous
+                    rv.view_perspective="CAMERA"
+                    rv.update()
+                    live.frame(0)
+            else:
+                observed=live.observer()
+                assert observed is not None and (Vector(observed[0])-scene.camera.location).length<.04
+                result["observer"]=observed[0]
         if action.startswith("flight="):
             result["views"]=flight(scene,action.split("=",1)[1])
         if action.startswith("descent="):

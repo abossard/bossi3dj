@@ -87,13 +87,17 @@ def _slots(occupied, left, right, route_x, route_y, variation):
     split = .50 + (variation[:, 8] - .5) * .25
     shape = (len(left), 6, 2)
     low, high = np.empty(shape), np.empty(shape)
-    edges = np.column_stack((np.full(len(left), .027), .328 + (variation[:, 3] - .5) * .14,
-                             .667 + (variation[:, 2] - .5) * .13, np.full(len(left), .973)))
+    edges = [np.column_stack((np.full(len(left), .027), .325 + (variation[:, k] - .5) * .21,
+                              .664 + (variation[:, k+1] - .5) * .24, np.full(len(left), .973)))
+             for k in (2, 12)]
     for slot in range(6):
         column = slot % 3
         row = slot // 3
-        low[:, slot] = np.column_stack((edges[:, column], split if row else np.full(len(left), .027)))
-        high[:, slot] = np.column_stack((edges[:, column + 1], np.full(len(left), .973) if row else split))
+        low[:, slot] = np.column_stack((edges[row][:, column], split if row else np.full(len(left), .027)))
+        high[:, slot] = np.column_stack((edges[row][:, column + 1], np.full(len(left), .973) if row else split))
+    turn = variation[:, 6] > .48
+    low[turn] = low[turn, :, ::-1]
+    high[turn] = high[turn, :, ::-1]
     # The two side strips and the front and back strips partition the space
     # around each existing globe building. Keep a setback from the old walls.
     lo_x, lo_y = (left - .026).T
@@ -157,7 +161,7 @@ def _model(corners, low, high, density, v, upper):
     width = high - low
     centre = (high + low) * .5
     shape = _outline(v, variant)
-    height = 11 + 16 * v[:, 0] + 32 * density + 9 * v[:, 2] ** 2
+    height = 8 + 19 * v[:, 0] + 31 * density + 27 * v[:, 2] ** 3
     knee = np.maximum(2.5, height * (.18 + .19 * v[:, 1]))
     if upper:
         heights = np.column_stack((np.full(len(v), FOUNDATION), knee, height, height + 4 + 12 * v[:, 4]))

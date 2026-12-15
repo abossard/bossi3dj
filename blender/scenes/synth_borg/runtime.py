@@ -16,7 +16,7 @@ from .camera import Director,ease
 from .layout import plane,heading as bearing
 from .catalog import Catalog
 from .lighting import CLOSE,illuminate
-from .neighbourhood import Neighbourhood
+from .neighbourhood import Neighbourhood,network
 
 HERE=Path(__file__).resolve().parent
 REGISTRY="synth_borg"
@@ -97,7 +97,22 @@ class Display:
             person.hide_render=person.hide_viewport=step>.963
         return opening
 
-    def frame(self,dt):
+    def observer(self):
+        for area in self.window.screen.areas:
+            if area.type!="VIEW_3D":continue
+            view=area.spaces.active
+            if view.camera!=self.camera:continue
+            region=view.region_3d
+            if region.view_perspective=="PERSP":
+                eye=region.view_matrix.inverted_safe()
+                return tuple(eye.translation),eye.to_quaternion(),view.lens*.5
+            if region.view_perspective=="CAMERA" and view.lock_camera:
+                eye=self.camera.matrix_world
+                return tuple(eye.translation),eye.to_quaternion(),self.camera.data.lens
+            return None
+        return None
+
+    def frame(self,dt,observer=None):
         c=self.c
         f=self.fabric
         f.advance(dt,c)
@@ -106,11 +121,14 @@ class Display:
             p=rot(AXIS,f.time*rate,orbit)
             body.location=(p[0],p[1],p[2]-RADIUS)
             body.rotation_euler.z=f.time*rate*4
-        pos,aim,lens,roll=self.director.frame(dt,f,c)
+        if observer is None:
+            pos,aim,lens,roll=self.director.frame(dt,f,c)
+            q=(Vector(aim)-Vector(pos)).to_track_quat("-Z","Y")
+            q=q@Euler((0.,0.,roll)).to_quaternion()
+        else:
+            pos,q,lens=observer
         cam=self.camera
         cam.location=pos
-        q=(Vector(aim)-Vector(pos)).to_track_quat("-Z","Y")
-        q=q@Euler((0.,0.,roll)).to_quaternion()
         cam.rotation_mode="QUATERNION"
         cam.rotation_quaternion=q
         cam.data.lens=lens
@@ -213,7 +231,7 @@ class Display:
             points[:,2]=np.maximum(.24,points[:,2]-4.9*age*age)
             size=(.079 if kind=="particles" else .229)*amp*math.exp(-age*1.34)
             streaks(obj,lift(points),self.spark*size*6,np.broadcast_to(right*size,points.shape))
-        if self.server:self.server.camera=self.director.name
+        if self.server:self.server.camera="Free flight" if observer else self.director.name
 
     def tick(self):
         if self.finish or bpy.app.driver_namespace.get(REGISTRY) is not self:return None
@@ -222,7 +240,7 @@ class Display:
             dt=max(0,min(.12,now-self.t))
             self.t=now
             self.c=self.server.tick()
-            self.frame(dt)
+            self.frame(dt,self.observer())
             for area in self.window.screen.areas:
                 if area.type=="VIEW_3D":area.tag_redraw()
             return .012
@@ -244,6 +262,7 @@ def start(scene,osc_port=9201,page_port=9210,name="CAM_OUT",seed=None):
     import syphon_out
     old=bpy.app.driver_namespace.pop(REGISTRY,None)
     if old:old.close()
+    network(scene["atlas_width"])
     live=Display(scene,seed)
     live.server=Server(live.fabric,live.catalog,osc_port,page_port)
     live.server.playing=True
@@ -263,7 +282,7 @@ def start(scene,osc_port=9201,page_port=9210,name="CAM_OUT",seed=None):
                 view.region_3d.view_camera_zoom=13
                 view.shading.type="RENDERED"
                 view.shading.use_scene_world_render=True
-                view.shading.use_compositor="CAMERA"
+                view.shading.use_compositor="ALWAYS"
                 live.window=win
                 syphon_out.SERVER=name
                 syphon_out.start()

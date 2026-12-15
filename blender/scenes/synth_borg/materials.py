@@ -3,7 +3,7 @@ import bpy
 import numpy as np
 
 from .atlas import guide_distance
-from .substrate import service_map
+from .substrate import service_map,night_blocks
 from .surface import windows,cloud,finishes,SHELL,WINDOW_SIZE,lens,rooms
 from .fabric import WORLD,RADIUS
 from .layout import survey
@@ -40,7 +40,7 @@ def data_textures(raw):
     chart[:,:,2]=.5+.27*np.sin(x*.006+y*.002)+.19*np.sin(y*.012-x*.004)
     textures={"network":image("Network",raw),"windows":image("Windows",windows()),
               "survey":image("Survey",chart),"noise":image("Cloud",cloud()),"field":image("Field",field,True),
-              "service":image("District",service_map(WORLD)),
+              "service":image("District",service_map(WORLD)),"blocks":image("Blocks",night_blocks(WORLD)),
               "lens":image("Lens",lens()),"rooms":image("Rooms",rooms(WORLD)),"guide":image("Guide",guide_distance())}
     del raw
     for key,data in finishes(WORLD):
@@ -237,7 +237,7 @@ def fixture(g,key,emission,normal,rain):
 
 def finish(g,key,normal,emission,rain,time,space,brightness,facade):
     albedo,metal,rough=SHELL[key]
-    road=key in ("street","pavement")
+    road=key in ("street","pavement","express")
     plates=key in ("deck","panel","industrial","roof","tower")
     glass=key=="glass"
     scale=1/6.7 if road else 1/4.8 if plates else 1/2.4
@@ -260,7 +260,7 @@ def finish(g,key,normal,emission,rain,time,space,brightness,facade):
             worn=g.sat(g.add(g.mul(4,grain),-2.55))
             pigment=g.mix(pigment,(.31,.345,.363),g.mul(.82,worn))
             metal=g.add(metal,g.mul(1-metal,worn))
-    pigment=g.scale(pigment,g.add(1,g.mul(-1,space)),brightness)
+    pigment=g.scale(pigment,g.add(1,g.mul(-.61,space)),brightness)
     dry=g.add(rough,g.mul(.54,g.add(abrasion,-.5)),g.mul(.2,dirt))
     wet=g.add(.067,g.mul(.141,abrasion),g.mul(.081,streak))
     finish_rough=g.sat(g.add(dry,g.mul(damp,g.add(wet,g.mul(-1,dry)))))
@@ -326,7 +326,7 @@ def surface_blend(g,base,upper,weight):
     return mix.outputs[0]
 
 
-def orbit_light(g,pos,view,base):
+def radiance(g,pos,view):
     _,_,brightness=g.band(0)
     time,_,_=g.band(2)
     _,glow,_=g.band(3)
@@ -350,25 +350,30 @@ def orbit_light(g,pos,view,base):
     patches=g.mul(g.sat(g.add(g.mul(11.5,fabric),-5.52)),g.sat(g.add(2.6,g.mul(-5.3,copper))))
     district=g.mix((1,.264,.061),tint.outputs["Color"],patches)
     cells=g.skin("noise",pos,2255.)[0]
-    micro=g.skin("paving",pos,14370.)[0]
-    coarse=g.sat(g.mul(.000046,g.add(g.node("CameraData").outputs["View Distance"],-4200)))
-    facets=g.sat(g.add(g.mul(11,micro),-4.76))
-    split=g.add(.045,g.mul(facets,1.88),g.mul(coarse,.49))
-    spots=g.mul(split,g.add(.13,g.mul(1.46,g.sat(g.add(g.mul(4.6,cells),-1.7)))))
-    lights=g.sum(g.scale(district,copper,copper,9.7,spots,g.add(.64,region)),
-                 g.scale((.036,.58,1.1),blue,blue,8.3,spots,g.add(.45,g.mul(2,charge),g.mul(wave,3,g.add(.35,g.band(6)[0])))))
-    body=g.scale((.022,.044,.083),land,g.add(.24,side))
+    roads,terraces,heights=g.skin("blocks",pos,7170.)
+    detail=g.add(g.mul(roads,6.4),g.mul(terraces,4.9))
+    coarse=g.sat(g.mul(.000052,g.add(g.node("CameraData").outputs["View Distance"],-10400)))
+    split=g.add(.007,g.mul(detail,1.18),g.mul(coarse,.44))
+    spots=g.mul(split,g.add(.24,g.mul(1.38,g.sat(g.add(g.mul(4.6,cells),-1.7)))))
+    lamps=g.sum(g.scale(district,copper,copper,8,spots,g.add(.64,region)),
+                g.scale((.036,.58,1.1),blue,blue,7.8,spots,g.add(.45,g.mul(2,charge),g.mul(wave,3,g.add(.35,g.band(6)[0])))))
+    lights=g.sum(lamps,g.scale((.19,.34,.52),detail,.115,g.add(.4,land)))
+    body=g.scale((.022,.044,.083),land,g.add(.24,side),g.add(.17,g.mul(2,heights)))
     drift=g.vec("ADD",pos,g.xyz(g.mul(17.31,time),g.mul(6.4,time)))
     clouds=g.skin("noise",drift,27504.)[0]
     opacity=g.sat(g.add(g.mul(3.62,clouds),-1.91))
     veil=g.scale((.062,.109,.178),side,opacity)
     result=g.sum(body,g.scale(lights,g.add(.83,g.mul(-.49,opacity)),glow),veil,
                  g.scale((.083,.344,.77),rim,side,1.46))
+    return g.scale(result,brightness)
+
+
+def orbit_light(g,pos,view,base):
     _,altitude=g.eye()
-    height=g.sat(g.mul(1/21500,g.add(altitude,-1450)))
+    height=g.sat(g.mul(1/14200,g.add(altitude,-8310)))
     optical=g.mul(height,height,g.add(3,g.mul(-2,height)))
     far=g.node("Emission")
-    g.put(far.inputs[0],g.scale(result,brightness))
+    g.put(far.inputs[0],radiance(g,pos,view))
     return surface_blend(g,base,far.outputs[0],optical)
 
 
@@ -383,6 +388,18 @@ def material(key,images):
     time,flash,beat=g.band(2)
     homes,glow,rain=g.band(3)
     hue,charge,arrival=g.band(4)
+    if key=="mass":
+        radial=g.vec("NORMALIZE",g.vec("ADD",pos,(0.,0.,RADIUS)),(0.,0.,0.))
+        vertical=g.add(1.,g.mul(-1.,g.sat(g.vec("DOT_PRODUCT",normal,radial))))
+        copper,blue,depth=g.skin("windows",pos,204.)
+        deck,vents,plate=g.skin("service",pos,277.)
+        lit=g.sum(g.scale((.77,.29,.093),copper,vertical,homes),g.scale((.083,.34,.78),blue,vertical))
+        roof=g.sum(g.scale((1.,.46,.17),deck,.55),g.scale((.15,.5,.8),vents,.49))
+        color=g.scale((.081,.117,.174),plate,g.add(.26,g.mul(.71,depth)))
+        day=g.sat(g.vec("DOT_PRODUCT",normal,(-.56,.69,.58)))
+        lit=g.sum(lit,roof,g.scale(color,g.add(.18,g.mul(.7,day))))
+        g.glow(g.scale(g.atmosphere(lit,pos),brightness,glow))
+        return m
     if key in ("relay","ember"):
         uv=g.node("TexCoord").outputs["UV"]
         grain=g.split(g.tex("noise",uv))[1]
@@ -417,7 +434,15 @@ def material(key,images):
         mass=g.mul(g.sat(g.mul(.0004,g.add(alt,-4050))),rise,decay)
         sun=g.sat(g.add(.41,g.vec("DOT_PRODUCT",normal,(-.63,-.41,.77))))
         mist=g.mix((.013,.043,.12),(.068,.26,.59),sun)
-        g.glow(mist,g.mul(mass,.59))
+        projection=g.vec("CROSS_PRODUCT",view,ray)
+        forward=g.power(g.add(RADIUS**2,g.mul(-1,g.vec("DOT_PRODUCT",projection,projection))),.5)
+        hit=g.vec("ADD",g.vec("ADD",projection,g.scale(view,forward)),(0.,0.,-RADIUS))
+        cover=g.sat(g.mul(.000079,g.add(alt,-9800)))
+        opacity=g.mul(g.sat(g.mul(-.004,tangent)),cover,.91)
+        direct=radiance(g,hit,view)
+        haze=g.mul(mass,.59)
+        total=g.add(haze,opacity)
+        g.glow(g.mix(mist,direct,g.div(opacity,g.op("MAXIMUM",.0001,total))),g.sat(total))
         return m
     if key in ("atmosphere","aura"):
         m.surface_render_method="BLENDED"
@@ -488,7 +513,7 @@ def material(key,images):
         vector=g.vec("ADD",g.scale(uv,1/4096),(.5,.5,0))
         spine,amber,blue=g.split(g.tex("guide",vector))
         distance=g.node("CameraData").outputs["View Distance"]
-        width=g.add(.91,g.mul(.00132,distance))
+        width=g.add(.79,g.mul(.00098,distance))
         def footprint(d):
             radius=g.div(g.mul(48,d),width)
             return g.op("EXPONENT",g.mul(-.5,radius,radius))
