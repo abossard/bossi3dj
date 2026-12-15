@@ -42,14 +42,6 @@ Items with no "After" line can run in parallel. The "After" lines give the order
 
 The foundation comes first: each feature complete, correct and verified. A proof reports each frame time, price and budget. A number that misses the budget, or a budget that is missing, is a warning: the proof names it in a section `Warnings` with the numbers, the reviewer copies it to the review file and does not reject for it, and the lead reports it to the user. The user can make a warning a blocker later (the word of 23:20: "missing frame budget is a warning, not a blocker at the moment"). The target of 60 fps at 1920 x 1080 is the bar of `optimization` only. The user's words of 2026-12-15, 23:16: "dont stress about frmae budget too much, repot on it, but dont block about it" and "we can always opimize later, of the foundation is solid".
 
-### frame-budget
-The scene GPU time that the kit's Syphon path carries at 60 fps and at 30 fps.
-- Done when: `three/scenes/synth_borg/tools/frame_budget.py` runs twice at internal resolution 1.0. Each tier records the machine load before and after it.
-- Done when: the result names, for each rate, the largest scene GPU time with no missed frame in 60 s.
-- Needs: an unlocked screen: `three-host` renders 0 frames on a locked screen.
-- Changed on the user's word of 2026-12-15, before the first review round: "ignore the load, jus tdo the runs". The runs do not wait for `fps_trustworthy`. The proof states the load of each run, and the budget holds for a machine at that load.
-- Changed by the lead on 2026-12-15, before the first review round: `frame_budget.py` replaces `kit_capture_measure.py` (finer load steps, 30 fps included, shorter attended time).
-
 ### judge-calibration
 How well the Copilot judge finds faults in pictures.
 - Done when: a set of 40 or more frames exists, half clean and half with one planted fault each (forced detail pop, tiled texture, missing shadow, floating part), with an answer file that the judge cannot read.

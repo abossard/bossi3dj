@@ -2,6 +2,15 @@
 
 Only the reviewer adds an entry here, newest first, with the date, the number of rounds and the path of its review file.
 
+### frame-budget
+Accepted: 2026-12-15, rounds: 1, review: `three/scenes/synth_borg/project/frame-budget/proof/review-1.md`.
+The scene GPU time that the kit's Syphon path carries at 60 fps and at 30 fps.
+- Done when: `three/scenes/synth_borg/tools/frame_budget.py` runs twice at internal resolution 1.0. Each tier records the machine load before and after it.
+- Done when: the result names, for each rate, the largest scene GPU time with no missed frame in 60 s.
+- Needs: an unlocked screen: `three-host` renders 0 frames on a locked screen.
+- Changed on the user's word of 2026-12-15, before the first review round: "ignore the load, jus tdo the runs". The runs do not wait for `fps_trustworthy`. The proof states the load of each run, and the budget holds for a machine at that load.
+- Changed by the lead on 2026-12-15, before the first review round: `frame_budget.py` replaces `kit_capture_measure.py` (finer load steps, 30 fps included, shorter attended time).
+
 ### references
 Accepted: 2026-12-15, rounds: 3, review: `three/scenes/synth_borg/project/references/proof/review-3.md`.
 The pictures that the result is judged against.
