@@ -18,7 +18,7 @@ Go deeper, not wider. Add no feature that the old plan and the generators do not
 - Read the generator modules in `blender/scenes/synth_borg/` and the arrays they make. Use `docs/synth-borg.md` as a log, not as a source.
 - The built Blender scene is recorded as data (item `scene-readout`, accepted). Run Blender again only for a readout or for screenshots.
 - Study the reference originals at their own aspect ratios: `studio/local/synth-borg/city-references` and the mood folder (path: open input).
-- The reference pictures for four height bands (orbit, high flight, roof height, street) are indexed (item `references`, accepted). The targets are the 19 pictures that the user marked; no real night photograph is a target. Keep all references local.
+- The reference pictures for four height bands (orbit, high flight, roof height, street) are indexed (item `references`, accepted). The targets are the 39 pictures that the user marked (`moodboard/direction-2.md`, with four look axes); no real night photograph is a target. Keep all references local.
 
 ## 2. Measure before the design
 

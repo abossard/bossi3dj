@@ -204,7 +204,7 @@ The batches of the package (`city-package/proof/PACKAGE.md`, section 3). The sce
 | Tone mapping (AgX) and exposure | `build.py:186-187` | partial: the kit owns it (`three/kit/API.md:108`, level 3), plain shaping | `kit-scene` |
 | Anti-aliasing with no pixel crawl | `plan:21` `build.py:188-189`, `docs/synth-borg.md:172` | partial: the kit has FXAA (`three/kit/API.md:108`, level 3). No flicker number | `anti-aliasing` |
 | Focus tracking and tilt-shift controls (the user decides) | `plan:20` `docs/synth-borg.md:171` | none: the old city had none | `focus` |
-| The look of each height band reaches the target pictures | `plan:1` `plan:23` `project/moodboard/direction-1.md` | none: first look | `look-review` |
+| The look of each height band reaches the target pictures | `plan:1` `plan:23` `project/moodboard/direction-2.md` | none: first look | `look-review` |
 
 ## Page and delivery
 

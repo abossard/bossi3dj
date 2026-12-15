@@ -2,7 +2,7 @@
 
 [Goal](GOAL.md) · [Soundcheck and dependencies](docs/studio.md) · [Project terms](GLOSSARY.md) · [Current decisions](https://github.com/abossard/bossi3dj/issues/33)
 
-SYNTH-BORG in Three.js: [Brief](three/scenes/synth_borg/project/BRIEF.md) · [Feature set](three/scenes/synth_borg/project/FEATURES.md) · [Open items](three/scenes/synth_borg/project/TODO.md) · [Accepted items](three/scenes/synth_borg/project/TODO.DONE.md) · [Look targets](three/scenes/synth_borg/project/moodboard/direction-1.md)
+SYNTH-BORG in Three.js: [Brief](three/scenes/synth_borg/project/BRIEF.md) · [Feature set](three/scenes/synth_borg/project/FEATURES.md) · [Open items](three/scenes/synth_borg/project/TODO.md) · [Accepted items](three/scenes/synth_borg/project/TODO.DONE.md) · [Look targets](three/scenes/synth_borg/project/moodboard/direction-2.md)
 
 Evidence marks: [1] a proof by one command that a reviewer accepted. [2] a repeatable test, a frame or a log. [3] code and reasoning. [4] the user's word.
 
@@ -14,7 +14,7 @@ Evidence marks: [1] a proof by one command that a reviewer accepted. [2] a repea
 
 ## The city in Three.js
 
-[4] The goal is hyperrealism: realistic lighting, surface relief, rooms behind the windows. The look target is the 19 pictures that the user marked on the mood board: the film look of Coruscant and of the Blade Runner city at every height, with rain, wet surfaces, fog and flying vehicles with lights. The result must be of much higher quality than the Blender output.
+[4] The goal is hyperrealism: realistic lighting, surface relief, rooms behind the windows. The look target is the 39 pictures that the user marked on the mood board, with four axes (hyperreal 69, thick haze 62, deep black 60, busy traffic 80 of 100): the film look of Coruscant and of the Blade Runner city at every height, with rain, wet surfaces, fog and flying vehicles with lights. The result must be of much higher quality than the Blender output.
 
 [4] The entire Planet must hold together under free flight, at any scale. Its visible surface is the upper city. Most of its depth comes from earlier cities beneath that surface. The city section governs the whole production. The street is a dark service level below several kilometres of inhabited structures. Every fixed part has a load path. Use the same coordinates for architecture, traffic, cameras, shelter, lighting, interaction surfaces and performance checks.
 

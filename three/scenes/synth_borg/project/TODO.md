@@ -244,7 +244,7 @@ The frames that Magic receives.
 ### look-review
 The look of each height band reaches the target pictures of the user.
 - Done when: for each band (orbit, high flight, roof height, street), three frames at full size come from the recordings of `approach` and `views`. The calibrated judge, with the frozen lines of `rubric-first-look.md`, gives each frame an overall score of 4 or more and a mood score of 4 or more, with no failed line. The first look gave 3, 2, 2 and 1.
-- Done when: for each band, the command of `references` prints the statistics of the three frames inside the range of the target pictures of that band (`moodboard/direction-1.md`).
+- Done when: for each band, the command of `references` prints the statistics of the three frames inside the range of the target pictures of that band (`moodboard/direction-2.md`).
 - Done when: the judge puts each frame above the frame of the old Blender city at the same pose (the stills of the mood board and of `specimen`).
 - After: `views`, `judge-calibration`.
 - Added by the plan on 2026-12-15 from the root `PLAN.md` (items 1 and 23) and the user's marks on the mood board. The mood files go to no outside service: the judge sees the project's own frames, and the targets enter as statistics.
