@@ -59,7 +59,12 @@ class Batch:
         a,b=w*.5,d*.5
         if cut:
             c=min(a,b)*cut
-            corners=[(-a+c,-b),(a-c,-b),(a,-b+c),(a,b-c),(a-c,b),(-a+c,b),(-a,b-c),(-a,-b+c)]
+            steps=3 if abs(x)+abs(y)<900 and c>.3 else 1
+            corners=[]
+            for i,(sx,sy) in enumerate(((-1,-1),(1,-1),(1,1),(-1,1))):
+                for j in range(steps+1):
+                    t=TAU*(i+2+j/steps)/4
+                    corners.append((sx*(a-c)+c*cos(t),sy*(b-c)+c*sin(t)))
         else:
             corners=[(-a,-b),(a,-b),(a,b),(-a,b)]
         if angle:
