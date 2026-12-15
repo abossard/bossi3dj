@@ -2,6 +2,15 @@
 
 Only the reviewer adds an entry here, newest first, with the date, the number of rounds and the path of its review file.
 
+### references
+Accepted: 2026-12-15, rounds: 3, review: `three/scenes/synth_borg/project/references/proof/review-3.md`.
+The pictures that the result is judged against.
+- Done when: one index lists every reference file with source, licence, kind (photograph or film picture), height band (orbit, high flight, roof height, street) and camera data where known. Each band has five or more reference pictures: real night photographs, or film pictures (film stills and concept art) of Coruscant at night and of the Blade Runner city.
+- Done when: one command prints for each band the share of near-black pixels, the luminance spread, and the spacing and colour of lights, with separate rows for photographs and for film pictures.
+- Done when: two runs print the same table.
+- Sources: the mood folder `/Users/abossard/Downloads/mood` (11 files), `studio/local/synth-borg/city-references`, and pictures of the two film themes from the web (kept local, rights not cleared, local study only).
+- Changed on the user's word of 2026-12-15, after round 2: "just look at images from Corruscant at Night or Blade Runner dark city theme". Before, each band needed five real night photographs, and roof height reached 4. Round 3 is judged against this text.
+
 ### simulation-core
 Accepted: 2026-12-15, rounds: 1, review: `three/scenes/synth_borg/project/simulation-core/proof/review-1.md`.
 The simulation in JavaScript with a fixed step, proved against `Fabric`.

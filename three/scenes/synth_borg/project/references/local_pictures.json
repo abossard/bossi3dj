@@ -1,0 +1,302 @@
+{
+  "mood": {
+    "197c22235e0f32931fdfce1f7df90b9f83729172.jpeg": {
+      "kind": "film picture",
+      "band": "roof height",
+      "note": "fan art (CG render, a spinner and a fake sign); counted as film picture on the user's mark",
+      "mark": "target",
+      "board_id": "mood-01"
+    },
+    "Blade-runner-fanart-wallpaper-scaled.jpg": {
+      "kind": "film picture",
+      "band": "street",
+      "note": "fan art (the file name says so); counted as film picture on the user's mark",
+      "mark": "target",
+      "board_id": "mood-02"
+    },
+    "GalaxiesOperaHouse.webp": {
+      "kind": "film picture",
+      "band": "high flight",
+      "note": "painterly render of Coruscant, origin unknown; counted as film picture on the user's mark",
+      "mark": "target",
+      "board_id": "mood-03"
+    },
+    "Star-Wars-Coruscant.avif": {
+      "kind": "film picture",
+      "band": "high flight",
+      "note": "CG render of Coruscant by day, origin unknown; counted as film picture on the user's mark",
+      "mark": "target",
+      "board_id": "mood-04"
+    },
+    "blade-runner-1982.jpg.webp": {
+      "kind": "film picture",
+      "band": "roof height",
+      "note": "Blade Runner (1982) still, spinner by the face billboard; height between the towers, not clear; band from the user mark",
+      "mark": "target",
+      "board_id": "mood-05"
+    },
+    "dddd.jpeg": {
+      "kind": "other",
+      "band": "none",
+      "note": "painted machine room interior, no city",
+      "mark": "avoid",
+      "board_id": "mood-06"
+    },
+    "ddddss.jpeg": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "spinner render on clouds, no city; counted as film picture on the user's mark",
+      "mark": "target",
+      "board_id": "mood-07"
+    },
+    "ima22ges.jpeg": {
+      "kind": "film picture",
+      "band": "roof height",
+      "note": "Coruscant still",
+      "night": "TWILIGHT",
+      "eye": "failed rounds 13 and 14: blue-hour sky",
+      "mark": "target",
+      "board_id": "mood-08"
+    },
+    "images.jpeg": {
+      "kind": "film picture",
+      "band": "orbit",
+      "note": "Coruscant from space",
+      "night": "DARK_NIGHT",
+      "eye": "pass",
+      "mark": "target",
+      "board_id": "mood-09"
+    },
+    "imssssages.jpeg": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "vehicle illustrations, no scene; counted as film picture on the user's mark",
+      "mark": "target",
+      "board_id": "mood-10"
+    },
+    "sdsdsd.jpg": {
+      "kind": "film picture",
+      "band": "street",
+      "note": "Blade Runner 2049 still by day, no city view",
+      "mark": "target",
+      "board_id": "mood-11"
+    }
+  },
+  "city-references": {
+    "city-02.pic": {
+      "kind": "film picture",
+      "band": "roof height",
+      "night": "TWILIGHT",
+      "eye": "failed rounds 13 and 14: sunset sky"
+    },
+    "city-03.pic": {
+      "kind": "photograph",
+      "band": "none",
+      "note": "portrait of a person, not a city reference"
+    },
+    "city-10.pic": {
+      "kind": "film picture",
+      "band": "orbit",
+      "night": "DARK_NIGHT",
+      "eye": "pass"
+    },
+    "city-11.pic": {
+      "kind": "film picture",
+      "band": "high flight",
+      "note": "tower canyon, height between the towers, not clear; band from the user mark",
+      "mark": "target",
+      "board_id": "coruscant-01"
+    },
+    "city-12.pic": {
+      "kind": "film picture",
+      "band": "high flight",
+      "night": "TWILIGHT",
+      "eye": "failed rounds 13 and 14: golden dusk haze"
+    },
+    "city-13.pic": {
+      "kind": "film picture",
+      "band": "roof height",
+      "night": "DARK_NIGHT",
+      "eye": "failed rounds 13 and 14: two figures cover the balcony view"
+    },
+    "city-14.pic": {
+      "kind": "other",
+      "band": "none",
+      "note": "painterly neon street render, origin not clear (game or concept art)"
+    },
+    "city-15.pic": {
+      "kind": "film picture",
+      "band": "high flight",
+      "night": "DAY",
+      "eye": "failed rounds 13 and 14: daylight"
+    },
+    "city-16.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "same frame as city-02.pic, other crop"
+    },
+    "history-02.pic": {
+      "kind": "film picture",
+      "band": "orbit",
+      "night": "DARK_NIGHT",
+      "eye": "failed rounds 13 and 14: the planet fills under half of the wide frame"
+    },
+    "history-03.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-04.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-05.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-06.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-07.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-08.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-09.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-10.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-11.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-12.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-18.pic": {
+      "kind": "other",
+      "band": "none",
+      "note": "broken-image placeholder, the picture did not load"
+    },
+    "history-21.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-23.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "history-24.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "interior, character or no city view"
+    },
+    "production-14.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "The Mandalorian season 3 effects frame, dark set, no city view"
+    },
+    "production-22.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "The Mandalorian season 3 effects frame, dark set, no city view"
+    },
+    "production-30.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "The Mandalorian season 3 effects frame, dark set, no city view"
+    },
+    "production-38.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "The Mandalorian season 3 effects frame, dark set, no city view"
+    },
+    "production-46.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "The Mandalorian season 3 effects frame, dark set, no city view"
+    },
+    "production-54.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "The Mandalorian season 3 effects frame, dark set, no city view"
+    },
+    "section.jpg": {
+      "kind": "other",
+      "band": "none",
+      "note": "a contact sheet of other pictures, not one scene"
+    },
+    "tang-01.pic": {
+      "kind": "film picture",
+      "band": "roof height",
+      "note": "concept painting",
+      "night": "TWILIGHT",
+      "eye": "failed rounds 13 and 14: dusk glow",
+      "mark": "target",
+      "board_id": "coruscant-02"
+    },
+    "tang-02.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "concept line drawing on white, no scene"
+    },
+    "tang-03.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "concept line drawing on white, no scene"
+    },
+    "tang-04.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "byte-identical to tang-01.pic"
+    },
+    "tang-05.pic": {
+      "kind": "film picture",
+      "band": "none",
+      "note": "concept line drawing on white, no scene"
+    },
+    "tang-06.pic": {
+      "kind": "film picture",
+      "band": "roof height",
+      "note": "concept painting",
+      "night": "TWILIGHT",
+      "eye": "failed rounds 13 and 14: dusk sky"
+    }
+  },
+  "blender": {
+    "frame-b.png": {
+      "kind": "film picture",
+      "band": "street",
+      "mark": "target",
+      "board_id": "blender-b",
+      "note": "old Blender city, platform in rain (own render)"
+    },
+    "frame-c.png": {
+      "kind": "film picture",
+      "band": "high flight",
+      "mark": "target",
+      "board_id": "blender-c",
+      "note": "old Blender city, towers from above (own render)"
+    }
+  }
+}
