@@ -286,3 +286,10 @@
 
 - [1] The built lamp positions determine the orbital raster and the intermediate glow. The copper crossing uses 18 connected road edges, including a northward diversion around the missing eastbound street. The independent exchange rings and separate street formula were removed. The intermediate distance map retains thin strips until they are wide enough to see as geometry.
 - [2] `blender/review/borg_atlas.py` verified every one of the 10,664 samples and a maximum centre offset of 0.77 m in the intermediate map. The `descent=approach1` sequence kept the amber route through the handover near the drum. The tops of a few buildings still form dark edges. Keep checking the skyline after adding the higher districts.
+
+### Planet coverage and free flight
+
+- [4] The user screenshot is a failure case. A city block has a visible bottom edge against a magnified orbital image. The scene must work away from the Director's paths, from close street views to orbit.
+- [3] The original local street mesh ends at ±2,016 m. The original building generator continues to a radius of 4,560 m. The bare orbital texture under the outer blocks has about 24.5 m per pixel at the equator. This mismatch needs a continuous substrate and a coherent surface model.
+- [1 target] Keep the Planet fixed. Use stable surface coordinates and persistent building identities. Match the major routes and emissive sources across detail levels. Keep foundations below the physical ground after projection. Bound the active geometry and use smooth transitions as the viewer moves.
+- [1 target] Test the actual Blender viewpoint as well as the On-Air Camera. Inspect oblique views, straight down, low crossings and distant silhouettes above several unplanned sites on every side of the Planet. Revisit the same area and check for reshuffling, holes, hanging blocks, paper-thin edges and exposed atlas pixels. Repeat after the tall city and street cover are in place.

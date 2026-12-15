@@ -9,7 +9,7 @@
 
 ## Vertical city, light and motion
 
-[4] The city section governs the whole production. The street is a dark service level below several kilometres of inhabited structures. Every fixed part has a load path. Use the same coordinates for architecture, traffic, cameras, shelter, lighting, interaction surfaces and performance checks.
+[4] The entire Planet must hold together under free flight, at any scale. The city section governs the whole production. The street is a dark service level below several kilometres of inhabited structures. Every fixed part has a load path. Use the same coordinates for architecture, traffic, cameras, shelter, lighting, interaction surfaces and performance checks.
 
 - [x] 1. Compare Street, Ride and Platform with the mood study. [2] The old scene uses emission for solid surfaces. The 11 stills and 18 crops show flat panels, red streaks and missing contact shadows.
 - [x] 2. Generate metal, deck, paving and water maps from a fixed seed. [2] Both runs produced four identical pairs of 1,536 × 1,536 maps.
@@ -21,6 +21,8 @@
 - [x] 8. Send each energy pulse to selected rooms, a street circuit, the Swarm or one vehicle. Keep other lights and all lenses steady. Give the receiving vehicle a delayed afterglow as its drive cools. [1] Five isolated circuits and three seeds passed. The single car retained its red afterglow without brightening its neighbours.
 - [x] 9. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern. [1] All 344 runs registered at 10,664 points. The 30-view descent retained the same amber bend.
 - [ ] 10. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
+- [ ] 10b. Build one continuous inhabited Planet at every bearing and distance. Derive far light, mid-distance massing, close blocks, windows and a physical floor from stable world coordinates outside Night Exchange.
+- [ ] 10c. Make detail follow the actual viewer during free flight. Test unplanned routes across district edges, tile seams, the far side, both poles, altitude changes and return visits. Reject exposed low-resolution map pixels and floating structures.
 - [ ] 11. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors. Reserve actual service stacks for exhaust.
 - [ ] 12. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky. Connect steam outlets to the service ducts and drains.
 - [ ] 13. Shape hulls, glass, rails and architectural edges with curved profiles, selective bevels and shared detail levels.
