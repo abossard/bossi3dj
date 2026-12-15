@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/"studio/local/synth-borg"
 NS=bpy.app.driver_namespace
-KINDS=("scenes","worlds","materials","meshes","objects","collections","images","texts","cameras","node_groups")
+KINDS=("scenes","worlds","materials","meshes","objects","collections","images","texts","cameras","node_groups","lights","lightprobes")
 
 
 def snapshot():
@@ -28,6 +28,46 @@ def cleanup():
     if items:bpy.data.batch_remove(ids=items)
     for k in list(sys.modules):
         if k=="synth_borg" or k.startswith("synth_borg."):sys.modules.pop(k)
+
+
+def study(scene,name):
+    from synth_borg.runtime import Display
+    from synth_borg.fabric import EXCHANGE
+    if not name.replace("-","").isalnum():raise ValueError(name)
+    folder=OUT/"surfaces"/name
+    folder.mkdir(parents=True,exist_ok=True)
+    live=NS.get("synth_borg")
+    display=Display(scene,seed=19)
+    c=display.c
+    f=display.fabric
+    saved=scene.render.filepath
+    samples=scene.eevee.taa_render_samples
+    shots=[]
+    try:
+        scene.eevee.taa_render_samples=8
+        f.advance(7,c)
+        for view,tag in ((5,"street"),(4,"ride"),(6,"platform"),(3,"city"),(7,"swarm")):
+            if view==6:
+                while EXCHANGE not in f.last_arrival and f.time<80:
+                    f.advance(.1,c)
+                assert EXCHANGE in f.last_arrival
+                f.advance(2.6,c)
+            c["city_view"]=view
+            display.director.time=4.0
+            for wet in ((0.,.36,1.) if view in (4,5,6) else (.36,)):
+                c["rain"]=wet
+                display.frame(0)
+                display.streaks["rain"].hide_render=True
+                path=folder/f"{len(shots):02d}-{tag}-{round(wet*100)}.png"
+                scene.render.filepath=str(path)
+                bpy.ops.render.render(write_still=True,scene=scene.name)
+                shots.append((path.name,round(f.time,2),tuple(round(x,2) for x in scene.camera.location)))
+    finally:
+        display.close()
+        scene.render.filepath=saved
+        scene.eevee.taa_render_samples=samples
+        if live:live.frame(0)
+    return shots
 
 
 def run(actions):
@@ -78,6 +118,8 @@ def run(actions):
         if action=="clean":continue
         scene=bpy.data.scenes.get("SYNTH-BORG")
         if scene is None:raise RuntimeError("No city found")
+        if action.startswith("study="):
+            result["samples"]=study(scene,action.split("=",1)[1])
         if action in ("stats","trim","low","shade","high","time","output"):
             live=NS["synth_borg"]
             view=next(a for a in live.window.screen.areas if a.type=="VIEW_3D")

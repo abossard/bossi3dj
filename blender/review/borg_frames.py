@@ -30,5 +30,30 @@ def review(paths,target,columns=3):
     sheet.save(target,quality=96)
 
 
+def surfaces(folder):
+    paths=sorted(folder.glob("[0-9][0-9]-*.png"))
+    assert len(paths)==11
+    review(paths,folder/"views.jpg")
+    sheet=Image.new("RGB",(3*484,6*274),"#202127")
+    metrics={}
+    for group,top in enumerate((600,352,535)):
+        frames=[]
+        for j,path in enumerate(paths[group*3:group*3+3]):
+            with Image.open(path) as pic:
+                frame=np.array(pic.convert("RGB"),dtype=float)
+            assert frame.shape==(1080,1920,3)
+            frames.append(frame[top:top+540])
+            for k,(x,y) in enumerate(((720,top),(1100,top+155))):
+                tile=frame[y:y+270,x:x+480]
+                sheet.paste(Image.fromarray(tile.astype(np.uint8)),(j*484+2,(group*2+k)*274+2))
+        delta=np.abs(frames[0]-frames[2])
+        metrics[paths[group*3].name.split("-")[1]]=dict(change=round(float(delta.mean()),2),
+            changed=round(float((delta.max(axis=2)>10).mean()),4),p99=round(float(np.percentile(delta,99)),1))
+    sheet.save(folder/"details.jpg",quality=97)
+    print(json.dumps(metrics))
+    (folder/"response.json").write_text(json.dumps(metrics,indent=2)+"\n")
+
+
 if __name__=="__main__":
-    review([Path(p) for p in sys.argv[2:]],sys.argv[1])
+    if sys.argv[1]=="--study":surfaces(Path(sys.argv[2]))
+    else:review([Path(p) for p in sys.argv[2:]],sys.argv[1])
