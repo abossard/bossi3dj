@@ -21,16 +21,17 @@
 - [ ] 8. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
 - [ ] 9. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors.
 - [ ] 10. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky.
-- [ ] 11. Refine Street, Platform and the vehicles in the new light. Compare interior and exterior exposures.
-- [ ] 12. Give the camera and traffic a slower, heavier response. Check each route against the occupied volumes.
-- [ ] 13. Steer the Swarm with local Boids. Avoid the new towers and roofs and follow the actual centre.
-- [ ] 14. Select subjects by interest and music. Reject blocked views and camera paths through structures. Reframe after settling.
-- [ ] 15. Make rain fall in world space. Block it with the shared roof volumes. Wet the exposed surfaces and let protected areas dry.
-- [ ] 16. Track focus and add OSC controls for depth of field and tilt-shift centre, width, angle and strength. Preserve the subject across floors.
-- [ ] 17. Target zero visible pixel crawl. Measure stationary and moving edges at full resolution through the complete depth range.
-- [ ] 18. Reuse the same maps, materials, geometry scale and lens controls in a working Three.js surface study.
-- [ ] 19. Compare street, tunnel, platform, high city and orbit in live and higher quality renders. Check the Magic return.
-- [ ] 20. Build, move and verify the entire vertical city in the new show. Leave the current edition working in Studio.
+- [ ] 11. Shape hulls, glass, rails and architectural edges with curved profiles, selective bevels and shared detail levels.
+- [ ] 12. Refine Street, Platform and the vehicles in the new light. Compare interior and exterior exposures.
+- [ ] 13. Give the camera and traffic a slower, heavier response. Check each route against the occupied volumes.
+- [ ] 14. Steer the Swarm with local Boids. Avoid the new towers and roofs and follow the actual centre.
+- [ ] 15. Select subjects by interest and music. Reject blocked views and camera paths through structures. Reframe after settling.
+- [ ] 16. Make rain fall in world space. Block it with the shared roof volumes. Wet the exposed surfaces and let protected areas dry.
+- [ ] 17. Track focus and add OSC controls for depth of field and tilt-shift centre, width, angle and strength. Preserve the subject across floors.
+- [ ] 18. Target zero visible pixel crawl. Measure stationary and moving edges at full resolution through the complete depth range.
+- [ ] 19. Reuse the same maps, materials, geometry scale and lens controls in a working Three.js surface study.
+- [ ] 20. Compare street, tunnel, platform, high city and orbit in live and higher quality renders. Check the Magic return.
+- [ ] 21. Build, move and verify the entire vertical city in the new show. Leave the current edition working in Studio.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 
