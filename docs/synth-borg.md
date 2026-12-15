@@ -402,3 +402,8 @@
 - [2] The new local streets have 888 occupied plots. All 4,076 planted elements and 1,776 entrance arch ends passed. The 77 Blender tests and the full catalog passed. `banks3` and `clay3` show two unequal stepped roofs, an open entrance, a turbine hall, curved homes and a vaulted market. Crossing 9 frames an older street below. The forum approach is still obscured and the street-to-door trip remains to be proved under 14a.2c.
 - [2] `borg_sight.py` compares visible street lengths against the Blender mesh. The oblique middle shot showed 307 m of the 270 m level after the second revision, up from 90 m. Two high views contain all four street elevations. Occlusion by moving people, cars and fog is outside this geometry check.
 - [2] The first raised streets still leave 115 towers with more than one kilometre exposed. The median exposed rise is 654 m, or 5.92 times the smaller width. The 95th percentile is 18.07 widths. These are failures for the upper city. Continue with 14a.2b1 and 14a.2b2.
+
+### 14a.2b1. Set a planet-wide urban surface and deep transport cuts
+
+- [3] This is a design choice for the night city. The street elevation, the edges of the cuts and the prominence of the crowns use the same unit directions as the Planet. The old ground stays in place. Earlier street levels remain available inside the structure.
+- [2] `borg_section.py` checked all six faces at 60,000 sample positions. All 1,196 shared edge and corner positions agree on all three values as well as the earlier development history. These figures describe the design field. Measure the actual mesh separately.
