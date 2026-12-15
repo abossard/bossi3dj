@@ -358,6 +358,13 @@
 - [3] Apply these principles to an original city. Give old structures a second use. A roof can support a neighbourhood. A break in the street can show an older one below. Make arrivals, working machinery and light identify the place. At a distance, verify the same mass and openings before checking the fine detail.
 - [3] Compare sections, street elevations and the proportion of occupied land with another inhabited surface above. Compare identical free-flight poses before and after. Keep an independent route in reserve. Count a level only when people or vehicles can arrive and an adjoining surface supports a use.
 
+### Geometry review
+
+- [2] In the supplied `Star-Wars-Coruscant.avif`, a broad stepped landmark spans about three times its visible rise. Slender spires share one base. In `GalaxiesOperaHouse.webp`, unequal halls meet two thick curved streets. A break between them shows a lower city. These are image proportions. They do not give building dimensions.
+- [3] Preserve the dark lighting and wet surfaces. Check the skyline with emission off. Reject isolated poles, a uniform closed lid, repeated caps or a gap without an inhabited lower level. Keep the supplied images out of the show files.
+- [3] The design review identified three false positives. An empty roof can pass a cover check. A stop can move in the catalog while the vehicle stays at its old lane height. A support can touch in survey metres and miss the warped floor. Check the route to the market, the visible passenger transfer and the actual projected bearings.
+- [3] Let one lift serve several occupied streets. Use matching elevations for transfers. Let the rest of the silhouettes change with the earlier structures below. Reserve a freight cut and leave an adjacent route open.
+
 ### Performance acceptance
 
 - [4] Last step, after the complete visual release. Preserve the approved visual intent, sharpness, depth, motion, atmosphere and effect response. Do not trade away resolution, sample quality, stereo response or scene density for a benchmark.
@@ -377,3 +384,7 @@
 - [2] `blender/review/borg_section.py` checked 24,480 positions on 408 routes. There are 213 cores over 1 km. The street has cover at 80.03% of the positions. Only 207 positions have structure above the 163 m freight clearance. All 66 stops are lower.
 - [2] The independent `layers-before` flight has nine views from 128 to 2,185 m. The mid and upper views show isolated towers. Two gold crowns and thin spires change the profile. There is no visible street with an active district below it. Keep the next three positions unseen until the repeat.
 - [3] The previous checks established structural contact. They missed the lack of elevated places to arrive. Use the same history of construction across the six spherical faces, including the two poles. See [the design references](#city-structure-and-references).
+
+### 14a.2a. Map the settlement history across all six faces
+
+- [2] `borg_section.py` sampled 60,000 regions plus the face boundaries. Open grade, one, two and three potential later streets occur on every face. Both sides of all 1,196 boundary points agree. The same direction produces the same height choices when the observer moves. The surface and motion tests remain separate.
