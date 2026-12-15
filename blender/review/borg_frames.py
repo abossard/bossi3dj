@@ -49,6 +49,19 @@ def surfaces(folder):
         delta=np.abs(frames[0]-frames[2])
         metrics[paths[group*3].name.split("-")[1]]=dict(change=round(float(delta.mean()),2),
             changed=round(float((delta.max(axis=2)>10).mean()),4),p99=round(float(np.percentile(delta,99)),1))
+    if (folder/"platform-unlit.png").exists():
+        comparison=[]
+        for path in paths[1:9:3]:
+            name=path.name.split("-")[1]
+            with Image.open(path) as pic:base=np.asarray(pic.convert("RGB"),np.float32)
+            comparison.append(path)
+            for mode in ("unlit","unshadowed","untraced"):
+                other=folder/f"{name}-{mode}.png"
+                with Image.open(other) as pic:diff=np.asarray(pic.convert("RGB"),np.float32)-base
+                metrics[name][mode]=round(float(np.mean(np.abs(diff))),3)
+                metrics[name][mode+"_pixels"]=int((np.max(np.abs(diff),axis=2)>8).sum())
+                comparison.append(other)
+        review(comparison,folder/"isolation.jpg",columns=4)
     sheet.save(folder/"details.jpg",quality=97)
     print(json.dumps(metrics))
     (folder/"response.json").write_text(json.dumps(metrics,indent=2)+"\n")

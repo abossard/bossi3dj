@@ -182,3 +182,8 @@
 
 - [4] A window, seam or indicator must have a physical surface that matches its light. Generate the pattern procedurally.
 - [1 target] Derive the window glass, recess, sill, frame and emission from the same openings and the same local coordinates. Keep physical detail when a room goes dark. Give strip lights and indicators a housing and lens. Check a facade at a grazing angle with the light on and off. Look for a glow that floats on an unrelated flat surface.
+
+### 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps
+
+- [1] The `fixtures` check moved a transit car across six simulation steps. The left lamp moved 7.014 m and remained within 0.028 mm of its mount. A signal at the platform increased the canopy light from 1,759 W to 3,960 W in Blender. The reopened scene has 71 lights, including six shadow sources.
+- [2] The `relight=lamps` study held composition and wetness fixed. Removing shadows changed 555,965 Street pixels, 171,422 Ride pixels and 278,219 Platform pixels by more than eight code values in at least one channel. Disabling ray tracing changed 798,847, 180,952 and 240,956 respectively. The latter comparison also affects ambient occlusion.

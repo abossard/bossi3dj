@@ -32,7 +32,7 @@ def cleanup():
         if k=="synth_borg" or k.startswith("synth_borg."):sys.modules.pop(k)
 
 
-def study(scene,name):
+def study(scene,name,relight=False):
     from synth_borg.runtime import Display
     from synth_borg.fabric import EXCHANGE
     if not name.replace("-","").isalnum():raise ValueError(name)
@@ -64,6 +64,21 @@ def study(scene,name):
                 scene.render.filepath=str(path)
                 bpy.ops.render.render(write_still=True,scene=scene.name)
                 shots.append((path.name,round(f.time,2),tuple(round(x,2) for x in scene.camera.location)))
+                if relight and wet==.36 and view in (4,5,6):
+                    lights=[o for o in scene.objects if o.type=="LIGHT" and o.data.type!="SUN"]
+                    if view==6:
+                        assert scene.objects["Borg.Door light"].data.energy>0
+                    for mode in ("unlit","unshadowed","untraced"):
+                        try:
+                            if mode=="unlit":
+                                for o in lights:o.hide_render=True
+                            if mode=="unshadowed":scene.eevee.use_shadows=False
+                            if mode=="untraced":scene.eevee.use_raytracing=False
+                            scene.render.filepath=str(folder/f"{tag}-{mode}.png")
+                            bpy.ops.render.render(write_still=True,scene=scene.name)
+                        finally:
+                            for o in lights:o.hide_render=False
+                            scene.eevee.use_shadows=scene.eevee.use_raytracing=True
     finally:
         display.close()
         scene.render.filepath=saved
@@ -120,8 +135,36 @@ def run(actions):
         if action=="clean":continue
         scene=bpy.data.scenes.get("SYNTH-BORG")
         if scene is None:raise RuntimeError("No city found")
-        if action.startswith("study="):
-            result["samples"]=study(scene,action.split("=",1)[1])
+        if action.startswith(("study=","relight=")):
+            result["samples"]=study(scene,action.split("=",1)[1],action.startswith("relight="))
+        if action=="fixtures":
+            from synth_borg.runtime import Display
+            live=NS.get("synth_borg")
+            display=Display(scene,seed=19)
+            try:
+                display.c.update(city_view=4,rider=0)
+                display.fabric.advance(7,display.c)
+                display.frame(0)
+                left,right=display.beams[0][:2]
+                car=display.fleet[0]
+                def offset():
+                    return car.matrix_world.inverted()@left.location
+                origin=left.location.copy()
+                relative=offset()
+                first=scene.objects["Borg.Canopy 126"].data.energy
+                display.fabric.signal((1,0))
+                for _ in range(6):display.frame(1/30)
+                attached=(relative-offset()).length
+                travel=(origin-left.location).length
+                peak=scene.objects["Borg.Canopy 126"].data.energy
+                result.update(travel_m=travel,offset_error_m=attached,spot_watts=left.data.energy,
+                              signal_watts=[first,peak],shadows=scene.eevee.use_shadows,
+                              rays=scene.eevee.use_raytracing,lamps=sum(o.type=="LIGHT" for o in scene.objects))
+                assert travel>.1 and attached<.002 and left.data.energy>0 and right.data.energy>0
+                assert peak>first and result["shadows"] and result["rays"]
+            finally:
+                display.close()
+                if live:live.frame(0)
         if action in ("stats","trim","low","shade","high","time","output"):
             live=NS["synth_borg"]
             view=next(a for a in live.window.screen.areas if a.type=="VIEW_3D")

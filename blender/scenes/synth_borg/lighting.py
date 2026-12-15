@@ -1,0 +1,99 @@
+"""Night Exchange fixtures and vehicle lights in metres and watts."""
+import bpy
+from mathutils import Vector
+
+from .fabric import node, project
+
+ICE=(.24,.61,1.)
+JADE=(.14,1.,.77)
+SODIUM=(1.,.36,.076)
+PEARL=(1.,.76,.54)
+WHITE=(.73,.88,1.)
+RED=(1.,.038,.012)
+CLOSE=4
+
+
+def install(collection):
+    def light(label,kind,rgb,power,reach,shadow):
+        lamp=bpy.data.lights.new("Borg."+label,kind)
+        lamp.color=rgb
+        lamp.energy=power
+        lamp.use_shadow=shadow
+        lamp.use_custom_distance=True
+        lamp.cutoff_distance=reach
+        obj=bpy.data.objects.new("Borg."+label,lamp)
+        collection.objects.link(obj)
+        obj["watts"]=power
+        return obj
+
+    def strip(label,p,aim,rgb,power,w,h,reach,shadow=False):
+        obj=light(label,"AREA",rgb,power,reach,shadow)
+        obj.data.shape="RECTANGLE"
+        obj.data.size=w
+        obj.data.size_y=h
+        obj.location=project(*p)
+        obj.rotation_mode="QUATERNION"
+        obj.rotation_quaternion=(Vector(project(*aim))-obj.location).to_track_quat("-Z","Y")
+        obj["junction"]=node(*p[:2])
+
+    strip("Door light",(126.7,-31.99,77.38),(127,-39,75.1),SODIUM,390,1.91,2.36,15,True)
+    for x in (96,114,126,144):
+        strip("Canopy %d"%x,(x,-48.3,82.8),(x-3,-37,76),PEARL,1750,7.8,.64,26,x==126)
+    strip("Apron",(138,-32.45,83.6),(132,-39,75.4),ICE,1430,13,.57,25,True)
+    strip("Lift",(125,-55.4,80.2),(125,-41,76),SODIUM,850,2.8,3.7,23)
+    strip("Terminal",(150,-87,148),(118,-45,95),ICE,54000,37,6,169)
+    for x in (-350,-120,117,360):
+        for side in (-1,1):
+            y=side*35
+            strip("Arcade %d %d"%(x,side),(x-30,y,7.02),(x-27,side*19,0),
+                  SODIUM if side>0 else ICE,2150,7.4,.74,40,x==-120 and side<0)
+            strip("Market %d %d"%(x,side),(x+15,side*39.8,3.45),(x+12,side*25,.5),
+                  JADE if side>0 else PEARL,990,5.9,2,35)
+    for x in range(-610,610,84):
+        side=1 if x%8==2 else -1
+        strip("Viaduct %d"%x,(x,side*18,52),(x+12,side*3,0),ICE if side==1 else SODIUM,
+              12900,15,1.2,99)
+        strip("Gantry %d"%x,(x+29,side*42,128),(x+12,0,78),ICE if side<0 else PEARL,
+              41000,32,5,113)
+    for i in range(CLOSE):
+        for k,side in enumerate(("Left","Right")):
+            obj=light("%s %d"%(side,i),"SPOT",WHITE,1900,68,i==0 and k==0)
+            obj.data.spot_size=1.15
+            obj.data.spot_blend=.86
+            obj.data.shadow_soft_size=.19
+            obj.rotation_mode="QUATERNION"
+        light("Brake %d"%i,"POINT",RED,53,9,False).data.shadow_soft_size=.48
+        light("Drive %d"%i,"POINT",JADE,82,12,False).data.shadow_soft_size=.64
+
+
+def illuminate(display,position,opening):
+    f,c=display.fabric,display.c
+    scale=(.19+1.69*c["city_glow"])*(.4+1.21*c["intensity"])
+    for obj in display.fixtures:
+        x,y=obj["junction"]
+        signal,memory=f.field[y+8,x+8,:2]
+        strength=.89+1.38*signal+.54*memory+.13*c["level"]
+        if obj.name=="Borg.Door light":strength*=opening
+        watts=obj["watts"]*scale*strength
+        if abs(obj.data.energy-watts)>.003*watts:
+            obj.data.energy=watts
+    distances=sorted(((position-obj.location).length,i) for i,obj in enumerate(display.fleet))
+    for slot,(distance,index) in enumerate(distances[:CLOSE]):
+        factor=scale*max(0,1-(distance/131)**4)**2
+        group=display.beams[slot]
+        if not factor:
+            for light in group:
+                if light.data.energy:light.data.energy=0
+            continue
+        v=f.traffic.vehicles[index]
+        world=display.fleet[index].matrix_world
+        for sign,beam in zip((-1,1),group):
+            beam.location=world@Vector((sign*.212*v.width,v.length*.51,.08*v.height))
+            aim=world.to_3x3()@Vector((sign*.055,1,-.129))
+            beam.rotation_quaternion=aim.to_track_quat("-Z","Y")
+            beam.data.energy=beam["watts"]*factor
+        brake,drive=group[2:]
+        brake.location=world@Vector((0,-.54*v.length,.05*v.height))
+        brake.data.energy=brake["watts"]*factor*(.47+max(0,-v.acceleration)*.6)
+        drive.location=world@Vector((0,-v.length*.21,-.51*v.height))
+        drive.data.energy=drive["watts"]*factor*(.37+v.speed*.049+f.flash)

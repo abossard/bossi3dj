@@ -12,7 +12,7 @@
 - [x] 1. Compare Street, Ride and Platform with the mood study. [2] The old scene uses emission for solid surfaces. The 11 stills and 18 crops show flat panels, red streaks and missing contact shadows.
 - [x] 2. Generate metal, deck, paving and water maps from a fixed seed. [2] Both runs produced four identical pairs of 1,536 × 1,536 maps.
 - [x] 3. Build physically based surfaces with relief, worn paint, wet coats and real reflections. [2] Blender reopened 15 Principled materials. The platform reflects the door and people.
-- [ ] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps.
+- [x] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps. [1] The paired lamps moved 7.01 m with the vehicle. The local signal more than doubled the canopy light.
 - [ ] 5. Align window recesses, frames, light housings and seams with the procedural light patterns.
 - [ ] 6. Refine Street, Platform and the vehicles from the full-resolution comparisons.
 - [ ] 7. Give the camera and traffic a slower, heavier response.
