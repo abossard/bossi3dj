@@ -113,7 +113,7 @@ class Display:
         q=q@Euler((0.,0.,roll)).to_quaternion()
         cam.rotation_mode="QUATERNION"
         cam.rotation_quaternion=q
-        cam.data.lens=lens*(1-.042*f.flash)
+        cam.data.lens=lens
         altitude=(Vector(pos)-Vector(CENTRE)).length-RADIUS
         space=ease((altitude-1700)/5800)
         for objects,depth in (((self.periphery,),135*ease((altitude-1250)/2300)),

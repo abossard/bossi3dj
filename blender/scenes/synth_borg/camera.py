@@ -20,7 +20,7 @@ def descent(q,t=0):
     pos=tuple(a+(b-a)*turn for a,b in zip(low,far))
     home=project(120,-83,143)
     aim=(home[0],home[1],home[2]-RADIUS*ease((h-2900)/22800))
-    return pos,aim,25.7+2.6*(1-q),.043*sin(t*.12)*(1-q)
+    return pos,aim,27.2,.043*sin(t*.12)*(1-q)
 
 
 def shot(which,t,fabric,c):
@@ -78,7 +78,7 @@ class Director:
         height=4.7+.11*car.speed+1.6*cos(t*.217)+.55*load
         goal=anchor-distance*along+side*cross+[0,0,height]
         focus=anchor+along*(2+car.speed*.16)+cross*car.bank*8+[0,0,1.2+.19*car.pitch]
-        desired=np.array([*goal,*focus,34.6+4.1*sin(t*.13)-3.7*energy,.28*car.bank+.013*sin(t*.4)])
+        desired=np.array([*goal,*focus,34.6,.28*car.bank+.013*sin(t*.4)])
         if self.following!=car.id:
             self.following=car.id
             self.rig=desired.copy()

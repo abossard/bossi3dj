@@ -17,7 +17,7 @@
 - [x] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps. [1] The paired lamps moved 7.01 m with the vehicle. The local signal more than doubled the canopy light.
 - [x] 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping. [2] A single window passed three angles lit and unlit. All lit texels lie on glass.
 - [x] 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter. [2] The shared survey places roofs over 80.03% of 24,480 street samples. All 66 stops stay clear.
-- [ ] 7. Remove the unintended pulse zoom. Test the exact same pose at quiet and peak signal. Check the path for changes in distance, speed, aim and roll.
+- [x] 7. Remove the unintended pulse zoom. Test the exact same pose at quiet and peak signal. Check the path for changes in distance, speed, aim and roll. [1] A full pulse changed the focal length by 4.2% before the fix and 0% in all nine rebuilt views.
 - [ ] 8. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern.
 - [ ] 9. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
 - [ ] 10. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors.
