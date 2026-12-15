@@ -2,7 +2,8 @@
 import bpy
 import numpy as np
 
-from .atlas import atlas,guide_distance
+from .atlas import guide_distance
+from .substrate import service_map
 from .surface import windows,cloud,finishes,SHELL,WINDOW_SIZE,lens,rooms
 from .fabric import WORLD,RADIUS
 from .layout import survey
@@ -25,8 +26,8 @@ def image(key,values,dynamic=False):
     return im
 
 
-def data_textures(width=4096):
-    raw=atlas(WORLD,width)
+def data_textures(raw):
+    raw=raw.copy()
     raw[:,:,0]=np.sqrt(raw[:,:,0]/10)
     raw[:,:,1]=np.sqrt(raw[:,:,1]/4)
     field=np.zeros((18,18,4),np.float32)
@@ -39,6 +40,7 @@ def data_textures(width=4096):
     chart[:,:,2]=.5+.27*np.sin(x*.006+y*.002)+.19*np.sin(y*.012-x*.004)
     textures={"network":image("Network",raw),"windows":image("Windows",windows()),
               "survey":image("Survey",chart),"noise":image("Cloud",cloud()),"field":image("Field",field,True),
+              "service":image("District",service_map(WORLD)),
               "lens":image("Lens",lens()),"rooms":image("Rooms",rooms(WORLD)),"guide":image("Guide",guide_distance())}
     del raw
     for key,data in finishes(WORLD):
@@ -122,6 +124,7 @@ class Graph:
 
     def tex(self,key,pos,mode="Linear"):
         n=self.node("TexImage",image=self.images[key],interpolation=mode)
+        if key=="guide":n.extension="EXTEND"
         self.put(n.inputs[0],pos)
         return n.outputs[0]
 
@@ -136,9 +139,24 @@ class Graph:
             self.bands[i]=self.split(self.tex("field",self.xyz((i+.5)/18,17.5/18),"Closest"))
         return self.bands[i]
 
+    def eye(self):
+        if not hasattr(self,"observer"):
+            origin=self.node("VectorTransform",vector_type="POINT",convert_from="CAMERA",convert_to="WORLD")
+            self.put(origin.inputs["Vector"],(0,0,0))
+            vector=self.vec("ADD",origin.outputs[0],(0,0,RADIUS))
+            up=self.vec("NORMALIZE",vector,(0,0,0))
+            height=self.add(self.vec("DOT_PRODUCT",vector,up),-RADIUS)
+            self.observer=(up,height)
+        return self.observer
+
+    def skin(self,name,point,span):
+        tex=self.node("TexImage",image=self.images[name],projection="BOX",projection_blend=.24)
+        self.put(tex.inputs[0],self.scale(point,1/span))
+        return self.split(tex.outputs[0])
+
     def field(self,pos):
         x,y,z=self.split(pos)
-        scale=self.div(RADIUS/6800,self.add(z,RADIUS))
+        scale=self.div(RADIUS/6800,self.op("MAXIMUM",11000,self.add(z,RADIUS)))
         a,b,self.district=self.split(self.tex("survey",self.xyz(self.add(.5,self.mul(x,scale)),
                                   self.add(.5,self.mul(y,scale)))))
         return self.split(self.tex("field",self.xyz(a,b)))
@@ -158,11 +176,14 @@ class Graph:
     def atmosphere(self,color,pos):
         dist=self.node("CameraData").outputs["View Distance"]
         air,amount,space=self.band(1)
-        _,_,z=self.split(pos)
+        z=self.add(self.vec("DISTANCE",pos,(0,0,-RADIUS)),-RADIUS)
         bank=self.add(.39,self.mul(.61,self.sat(self.add(1,self.mul(-.0019,z)))))
         f=self.mul(self.op("MAXIMUM",0,self.add(dist,-46)),bank,self.add(.00019,self.mul(.00134,air)),self.add(1,self.mul(-1,space)))
         mist=self.sat(self.add(1,self.mul(-1,self.op("EXPONENT",self.mul(-1,f)))))
-        dx,dy,dz=self.split(self.node("NewGeometry").outputs["Incoming"])
+        view=self.node("NewGeometry").outputs["Incoming"]
+        dx,dy,_=self.split(view)
+        up,_=self.eye()
+        dz=self.vec("DOT_PRODUCT",up,view)
         across=self.power(self.add(1,self.mul(-1,self.op("ABSOLUTE",dz))),2)
         light=self.sat(self.add(.43,self.mul(dx,-.56),self.mul(dy,.14)))
         tint=self.mix((.026,.095,.204),(.462,.104,.017),amount)
@@ -170,7 +191,7 @@ class Graph:
         return self.mix(color,self.scale(tint,self.add(.28,self.mul(.95,light))),mist)
 
 
-def interior(g,uv,view,normal):
+def interior(g,uv,view,normal,radial):
     u,v,_=g.split(uv)
     x,y=g.mul(u,64/WINDOW_SIZE[0]),g.mul(v,64/WINDOW_SIZE[1])
     qx,qy=g.op("FRACT",x),g.op("FRACT",y)
@@ -180,7 +201,7 @@ def interior(g,uv,view,normal):
     depth=g.add(2.1,g.mul(3.82,variation))
     tangent=g.node("Tangent",direction_type="UV_MAP",uv_map="Metres").outputs[0]
     dx=g.mul(-64/WINDOW_SIZE[0],g.vec("DOT_PRODUCT",view,tangent))
-    dy=g.mul(-64/WINDOW_SIZE[1],g.split(view)[2])
+    dy=g.mul(-64/WINDOW_SIZE[1],g.vec("DOT_PRODUCT",view,radial))
     dz=g.div(g.op("ABSOLUTE",g.vec("DOT_PRODUCT",normal,view)),depth)
     def exit_time(q,d):
         distance=g.add(g.op("GREATER_THAN",d,0),g.mul(-1,q))
@@ -223,7 +244,9 @@ def finish(g,key,normal,emission,rain,time,space,brightness,facade):
     uv=g.node("TexCoord").outputs["UV"]
     grain,abrasion,height=g.split(g.tex("paving" if road else "plates" if plates else "alloy",g.scale(uv,scale)))
     stain,low,streak=g.split(g.tex("noise",g.vec("MULTIPLY",uv,(.019,.011,1) if road else (.051,.024,1))))
-    up=g.sat(g.split(normal)[2])
+    point=g.node("NewGeometry").outputs["Position"]
+    radial=g.vec("NORMALIZE",g.vec("ADD",point,(0,0,RADIUS)),(0,0,0))
+    up=g.sat(g.vec("DOT_PRODUCT",normal,radial))
     waterline=g.add(.039,g.mul(.69,rain),g.mul(-.63,low),g.mul(-.27,height),g.mul(.15,stain))
     pool=g.mul(g.sat(g.add(.59,g.mul(9.4,waterline))),g.power(up,6),g.sat(g.mul(3.6,rain)))
     damp=g.sat(g.add(g.mul(rain,g.add(.19,g.mul(.54,up),g.mul(.55,streak))),g.mul(.8,pool)))
@@ -273,7 +296,80 @@ def finish(g,key,normal,emission,rain,time,space,brightness,facade):
                          ("IOR",1.52),("Coat Weight",coat),("Coat IOR",1.333),("Coat Normal",film),
                          ("Coat Roughness",coat_rough),("Emission Color",emission),("Emission Strength",1.)):
         g.put(shader.inputs[socket],value)
-    g.put(g.node("OutputMaterial").inputs["Surface"],shader.outputs["BSDF"])
+    return shader.outputs["BSDF"]
+
+
+def city_ground(g,pos,normal,glow,brightness,rain):
+    copper,cyan,relief=g.skin("service",pos,192.)
+    plate,rough,seam=g.skin("plates",pos,4.8)
+    marks,low,wear=g.skin("noise",pos,65.)
+    drops=g.sat(g.add(g.mul(1.62,rain),g.mul(-1.17,low),.21))
+    shade=g.add(.27,g.mul(.55,plate),g.mul(.57,relief),g.mul(-.26,drops))
+    steel=g.scale((.069,.087,.109),shade,brightness)
+    surface=g.bump(relief,.45,.88,normal)
+    surface=g.bump(seam,.024,.66,surface)
+    diffuse=g.scale((.009,.015,.023),shade,g.add(.43,marks),brightness)
+    light=g.sum(g.scale((1.,.29,.063),copper,.98),g.scale((.061,.54,1.),cyan,1.23))
+    lights=g.sum(diffuse,g.scale(light,glow,brightness,g.add(.28,g.mul(1.42,wear))))
+    shader=g.node("BsdfPrincipled")
+    shader.label="Planet service deck"
+    for name,value in (("Base Color",steel),("Metallic",.63),("Normal",surface),("Coat Normal",surface),
+                       ("Roughness",g.add(.25,g.mul(.55,rough),g.mul(-.19,drops))),("Coat Weight",drops),
+                       ("Coat Roughness",.136),("Coat IOR",1.333),("Emission Color",lights),("Emission Strength",1.)):
+        g.put(shader.inputs[name],value)
+    return shader.outputs[0]
+
+
+def surface_blend(g,base,upper,weight):
+    mix=g.node("MixShader")
+    for socket,value in zip(mix.inputs,(weight,base,upper)):g.put(socket,value)
+    return mix.outputs[0]
+
+
+def orbit_light(g,pos,view,base):
+    _,_,brightness=g.band(0)
+    time,_,_=g.band(2)
+    _,glow,_=g.band(3)
+    hue,charge,_=g.band(4)
+    normal=g.vec("NORMALIZE",g.vec("ADD",pos,(0,0,RADIUS)),(0,0,0))
+    X,Y,Z=g.split(normal)
+    x=g.add(.5,g.mul(1/(2*np.pi),g.op("ARCTAN2",X,Z)))
+    y=g.add(.5,g.mul(1/np.pi,g.op("ARCSINE",Y)))
+    rgba=g.tex("network",g.xyz(x,y))
+    copper,blue,land=g.split(rgba)
+    region=g.mul(g.add(.5,g.mul(.5,g.op("SINE",g.add(g.mul(7,X),g.mul(14,Y),g.mul(1.18,time))))),charge)
+    dist=g.vec("DISTANCE",pos,(120,-26,0))
+    phase=g.add(g.mul(dist,.00099),g.mul(time,-1.62))
+    wave=g.power(g.add(.5,g.mul(.5,g.op("COSINE",phase))),18)
+    rim=g.power(g.add(1,g.mul(-1,g.sat(g.vec("DOT_PRODUCT",normal,view)))),4)
+    side=g.sat(g.add(.37,g.vec("DOT_PRODUCT",normal,(-.63,-.41,.77))))
+    fabric,ward,_=g.skin("noise",pos,5973.)
+    tint=g.node("HueSaturation")
+    g.put(tint.inputs["Color"],(1,.153,.011))
+    g.put(tint.inputs["Hue"],g.op("FRACT",g.add(g.mul(3.76,ward),hue)))
+    patches=g.mul(g.sat(g.add(g.mul(11.5,fabric),-5.52)),g.sat(g.add(2.6,g.mul(-5.3,copper))))
+    district=g.mix((1,.264,.061),tint.outputs["Color"],patches)
+    cells=g.skin("noise",pos,2255.)[0]
+    micro=g.skin("paving",pos,14370.)[0]
+    coarse=g.sat(g.mul(.000046,g.add(g.node("CameraData").outputs["View Distance"],-4200)))
+    facets=g.sat(g.add(g.mul(11,micro),-4.76))
+    split=g.add(.045,g.mul(facets,1.88),g.mul(coarse,.49))
+    spots=g.mul(split,g.add(.13,g.mul(1.46,g.sat(g.add(g.mul(4.6,cells),-1.7)))))
+    lights=g.sum(g.scale(district,copper,copper,9.7,spots,g.add(.64,region)),
+                 g.scale((.036,.58,1.1),blue,blue,8.3,spots,g.add(.45,g.mul(2,charge),g.mul(wave,3,g.add(.35,g.band(6)[0])))))
+    body=g.scale((.022,.044,.083),land,g.add(.24,side))
+    drift=g.vec("ADD",pos,g.xyz(g.mul(17.31,time),g.mul(6.4,time)))
+    clouds=g.skin("noise",drift,27504.)[0]
+    opacity=g.sat(g.add(g.mul(3.62,clouds),-1.91))
+    veil=g.scale((.062,.109,.178),side,opacity)
+    result=g.sum(body,g.scale(lights,g.add(.83,g.mul(-.49,opacity)),glow),veil,
+                 g.scale((.083,.344,.77),rim,side,1.46))
+    _,altitude=g.eye()
+    height=g.sat(g.mul(1/21500,g.add(altitude,-1450)))
+    optical=g.mul(height,height,g.add(3,g.mul(-2,height)))
+    far=g.node("Emission")
+    g.put(far.inputs[0],g.scale(result,brightness))
+    return surface_blend(g,base,far.outputs[0],optical)
 
 
 def material(key,images):
@@ -296,37 +392,33 @@ def material(key,images):
         hue=(.091,.227,.493) if key=="relay" else (.64,.188,.053)
         glow=g.scale(hue,g.add(g.mul(rim,.74),g.mul(grain,light,.55)))
         city=g.sum(g.scale((1,.211,.034),r,r,2.5),g.scale((.094,.63,1),b,b,16))
-        g.glow(g.sum((.004,.008,.017),glow,city))
+        up,altitude=g.eye()
+        elevation=g.sat(g.mul(-1,g.vec("DOT_PRODUCT",up,view)))
+        column=g.op("EXPONENT",g.mul(-.00074,g.op("MAXIMUM",0,altitude)))
+        mass=g.div(column,g.power(g.add(.036,g.mul(elevation,elevation)),.5))
+        clear=g.op("EXPONENT",g.mul(-1,mass,g.add(.68,g.mul(1.14,fog))))
+        m.surface_render_method="BLENDED"
+        m.use_transparency_overlap=False
+        g.glow(g.sum((.004,.008,.017),glow,g.scale(city,clear,clear)),clear)
         return m
     if key=="planet":
-        normal=g.vec("ADD",pos,(0,0,RADIUS))
-        normal=g.scale(normal,1/RADIUS)
-        x,y,z=g.split(g.node("TexCoord").outputs["UV"])
-        rgba=g.tex("network",g.xyz(x,y))
-        copper,blue,land=g.split(rgba)
-        region=g.mul(g.add(.5,g.mul(.5,g.op("SINE",g.add(g.mul(19,x),g.mul(41,y),g.mul(1.18,time))))),charge)
-        dist=g.vec("DISTANCE",pos,(120,-26,0))
-        phase=g.add(g.mul(dist,.00099),g.mul(time,-1.62))
-        wave=g.power(g.add(.5,g.mul(.5,g.op("COSINE",phase))),18)
-        rim=g.power(g.add(1,g.mul(-1,g.sat(g.vec("DOT_PRODUCT",normal,view)))),4)
-        side=g.sat(g.add(.37,g.vec("DOT_PRODUCT",normal,(-.63,-.41,.77))))
-        fabric,ward,_=g.split(g.tex("noise",g.xyz(g.mul(17,x),g.mul(9,y))))
-        tint=g.node("HueSaturation")
-        g.put(tint.inputs["Color"],(1,.153,.011))
-        g.put(tint.inputs["Hue"],g.op("FRACT",g.add(g.mul(3.76,ward),hue)))
-        patches=g.mul(g.sat(g.add(g.mul(11.5,fabric),-5.52)),g.sat(g.add(2.6,g.mul(-5.3,copper))))
-        district=g.mix((1,.264,.061),tint.outputs["Color"],patches)
-        lights=g.sum(g.scale(district,copper,copper,15,g.add(.64,region)),
-                     g.scale((.036,.58,1.1),blue,blue,13,g.add(.45,g.mul(2,charge),g.mul(wave,5,g.add(.35,g.band(6)[0])))))
-        body=g.scale((.022,.044,.083),land,g.add(.24,side))
-        clouds=g.tex("noise",g.xyz(g.add(g.mul(3,x),g.mul(.00082,time)),g.mul(2,y)))
-        opacity=g.sat(g.add(g.mul(3.62,g.split(clouds)[0]),-1.91))
-        veil=g.scale((.062,.109,.178),side,opacity)
-        result=g.sum(body,g.scale(lights,g.add(.83,g.mul(-.49,opacity)),glow),veil,
-                     g.scale((.083,.344,.77),rim,side,1.46))
-        g.glow(g.scale(result,brightness))
+        floor=city_ground(g,pos,normal,glow,brightness,rain)
+        g.put(g.node("OutputMaterial").inputs["Surface"],orbit_light(g,pos,view,floor))
         return m
 
+    if key=="limb":
+        m.surface_render_method="BLENDED"
+        m.use_transparency_overlap=False
+        ray=g.vec("CROSS_PRODUCT",g.vec("ADD",pos,(0,0,RADIUS)),view)
+        tangent=g.add(g.power(g.vec("DOT_PRODUCT",ray,ray),.5),-RADIUS)
+        rise=g.sat(g.mul(.0016,g.add(tangent,550)))
+        decay=g.op("EXPONENT",g.mul(-.0032,g.op("MAXIMUM",tangent,0)))
+        _,alt=g.eye()
+        mass=g.mul(g.sat(g.mul(.0004,g.add(alt,-4050))),rise,decay)
+        sun=g.sat(g.add(.41,g.vec("DOT_PRODUCT",normal,(-.63,-.41,.77))))
+        mist=g.mix((.013,.043,.12),(.068,.26,.59),sun)
+        g.glow(mist,g.mul(mass,.59))
+        return m
     if key in ("atmosphere","aura"):
         m.surface_render_method="BLENDED"
         m.use_transparency_overlap=False
@@ -363,15 +455,20 @@ def material(key,images):
         color=g.scale(LAMP[key],k,glow)
     else:
         color=(0.,0.,0.)
+        if key in ("edge","roof","deck","iron","panel"):
+            metal=g.skin("service",pos,913.)
+            exposed=g.sat(g.vec("DOT_PRODUCT",normal,g.vec("NORMALIZE",g.vec("ADD",pos,(0,0,RADIUS)),(0,0,0))))
+            color=g.scale(g.sum(g.scale((.68,.29,.073),metal[0]),g.scale((.085,.32,.74),metal[1])),exposed,glow)
         if key in ("tower","industrial"):
             uv=g.node("UVMap",uv_map="Metres").outputs[0]
             coord=g.vec("MULTIPLY",uv,tuple(1/s for s in WINDOW_SIZE))
             r,b,depth=g.split(g.tex("windows",coord))
             lamp=g.sum(g.scale((1.59,.52,.131),r,homes,g.add(.48,g.mul(3.95,warm))),
                        g.scale((.186,.544,1.11),b,g.add(.205,g.mul(2.41,cool))))
-            vertical=g.add(1,g.mul(-1,g.op("ABSOLUTE",g.split(normal)[2])))
+            radial=g.vec("NORMALIZE",g.vec("ADD",pos,(0,0,RADIUS)),(0,0,0))
+            vertical=g.add(1,g.mul(-1,g.op("ABSOLUTE",g.vec("DOT_PRODUCT",normal,radial))))
             facade=(depth,vertical)
-            room=interior(g,uv,view,normal)
+            room=interior(g,uv,view,normal,radial)
             lit=g.scale(lamp,glow,1.16 if key=="tower" else .72,vertical)
             color=g.vec("MULTIPLY",lit,room)
     hsv=g.node("HueSaturation")
@@ -391,36 +488,31 @@ def material(key,images):
         vector=g.vec("ADD",g.scale(uv,1/4096),(.5,.5,0))
         spine,amber,blue=g.split(g.tex("guide",vector))
         distance=g.node("CameraData").outputs["View Distance"]
-        width=g.add(1.28,g.mul(.0028,distance))
+        width=g.add(.91,g.mul(.00132,distance))
         def footprint(d):
             radius=g.div(g.mul(48,d),width)
             return g.op("EXPONENT",g.mul(-.5,radius,radius))
-        middle=g.sum(g.scale((1.,.29,.07),footprint(spine),2.8),
+        meters_x,meters_y,_=g.split(uv)
+        phase=g.mul(2*np.pi/17,g.add(meters_x,meters_y))
+        fixtures=g.add(.19,g.mul(1.8,g.power(g.add(.5,g.mul(.5,g.op("COSINE",phase))),5)))
+        dust=g.split(g.tex("noise",g.scale(uv,.017)))[1]
+        middle=g.sum(g.scale((1.,.29,.07),footprint(spine),1.94),
                      g.scale((1.,.37,.12),footprint(amber),.56),
                      g.scale((.04,.57,1.),footprint(blue),.79))
         attenuation=g.sat(g.mul(.0031,g.add(distance,-83)))
-        color=g.sum(color,g.scale(middle,glow,brightness,attenuation,g.add(.55,street)))
-    if key in ("tower","industrial","street","roof","pavement","deck","hull","panel","iron"):
-        relative=g.vec("ADD",pos,(0,0,RADIUS))
-        radius2=g.vec("DOT_PRODUCT",relative,relative)
-        b=g.vec("DOT_PRODUCT",relative,view)
-        delta=g.add(radius2,-(RADIUS-7)**2)
-        travel=g.div(delta,g.op("MAXIMUM",.1,g.add(b,g.power(g.add(g.mul(b,b),g.mul(-1,delta)),.5))))
-        hit=g.vec("SUBTRACT",relative,g.scale(view,travel))
-        x,y,z=g.split(hit)
-        lon=g.op("ARCTAN2",x,z)
-        lat=g.op("ARCSINE",g.div(y,RADIUS-7))
-        coord=g.xyz(g.add(.5,g.mul(.15915494,lon)),g.add(.5,g.mul(.31830988,lat)))
-        r,b,_=g.split(g.tex("network",coord))
-        distant=g.sum(g.scale((1,.264,.061),r,r,15,g.add(.64,g.mul(.5,charge))),
-                      g.scale((.036,.58,1.1),b,b,13,g.add(.45,g.mul(2,charge))))
-        color=g.mix(color,g.scale(distant,glow,brightness),space)
+        color=g.sum(color,g.scale(middle,glow,brightness,attenuation,fixtures,g.add(.17,dust),g.add(.52,street)))
     if key in ("swarm","gold","spark","transfer"):
         g.glow(color)
     elif key in LAMP:
         fixture(g,key,color,normal,rain)
     else:
-        finish(g,key,normal,color,rain,time,space,brightness,facade)
+        base=finish(g,key,normal,color,rain,time,space,brightness,facade)
+        if key=="street":
+            extent=g.op("MAXIMUM",g.op("ABSOLUTE",meters_x),g.op("ABSOLUTE",meters_y))
+            edge=g.sat(g.mul(1/390,g.add(extent,-1590)))
+            floor=city_ground(g,pos,normal,glow,brightness,rain)
+            base=orbit_light(g,pos,view,surface_blend(g,base,floor,edge))
+        g.put(g.node("OutputMaterial").inputs["Surface"],base)
     return m
 
 
@@ -436,6 +528,8 @@ def sky(scene,images):
     base=g.add(1,g.mul(-1,space))
     cloud=g.tex("noise",g.xyz(g.add(g.mul(x,.82),g.mul(.001,t)),g.add(g.mul(y,.45),g.mul(z,.85))))
     layer=g.split(cloud)[1]
+    up,_=g.eye()
+    z=g.vec("DOT_PRODUCT",up,direction)
     mist=g.mul(base,g.add(.25,g.mul(1.57,layer)),g.op("EXPONENT",g.mul(-3.31,g.op("ABSOLUTE",z))))
     atmosphere=g.scale(g.mix((.048,.155,.295),(.68,.168,.041),front),mist)
     stars=g.node("TexVoronoi",voronoi_dimensions="3D")
