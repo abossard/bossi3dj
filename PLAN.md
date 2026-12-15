@@ -7,6 +7,20 @@
 - [1] [SYNTH-BORG / The inhabited night](docs/synth-borg.md) is live in Blender and Magic. [Show Studio](http://127.0.0.1:8770/#borg) prepared edition `7d295e5d7b95`. The downloaded ZIP passed the file, signature and relocation checks. The BlackHole soundcheck passed.
 - [2] The live test used the existing Blender window to preserve its unsaved scene. Test a cold start with **Start Show.app** and the venue audio path on the show Mac before a performance.
 
+## Wet surfaces, lighting and Boids
+
+- [x] 1. Compare Street, Ride and Platform with the mood study. [2] The old scene uses emission for solid surfaces. The 11 stills and 18 crops show flat panels, red streaks and missing contact shadows.
+- [ ] 2. Generate metal, deck, paving and water maps from a fixed seed.
+- [ ] 3. Build physically based surfaces with relief, worn paint, wet coats and real reflections.
+- [ ] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps.
+- [ ] 5. Refine Street, Platform and the vehicles from the full-resolution comparisons.
+- [ ] 6. Give the camera and traffic a slower, heavier response.
+- [ ] 7. Steer the Swarm with local Boids and track its actual centre.
+- [ ] 8. Compare motion and light in the live output with higher quality renders. Check the Magic return.
+- [ ] 9. Build, move and verify the new show. Leave the current edition working in Studio.
+
+[3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
+
 ## Work in order
 
 - [x] Design the soundcheck view. Show the picture, selected files, changes since rehearsal, next action and the reason a show can or cannot start.
