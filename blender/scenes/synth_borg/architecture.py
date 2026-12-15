@@ -4,6 +4,7 @@ from random import Random
 
 from .fabric import BLOCK, EXCHANGE, WORLD
 from .traffic import make_stops, LANES, OPEN_LINKS
+from .section import ARCADE_FLOOR, street_point
 
 TAU = 2*pi
 METAL = ("iron", "hull", "panel", "black", "edge")
@@ -224,8 +225,8 @@ def avenues():
     for i in range(-10,11):
         for j in range(-10,11):
             for axis in (0,1):
-                x,y=i*BLOCK+120*(1-axis), j*BLOCK+120*axis
                 link=((i,j),(i+1-axis,j+axis))
+                x,y=street_point(link)
                 if link not in OPEN_LINKS:
                     if max(abs(i),abs(j))<=8:
                         rng=Random(35063*i+133*j+43*axis)
@@ -339,7 +340,7 @@ def corner():
             b.box("black" if i%3 else "magenta",px,yy-7.36*side,7.74,10.33,.11,.19)
             b.box("edge",px+7.34,yy-5.1*side,0,1.3,2,32)
             for floor in (3,5,8):
-                z=3.58*floor-.38
+                z=ARCADE_FLOOR*floor-.38
                 b.box("hull",px,yy-4.5*side,z,15,2.25,.83)
                 b.box("service",px,yy-5.72*side,z+.26,11.71,.2,.24)
         for step in range(4):
