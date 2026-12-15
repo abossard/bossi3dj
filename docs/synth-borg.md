@@ -253,3 +253,9 @@
 - [4] A pulse adds energy to a specific part of the scene. On one occasion amber rooms respond. On another it is a street or a particular vehicle. Keep the rest of the city independent.
 - [3] Select a recipient by source, activity, position and recent history. Pass the selection through the existing delayed light network. Give each response a short attack and a physical decay. Expose the selection with its event metadata.
 - [1 target] Compare a fixed scene at rest and after one pulse per category. Check the receiving lamps, the unaffected circuits, vehicle identity and the lens. Confirm deterministic diagnostic runs and different live histories.
+
+### Absorbing city air
+
+- [4] Use very slight smog and a low, faint layer of fog close to the ground. Both should make the scene darker. Preserve visibility of the subject and the individual reflections.
+- [1 target] Check near and far contrast, luminance, floor height and sky separation in matched views. Drive density through the shared control table. Keep the effect out of orbit. Reject a bright grey veil or a hard layer boundary.
+- [3] Complete the numbered list in sequence. A prototype, branch or unchecked image is an input to its item. Count the item only after integration, inspection, verification and a separate push.

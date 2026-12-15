@@ -29,11 +29,12 @@
 - [ ] 16. Use local Boids with separation, alignment, cohesion, persistent velocity and bounded acceleration. Verify avoidance, a two-colour split, recovery, replay and tracking the actual centre.
 - [ ] 17. Use interest, recent coverage, music, traffic and light to choose subjects and stopping points. Keep manual views. Reject obstructed angles. Improve composition gradually after settling.
 - [ ] 18. Make rain fall in world space with wind, parallax, splash rings and light response. Block it with the same roofs that cast shadows. Keep sheltered areas drier.
-- [ ] 19. Track focus and add OSC controls for autofocus, focus, aperture and tilt-shift centre, width, angle and strength. Use a subtle default and allow a neutral lens. Check the scene page and Magic.
-- [ ] 20. Target zero visible pixel crawl. Compare locked shots and slow pans at full resolution. Check moving highlights, glass, windows, rails, distant lights, blur steps and trails.
-- [ ] 21. Prove Three.js reuse with the same maps, values, scale and lens controls. Review body reflections, wetness, shadow contact, canopy, lens quality and live controls in a working study.
-- [ ] 22. Compare Street, tunnel, Platform, Ride, Swarm, high city and orbit with the original mood shots. Capture Blender and Magic. Measure timing separately. Produce an additional high-quality rendered sequence if live fidelity or speed falls short.
-- [ ] 23. Build, relocate and verify the show ZIP, app signatures, Magic project, assets and BlackHole meter. Repeat audio, controller, OSC, Boids, traffic, geometry and visual checks. Keep Studio, Blender and Magic live in TUIOS. Verify main and leave the previous package intact.
+- [ ] 19. Add slight light-absorbing city smog and a thinner low fog layer at street level. Check atmosphere off, default and heavy in identical views.
+- [ ] 20. Track focus and add OSC controls for autofocus, focus, aperture and tilt-shift centre, width, angle and strength. Use a subtle default and allow a neutral lens. Check the scene page and Magic.
+- [ ] 21. Target zero visible pixel crawl. Compare locked shots and slow pans at full resolution. Check moving highlights, glass, windows, rails, distant lights, blur steps and trails.
+- [ ] 22. Prove Three.js reuse with the same maps, values, scale and lens controls. Review body reflections, wetness, shadow contact, canopy, lens quality and live controls in a working study.
+- [ ] 23. Compare Street, tunnel, Platform, Ride, Swarm, high city and orbit with the original mood shots. Capture Blender and Magic. Measure timing separately. Produce an additional high-quality rendered sequence if live fidelity or speed falls short.
+- [ ] 24. Build, relocate and verify the show ZIP, app signatures, Magic project, assets and BlackHole meter. Repeat audio, controller, OSC, Boids, traffic, geometry and visual checks. Keep Studio, Blender and Magic live in TUIOS. Verify main and leave the previous package intact.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 
