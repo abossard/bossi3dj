@@ -17,6 +17,9 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 - Mood folder: `/Users/abossard/Downloads/mood`.
 - "you can cleanup, it's fine. Edit the files required": the lead may edit kit files (`three/kit/build.mjs` skip list, `osc/contract.json` rows) when `kit-scene` needs it.
 - The lead may stage and commit on `main`, by path, own files only. No push without the user's word.
+- 22:30 "all stuff has to go to main brnach quickly after every check and verification" and "make sure worktress are very short lives and it's better to coordinate everything in the main checkout". So: commit an item by path right after its `ACCEPTED` (step 6 of `TODO.md`). First commit: `3d001bbd` (project frame and the five accepted items). Not committed yet, because not accepted: the scene files and the tools and tests of `kit-scene`, `frame-budget`, `references`, `judge-calibration`, `simulation-core`, and the kit changes in `osc/` and `three/kit/build.mjs`. Not committed, dropped: `tools/borg_baseline.py`, `borg_cost.py`, `borg_live.py`.
+- Worktrees: the lead removed the clean, merged `integration-synth-borg`. Four worktrees of other sessions stay, with work that is not in `main`: `integration-borg-cabin` (5 commits, 25 changed files), `integration-borg-flock` (7 commits, clean), `integration-borg-high` (8 commits, 35 changed files), `integration-borg-station` (8 commits, 33 changed files). The user decides.
+- Cost: one judge run of `judge-calibration` is about 2,000 Copilot credits and 48 premium requests (mail 82). Run 1 runs. Run 2 waits for the lead's mail `GO RUN 2`, and the lead waits for the user's word on the cost.
 
 ## Commands
 
