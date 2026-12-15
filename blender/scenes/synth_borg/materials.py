@@ -3,7 +3,7 @@ import bpy
 import numpy as np
 
 from .atlas import atlas
-from .surface import windows,cloud
+from .surface import windows,cloud,finishes
 from .fabric import WORLD,RADIUS
 from .layout import survey
 
@@ -12,11 +12,23 @@ LAMP = {"route":(.073,1.62,3.7),"amber":(4.3,.71,.084),"cyan":(.05,2.1,4.7),
         "tail":(6.7,.039,.016),"service":(.59,1.04,1.61),"headlamp":(4.8,6.6,8.3),
         "bay":(1.84,.57,.09),"cabin":(2.32,.62,.082),"swarm":(.095,4.18,2.3),
         "gold":(6.28,1.82,.054),"spark":(6.3,2.1,.28)}
-SHELL = {"black":(.004,.005,.009),"hull":(.018,.026,.039),"metal":(.034,.057,.076),
-         "edge":(.065,.097,.124),"glass":(.004,.03,.046),"panel":(.028,.047,.071),
-         "roof":(.038,.054,.073),"brass":(.26,.087,.029),"ivory":(.307,.341,.324),
-         "iron":(.022,.029,.044),"industrial":(.019,.024,.037),"tower":(.014,.022,.04),
-         "pavement":(.022,.031,.049),"street":(.01,.015,.023)}
+SHELL = {
+    "black":      ((.014,.017,.021),.06,.57),
+    "hull":       ((.048,.083,.116),.52,.32),
+    "metal":      ((.337,.368,.388),.94,.27),
+    "edge":       ((.365,.423,.462),.96,.24),
+    "glass":      ((.005,.017,.023),.14,.125),
+    "panel":      ((.124,.169,.192),.76,.38),
+    "roof":       ((.089,.111,.126),.69,.46),
+    "brass":      ((.57,.292,.092),.93,.29),
+    "ivory":      ((.402,.377,.314),.22,.41),
+    "iron":       ((.122,.141,.162),.81,.43),
+    "industrial": ((.074,.088,.112),.46,.52),
+    "tower":      ((.037,.058,.082),.39,.42),
+    "pavement":   ((.124,.127,.133),.05,.68),
+    "street":     ((.071,.076,.083),.02,.77),
+    "deck":       ((.166,.189,.203),.7,.39),
+}
 
 
 def image(key,values,dynamic=False):
@@ -43,8 +55,12 @@ def data_textures(width=4096):
     chart[:,:,0]=np.clip((x/240+8.5)/18,.03,.916)
     chart[:,:,1]=np.clip((y/240+8.5)/18,.03,.916)
     chart[:,:,2]=.5+.27*np.sin(x*.006+y*.002)+.19*np.sin(y*.012-x*.004)
-    return {"network":image("Network",raw),"windows":image("Windows",windows()),
-            "survey":image("Survey",chart),"noise":image("Cloud",cloud()),"field":image("Field",field,True)}
+    textures={"network":image("Network",raw),"windows":image("Windows",windows()),
+              "survey":image("Survey",chart),"noise":image("Cloud",cloud()),"field":image("Field",field,True)}
+    del raw
+    for key,data in finishes(WORLD):
+        textures[key.lower()]=image(key,data)
+    return textures
 
 
 class Graph:
@@ -126,6 +142,12 @@ class Graph:
         self.put(n.inputs[0],pos)
         return n.outputs[0]
 
+    def bump(self,height,depth,strength,normal):
+        node=self.node("Bump")
+        for name,value in (("Height",height),("Distance",depth),("Strength",strength),("Normal",normal)):
+            self.put(node.inputs[name],value)
+        return node.outputs["Normal"]
+
     def band(self,i):
         if i not in self.bands:
             self.bands[i]=self.split(self.tex("field",self.xyz((i+.5)/18,17.5/18),"Closest"))
@@ -163,6 +185,55 @@ class Graph:
         tint=self.mix((.026,.095,.204),(.462,.104,.017),amount)
         mist=self.mul(mist,.95,self.add(.14,self.mul(across,.86)))
         return self.mix(color,self.scale(tint,self.add(.28,self.mul(.95,light))),mist)
+
+
+def finish(g,key,normal,emission,rain,time,space,brightness):
+    albedo,metal,rough=SHELL[key]
+    road=key in ("street","pavement")
+    plates=key in ("deck","panel","industrial","roof","tower")
+    glass=key=="glass"
+    scale=1/6.7 if road else 1/4.8 if plates else 1/2.4
+    uv=g.node("TexCoord").outputs["UV"]
+    grain,abrasion,height=g.split(g.tex("paving" if road else "plates" if plates else "alloy",g.scale(uv,scale)))
+    stain,low,streak=g.split(g.tex("noise",g.vec("MULTIPLY",uv,(.019,.011,1) if road else (.051,.024,1))))
+    up=g.sat(g.split(normal)[2])
+    waterline=g.add(.039,g.mul(.69,rain),g.mul(-.63,low),g.mul(-.27,height),g.mul(.15,stain))
+    pool=g.mul(g.sat(g.add(.59,g.mul(9.4,waterline))),g.power(up,6),g.sat(g.mul(3.6,rain)))
+    damp=g.sat(g.add(g.mul(rain,g.add(.19,g.mul(.54,up),g.mul(.55,streak))),g.mul(.8,pool)))
+    dirt=g.sat(g.add(.92,g.mul(-.81,grain),g.mul(.28,stain),g.mul(-.42,height)))
+    pigment=g.scale(albedo,g.add(.48,g.mul(1.09,grain),g.mul(.35,low)))
+    if road:
+        pigment=g.scale(pigment,g.add(1,g.mul(-.57,damp)))
+    elif not glass:
+        pigment=g.mix(pigment,(.042,.028,.018),g.mul(dirt,.49))
+        if key in ("hull","panel","iron","edge","deck","brass"):
+            worn=g.sat(g.add(g.mul(4,grain),-2.55))
+            pigment=g.mix(pigment,(.31,.345,.363),g.mul(.82,worn))
+            metal=g.add(metal,g.mul(1-metal,worn))
+    pigment=g.scale(pigment,g.add(1,g.mul(-1,space)),brightness)
+    dry=g.add(rough,g.mul(.54,g.add(abrasion,-.5)),g.mul(.2,dirt))
+    wet=g.add(.067,g.mul(.141,abrasion),g.mul(.081,streak))
+    finish_rough=g.sat(g.add(dry,g.mul(damp,g.add(wet,g.mul(-1,dry)))))
+    relief=g.add(g.mul(height,.85),g.mul(stain,.15))
+    relief_depth=.043 if road else .018 if plates else .00095 if glass else .003
+    base=g.bump(relief,relief_depth,g.mul(.72,g.add(1,g.mul(-.86,pool))),normal)
+    beads,ring,delay=g.split(g.tex("water",g.scale(uv,.31 if road or plates else 1.81)))
+    if road or plates:
+        age=g.op("FRACT",g.add(g.mul(time,1.24),delay))
+        ripple=g.power(g.sat(g.add(1,g.mul(-8.2,g.op("ABSOLUTE",g.add(age,g.mul(-1,ring)))))),2)
+        ripple=g.mul(ripple,pool,g.add(1,g.mul(-1,age)))
+        cap=g.add(g.mul(.29,beads),ripple)
+    else:cap=beads
+    film=g.bump(cap,.0039 if road or plates else .0017,rain,base)
+    coat=g.sat(g.add(.36 if glass else .17 if key=="hull" else 0.,damp,g.mul(beads,rain)))
+    coat_rough=g.add(.028,g.mul(.118,abrasion),g.mul(.088,dirt),g.mul(-.059,pool))
+    shader=g.node("BsdfPrincipled")
+    shader.label="Wet "+key
+    for socket,value in (("Base Color",pigment),("Metallic",metal),("Roughness",finish_rough),("Normal",base),
+                         ("IOR",1.52),("Coat Weight",coat),("Coat IOR",1.333),("Coat Normal",film),
+                         ("Coat Roughness",coat_rough),("Emission Color",emission),("Emission Strength",1.)):
+        g.put(shader.inputs[socket],value)
+    g.put(g.node("OutputMaterial").inputs["Surface"],shader.outputs["BSDF"])
 
 
 def material(key,images):
@@ -245,39 +316,16 @@ def material(key,images):
             k=g.mul(k,g.add(.51,g.mul(1.26,power),g.mul(.42,warm)))
         color=g.scale(LAMP[key],k,glow)
     else:
-        nz=g.split(normal)[2]
-        keylight=g.sat(g.vec("DOT_PRODUCT",normal,(-.56,.68,.59)))
-        fill=g.sat(g.vec("DOT_PRODUCT",normal,(.16,-.89,.36)))
-        rim=g.power(g.add(1,g.mul(-1,g.op("ABSOLUTE",g.vec("DOT_PRODUCT",normal,view)))),3)
-        v=g.add(.082,g.mul(.99,keylight),g.mul(.24,fill),g.mul(.21,rim),g.mul(.1,level))
-        color=g.sum(g.scale(SHELL[key],v),g.scale((.011,.046,.117),rim,g.add(.07,g.mul(.96,rain))))
-        if key in ("tower","industrial","roof","pavement","street"):
+        color=(0.,0.,0.)
+        if key in ("tower","industrial"):
             x,y,z=g.split(pos)
             h=g.add(g.vec("DISTANCE",pos,(0,0,-RADIUS)),-RADIUS)
-            horizontal=g.op("ABSOLUTE",nz)
             coord=g.xyz(g.mul(.0028,g.add(x,g.mul(.83,y))),g.mul(.00216,h))
-            if key in ("roof","pavement","street"):
-                coord=g.xyz(g.mul(x,.012),g.mul(y,.012))
             r,b,steel=g.split(g.tex("windows",coord))
-            color=g.scale(color,g.add(.139,g.mul(steel,.918)))
-            if key in ("tower","industrial"):
-                lamp=g.sum(g.scale((1.59,.52,.131),r,homes,g.add(.187,g.mul(2.19,warm),g.mul(1.25,power))),
-                           g.scale((.186,.544,1.11),b,g.add(.163,g.mul(1.33,power),g.mul(.082,beat))))
-                color=g.sum(color,g.scale(lamp,glow,.95 if key=="tower" else .43,g.add(1,g.mul(-1,horizontal))))
-            else:
-                wet=g.tex("noise",g.xyz(g.mul(x,.011),g.mul(y,.116)))
-                n,b,r=g.split(wet)
-                direction=g.vec("REFLECT",view,normal)
-                stripe=g.power(g.add(.5,g.mul(.5,g.op("SINE",g.add(g.mul(y,.094),g.mul(x,.027),g.mul(n,3.3))))),6)
-                spec=g.power(g.sat(g.vec("DOT_PRODUCT",direction,(-.982,-.14,-.09))),21)
-                source=g.mix((.098,.369,.72),(.989,.209,.061),b)
-                splash=g.power(g.sat(g.add(g.mul(2.54,r),-.63)),2.4)
-                distance=g.op("ABSOLUTE",g.add(g.op("ABSOLUTE",y),-31))
-                strength=g.op("EXPONENT",g.mul(-.086,distance))
-                light=g.mix((.03,.21,.39),(1.68,.286,.033),g.sat(g.add(g.mul(-.15,y),.5)))
-                rooms=g.power(g.add(.5,g.mul(.5,g.op("SINE",g.add(g.mul(x,.137),g.mul(n,2.6))))),4)
-                puddles=g.scale(light,rooms,strength,splash,rain,g.add(.38,g.mul(1.7,warm),g.mul(.56,arrival)))
-                color=g.sum(color,puddles,g.scale(source,g.add(.02,g.mul(.29,stripe)),rain,g.power(r,1.86),g.add(.09,rim,spec)))
+            lamp=g.sum(g.scale((1.59,.52,.131),r,homes,g.add(.187,g.mul(2.19,warm),g.mul(1.25,power))),
+                       g.scale((.186,.544,1.11),b,g.add(.163,g.mul(1.33,power),g.mul(.082,beat))))
+            vertical=g.add(1,g.mul(-1,g.op("ABSOLUTE",g.split(normal)[2])))
+            color=g.scale(lamp,glow,.95 if key=="tower" else .43,vertical)
     hsv=g.node("HueSaturation")
     g.put(hsv.inputs["Color"],color)
     shift=.34 if key in ("tower","industrial","glass","route","magenta","cyan","service") else .115
@@ -298,7 +346,10 @@ def material(key,images):
         r,b,_=g.split(g.tex("network",coord))
         distant=g.sum(g.scale((1,.27,.052),r,r,11),g.scale((.04,.61,1.36),b,b,12))
         color=g.mix(color,g.scale(distant,glow,g.add(.46,g.mul(1.8,power),g.mul(.39,charge))),space)
-    g.glow(color)
+    if key in LAMP:
+        g.glow(color)
+    else:
+        finish(g,key,normal,color,rain,time,space,brightness)
     return m
 
 

@@ -33,6 +33,19 @@ def data(name,batch,mats,curve=True):
     for key in slots:mesh.materials.append(mats[key])
     mesh.polygons.foreach_set("material_index",np.fromiter((slots[k] for k in batch.m),dtype=np.int32))
     mesh.update()
+    if any(key in SHELL for key in slots) and name!="swarm":
+        points=np.asarray(batch.v,dtype=np.float32)
+        start=np.empty(len(mesh.polygons),np.int32)
+        indices=np.empty(len(mesh.loops),np.int32)
+        mesh.polygons.foreach_get("loop_start",start)
+        mesh.loops.foreach_get("vertex_index",indices)
+        coords=points[indices]
+        a,b,c=coords[start],coords[start+1],coords[start+2]
+        axis=np.argmax(np.abs(np.cross(b-a,c-a)),axis=1)
+        axis=np.repeat(axis,np.diff(start,append=len(coords)))
+        uv=np.column_stack((np.where(axis==0,coords[:,1],coords[:,0]),
+                            np.where(axis==2,coords[:,1],coords[:,2])))
+        mesh.uv_layers.new(name="Metres").data.foreach_set("uv",uv.ravel())
     return mesh
 
 
@@ -149,8 +162,17 @@ def make(width=4096):
     scene.view_settings.look="AgX - Medium High Contrast"
     scene.eevee.taa_samples=4
     scene.eevee.taa_render_samples=8
-    scene.eevee.use_shadows=False
-    scene.eevee.use_raytracing=False
+    scene.eevee.use_shadows=True
+    scene.eevee.shadow_pool_size="256"
+    scene.eevee.shadow_resolution_scale=.65
+    scene.eevee.use_raytracing=True
+    scene.eevee.ray_tracing_method="SCREEN"
+    scene.eevee.ray_tracing_options.resolution_scale="2"
+    scene.eevee.ray_tracing_options.screen_trace_thickness=.23
+    scene.eevee.ray_tracing_options.screen_trace_quality=.53
+    scene.eevee.ray_tracing_options.trace_max_roughness=.43
+    scene.eevee.fast_gi_method="AMBIENT_OCCLUSION_ONLY"
+    scene.eevee.fast_gi_distance=3.2
     scene.eevee.use_taa_reprojection=False
     items={}
     for name in ("Planet","City","Stations","Traffic","Pulse","Library"):
@@ -161,9 +183,14 @@ def make(width=4096):
     print("Creating orbital surface",flush=True)
     tex=data_textures(width)
     sky(scene,tex)
+    moon=bpy.data.lights.new("Borg.Moonlight","SUN")
+    moon.color=(.52,.72,1.)
+    moon.energy=1.42
+    moon.angle=.145
+    add(items["Planet"],"Moonlight",moon).rotation_euler=(.52,.75,-.61)
     mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","rain","dust","relay","ember")}
     sphere(items["Planet"],"Night",RADIUS-7,mats["planet"])
-    sphere(items["Planet"],"Air",RADIUS+158,mats["atmosphere"],192)
+    sphere(items["Planet"],"Air",RADIUS+158,mats["atmosphere"],192).visible_shadow=False
     sphere(items["Planet"],"Relay",5870,mats["relay"],180)
     sphere(items["Planet"],"Ember",2790,mats["ember"],128)
     far_city(items["Planet"],mats)
