@@ -3,7 +3,6 @@ from math import cos,sin,hypot,pi,tau
 from random import Random
 
 from .architecture import Batch
-from .section import towers
 from .wards import BLOCK,HEIGHTS,crossings,forums,wards
 
 
@@ -86,7 +85,6 @@ def civic(b,ward):
 def bank(b,ward):
     base,lid=ward.base,ward.lid
     x,y=lid.x,lid.y
-    i,j,k=ward.key
     rng=Random(ward.seed)
     h=base.top-base.bottom
     near=hypot(x,y)<1300
@@ -128,17 +126,6 @@ def bank(b,ward):
             face("edge",sign*width*.29,.476*depth,base.top-8,22.,7.,7.4)
             face("bay",sign*width*.29,.503*depth,base.top-6.9,15.,1.18,.61)
     if ward.hall:civic(b,ward)
-    elif (i,j,k+1) not in wards():
-        core=towers().get((i,j))
-        if core and core.top>lid.top+195:
-            rise=min(345,(core.top-lid.top)*.71)
-            for side in (-1,1):
-                u,v=x+side*lid.width*.352,y-side*lid.depth*.286
-                b.drum("industrial",u,v,lid.top-.73,11,16.1,12,.89,"deck")
-                for q in (-1,1):
-                    top=rise*rng.uniform(.37,.98)
-                    b.drum("tower",u+q*4.9,v,lid.top+14,5.3,top,10,.48,"metal")
-                    b.drum("edge",u+q*4.9,v,lid.top+13+top,2.36,4.7,10,.2)
 
 
 def walk(b,edge,body):
@@ -216,6 +203,17 @@ def forum(b,key):
 
 def lamps():
     from .wards import USES,plots
+    from .relief import sites,galleries
+    for cell,row in galleries().items():
+        for floor,venue,(dx,dy),use in row:
+            edge=(floor.width if dx else floor.depth)*.5-6.
+            for side in (-1,1):
+                yield (floor.x+dx*edge-dy*side*24,floor.y+dy*edge+dx*side*24,floor.top),(-dx,-dy),use,12.,7800
+    for cell,site in sites().items():
+        p=site.pad
+        dx,dy=(1,0) if sum(cell)%2 else (0,1)
+        for side in (-1,1):
+            yield (p.x+dx*side*p.width*.486,p.y+dy*side*p.depth*.486,p.top),(-dx*side,-dy*side),site.use,12.,8400
     for lots in plots().values():
         for lot in lots:
             x,y,h=lot["position"]
@@ -230,8 +228,8 @@ def lamps():
         if not ward.hall:continue
         lid=ward.lid
         for side in (-1,1):
-            yield (lid.x+side*20,lid.y-74,lid.top),(-.38*side,1),2 if side<0 else 1,13.,13800
-            yield (lid.x+side*74,lid.y+4,lid.top),(-side,0),1,15.,21700
+            yield (lid.x+side*20,lid.y-min(74,lid.depth*.448),lid.top),(-.38*side,1),2 if side<0 else 1,13.,13800
+            yield (lid.x+side*min(74,lid.width*.448),lid.y+4,lid.top),(-side,0),1,15.,21700
     for (a,d),link in crossings().items():
         axis=a[0]==d[0]
         long=link.depth if axis else link.width

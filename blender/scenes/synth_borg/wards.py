@@ -8,7 +8,7 @@ from random import Random
 import numpy as np
 
 from .fabric import BLOCK,CENTRE,project
-from .section import FOUNDATION,Volume,towers
+from .section import FOUNDATION,Volume
 from .strata import HEIGHTS,history
 from .traffic import make_stops
 
@@ -30,22 +30,18 @@ class Ward:
 
 @lru_cache(maxsize=1)
 def wards():
-    from .high_city import stacks
     cells=[(i,j) for i in range(-19,19) for j in range(-19,19)
            if hypot(i+.5,j+.5)*BLOCK<4510 and (i,j) not in CUT]
     radial=np.array([project((i+.5)*BLOCK,(j+.5)*BLOCK,0) for i,j in cells])-CENTRE
     counts,uses,age=history(radial/np.linalg.norm(radial,axis=1,keepdims=True))
     stock={c:HALLS.get(c,int(n)) for c,n in zip(cells,counts)}
-    for name,(_,_,h),_,_ in stacks():
-        cell=tuple(map(int,name.split(":")[1].split(",")))
-        if cell in stock:stock[cell]=min(stock[cell],sum(level<h-26 for level in HEIGHTS))
     result={}
     for (i,j),use,density in zip(cells,uses,age):
         cell=i,j
         x,y=(i+.5)*BLOCK,(j+.5)*BLOCK
         seed=194417*i+31907*j+1093
         rng=Random(seed)
-        hall=cell in HALLS or (stock[cell] and cell not in towers() and rng.random()<.046)
+        hall=cell in HALLS or (stock[cell] and rng.random()<.025)
         count=stock[cell]
         while count and not any(stock.get(c,0)>=count for c in ((i-1,j),(i+1,j),(i,j-1),(i,j+1))):
             count-=1
@@ -148,10 +144,9 @@ def forums():
     for i,j,layer in sorted(wards(),key=lambda k:(-k[2],hypot(k[0]+1,k[1]+1))):
         cells=tuple((x,y,layer) for x in (i,i+1) for y in (j,j+1))
         if any(c in reserved or c not in wards() or wards()[c].hall or
-               (*c[:2],layer+1) in wards() or
-               (c[:2] in towers() and towers()[c[:2]].top>HEIGHTS[layer]-10) for c in cells):
+               (*c[:2],layer+1) in wards() for c in cells):
             continue
-        if any(hypot(i+1-x,j+1-y)<5 for x,y,k in result):continue
+        if hypot(i+1,j+1)>15 or any(hypot(i+1-x,j+1-y)<10 for x,y,k in result):continue
         result[i+1,j+1,layer]=cells
         reserved.update(cells)
     return result
@@ -166,8 +161,7 @@ def plots():
         if (i,j,k+1) in wards():continue
         lid=ward.lid
         result[i,j]=[]
-        core=towers().get((i,j))
-        if key in public or ward.hall or (core and core.top>lid.top-2):continue
+        if key in public or ward.hall:continue
         rng=Random(ward.seed)
         radius=hypot(lid.x,lid.y)
         detail=2 if radius<920 else 1 if radius<2130 else 0

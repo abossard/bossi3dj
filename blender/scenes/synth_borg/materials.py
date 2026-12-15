@@ -316,6 +316,19 @@ def finish(g,key,normal,emission,rain,time,space,brightness,facade):
     if road:
         coat=g.sat(g.add(g.mul(.13,damp),g.mul(.87,pool)))
         coat_rough=g.add(.114,g.mul(.23,abrasion),g.mul(-.102,pool))
+    if key in ("roof","deck"):
+        altitude=g.add(g.vec("DISTANCE",point,(0.,0.,-RADIUS)),-RADIUS)
+        coverage=g.mul(up,g.sat(g.mul(.0024,g.add(altitude,-950.))))
+        weather=g.mul(coverage,g.add(.44,g.mul(.41,stain),g.mul(.38,abrasion)))
+        finish_rough=g.sat(g.add(finish_rough,g.mul(.18,weather)))
+        coat_rough=g.sat(g.add(coat_rough,g.mul(.26,weather)))
+        coat=g.mul(coat,g.add(1.,g.mul(-.42,weather)))
+        if key=="deck":
+            distance=g.node("CameraData").outputs["View Distance"]
+            footprint=g.mul(coverage,g.sat(g.mul(.009,g.add(distance,-64.))))
+            rough_floor=g.mul(footprint,g.add(.643,g.mul(.15,abrasion)))
+            finish_rough=g.op("MAXIMUM",finish_rough,rough_floor)
+            coat_rough=g.op("MAXIMUM",coat_rough,rough_floor)
     if glass:
         coat_rough=g.add(.041,g.mul(.054,dirt),g.mul(.069,beads,rain))
         finish_rough=g.add(.103,g.mul(.047,stain))

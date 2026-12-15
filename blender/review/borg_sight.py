@@ -11,6 +11,7 @@ from synth_borg.runtime import lift
 from synth_borg.section import BLOCK, DECK, STREETS, street_point
 from synth_borg.strata import HEIGHTS
 from synth_borg.wards import crossings
+from synth_borg.relief import galleries, sites, corners
 
 
 def _routes():
@@ -21,6 +22,16 @@ def _routes():
         north = a[0] == b[0]
         length, width = (body.depth, body.width) if north else (body.width, body.depth)
         yield body.id, int(body.top), body.x, body.y, north, length, width * .24, body.top
+    for row in galleries().values():
+        for floor,_,(dx,dy),_ in row:
+            edge=(floor.width if dx else floor.depth)/2-10
+            yield floor.id,"galleries",floor.x+edge*dx,floor.y+edge*dy,bool(dx),132.,2.,floor.top
+    for i,j in sites():
+        for dx,dy in ((0,1),(1,0)):
+            if (i+dx,j+dy) not in sites():continue
+            a,b=(i+dx,j+dy),(i+1,j+1)
+            x,y=(i+.5+.5*dx)*BLOCK,(j+.5+.5*dy)*BLOCK
+            yield f"street:{a}:{b}","upper",x,y,bool(dx),BLOCK,5.,(corners()[a],corners()[b])
 
 
 def _samples():
@@ -34,7 +45,7 @@ def _samples():
         p = np.empty((n + 1, 3, 3))
         p[:, :, int(not north)] = (x if north else y) + across
         p[:, :, int(north)] = (y if north else x) + along[:, None]
-        p[:, :, 2] = h
+        p[:, :, 2] = np.linspace(*h,n+1)[:,None] if isinstance(h,tuple) else h
         ends = lift(p.reshape(-1, 3)).reshape(p.shape)
         lengths.append(np.linalg.norm(np.diff(ends, axis=0), axis=2))
         points.append(lift(((p[1:] + p[:-1]) * .5).reshape(-1, 3)))
@@ -44,8 +55,8 @@ def _samples():
 
 
 def _summary(routes, visible, lengths, screen):
-    result = {str(int(h)): dict(visible_m=0., longest_m=0., longest_px=0., crossings=0, longest_id=None)
-              for h in (0, *HEIGHTS)}
+    result = {str(h): dict(visible_m=0., longest_m=0., longest_px=0., crossings=0, longest_id=None)
+              for h in (0,*map(int,HEIGHTS),"galleries","upper")}
     for name, h, segment in routes:
         mask = visible[segment]
         if not mask.any():
@@ -79,7 +90,7 @@ class Survey:
         self.normals = np.zeros_like(self.points)
         graph = bpy.context.evaluated_depsgraph_get()
         self.obstacles = []
-        fixed = {"Street", "High city", "Roof streets", "Access", "Platforms", "Arcade",
+        fixed = {"Street", "High city", "Upper city", "Roof streets", "Access", "Platforms", "Arcade",
                  "Freight loop", "Night Exchange", "Vaults", "Night"}
         surfaces = {}
         for obj in scene.objects:
@@ -92,7 +103,7 @@ class Survey:
             box = np.asarray(mesh.bound_box)
             tree = BVHTree.FromObject(obj, graph)
             self.obstacles.append((label, tree, box.min(axis=0), box.max(axis=0)))
-            if label in ("Street", "Roof streets"):
+            if label in ("Street", "Roof streets", "Upper city"):
                 indices = np.empty(len(mesh.data.polygons), dtype=np.int32)
                 mesh.data.polygons.foreach_get("material_index", indices)
                 surface = "Borg.street" if label == "Street" else "Borg.express"
@@ -105,7 +116,7 @@ class Survey:
         up /= np.linalg.norm(up, axis=1)[:, None]
         starts = self.points + 3 * up
         for _, h, span in self.routes:
-            tree, faces = surfaces["Roof streets" if h else "Street"]
+            tree, faces = surfaces["Upper city" if isinstance(h,str) else "Roof streets" if h else "Street"]
             for i in range(span.start * 3, span.stop * 3):
                 hit, normal, face, _ = tree.ray_cast(starts[i], -up[i], 6.)
                 if face is not None and faces[face] and np.dot(normal, up[i]) > .2:
@@ -155,3 +166,55 @@ class Survey:
                     open_ray[i] = False
         inside[selected] = open_ray
         return _summary(self.routes, inside.reshape(-1, 3), self.lengths, screen.reshape(-1, 3, 2))
+
+def highlights(scene, folder):
+    """Identify the fixed surfaces under large, bright reflections in the ridge study."""
+    from collections import Counter
+    import json
+    from mathutils import Vector
+
+    poses=json.loads((folder/"poses.json").read_text())
+    survey=Survey(scene)
+    result={}
+    for i in (0,1,2,9,10,11):
+        pose=poses[i]
+        name=pose["name"]
+        image=bpy.data.images.load(str(folder/f"{i:02d}-{name}.png"),check_existing=False)
+        try:
+            image.colorspace_settings.name="Non-Color"
+            width,height=image.size
+            pixels=np.empty(width*height*4,dtype=np.float32)
+            image.pixels.foreach_get(pixels)
+            rgb=pixels.reshape(height,width,4)[:,:,:3]
+            n=10
+            bright=rgb[:height//n*n,:width//n*n].reshape(height//n,n,width//n,n,3)
+            neutral=bright.mean(axis=(1,3)).min(axis=2)
+            rows,columns=np.nonzero(neutral>112/255)
+        finally:
+            bpy.data.images.remove(image)
+        eye=Vector(pose["eye"])
+        q=(Vector(pose["aim"])-eye).to_track_quat("-Z","Y")
+        scale=scene.camera.data.sensor_width/(width*pose["lens"])
+        ids=Counter()
+        angles=Counter()
+        stride=max(1,len(rows)//750)
+        for r,c in zip(rows[::stride],columns[::stride]):
+            dx,dy=(c+.5)*n-width/2,(r+.5)*n-height/2
+            ray=q@Vector((scale*dx,scale*dy,-1)).normalized()
+            found="sky"
+            point=None
+            limit=scene.camera.data.clip_end
+            for label,tree,*_ in survey.obstacles:
+                coords,normal,index,distance=tree.ray_cast(eye,ray,limit)
+                if index is not None:
+                    mesh=scene.objects["Borg."+label].data
+                    key=mesh.materials[mesh.polygons[index].material_index].name
+                    found=label+"/"+key
+                    limit=distance
+                    point,plane=coords-Vector(CENTRE),normal
+            ids[found]+=1
+            if point is not None and found.endswith("Borg.deck"):
+                angles[str((round((point.length+CENTRE[2])/100)*100,round(plane.dot(point.normalized()),1)))]+=1
+        result[name]=dict(area=round(len(rows)/neutral.size,5),surfaces=ids.most_common(6),deck=angles.most_common(4))
+    (folder/"highlights.json").write_text(json.dumps(result,indent=2)+"\n")
+    return result

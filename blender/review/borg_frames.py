@@ -46,7 +46,9 @@ def flight(folder):
         seen[key]=path
         y=rgb@np.array((.2126,.7152,.0722),np.float32)
         gradients=np.hypot(np.diff(y,axis=0)[:,:-1],np.diff(y,axis=1)[:-1])
-        row=dict(view=pose["name"],mean=round(float(y.mean()),2),
+        h,w=y.shape
+        neutral=rgb[:h//10*10,:w//10*10].reshape(h//10,10,w//10,10,3).mean(axis=(1,3)).min(axis=2)
+        row=dict(view=pose["name"],bright=int((neutral>112).sum()),mean=round(float(y.mean()),2),
                  dark=round(float((y<12).mean()),3),edges=round(float((gradients>14).mean()),4),
                  repeat_mae=repeat)
         rows.append(row)

@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
 from synth_borg import globe, strata
-from synth_borg.wards import wards
+from synth_borg.relief import sites
 from synth_borg.architecture import districts
 from synth_borg.section import STREETS, BLOCK, clear, overhead, spans, street_point, towers, vaults, vents
 from synth_borg.traffic import LANES, make_stops
@@ -39,12 +39,13 @@ def check():
     widths=[]
     heights=[]
     for (i,j),body in cores.items():
-        grade=max((ward.lid.top for k in range(len(strata.HEIGHTS))
-                   if (ward:=wards().get((i,j,k)))),default=0)
+        grade=sites()[i,j].pad.top
+        assert body.bottom<grade<body.top
         exposed=body.top-grade
         if exposed>5:
             heights.append(exposed)
             widths.append(exposed/min(body.width,body.depth))
+    assert max(heights)<1000 and np.median(widths)<3 and max(widths)<8
     print(json.dumps(dict(visible=len(heights),exposed_km=sum(h>=1000 for h in heights),
                      rise_m=np.percentile(heights,[50,90,95,100]).round(2).tolist(),
                      aspect=np.percentile(widths,[50,90,95,100]).round(2).tolist())))
