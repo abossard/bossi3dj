@@ -19,8 +19,9 @@
 - [ ] 8. Make rain fall in world space with depth, wind, shelter, illuminated drops and surface impacts.
 - [ ] 9. Track focus with a real lens and add OSC controls for depth of field and tilt-shift position, width, angle and strength.
 - [ ] 10. Target zero visible pixel crawl on fine metal, windows, rails and reflections. Measure still and moving edges at full resolution.
-- [ ] 11. Compare motion and light in the live output with higher quality renders. Check the Magic return.
-- [ ] 12. Build, move and verify the new show. Leave the current edition working in Studio.
+- [ ] 11. Reuse the maps, material recipes and lens controls in a working Three.js surface study.
+- [ ] 12. Compare motion and light in the live output with higher quality renders. Check the Magic return.
+- [ ] 13. Build, move and verify the new show. Leave the current edition working in Studio.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 

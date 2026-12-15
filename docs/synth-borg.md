@@ -171,3 +171,9 @@
 - [1 target] Use real camera focus and aperture. Track the passenger door, vehicle or flock as appropriate. Let the VJ adjust the tilt-shift band centre, width, angle and strength through the scene page and OSC. Start with a broad, soft band across the subject. Retain a neutral setting.
 - [2 target] Seek zero visible pixel crawl. Compare full-resolution sequences with the camera locked and with a slow pan past window grids, rails, metal edges, beads and distant lights. Measure temporal change away from deliberate motion. Reject a blur that hides fine detail, trails behind moving objects or creates a hard line at the edge of focus. Record any residual artefacts.
 - [2 target] Compare the live image with a high-sample render under the same lights. Preserve the live scene and render a separate quality pass if the live path cannot sustain the image.
+
+### Reuse in Three.js
+
+- [4] Make this work useful to Three.js while keeping Blender as the live production target.
+- [1 target] Generate the texture data once from the same code and seed. Keep surface colour, material response, dimensions, control ranges and simulation state readable outside Blender. Verify a Three.js study with moving light, wet and dry metal, and the same camera controls. Do not require Blender to run it.
+- [2 target] Compare the same material under grazing light. Document where screen reflections, shadows, lens blur and colour mapping differ between renderers. Keep the existing Three Show scenes intact.
