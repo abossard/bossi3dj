@@ -65,3 +65,29 @@ def service_map(seed=1979,size=1536):
     result[:,:,1]=white*~warm+cable*rivets*blocks[:,:,2]**3*.38
     result[:,:,2]=body-.31*cable
     return np.clip(result,0,1,out=result)
+
+
+def night_blocks(seed=1979,size=1024):
+    """Aggregated courtyards, roof lights and service roads for a distant observer."""
+    rng=np.random.default_rng(seed+717)
+    w=(np.arange(size,dtype=np.float32)+.5)/size
+    x,y=w[None,:],w[:,None]
+    u=(x+.016*np.sin(2*np.pi*(2*y+x))+.004*np.sin(2*np.pi*(7*y-3*x)))*34
+    v=(y+.019*np.sin(2*np.pi*(2*x+y))+.003*np.sin(2*np.pi*(9*x+2*y)))*46
+    row=np.floor(v)
+    u+=.26*np.sin(row*np.pi*8/46)
+    cell=rng.random((46,34,4),dtype=np.float32)[row.astype(int)%46,np.floor(u).astype(int)%34]
+    a=np.abs(u%1-.5)
+    b=np.abs(v%1-.5)
+    setback=np.minimum(.436-a,.4-b)
+    road=np.maximum(0,1-np.abs(setback+.016)*24)
+    ledge=np.maximum(0,1-np.abs(setback-.034)*33)
+    upper=np.maximum(0,np.minimum(.21-a,.27-b)*7.)
+    seams=(u*9%1<.34)|(v*7%1<.18)
+    lamps=np.maximum(0,rng.random(u.shape,dtype=np.float32)-.52)*2
+    height=.18+.18*(setback>0)+.17*ledge+.25*upper*cell[:,:,2]+.1*lamps
+    result=np.ones((*u.shape,4),np.float32)
+    result[:,:,0]=road*(.16+.84*lamps)*(.29+.71*cell[:,:,0])
+    result[:,:,1]=ledge*seams*cell[:,:,1]+upper*lamps**5*cell[:,:,3]
+    result[:,:,2]=height
+    return np.clip(result,0,1,out=result)

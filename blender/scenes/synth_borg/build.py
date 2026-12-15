@@ -1,5 +1,6 @@
 """Build a standalone SYNTH-BORG edition in Blender 5.3."""
 import argparse
+from itertools import chain
 from pathlib import Path
 import math
 import sys
@@ -11,7 +12,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from synth_borg.architecture import Batch,static_batches
 from synth_borg.neighbourhood import SLOTS,fill,network
-from synth_borg import globe,substrate
+from synth_borg import globe,midrise,motorway,precinct,substrate
 from synth_borg.exchange import commuter
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
@@ -95,11 +96,28 @@ def urban_shell(collection,mats,raw):
     ground.polygons.foreach_set("use_smooth",np.ones(len(faces),dtype=bool))
     ground.update()
     add(collection,"Night",ground)
-    for batch in globe.build(raw,WORLD):
+    for batch in chain(globe.build(raw,WORLD),motorway.build(raw,WORLD)):
         mesh=bpy.data.meshes.new("Borg."+batch.name)
         fill(mesh,batch)
         district=add(collection,batch.name,mesh)
         district["cells"]=len(batch.districts)
+        points=batch.v-globe.CENTRE
+        radii=np.linalg.norm(points,axis=1)
+        unit=points/radii[:,None]
+        normal=unit.mean(axis=0)
+        normal/=np.linalg.norm(normal)
+        district["normal"]=normal.tolist()
+        half_angle=np.arccos(np.clip((unit@normal).min(),-1,1))
+        district["horizon"]=float(half_angle+np.arccos(min(1.,RADIUS/radii.max()))+.06)
+    for i,cell in enumerate(precinct.patches()):
+        batch=midrise.build(raw,cell.address,WORLD)
+        if batch is None:continue
+        mesh=bpy.data.meshes.new("Borg."+batch.name)
+        fill(mesh,batch)
+        district=add(collection,batch.name,mesh)
+        district["precinct"]=i
+        district["cells"]=len(batch.districts)
+        district.hide_render=district.hide_viewport=True
 
 
 def ribbon(collection,key,n,m):
@@ -184,7 +202,7 @@ def make(width=4096):
     moon.energy=1.42
     moon.angle=.145
     add(items["Planet"],"Moonlight",moon).rotation_euler=(.52,.75,-.61)
-    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"planet","atmosphere","limb","rain","dust","relay","ember")}
+    mats={k:material(k,tex) for k in (*LAMP,*SHELL,"mass","planet","atmosphere","limb","rain","dust","relay","ember")}
     urban_shell(items["Planet"],mats,raw)
     for i in range(SLOTS):
         slot=add(items["City"],f"Local.{i}",bpy.data.meshes.new(f"Borg.Local.{i}"))
