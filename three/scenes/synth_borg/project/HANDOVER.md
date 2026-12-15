@@ -101,7 +101,7 @@ Events that will come, and what to do:
 
 Next items to start when `kit-scene` is accepted, each with a fresh pane: `geometry-coverage`, `far-lights`, `atmosphere`, `planet-scale`, `effect-prices`, `package-serving`, `anti-aliasing`, `lighting`, `moving-parts`; `materials` also waits for `judge-calibration`. `borg-sim` (246k tokens) and `borg-budget` (235k) rest.
 
-Open with the user (root `PLAN.md`, "Open decisions for the user", reported at 23:27): `focus` build or not; keep or drop `camera-weight`, `swarm-flight`, `subject-choice` and `scene-page`; the map `night_blocks` use or drop; how `show-package` carries the 2.77 GB package. Nothing is pushed: no push without the user's word.
+The user's words of 2026-12-16, 00:05: "yes, we build focus, camera-weight, smwar-flught, subject0choice and scene-page"; "for the other things, we have to expaient and do visual rating" (`night_blocks` in `far-lights`, the carry form in `show-package`: frames of each option, rated by the judge and shown to the user); "we can use over 200'000 in AI Credits" (a judge run of 48 cases is about 2,000). In `TODO.md`, `PLAN.md` and `FEATURES.md`. Nothing is pushed: no push without the user's word.
 
 Asked the user at 23:38, no answer yet: may the lead commit the bounce light changes of another session? The accepted city package was built with them, and `main` does not hold them: `blender/scenes/synth_borg/irradiance.py` (not tracked) and hunks in `beacons.py`, `build.py`, `materials.py`, `runtime.py`, `server.py`. Told the user at 23:38: `make test` has 1 error, `robot/package/v1/` is deleted in the working tree (92 files, not by this project).
 

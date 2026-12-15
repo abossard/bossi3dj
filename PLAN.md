@@ -44,7 +44,7 @@ Each line is one item of the [open items](three/scenes/synth_borg/project/TODO.m
 - [ ] 18. `delivery`, `show-package`: measure the frames that Magic receives, and prepare, move and verify a show that holds the city.
 - [ ] 19. `camera-weight`, `swarm-flight`, `subject-choice`: the open changes of motion from the old plan (items 15 to 17).
 - [ ] 20. `optimization`: hold 60 fps at 1920 x 1080 with no loss of picture quality.
-- [ ] 21. `focus`: focus tracking and tilt-shift controls. The user decides if it is built.
+- [ ] 21. `focus`: focus tracking and tilt-shift controls. [4] "yes, we build focus, camera-weight, smwar-flught, subject0choice and scene-page" (2026-12-16).
 
 [4] Each item is a minimum. Reconsider the overall approach when the evidence warrants it. Fix causes in the generator, never for one view. Compare a new result with its predecessor on the same routes and on new routes chosen independently. Work in numerical order; the "After" lines of the items give the exact order. Ask what would make this moment feel inhabited. Add a detail with a physical or human cause. Keep it only if the comparison improves.
 
@@ -52,11 +52,12 @@ Each line is one item of the [open items](three/scenes/synth_borg/project/TODO.m
 
 ## Open decisions for the user
 
-- `focus` (old item 20): build it or not.
-- `camera-weight`, `swarm-flight`, `subject-choice` (old items 15 to 17) and `scene-page`: they are in the feature set because the old plan and the old scene page hold them. The user can drop them.
-- The Swarm view loses its flock: the centre of the flock is outside the frame in 344 of 357 updates, and 43 % of its points are inside on average (`director/proof/PROOF.md`). The fix is a line of `swarm-flight`. If that item is dropped, the camera rule of the Swarm view still needs the fix.
-- The map `night_blocks` is in the package, and no material of the old city reads it: use it for the far lights or drop it.
-- The city package is 2.77 GB: how `show-package` carries it.
+Decided by the user on 2026-12-16: `focus`, `camera-weight`, `swarm-flight`, `subject-choice` and `scene-page` are built. The Swarm view loses its flock (`director/proof/PROOF.md`): the fix is a line of `swarm-flight`. Budget: "we can use over 200'000 in AI Credits".
+
+Decided by options (the user's word "we have to expaient and do visual rating"): each option is built, measured and rated visually (`TODO.md`, order paragraph). The rating comes back to the user.
+
+- The map `night_blocks` is in the package, and no material of the old city reads it: `far-lights` makes frames with and without it.
+- The city package is 2.77 GB: `show-package` builds two or more carry forms.
 
 ## Work in order
 

@@ -38,7 +38,9 @@ Items with no "After" line can run in parallel. The "After" lines give the order
 6. `delivery`, `show-package`.
 7. Changes of motion from the old plan: `camera-weight`, `swarm-flight`, `subject-choice`.
 8. `optimization`.
-9. `focus`: the user decides if it is built.
+9. `focus`.
+
+The user's word of 2026-12-16: "yes, we build focus, camera-weight, smwar-flught, subject0choice and scene-page"; "for the other things, we have to expaient and do visual rating" (the map `night_blocks` in `far-lights`, the carry form of the package in `show-package`); "we can use over 200'000 in AI Credits". A visual rating is a frame set of each option at the same poses, rated by the calibrated judge with a frozen rubric line, and shown to the user, who can overrule it.
 
 The foundation comes first: each feature complete, correct and verified. A proof reports each frame time, price and budget. A number that misses the budget, or a budget that is missing, is a warning: the proof names it in a section `Warnings` with the numbers, the reviewer copies it to the review file and does not reject for it, and the lead reports it to the user. The user can make a warning a blocker later (the word of 23:20: "missing frame budget is a warning, not a blocker at the moment"). The target of 60 fps at 1920 x 1080 is the bar of `optimization` only. The user's words of 2026-12-15, 23:16: "dont stress about frmae budget too much, repot on it, but dont block about it" and "we can always opimize later, of the foundation is solid".
 
@@ -138,7 +140,7 @@ The lights of the city from far away: the same streets at every height.
 - Done when: the ground, the planet batches and the coarse batches show the far light of `far/orbital.bin` and the district light as TSL graphs made from `materials.py:236-259` and `materials.py:455-463`, and the street shows its glow from a distance (`materials.py:591-608`).
 - Done when: one command renders 30 heights from 30 km to 2 km with frozen inputs. At each height the lit pixels of the frame, projected to Planet directions, agree with the orbital image: correlation 0.8 or more. The frame at 19 km holds 200 or more separate light spots. The first look had none.
 - Done when: the amber trunk keeps its place: its centre line in the frames of the 30 heights, projected to the Planet, moves by less than 50 m.
-- Done when: the proof says for the map `night_blocks`, which no material of the old city reads, if a graph reads it now, with a frame pair, or the package drops it.
+- Done when: for the map `night_blocks`, which no material of the old city reads, the proof gives frames with and without a graph that reads it, at the same poses from orbit to roof height, and their visual rating. The rating decides if the graph stays or the package drops the map.
 - Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `kit-scene`.
@@ -249,13 +251,14 @@ The page of the slot: street map, entities, effect pads.
 - Done when: each effect kind (particles, impact, shot, explosion) starts from the page at an entity, and its event is in the trace and its sparks are in the picture.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `live-controls`. Needs: the kit's writer for the page of the slot.
-- Added by the plan on 2026-12-15 from `server.py`, `control.html` and `catalog.py`. The user can drop it: the show does not need the page.
+- Added by the plan on 2026-12-15 from `server.py`, `control.html` and `catalog.py`. The user decided on 2026-12-16 to build it.
 
 ### show-package
 The prepared show holds the Three.js city.
 - Done when: Show Studio prepares a show with the host, the built scene, the city package and the Magic project, and the file, signature and relocation checks pass on the moved folder.
 - Done when: started from the moved folder with no checkout, Magic's Syphon input shows the city, by a grab with a pixel check, and one control row from Magic changes the picture.
 - Done when: with one required file removed from a test copy, the preparation stops and the previous show still verifies.
+- Done when: the proof builds two or more forms to carry the 2.77 GB package, and gives for each the size, the copy time, the load time and frames at the same poses with their visual rating. The numbers and the rating select the form.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `delivery`. Needs: `studio/`, Magic (the user's app). The city package is 2.77 GB.
 - Added by the plan on 2026-12-15 from the root `PLAN.md` (item 24 and "Acceptance").
@@ -267,7 +270,7 @@ Flight and tracking are slower and heavier.
 - Done when: the change is in the Python simulation and in the port, and `tools/sim_check.mjs` passes on the new trace.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `director`, `views`.
-- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 15). `BRIEF.md` section 2 holds: change motion only where a measurement shows the gain.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 15). `BRIEF.md` section 2 holds: change motion only where a measurement shows the gain. The user decided on 2026-12-16 to build it.
 
 ### swarm-flight
 The Swarm flies as local Boids with mass.
@@ -276,7 +279,7 @@ The Swarm flies as local Boids with mass.
 - Done when: the Swarm view keeps the measured centre of the flock inside the frame, and the proof reports the time of one simulation step.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `moving-parts`, `views`.
-- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 16). Today a flock follows its path on a spring (`fabric.py:189-216`).
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 16). Today a flock follows its path on a spring (`fabric.py:189-216`). The user decided on 2026-12-16 to build it.
 
 ### subject-choice
 The Director selects the next subject by interest.
@@ -285,7 +288,7 @@ The Director selects the next subject by interest.
 - Done when: the held views of `/vj/city_view` and the rider of `/vj/rider` still hold. In 10 minutes the passenger transfer, a gallery and a deep cut are each selected once or more.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `director`, `views`.
-- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 17).
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 17). The user decided on 2026-12-16 to build it.
 
 ### optimization
 The complete city at 60 fps at 1920 x 1080.
@@ -298,13 +301,13 @@ The complete city at 60 fps at 1920 x 1080.
 - Added by the plan on 2026-12-15 from the root `PLAN.md` (item 25) and the user's words of 2026-12-15, 23:16: "we can always opimize later, of the foundation is solid".
 
 ### focus
-Focus tracking and tilt-shift controls. The user decides if this item is built.
+Focus tracking and tilt-shift controls.
 - Done when: the focus follows the subject of the view (door, vehicle or flock), and new rows of `osc/contract.json` set autofocus, focus, aperture and the tilt-shift centre, width, angle and strength, from the page and from Magic.
 - Done when: the default is subtle, one setting gives a neutral lens, and no frame has a hard line at the edge of focus, by the judge on native crops.
 - Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
-- After: `views`, `anti-aliasing`, and the user's word.
-- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 20). Not decided: the user's word of 23:00 names rain and steam only.
+- After: `views`, `anti-aliasing`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 20). The user decided on 2026-12-16 to build it.
 
 ## Dropped items
 
@@ -319,7 +322,7 @@ Each one stands until its test or the user's word removes it.
 |---|---|---|
 | The target is 60 fps at 1920 x 1080, internal resolution may scale. It is the bar of `optimization` only; no other item waits for a budget. | The user's decision of 2026-12-02 for Three.js scenes, issue 33, and the user's words of 2026-12-15, 23:16. | `optimization`: if the look does not fit, report the trade with numbers. |
 | The numbers in the new items (0.8, 200 spots, 50 m, 1 px, 90 %, 80 %, 2 px, 1 m, 15 degrees, 2 s, 500 m, 600 m, 10 s, a score of 4) are start values. | The plan, 2026-12-15. | The first review round of the item: a measured noise floor replaces the start value. |
-| The open parts of the old plan items 15, 16 and 17 (camera weight, Boids, subject choice) and the scene page are in the feature set. | The old root plan holds them; the user's word of 23:00 names only rain and steam. | The user's word. |
+| The judge with a frozen rubric line can rate two options of one look (with and without `night_blocks`, two carry forms of the package). | The lead, 2026-12-16. | The calibration numbers of `judge-calibration`, and the user's own rating of the first frame set. |
 | A fixture group is the fixture name without `Borg.` and without its numbers (32 groups). | `tools/feature_check.py`, `fixture_group`. | A group key in `lights/fixtures.json`. |
 | The numbers in the "Done when" lines (10 %, 5 %, 1 cm, 2 px, 90 %, 40 frames, 24 poses) are start values. | The lead, 2026-12-15. | The first review round of the item: a measured noise floor replaces the start value. |
 | The reviewer can open frames and recordings by itself. | Not tested. | `harness`. |
