@@ -112,10 +112,11 @@ def towers():
             if radius>3350 or radius<397 or rng.random()<.19:continue
             weight=.53+.28*sin(x/394+y/251)+.19*cos(y/281-x/427)
             taper=min(1,(3590-radius)/1080)
-            height=taper*(480+2010*weight*rng.uniform(.37,1)+1650*rng.random()**4)
+            inner=.56+.44*min(1,weight*1.18)
+            height=taper*inner*(465+1980*weight*rng.uniform(.33,1)+1570*rng.random()**4)
             if (i,j)==(-3,2):height=CROWN
             height=round(min(height,CROWN)/ARCADE_FLOOR)*ARCADE_FLOOR
-            w,d=rng.uniform(77,124),rng.uniform(84,126)
+            w,d=rng.uniform(102,138),rng.uniform(87,140)
             result[i,j]=Volume(f"core:{i},{j}",x,y,FOUNDATION,w,d,height)
     return result
 

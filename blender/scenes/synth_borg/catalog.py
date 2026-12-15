@@ -8,7 +8,8 @@ from .architecture import Batch, build_block, districts
 from .fabric import EXCHANGE, RADIUS, WORLD, project, sector, unproject
 from .layout import heading as street_heading, plane
 from .traffic import BLOCK, LANES, NODES
-from .section import FOUNDATION, towers, vaults
+from .section import FOUNDATION, spans, towers, vaults
+from .high_city import _ends, _guard_levels, _profile, stacks
 
 
 ROOT = "planet:synth_borg"
@@ -161,6 +162,13 @@ class Catalog:
     def __init__(self, fabric):
         self.fabric = fabric
         self.lots, self.areas, self.roads = _plan()
+        self.high = {v.id: v for v in (*towers().values(), *spans())}
+        self.stacks = {key: pos for key, pos, _, _ in stacks()}
+        self.crossings = defaultdict(list)
+        self.guards = _guard_levels()
+        for bridge in spans():
+            for cell in _ends(bridge)[:2]:
+                self.crossings[towers()[cell].id].append(bridge.id)
         self.vehicles = {v.id: v for v in fabric.traffic.vehicles}
         self.stops = fabric.traffic.stops
         self._district_stops = defaultdict(list)
@@ -185,6 +193,7 @@ class Catalog:
     def summary(self):
         return dict(version=1, landmark=LANDMARK, events=EVENTS, effects=EFFECTS,
                     counts=dict(district=len(self.areas), block=len(self.lots), landmark=1, junction=len(NODES),
+                                core=len(towers()), link=len(spans()),
                                 road=len(self.roads), lane=len(self.roads) * len(LANES), stop=len(self.stops),
                                 vehicle=len(self.vehicles)))
 
@@ -213,6 +222,22 @@ class Catalog:
             return _record(key, _district(0, -1), (120, -120, 0), ((44, -196, 0), (196, -44, 320)),
                            ("landmark", "transit"), (EXCHANGE,), dict(name="Night Exchange", size=(152, 152, 320)),
                            _platform())
+        if key in self.high:
+            volume = self.high[key]
+            if key.startswith("link:"):
+                a,b,axis = _ends(volume)
+                ends = (towers()[a].id,towers()[b].id)
+                deck = volume.x,volume.y,volume.bottom+3.25
+                return _record(key,ends[0],deck,volume.bounds,("crossing","walk"),ends,
+                               dict(axis=axis),(_surface(key,"walkway",deck,("walk",),ends),))
+            cell = tuple(map(int,key.split(":")[1].split(",")))
+            levels = _profile(cell,volume,self.guards[cell])[0]
+            crown = tuple(levels[-1][:3])
+            surfaces = [_surface(key,"crown",crown,("maintenance","attachment"))]
+            if key in self.stacks:
+                surfaces.append(_surface(key,"exhaust",self.stacks[key],("vent","heat")))
+            return _record(key,_district(*cell),crown,volume.bounds,("tower",),self.crossings[key],
+                           dict(height=volume.top),surfaces)
         if key in self.lots:
             lot = self.lots[key]
             bounds, roof, bottom, top, normal = _structure(key)
@@ -230,6 +255,7 @@ class Catalog:
             links.extend(sector(p) for p in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)) if p in NODES)
             core = towers().get((i, j))
             top = core.top if core else 0.
+            if core:links.append(core.id)
             return _record(key, ROOT, (x + BLOCK / 2, y + BLOCK / 2, 0), ((x, y, 0), (x + BLOCK, y + BLOCK, top)),
                            (kind,), links, dict(sites=len(sites), core=core.bounds if core else None))
         if key in self.stops:
@@ -322,6 +348,12 @@ class Catalog:
                 offer(stop.id, record["local"], record["bounds"])
                 for hook in record["surfaces"]:
                     offer(hook["id"], hook["local"], hook["bounds"])
+        for key,body in self.high.items():
+            if body.bottom-radius<=h<=body.top+radius and body.covers(x,y,radius):
+                offer(key,(body.x,body.y,body.top),body.bounds)
+                if key in self.stacks:
+                    outlet=self.stacks[key]
+                    offer(key+"#exhaust",outlet,(outlet,outlet))
         landmark = self.get(LANDMARK)
         for hook in (landmark, *landmark["surfaces"]):
             offer(hook["id"], hook["local"], hook["bounds"])

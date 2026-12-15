@@ -391,6 +391,7 @@ def old_quarter():
 
 
 def static_batches():
+    from .high_city import build as upper_city
     batches=defaultdict(Batch)
     for lot in districts():
         x,y,_=lot["position"]
@@ -405,4 +406,5 @@ def static_batches():
             street.quad("street",grade(x,y),grade(x+24,y),grade(x+24,y+24),grade(x,y+24))
     batches.update({"Access":avenues(),"Platforms":platforms(),"Arcade":corner(),"Freight loop":old_quarter()})
     batches["Exchange"].mesh(*exchange())
+    batches["High city"]=upper_city()
     return batches

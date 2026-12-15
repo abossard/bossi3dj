@@ -155,7 +155,9 @@ def _plan(raw, face, x, y, corners, seed):
     height = 16 + 32 * variation[:, 5] + 159 * demand ** 1.37 + 36 * variation[:, 6] ** 2
     height += (115 + 280 * demand) * variation[:, 9] ** 9
     spires = (variation[:, 10] < .019 + demand * .036) & (demand > .28)
-    height += np.where(spires, 198 + 290 * demand, 0)
+    height += np.where(spires, 198 + 385 * demand, 0)
+    ridge = np.clip((demand-.43)*1.94,0,1)
+    height += ridge**2 * (196 + 1357*variation[:,8]**2)
     return ids, variation, occupied, left, right, route_x, route_y, demand, height, spires
 
 

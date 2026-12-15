@@ -337,7 +337,7 @@ def check_catalog(seed, count):
     other = Catalog(second)
     summary = catalog.summary()
     assert summary == other.summary()
-    keys = {ROOT, LANDMARK, *catalog.lots, *catalog.areas, *catalog.roads, *catalog.stops, *catalog.vehicles}
+    keys = {ROOT, LANDMARK, *catalog.lots, *catalog.areas, *catalog.roads, *catalog.stops, *catalog.vehicles, *catalog.high}
     keys.update(sector(p) for p in first.neighbours)
     keys.update("lane:" + kind + ":" + road[5:] for kind in LANES for road in catalog.roads)
     assert len(keys) == 1 + sum(summary["counts"].values())
@@ -361,6 +361,9 @@ def check_catalog(seed, count):
                 exits.update(record["links"])
                 assert abs(hypot(*record["normal"]) - 1) < 1e-7
     assert exits <= keys | surface_ids
+    assert len(catalog.stacks)>0
+    for key,point in catalog.stacks.items():
+        assert catalog.get(key+"#exhaust")["local"]==point
     assert catalog.get("missing") is None and catalog.get("block:missing#roof") is None
     assert catalog.get(EXCHANGE)["parent"] == LANDMARK
     assert catalog.near(120, -26, 78, radius=1, limit=1)[0]["id"] == EXCHANGE
