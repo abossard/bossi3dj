@@ -199,3 +199,9 @@
 
 - [4] Make the space behind the glass read as a room from a moving camera.
 - [3] Use [Joost van Dongen's interior mapping technique](https://www.proun-game.com/Oogst3D/CODING/InteriorMapping/InteriorMapping.pdf). Trace the view ray into a box behind each opening. Vary room depth, layout, light, blinds and the contents between floors. Keep metal frames, the seal and the water film at the glass plane. Check two oblique directions and a front view.
+
+### Structural continuity and scale
+
+- [4] No unsupported architecture. Bridges, decks, signs and service runs must connect to columns, towers or foundations. The inhabited city rises several kilometres above a dark street level. The street often runs through tunnels. Direct sky is rare there.
+- [1 target] Audit attachments, span ends, pier bases and load paths. Cross-check high transit clearance against the actual lanes. Keep vehicles, the Swarm and weather separate from fixed structures. Reject disconnected architectural fragments.
+- [2 target] Show the load path in oblique views. Check the road under several roof spans, its transition into a darker tunnel, the layers of occupied structures and the skyline above them. Preserve access to Night Exchange, the climb through the city and the orbital route.
