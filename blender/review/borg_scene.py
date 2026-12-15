@@ -186,11 +186,60 @@ def flight(scene,label):
     orientations={}
     if label.startswith("fleet"):
         pass
+    elif label.startswith(("forum","clayforum")):
+        from synth_borg.wards import forums,BLOCK,HEIGHTS
+        from synth_borg.fabric import unproject
+        from runpy import run_path
+        survey=run_path(str(ROOT/"blender/review/borg_sight.py"))["Survey"](scene)
+        key=min(forums(),key=lambda c:math.hypot(*c[:2]))
+        i,j,k=key
+        centre=i*BLOCK,j*BLOCK,HEIGHTS[k]
+        x,y,h=centre
+        previous=None
+        found=0
+        minimum=float("inf")
+        collisions=[]
+        for tick in range(193):
+            t=tick/192
+            azimuth=3.94+.75*t
+            radius=77+151*(1-(1-t)**3)
+            low=max(0,min(1,(t-.55)/.45))
+            aim_shift=low*low*(3-2*low)
+            eye=Vector(project(x+radius*math.cos(azimuth),y+radius*math.sin(azimuth),h+66+1740*(1-t)**2.27))
+            aim=Vector(project(x,y-146*aim_shift,h+68-12*aim_shift))
+            axis=(aim-eye).normalized()
+            closest=10000.
+            hit=None
+            for name,tree,low,high in survey.obstacles:
+                if previous is not None:
+                    delta=eye-previous
+                    if tree.ray_cast(previous,delta.normalized(),delta.length)[0] is not None:
+                        collisions.append((tick,name))
+                point,_,face,d=tree.ray_cast(eye,axis,closest)
+                if point is not None:
+                    hit=point
+                    closest=d
+            minimum=min(minimum,closest)
+            if hit is not None:
+                a,b,z=unproject(hit)
+                found+=int(math.hypot(a-x,b-y)<215 and h<=z<=h+178)
+            if tick%16==0:poses.append((f"forum-{tick}",tuple(eye),tuple(aim),22))
+            previous=eye
+        stats=dict(samples=tick+1,seen=found,nearest=minimum,intersections=collisions)
+        (folder/"approach.json").write_text(json.dumps(stats)+"\n")
+        assert not collisions and minimum>5.,stats
     elif label.startswith("arrival"):
         from synth_borg.camera import shot
         for i,t in enumerate((0,18,37,45,52,58,72,114,143)):
             eye,aim,lens,_=shot(3,t,None,{})
             poses.append((f"exchange-{i}",eye,aim,lens))
+        if label.startswith("arrivalcompare"):
+            from runpy import run_path
+            pose=run_path(str(ROOT/"blender/review/borg_sight.py"))["_exchange_pose"]
+            for name in ("west-street","upper-west","corner"):
+                for i,t in enumerate((0,18,56)):
+                    eye,aim,lens,_=pose(name,t)
+                    poses.append((f"{name}-{i}",eye,aim,lens))
     elif label.startswith(("skycity","claysky","roofprobe")):
         from synth_borg.relief import sites,crowns
         from synth_borg.camera import shot,descent
@@ -429,6 +478,121 @@ def flight(scene,label):
     return len(frames)
 
 
+def passage(scene,label):
+    import json
+    from mathutils import Vector
+    from runpy import run_path
+    from synth_borg.runtime import Display
+    from synth_borg.fabric import EXCHANGE,project,CENTRE
+    from synth_borg.transfer import TIMES,RIDES,journey
+
+    folder=OUT/"flight"/label
+    folder.mkdir(exist_ok=True,parents=True)
+    live=NS.get("synth_borg")
+    display=Display(scene,seed=19)
+    saved=scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples
+    events=[]
+    f=display.fabric
+    f.subscribe("transfer",lambda e:events.append((e["payload"]["phase"],e["time"])))
+    frames=[]
+    try:
+        display.c.update(traffic=.47,city_view=6,rain=.44)
+        while not f.passenger and f.time<90:f.advance(.1,display.c)
+        assert f.train and f.train.destination==EXCHANGE and f.train.state=="dwell"
+        source=f.train.id
+        display.frame(0.)
+        scene.render.resolution_percentage=75
+        scene.eevee.taa_render_samples=5
+        survey=run_path(str(ROOT/"blender/review/borg_sight.py"))["Survey"](scene)
+        obstacles=[(name,tree) for name,tree,low,high in survey.obstacles if
+                   high[0]>80 and low[0]<156 and high[1]>-67 and low[1]<100 and high[2]>70 and low[2]<275]
+        unsupported=[]
+        blocked={}
+        soles=[]
+        steps=round(TIMES[-1]*10)
+        for step in range(steps):
+            phase,(x,y,z),*_=journey(step/10)
+            foot=Vector(project(x,y,z))
+            up=(foot-Vector(CENTRE)).normalized()
+            inside=y<-59.735
+            boarding=y>-32 and z<80
+            footing=[]
+            for name,tree in obstacles:
+                _,_,index,d=tree.ray_cast(foot+up*.28,-up,.47)
+                if index is not None:footing.append(d-.28)
+                for delta in (-.19,0,.19):
+                    _,_,index,d=tree.ray_cast(foot+up*.25+Vector((delta,0,0)),up,1.52)
+                    if index is not None:
+                        blocked.setdefault((phase,name,index),(round(step/10,2),round(d+.25,3)))
+                        break
+            if not (inside or boarding):
+                if not footing:unsupported.append((step/10,x,y,z))
+                else:soles.append((abs(min(footing,key=abs)),step/10,phase,round(x,3),round(y,3)))
+        review=dict(from_vehicle=source,started=f.trip_at,samples=steps,phases=events,
+                    missing=len(unsupported),gaps=unsupported[:6],max_ground_error=max(soles)[0],worst=max(soles),
+                    contacts=len(blocked),obstructions=[(*key,*values) for key,values in list(blocked.items())[:18]])
+        (folder/"passage.json").write_text(json.dumps(review,indent=2)+"\n")
+        if label.startswith("foot"):
+            assert not blocked and not unsupported and review["max_ground_error"]<.025,review
+            return review
+        poses=[
+            (1.96,(121,-38,77.8),(126.23,-31.62,76.84),38),
+            (8.,(110,-44.5,78.5),(117,-39,76.87),34),
+            (28.,(108,-48.5,78.4),(103.8,-58,77.12),31),
+            (32.,(104.54,-51.1,77.34),(103.8,-61.5,77.04),37),
+            (39.,None,None,37),(49.,None,None,41),(57.,None,None,38),
+            (66.,(104.92,-53.4,271.54),(103.8,-61,271.45),32),
+            (73.,(107,-43.2,272.6),(103.8,-56,271.68),32),
+            (84.,None,None,31),(98.,None,None,31),
+            (109.,(44.,-42.,317.),(114,10,261),26),
+            (119.,(95.,-17.,278.),(111,61,275.),24),
+            (131.,None,None,29),(148.,(103,25,277),(113,71,276),27),
+            (167.,(111,75,272.54),(114,83,271.6),29),
+            (TIMES[3]-1,(114.8,85.4,272.1),(114.,94.,271.53),32),
+            (TIMES[4]+4,(113.,78.,272.6),(114.,89.,271.57),32),
+            (TIMES[4]+30,None,None,33),(TIMES[4]+49,None,None,29),
+            (TIMES[4]+75,None,None,29),
+            (TIMES[5]-2,(124.55,-51.5,271.84),(125.4,-60,271.55),36),
+            (TIMES[5]+12,None,None,34),(TIMES[5]+25,None,None,36),
+            (TIMES[6]+2.25,(127,-49,78.6),(125.4,-59,77.1),33),
+            (TIMES[-1]-1.3,(130,-45,78.27),(135,-53,76.8),33)]
+        max_offset=0.
+        for i,(age,eye,aim,lens) in enumerate(poses):
+            f.advance(age+f.trip_at-(f.time+f.rest),display.c)
+            phase,point,yaw,*_=journey(age)
+            x,y,z=point
+            if eye is None:
+                if phase in ("ascent","descent"):
+                    eye,aim=(x+.82,y+5.45,z+1.72),(x,y,z+1.25)
+                else:
+                    sign=-1 if phase=="market" else 1
+                    eye,aim=(x+sign*2.2,y+sign*7.8,z+2.68),(x,y,z+1.25)
+            eye,aim=project(*eye),project(*aim)
+            q=(Vector(aim)-Vector(eye)).to_track_quat("-Z","Y")
+            display.frame(0.,(eye,q,lens))
+            assert not display.visitor.hide_render and f.train.id==source
+            error=(display.visitor.location-Vector(project(*point))).length
+            if phase in ("ascent","descent"):
+                car=display.lifts[0 if phase=="ascent" else 1]
+                error=max(error,(display.visitor.location-car.location).length)
+            max_offset=max(max_offset,error)
+            name=f"{phase}-{int(age)}"
+            scene.render.filepath=str(folder/f"{i:02d}-{name}.png")
+            bpy.ops.render.render(write_still=True,scene=scene.name)
+            frames.append(dict(name=name,eye=eye,aim=aim,lens=lens))
+        f.advance(4.,display.c)
+        assert [step for step,_ in events]==list(RIDES),events
+        review["max_offset_m"]=max_offset
+        (folder/"passage.json").write_text(json.dumps(review,indent=2)+"\n")
+        (folder/"poses.json").write_text(json.dumps(frames,indent=2)+"\n")
+        assert max_offset<.002,review
+        return review
+    finally:
+        display.close()
+        scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples=saved
+        if live:live.frame(0)
+
+
 def run(actions):
     sys.path[:0]=[str(ROOT/"blender/scenes"),str(ROOT/"blender")]
     result={}
@@ -536,6 +700,18 @@ def run(actions):
                 observed=live.observer()
                 assert observed is not None and (Vector(observed[0])-scene.camera.location).length<.04
                 result["observer"]=observed[0]
+        if action.startswith("passage="):
+            name=action.split("=",1)[1]
+            if not name.isalnum():raise ValueError(name)
+            result["passage"]=passage(scene,name)
+        if action.startswith("exchange="):
+            from runpy import run_path
+            import json
+            name=action.split("=",1)[1]
+            if not name.isalnum():raise ValueError(name)
+            report=run_path(str(ROOT/"blender/review/borg_sight.py"))["exchange"](scene)
+            (OUT/(name+".json")).write_text(json.dumps(report,indent=2)+"\n")
+            result["exchange"]=report["best"],report["seconds"]
         if action.startswith("highlights="):
             from runpy import run_path
             label=action.split("=",1)[1]
@@ -615,10 +791,13 @@ def run(actions):
                 fastest=0.
                 minimum=100.
                 seats=[]
-                for step in range(191):
+                for step in range(305):
                     f.advance(1/30,display.c)
                     display.boarding()
+                    display.promenade()
                     positions={i:tuple(o.location) for i,o in enumerate(display.people) if not o.hide_render}
+                    if not display.visitor.hide_render:
+                        minimum=min([minimum]+[dist(p,display.visitor.location) for p in positions.values()])
                     for i,p in positions.items():
                         if i in past:fastest=max(fastest,dist(p,past[i])*30)
                     for a,b in itertools.combinations(positions.values(),2):minimum=min(minimum,dist(a,b))

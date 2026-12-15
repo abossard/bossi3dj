@@ -10,6 +10,7 @@ import numpy as np
 
 from .traffic import BLOCK, NODES, Traffic
 from .layout import plane, survey
+from .transfer import DURATION, journey
 
 RADIUS = 16000.0
 CENTRE = (0.0, 0.0, -RADIUS)
@@ -66,6 +67,10 @@ class Fabric:
         self.wavefront = []
         self.transfers = deque(maxlen=160)
         self.last_arrival = {}
+        self.passenger=None
+        self.train=None
+        self.trip_at=-DURATION
+        self.trip_phase=None
         self.neighbours = {p:list(exits) for p,exits in NODES.items()}
         self.impedance = {(p,q):self.rng.uniform(.75,1.24) for p in self.neighbours for q in self.neighbours[p]}
         self.field = np.zeros((SIDE,SIDE,4),np.float32)
@@ -231,7 +236,12 @@ class Fabric:
             self.rest-=STEP
             self.ticks+=1
             self.time=self.ticks*STEP
-            self.traffic.advance(STEP*(.34+1.41*c.get("traffic",.47)))
+            speed=.34+1.41*c.get("traffic",.47)
+            age=self.time-self.trip_at
+            if self.train and age<11.:
+                remaining=self.traffic.time+(11.-age)*speed
+                self.train.departure_at=max(self.train.departure_at,remaining)
+            self.traffic.advance(STEP*speed)
             self.flock_boost*=math.exp(-STEP*1.41)
             self.flash+=(self.flock_boost-self.flash)*.32
             self.traction*=math.exp(-STEP*1.7)
@@ -246,6 +256,12 @@ class Fabric:
             self.field[:,:,2]*=math.exp(-STEP*.87)
             for event in self.traffic.drain_events():
                 kind=event["kind"]
+                if (kind=="arrival" and event["payload"]["stop"]==EXCHANGE
+                        and event["payload"]["unloaded"] and self.time-self.trip_at>=DURATION):
+                    self.train=next(car for car in self.traffic.vehicles if car.id==event["source"])
+                    self.trip_at=self.time
+                    self.train.departure_at=max(self.train.departure_at,self.traffic.time+11.*speed)
+                    event["payload"]["departure_at"]=self.train.departure_at
                 self.emit(kind,event["source"],event["location"],**event["payload"])
                 if kind=="arrival":
                     stop=self.traffic.stops[event["payload"]["stop"]]
@@ -254,6 +270,12 @@ class Fabric:
                     self.field[y+8,x+8,1]=min(1,self.field[y+8,x+8,1]+.27)
                     if stop.kind=="transit":
                         self.signal((x,y),.47,"arrival")
+            if self.train:
+                self.passenger=journey(self.time-self.trip_at)
+                phase,position=self.passenger[:2]
+                if phase!=self.trip_phase:
+                    self.trip_phase=phase
+                    self.emit("transfer","passenger:exchange",position,vehicle=self.train.id,phase=phase)
             self.charge+=(min(1,.13+.49*c.get("bass",0)+.37*energy+.22*c.get("level",.5))-self.charge)*(1-math.exp(-STEP*1.84))
             if self.time>=self.next_pulse:
                 p=self.rng.choice([(0,0),(1,0),(-1,0),(0,2),(-2,-1),(2,1)])
@@ -271,6 +293,7 @@ class Fabric:
         v=self.traffic.vehicles[rider%len(self.traffic.vehicles)]
         return dict(seed=self.seed,seconds=round(self.time,3),rider=asdict(v) if hasattr(v,"__dataclass_fields__") else
                     {key:getattr(v,key) for key in ("id","kind","x","y","h","heading","speed","origin","destination","load","capacity","route","state","empty_kg","payload_kg","mass_kg","acceleration","bank","jerk")},
+                    transfer=dict(phase=self.trip_phase,vehicle=self.train.id,position=self.passenger[1]) if self.passenger else None,
                     target=self.traffic.stops[v.destination].name,vehicles=len(self.traffic.vehicles),stops=len(self.traffic.stops),
                     afterglow=round(float(self.heat[rider%len(self.traffic.vehicles)]),4),
                     charge=round(self.charge,3),lit=int((self.field[:,:,0]>.1).sum()),memory=round(float(self.field[:,:,1].mean()),4),

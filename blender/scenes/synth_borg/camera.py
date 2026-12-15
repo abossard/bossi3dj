@@ -1,10 +1,13 @@
-from math import sin,cos,exp,atan2,ceil,copysign
+from math import sin,cos,exp,atan2,ceil,copysign,hypot,radians
 import numpy as np
 from random import Random
 
-from .fabric import project, unproject, RADIUS
+from .fabric import project, unproject, RADIUS, EXCHANGE as STATION
+from .traffic import make_stops
 from .section import towers
 from .wards import EXCHANGE,wards
+from .exchange import CENTRE as TERMINAL
+from .transfer import GROUND
 
 SHOTS=("Director","Orbit","Approach","Night Exchange","Ride","Street","Platform","Swarm","Skyline","Power grid")
 
@@ -35,12 +38,14 @@ def shot(which,t,fabric,c):
         return descent(c.get("height",.3),t)
     if which==3:
         market=wards()[EXCHANGE].lid
-        approach=wards()[EXCHANGE[0]-1,EXCHANGE[1],EXCHANGE[2]].lid
-        x=approach.x+.39*approach.width*sin(u)
-        y=approach.y-approach.depth*(.73+.09*cos(u))
-        pos=project(x,y,approach.top*(.712+.055*sin(.71*u)))
-        target=project(market.x,-.73*market.y,market.top*.54)
-        return pos,target,26.,.032*cos(.68*u)
+        x,y=TERMINAL
+        angle=radians(-67+9*sin(u))
+        radius=.68*hypot(market.x-x,market.y-y)
+        pos=project(x+radius*sin(angle),y+radius*cos(angle),GROUND+.35*(market.top-GROUND))
+        platform=(fabric.traffic.stops if fabric else make_stops())[STATION]
+        face=market.width*.22
+        target=project(x+face*sin(angle),y+.19*(platform.y-y)+face*cos(angle),.515*market.top)
+        return pos,target,16.,.014*cos(.68*u)
     if which==5:
         return project(-147+39*sin(u*.79),-21.9-2.6*sin(u),2.25+.72*cos(u)),project(-55,-13,4.62+1.3*sin(u*.64)),28,-.008
     if which==6:

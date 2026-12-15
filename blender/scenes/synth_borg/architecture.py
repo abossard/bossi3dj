@@ -497,6 +497,7 @@ def static_batches():
     from .high_city import build as upper_city
     from .roofscape import build as roofscape
     from .surface_city import build as surface_city
+    from .transfer import build as promenade
     batches=defaultdict(Batch)
     for lot in districts():
         x,y,_=lot["position"]
@@ -514,5 +515,6 @@ def static_batches():
     batches["High city"]=upper_city()
     batches["Roof streets"]=roofscape()
     batches["Upper city"]=surface_city()
+    batches["Promenade"]=promenade()
     batches["Vaults"]=tunnels()
     return batches

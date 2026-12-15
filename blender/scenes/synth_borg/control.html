@@ -738,7 +738,7 @@ loadStreetMap();
 
 function readEvents(events) {
   const retained = events.filter((event) => event.kind === "signal" || event.kind === "arrival" ||
-    event.kind === "closure" || event.kind === "reroute" || event.kind === "departure");
+    event.kind === "closure" || event.kind === "reroute" || event.kind === "departure" || event.kind === "transfer");
   const list = retained.slice(-6).reverse();
   const signature = list.map((e) => [e.kind, e.time, e.source].join(":")).join(",");
   if (eventSignature === signature) return;
@@ -747,6 +747,10 @@ function readEvents(events) {
     const payload = event.payload || {};
     let title = pretty(event.kind);
     let place = stops.get(payload.stop || payload.destination)?.[1] || "";
+    if (event.kind === "transfer") {
+      title = "Night Exchange";
+      place = pretty(payload.phase);
+    }
     if (event.kind === "closure") {
       title = payload.closed ? "Link closed" : "Link open";
       place = event.source?.replace("road:", "").replace(":", " → ") || "";
