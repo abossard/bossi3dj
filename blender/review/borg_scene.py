@@ -184,7 +184,24 @@ def flight(scene,label):
     folder.mkdir(parents=True,exist_ok=True)
     poses=[]
     orientations={}
-    if label.startswith("worlds"):
+    if label.startswith("upper"):
+        from synth_borg.camera import descent,shot
+        from synth_borg.high_city import stacks
+        from synth_borg.section import spans
+        for i,value in enumerate((.78,.68,.59,.49,.34,.22,.13,.05)):
+            eye,aim,lens,_=descent(value)
+            poses.append((f"approach-{i}",eye,aim,lens))
+        for i,view in enumerate((8,9,8,3,5)):
+            eye,aim,lens,_=shot(view,i*32,None,{})
+            poses.append((f"camera-{view}-{i}",eye,aim,lens))
+        for i,span in enumerate(sorted(spans(),key=lambda v:v.top,reverse=True)[:3]):
+            dx,dy=(0,98) if span.width>span.depth else (98,0)
+            poses.append((f"crossing-{i}",project(span.x+dx,span.y+dy,span.top+51),
+                          project(span.x,span.y,span.bottom+6),32))
+        for i,(_,point,_,_) in enumerate(sorted(stacks(),key=lambda s:s[1][2],reverse=True)[:2]):
+            x,y,h=point
+            poses.append((f"stack-{i}",project(x+81,y+37,h+32),project(*point),36))
+    elif label.startswith("worlds"):
         for key,radius in (("Relay",5870),("Ember",2790)):
             obj=scene.objects["Borg."+key]
             anchor=obj.location.copy()

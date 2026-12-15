@@ -3,6 +3,7 @@ import numpy as np
 from random import Random
 
 from .fabric import project, unproject, RADIUS
+from .section import towers
 
 SHOTS=("Director","Orbit","Approach","Night Exchange","Ride","Street","Platform","Swarm","Skyline","Power grid")
 
@@ -46,9 +47,14 @@ def shot(which,t,fabric,c):
         side=np.array([-path[1],path[0],0])
         pos=centre-path*(54+12*cos(1.9*u))+side*(12*sin(2.1*u))+[0,0,32+5*sin(u)]
         return tuple(pos),tuple(centre+path*4),29,.052*sin(2*u)
+    peak=max(towers().values(),key=lambda core:core.top)
     if which==8:
-        return project(-871+128*cos(u),-18+11*sin(u),289+41*cos(u*.54)),project(610,6,341),33,.025
-    return project(21+310*cos(u*.54),-295,1000+205*cos(u*.57)),project(116,-24,0),34,.18*sin(u*.2)
+        height=peak.top
+        a=1.03+.29*sin(.46*u)
+        reach=height*(.51+.06*sin(.18*u))
+        pos=project(peak.x+reach*cos(a),peak.y+reach*sin(a),height*(.794+.023*cos(u*.31)))
+        return pos,project(peak.x,peak.y,height*.896),41,.012*cos(u*.2)
+    return project(21+610*cos(u*.41),-331,peak.top+607+292*cos(u*.38)),project(116,-24,0),34,.12*sin(u*.2)
 
 
 class Director:
