@@ -90,8 +90,9 @@ def _keys(sides, roofs, ids, fine):
     """Keys of the proxies, so that the window flux of the patch equals the fine one (area x WINDOW weight).
 
     Each proxy takes the flux of its fine parcel, scaled so that the parcels carry the whole fine patch (streetside
-    and headland included). A side key is chosen for each proxy in turn; the rest of the flux goes on to the next.
-    The roof emits only when the brightest sides cannot carry the flux.
+    and headland included). A side key is chosen for each proxy in turn, the largest proxy first; the rest of the
+    flux goes on to the next, so the smallest proxy takes the last step. The roof emits only when the brightest sides
+    cannot carry the flux.
     """
     weight = np.array([WINDOW.get(k, 0.) for k in fine.m]) if fine is not None else np.zeros(0)
     flux = _area(fine.v[fine.f].astype(np.float64)) * weight if fine is not None else np.zeros(0)
@@ -100,9 +101,9 @@ def _keys(sides, roofs, ids, fine):
     total = flux.sum()
     want = parcel * total / parcel.sum() if parcel.sum() > 0 else sides * total / max(sides.sum(), 1e-9)
     levels = np.array([WINDOW.get(k, 0.) for k in SIDES])
-    keys, carry = [], 0.
-    for area, roof, target in zip(sides, roofs, want):
-        target += carry
+    keys, carry = [None] * len(sides), 0.
+    for n in np.argsort(-sides, kind="stable"):
+        area, roof, target = sides[n], roofs[n], want[n] + carry
         k = int(np.argmin(np.abs(area * levels - target)))
         carry = target - area * levels[k]
         top = ROOF
@@ -110,5 +111,5 @@ def _keys(sides, roofs, ids, fine):
             r = int(np.argmin(np.abs(roof * levels - carry)))
             top = SIDES[r] if levels[r] > 0 else ROOF
             carry -= roof * levels[r]
-        keys.extend((SIDES[k],) * 4 + (top,))
-    return tuple(keys)
+        keys[n] = (SIDES[k],) * 4 + (top,)
+    return tuple(k for proxy in keys for k in proxy)

@@ -198,18 +198,29 @@ One row for each triple of a level (fine, coarse, planet), an ID and an emitting
 - `row_flux` f64 x 3: area times the radiance of the key.
 - `row_cell` i16 x 3: the cell `(face, i, j)` whose centre direction is nearest to the row centre.
 
-For each cell with a row: `cell_area` (3 levels) and `cell_flux` (3 levels x RGB), zero where a level has no emitting polygon in the cell. For each planet batch: `footprint_sum`, the sum of `far/orbital.bin` (RGB) over the pixels whose nearest cell centre is in the batch window, and `footprint_pixels`, the count of those pixels.
+For each cell with a row: `cell_area` (3 levels) and `cell_flux` (3 levels x RGB), zero where a level has no emitting polygon in the cell. For each planet batch: `footprint_sum`, the flux of `far/orbital.bin` (RGB x the area of the pixel, m² x radiance, section 7) over the pixels whose nearest cell centre is in the batch window, and `footprint_pixels`, the count of those pixels.
+
+Changed by `approach`, stage 1c: `footprint_sum` was the plain sum of the RGB values of the old far image.
 
 Levels with no emission of their own today: the coarse level has no lamp polygon; its only key is `mass` (`fill`, `neighbourhood.py:48-51`), which emits windows. The ground emits only from maps (`materials.city_ground`, `materials.py:428-446`), not from polygons, so it has no rows.
 
 ## 7. Far lights
 
-The command derives them from the lamp and window polygons of the package batches, with the rule of `beacons.collect` (`beacons.py:50-102`) and `irradiance.solve` (`irradiance.py:58-78`, `build.py:236-242`). It reads no Blender scene. The set of batches is the set that the Blender build holds when `build.py:238` runs: ground, Rim, planet batches, coarse batches (one polygon in 5, `beacons.py:71-72`), and the static batches. The command calls `beacons._splat`, `beacons.blur`, `beacons.expose`, `irradiance.emit` and `irradiance.solve`; only the loop over the scene objects is a plain copy.
+Changed by `approach`, stage 1c.
+
+The command derives them from the lamp and window polygons of the package batches. It reads no Blender scene. The set of batches is the set that the Blender build holds when `build.py:238` runs: ground, Rim, planet batches, coarse batches (all emitting polygons), and the static batches. The far image follows `beacons.radiance` and `beacons.network`; the bounce follows `beacons.collect` (its bounce sources) and `irradiance.solve` (`irradiance.py:58-78`, `build.py:236-242`). Only the loop over the scene objects is a plain copy; a check compares it with `beacons` on the same batches.
 
 | File | dtype | Shape | Content |
 |---|---|---|---|
-| `far/orbital.bin` | f32 | 1024 x 2048 x 4 | the image `Borg.Beacons`, rows from the south pole, longitude `atan2(x, z)` (`beacons.py:15-16`) |
+| `far/orbital.bin` | f32 | 1024 x 2048 x 4 | rows from the south pole, longitude `atan2(x, z)` (`beacons._add`). RGB: mean radiance of the ground. A: network exposure. |
 | `far/bounce.bin` | f32 | 1536 x 2304 x 4 | the image `Borg.Bounce`, 8 x 12 slices of 192 x 192 cells of 32 m (`irradiance.py:8-12`) |
+
+The far image (`far/orbital.bin`):
+- RGB, unit: mean radiance of the ground, m² x radiance / m², linear RGB, in the radiance unit of the emission table (6.5). Each emitting polygon gives its area x the radiance of its key (a lamp: the linear RGB of `materials.LAMP`; windows: the window weight w in R, G and B, `beacons.WINDOW`). This sum goes bilinear to the 4 pixels round the direction of the polygon centre from the Planet centre, and the sum of each pixel is divided by the area of the pixel on the sphere of `RADIUS` (16 000 m): `2π R² / 2048 x (sin φ₁ - sin φ₀)`, φ the latitude edges of its row (`beacons.pixel_area`). So the flux of a pixel is its value x its area, and the flux of a district is the sum over its pixels (the footprint rule of 6.5). This is the rule of the emission table; the image keeps the flux of the geometry in each district (`approach/proof/STAGE1C.md`).
+- No look step is in the data: no gain limit, no lamp colour scaled to a peak of 1, no division by the local peak, no exposure, no compression, no colour by `temper`, no weight by age or depth. Exposure and tone mapping belong to the renderer, the same for all levels.
+- Encoding: f32, linear. Values span from 0 to the largest mean radiance of a pixel; a pixel with no emitting polygon is 0.
+- A: the exposure of the supply network (`beacons.network`, from the atlas channels 0 and 1, the source of `maps/network`): how strongly the trunks and hubs feed the place, .015 to 1.009, no unit. It is not light and holds no flux. Blender's old far image (`beacons.collect`) multiplies by it; a renderer that multiplies the RGB by it does not keep the flux.
+- Blender still makes its own image `Borg.Beacons` with `beacons.collect`; the package does not hold that image.
 
 ## 8. The other files
 

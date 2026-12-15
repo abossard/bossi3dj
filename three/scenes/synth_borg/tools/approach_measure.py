@@ -68,6 +68,9 @@ def polygons(entry):
 # Flux
 
 def flux_table(manifest, emission_entry):
+    """Flux of each district at each level. Each emitting polygon counts in the district of its own nearest cell
+    (`by polygon`): a row of the emission table can span several districts, and the table puts all of a row in the cell
+    of its centre. The sums of the table rows are kept as `rows` for comparison."""
     e = read(emission_entry, {"cell", "cell_flux"})
     radiance = {k: np.array(v) for k, v in emission_entry["radiance"].items()}
     patches = manifest["patches"]
@@ -78,34 +81,42 @@ def flux_table(manifest, emission_entry):
         assert b["address"] == [face, 10 * x, 10 * y, 10 * x + 10, 10 * y + 10], key
     P = len(patches)
     rgb = {name: np.zeros((P, 3)) for name in ("fine", "coarse", "planet", "local", "far")}
+    rows = {name: np.zeros((P, 3)) for name in ("fine", "coarse", "planet")}
     cell = e["cell"].astype(np.int64)
     owner = np.array([index[(f, i // 10, j // 10)] for f, i, j in cell])
     for level, name in enumerate(("fine", "coarse", "planet")):
-        np.add.at(rgb[name], owner, e["cell_flux"][:, level, :])
-    # The local level has no rows in the emission table: the same sum (area x radiance of the key) from its batches.
+        np.add.at(rows[name], owner, e["cell_flux"][:, level, :])
+    centre_of_planet = np.array(manifest["frames"]["world"]["planet_centre"])
     local_keys = {}
-    for key in manifest["levels"]["local"]:
-        entry = manifest["batches"][key]
-        slots = entry["materials"]
-        emitting = [k in radiance for k in slots]
-        if not any(emitting):
-            continue
-        material, area, centre = polygons(entry)
-        chosen = np.flatnonzero(np.array(emitting)[material])
-        if not len(chosen):
-            continue
-        light = area[chosen, None] * np.array([radiance[slots[m]] for m in material[chosen]])
-        cells = city_package.nearest_cells(city_package.globe._unit(centre[chosen] - np.array(manifest["frames"]["world"]["planet_centre"])))
-        rows = np.array([index[(f, i // 10, j // 10)] for f, i, j in cells.astype(np.int64)])
-        np.add.at(rgb["local"], rows, light)
-        local_keys[key] = light.sum(0).tolist()
-    # Far lights: the orbital image summed over the pixels whose nearest cell is in the patch window.
-    orbital = read(manifest["far"]["orbital"] if "orbital" in manifest["far"] else manifest["far"]["files"]["orbital"])
-    image = next(iter(orbital.values()))
+    for name in ("fine", "coarse", "planet", "local"):
+        for key in manifest["levels"][name]:
+            entry = manifest["batches"][key]
+            slots = entry["materials"]
+            emitting = [k in radiance for k in slots]
+            if not any(emitting):
+                continue
+            material, area, centre = polygons(entry)
+            chosen = np.flatnonzero(np.array(emitting)[material])
+            if not len(chosen):
+                continue
+            light = area[chosen, None] * np.array([radiance[slots[m]] for m in material[chosen]])
+            cells = city_package.nearest_cells(city_package.globe._unit(centre[chosen] - centre_of_planet))
+            owners = np.array([index[(f, i // 10, j // 10)] for f, i, j in cells.astype(np.int64)])
+            np.add.at(rgb[name], owners, light)
+            if name == "local":
+                local_keys[key] = light.sum(0).tolist()
+    # Far lights: the orbital image over the pixels whose nearest cell is in the patch window. An image in mean
+    # radiance (its manifest entry names the unit) counts each pixel x its area on the sphere: flux, as the geometry.
+    entry = manifest["far"]["orbital"] if "orbital" in manifest["far"] else manifest["far"]["files"]["orbital"]
+    image = next(iter(read(entry).values()))
     pixel = city_package.footprints(image).reshape(-1, 3).astype(np.int64)
     owner = np.array([index[(f, i // 10, j // 10)] for f, i, j in pixel])
-    np.add.at(rgb["far"], owner, image[:, :, :3].reshape(-1, 3).astype(np.float64))
-    return patches, rgb, local_keys
+    weight = np.ones(image.shape[:2])
+    absolute = "mean radiance" in entry.get("unit", "")
+    if absolute:
+        weight = np.broadcast_to(city_package.beacons.pixel_area(image.shape)[:, None], image.shape[:2])
+    np.add.at(rgb["far"], owner, (image[:, :, :3].astype(np.float64) * weight[..., None]).reshape(-1, 3))
+    return patches, rgb, local_keys, rows, absolute
 
 
 def families(emission_entry):
@@ -143,16 +154,24 @@ def ratio(a, b):
     return np.where(b > 0, a / np.where(b > 0, b, 1), np.where(a > 0, np.inf, 1.))
 
 
-def flux_report(patches, rgb, local_keys):
+def flux_report(patches, rgb, local_keys, row_rgb, absolute):
     y = {k: v @ LUMA for k, v in rgb.items()}
     near = y["planet"] + y["fine"] + y["local"]
     mid = y["planet"] + y["coarse"] + y["local"]
-    geo_share = mid / mid.sum()
-    far_share = y["far"] / y["far"].sum()
+    if absolute:
+        far = ("far / mid (orbital image against planet + coarse + local, flux)", ratio(y["far"], mid))
+    else:
+        far = ("far share / mid share (orbital image against planet + coarse + local)",
+               ratio(y["far"] / y["far"].sum(), mid / mid.sum()))
+    by_row = {k: v @ LUMA for k, v in row_rgb.items()}
+    row_near, row_mid = by_row["planet"] + by_row["fine"] + y["local"], by_row["planet"] + by_row["coarse"] + y["local"]
     pairs = {
         "coarse / fine": ratio(y["coarse"], y["fine"]),
         "mid / near (planet + coarse + local) / (planet + fine + local)": ratio(mid, near),
-        "far share / mid share (orbital image against planet + coarse + local)": ratio(far_share, geo_share),
+        far[0]: far[1],
+        "rows: coarse / fine": ratio(by_row["coarse"], by_row["fine"]),
+        "rows: mid / near": ratio(row_mid, row_near),
+        "rows: far share / mid share": ratio(y["far"] / y["far"].sum(), row_mid / row_mid.sum()),
     }
     rows = []
     for n, p in enumerate(patches):
@@ -168,7 +187,9 @@ def flux_report(patches, rgb, local_keys):
                              p05=float(np.percentile(r[live], 5)), p95=float(np.percentile(r[live], 95)),
                              total=float(y[name.split(" / ")[0].split()[0]].sum()) if name == "coarse / fine" else None)
     totals = {k: float(v.sum()) for k, v in y.items()}
-    return dict(bar=BAR_FLUX, unit="m2 x radiance, luminance of linear RGB (Rec. 709 weights); far: sum of orbital RGB",
+    return dict(bar=BAR_FLUX, unit="m2 x radiance, luminance of linear RGB (Rec. 709 weights), each polygon in the district "
+                "of its nearest cell; far: sum of orbital RGB (x pixel area when the image is in mean radiance); "
+                "rows: the cell sums of the emission table",
                 totals=totals, total_ratio={"coarse / fine": totals["coarse"] / totals["fine"],
                                             "mid / near": float(mid.sum() / near.sum())},
                 summary=summary, local_batches=local_keys, districts=rows)
@@ -341,8 +362,8 @@ def main():
     PACKAGE = args.package
     manifest = json.loads((PACKAGE / "manifest.json").read_text())
     path = json.loads(args.path.read_text())
-    patches, rgb, local_keys = flux_table(manifest, manifest["lights"]["emission"])
-    flux = flux_report(patches, rgb, local_keys)
+    patches, rgb, local_keys, rows, absolute = flux_table(manifest, manifest["lights"]["emission"])
+    flux = flux_report(patches, rgb, local_keys, rows, absolute)
     flux["families"] = families(manifest["lights"]["emission"])
     track = track_report(manifest, path)
     switch = switch_report(manifest, path, flux)

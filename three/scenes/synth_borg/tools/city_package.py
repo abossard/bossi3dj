@@ -999,11 +999,11 @@ class FarObject:
         out[...] = np.asarray(source).reshape(out.shape)
 
 
-def far_lights(pkg, items, raw, points, devices, limit=.018):
-    """beacons.py:51-102 and build.py:236-242, over package batches instead of scene objects."""
-    original = raw
+def far_lights(pkg, items, raw, points, devices):
+    """beacons.radiance, beacons.network and the bounce sources of beacons.collect (beacons.py, build.py:236-242), over
+    package batches instead of scene objects. The far image: RGB is mean radiance of the ground, A the network exposure."""
     width = 2048
-    grid = np.zeros((width // 2, width, 3), np.float32)
+    grid = np.zeros((width // 2, width, 3))
     bounce = irradiance.sources()
     for item in items:
         name = item["name"]
@@ -1024,41 +1024,30 @@ def far_lights(pkg, items, raw, points, devices, limit=.018):
                 lookup[i, 3] = beacons.WINDOW[key]
         if not lookup.any():
             continue
+        radiance = np.array([LAMP[k] if k in LAMP else (beacons.WINDOW.get(k, 0.),) * 3 for k in item["keys"]], np.float64)
         ids = item["index"].astype(np.int32)
         selected = (lookup.max(axis=1)[ids] > 0)
         centre, area = item["centre"], item["area"]
         energy = lookup[ids[selected]]
-        scale = np.where(energy[:, 3] > 0, 137., 8.)
-        gain = np.minimum(1.14, area[selected] / scale ** 2)
         if not name.startswith(("Borg.Midrise.", "Borg.Upper.", "Borg.Motorway.", "Borg.Globe.", "Borg.Terraces.",
                                 "Borg.Landings.", "Borg.Rim")):
             irradiance.emit(bounce, centre[selected], item["normal"][selected], energy, area[selected])
-        beacons._splat(grid, centre[selected], energy * gain[:, None])
-    h, w = grid.shape[:2]
-    if raw.shape[1] < w:
-        raw = raw.repeat(w // raw.shape[1], 0).repeat(w // raw.shape[1], 1)
-    sample = raw.reshape(h, raw.shape[0] // h, w, raw.shape[1] // w, 4).mean((1, 3))
-    supply = sample[..., 0] + sample[..., 1]
-    trunk = beacons.blur(supply, 2)
-    hubs = beacons.blur(supply, 4)
-    peak = grid.max(2)
-    light = np.minimum(1., grid / (peak[..., None] + .055))
-    exposure = .015 + .38 * np.clip(hubs * 1.6, 0, 1) + .50 * np.clip(trunk * 1.7, 0, 1)
-    exposure += .114 * np.sqrt(np.minimum(1., supply))
-    scatter = beacons.blur(peak, 3)
-    light *= np.clip(1.28 / (.72 + scatter[..., None]), .26, 1.25)
-    lit = np.minimum(1., light * exposure[..., None])
-    orbital = np.ones((*grid.shape[:2], 4), np.float32)
-    orbital[:, :, :3] = beacons.expose(lit, limit) if limit is not None else lit
+        beacons._add(grid, beacons._direction(centre[selected].astype(np.float64))[0],
+                     radiance[ids[selected]] * area[selected, None])
+    orbital = np.empty((*grid.shape[:2], 4), np.float32)
+    orbital[:, :, :3] = grid / beacons.pixel_area(grid.shape)[:, None, None]
+    orbital[:, :, 3] = beacons.network(raw, grid.shape[:2])
     watts = np.array([np.array(rgb) * energy for _, rgb, energy, _ in devices])
     check_grid = bounce.copy()
     solved = irradiance.solve(bounce, points, watts)
-    # The copy check: beacons.collect itself, on the same objects in the same order.
+    # The copy check: beacons itself, on the same objects in the same order.
     scene = types.SimpleNamespace(objects=[FarObject(item) for item in items])
     reference_bounce = irradiance.sources()
-    reference = beacons.collect(scene, LAMP, width, original, bounce=reference_bounce)
-    pkg.check("far lights: plain loop equals beacons.collect on the same batches (orbital image and bounce sources)",
-              np.array_equal(reference, orbital) and np.array_equal(reference_bounce, check_grid), len(items))
+    beacons.collect(scene, LAMP, width, raw, bounce=reference_bounce)
+    reference = beacons.radiance(scene, LAMP, width)
+    pkg.check("far lights: plain loop equals beacons.radiance (orbital image) and beacons.collect (bounce sources) "
+              "on the same batches", np.array_equal(reference, orbital[:, :, :3]) and
+              np.array_equal(reference_bounce, check_grid), len(items))
     return orbital, solved
 
 
@@ -1126,7 +1115,7 @@ def emission_file(pkg, orbital):
     pixel_cells = footprints(orbital)
     windows = np.array([pkg.batches[k]["address"] for k in pkg.planet_keys], np.int64)
     flat_cells = pixel_cells.reshape(-1, 3).astype(np.int64)
-    rgb = orbital[:, :, :3].reshape(-1, 3).astype(np.float64)
+    rgb = (orbital[:, :, :3].astype(np.float64) * beacons.pixel_area(orbital.shape)[:, None, None]).reshape(-1, 3)
     sums = np.zeros((len(windows), 3))
     count = np.zeros(len(windows), np.uint32)
     for n, (face, i0, j0, i1, j1) in enumerate(windows):
@@ -1140,7 +1129,7 @@ def emission_file(pkg, orbital):
         ("row_cell", cells, "face, i, j"), ("id_text", text([r[1] for r in rows]), "UTF-8"),
         ("cell", cell_xyz, "face, i, j"), ("cell_area", cell_area, "m2 for each level"),
         ("cell_flux", cell_flux, "m2 x radiance for each level and channel"),
-        ("footprint_sum", sums, "sum of orbital RGB"), ("footprint_pixels", count, "pixels")])
+        ("footprint_sum", sums, "m2 x radiance: orbital RGB x pixel area"), ("footprint_pixels", count, "pixels")])
     entry.update(levels=levels, keys=keys, footprint_batches=pkg.planet_keys,
                  radiance={k: list(LAMP[k]) if k in LAMP else [WINDOW_WEIGHT[k]] * 3 for k in keys})
     pkg.family("emission", rows=len(rows), cells=len(unique))
@@ -1279,7 +1268,10 @@ def main():
     orbital, bounce = step("far lights", far_lights, pkg, order, raw, points, devices)
     far = dict(orbital=pkg.w.bin("far/orbital.bin", [("pixels", orbital, "linear, Non-Color")]),
                bounce=pkg.w.bin("far/bounce.bin", [("pixels", bounce, "linear, Non-Color")]))
-    far["orbital"].update(blender_image="Borg.Beacons", blender_bits=8, made_by="beacons.collect rule over the package")
+    far["orbital"].update(blender_image=None, blender_bits=None,
+                          made_by="beacons.radiance (RGB) and beacons.network (A) over the package",
+                          unit="RGB: mean radiance of the ground (m2 x radiance / m2), linear; A: network exposure, "
+                               "no unit")
     far["bounce"].update(blender_image="Borg.Bounce", blender_bits=8, made_by="irradiance.solve")
     light_entries["emission"] = step("emission", emission_file, pkg, orbital)
     del pkg.far_items
