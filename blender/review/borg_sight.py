@@ -91,7 +91,7 @@ class Survey:
         graph = bpy.context.evaluated_depsgraph_get()
         self.obstacles = []
         fixed = {"Street", "High city", "Upper city", "Roof streets", "Access", "Platforms", "Arcade",
-                 "Freight loop", "Night Exchange", "Vaults", "Night"}
+                 "Freight loop", "Night Exchange", "Vaults", "Night", "Promenade"}
         surfaces = {}
         for obj in scene.objects:
             label = obj.name.removeprefix("Borg.")
@@ -218,3 +218,231 @@ def highlights(scene, folder):
         result[name]=dict(area=round(len(rows)/neutral.size,5),surfaces=ids.most_common(6),deck=angles.most_common(4))
     (folder/"highlights.json").write_text(json.dumps(result,indent=2)+"\n")
     return result
+
+
+def _exchange_subjects(mesh):
+    from synth_borg import exchange as station
+
+    def keys(points, loops, starts):
+        count = np.diff(starts, append=len(loops))
+        means = np.add.reduceat(points[loops], starts, axis=0) / count[:, None]
+        return map(tuple, np.column_stack((np.rint(means * 1000).astype(int), count)))
+
+    reference = {}
+    for name, build in (("decks", station._decks), ("tower", station._drum),
+                        ("platform", station._platform), ("canopy", station._canopy)):
+        model = station._Exchange()
+        build(model)
+        points = lift(np.array(model.vertices, dtype=float)).astype(np.float32).astype(float)
+        starts = np.cumsum([0, *map(len, model.faces[:-1])])
+        reference.update(dict.fromkeys(keys(points, np.concatenate(model.faces), starts), name))
+
+    points = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    loops = np.empty(len(mesh.loops), dtype=np.int32)
+    starts = np.empty(len(mesh.polygons), dtype=np.int32)
+    mesh.vertices.foreach_get("co", points)
+    mesh.loops.foreach_get("vertex_index", loops)
+    mesh.polygons.foreach_get("loop_start", starts)
+    points = points.reshape(-1, 3).astype(float)
+    labels = np.array([reference.get(k, "other") for k in keys(points, loops, starts)])
+    mesh.calc_loop_triangles()
+    triangles = np.empty(3 * len(mesh.loop_triangles), dtype=np.int32)
+    polygons = np.empty(len(mesh.loop_triangles), dtype=np.int32)
+    mesh.loop_triangles.foreach_get("vertices", triangles)
+    mesh.loop_triangles.foreach_get("polygon_index", polygons)
+    groups = {}
+    counts = {}
+    for name in ("tower", "decks", "platform", "canopy"):
+        count = np.count_nonzero(labels == name)
+        expected = sum(v == name for v in reference.values())
+        if count < expected * .9:
+            raise ValueError(f"Night Exchange {name} mesh matches only {count}/{expected} original faces")
+        subset = triangles.reshape(-1, 3)[labels[polygons] == name]
+        ids, remap = np.unique(subset, return_inverse=True)
+        vertices = points[ids]
+        tree = BVHTree.FromPolygons(vertices.tolist(), remap.reshape(-1, 3).tolist(), all_triangles=True)
+        groups[name] = tree, vertices
+        counts[name] = int(count)
+    return labels, groups, counts
+
+
+def _exchange_pose(name, t):
+    from math import cos, radians, sin
+    from synth_borg.camera import shot
+    from synth_borg.exchange import CENTRE as centre
+    from synth_borg.fabric import project
+    from synth_borg.traffic import make_stops
+    from synth_borg.wards import EXCHANGE, wards
+
+    if name == "existing":
+        return shot(3, t, None, {})
+    market = wards()[EXCHANGE].lid
+    platform = make_stops()["stop:night_exchange"]
+    # Angle from the station front, sweep, radius in local blocks, height above berth, lens.
+    angle, sweep, radius, rise, lens = {
+        "west-street": (-71, 12, 1.28, .30, 22), "east-street": (69, 14, 1.24, .32, 22),
+        "west-ring": (-89, 13, .74, .50, 15), "east-ring": (89, 13, .76, .47, 16),
+        "platform-front": (0, 23, .72, .16, 14),
+        "front-street": (-47, 16, 1.13, .15, 19),
+        "west-bay": (-58,8,.68,.13,15), "east-bay": (58,8,.68,.13,15),
+        "upper-west": (-67,9,.68,.33,15), "upper-east": (66,9,.68,.33,15),
+        "northwest": (-42,8,.69,.14,15), "northeast": (42,8,.69,.14,15),
+        "doors": (-23,6,.62,.12,14), "port": (28,7,.60,.09,14),
+        "axis": (0,6,.575,.12,14),
+        "corner": (-54,8,.76,.07,16),
+        "cargo": (-113,9,.605,.31,14), "service": (125,8,.72,.28,15),
+    }[name]
+    cx, cy = centre
+    scale = hypot(market.x - cx, market.y - cy)
+    phase = t * .084
+    azimuth = radians(angle + sweep * sin(phase))
+    dist = scale * radius * (1 + .045 * cos(phase))
+    eye = project(cx + dist * sin(azimuth), cy + dist * cos(azimuth),
+                  platform.h + rise * (market.top - platform.h))
+    aim = project(cx, cy + .19 * (platform.y - cy), .53 * market.top)
+    return eye, aim, lens, 0.
+
+
+def exchange(scene):
+    """Compare the projected, unobstructed area of four parts of Night Exchange."""
+    from collections import Counter
+    from mathutils import Euler, Vector
+    from time import perf_counter
+
+    start = perf_counter()
+    graph = bpy.context.evaluated_depsgraph_get()
+    station = scene.objects["Borg.Night Exchange"].evaluated_get(graph)
+    if not np.allclose(station.matrix_world, np.eye(4)):
+        raise ValueError("Expected baked world coordinates for Night Exchange")
+    labels, groups, matched = _exchange_subjects(station.data)
+    names = ("existing", "west-street", "east-street", "west-ring", "east-ring", "platform-front", "front-street",
+             "west-bay","east-bay","upper-west","upper-east","northwest","northeast","doors","port","axis",
+             "corner","cargo","service")
+    times = np.linspace(0., 150., 32)
+    poses = {name: [_exchange_pose(name, float(t)) for t in times] for name in names}
+    corridor = np.vstack([*[p[0] for path in poses.values() for p in path],
+                          *[verts for _, verts in groups.values()]])
+    bounds = corridor.min(axis=0) - 1, corridor.max(axis=0) + 1
+    fixed = {"Street", "High city", "Upper city", "Roof streets", "Access", "Platforms", "Arcade",
+             "Freight loop", "Night Exchange", "Vaults", "Night", "Promenade"}
+    obstacles = []
+    for obj in scene.objects:
+        label = obj.name.removeprefix("Borg.")
+        if (obj.hide_render or obj.type != "MESH" or
+                (label not in fixed and not label.startswith(("District.", "Promenade", "Lift")))):
+            continue
+        evaluated = obj.evaluated_get(graph)
+        matrix = np.asarray(evaluated.matrix_world)
+        box = np.asarray(evaluated.bound_box) @ matrix[:3, :3].T + matrix[:3, 3]
+        low, high = box.min(axis=0), box.max(axis=0)
+        if (high < bounds[0]).any() or (low > bounds[1]).any():
+            continue
+        if np.allclose(matrix, np.eye(4)):
+            tree = BVHTree.FromObject(obj, graph)
+        else:
+            world = [evaluated.matrix_world @ v.co for v in evaluated.data.vertices]
+            tree = BVHTree.FromPolygons(world, [p.vertices[:] for p in evaluated.data.polygons])
+        obstacles.append((label, tree, low, high))
+
+    camera = scene.camera.data
+    frame = np.asarray(camera.view_frame(scene=scene))
+    frame = frame[:, :2] / -frame[:, 2, None] * camera.lens
+    cell = (np.arange(14) + .5) / 14
+    grid = np.stack(np.meshgrid(cell, cell), axis=-1).reshape(-1, 2)
+    result = {}
+    for name, path in poses.items():
+        rows = []
+        for eye, aim, lens, roll in path:
+            turn = (Vector(aim) - Vector(eye)).to_track_quat("-Z", "Y") @ Euler((0., 0., roll)).to_quaternion()
+            rotation = np.asarray(turn.to_matrix())
+            eye = np.asarray(eye)
+            view_low, view_high = frame.min(axis=0) / lens, frame.max(axis=0) / lens
+            area = np.prod(view_high - view_low)
+            metrics = {}
+            for part, (subject, vertices) in groups.items():
+                view = (vertices - eye) @ rotation
+                if view[:, 2].max() >= -.01:
+                    raise ValueError(f"{name} camera crosses the {part} projection")
+                uv = view[:, :2] / -view[:, 2, None]
+                lo, hi = uv.min(axis=0), uv.max(axis=0)
+                uv = lo + grid * (hi - lo)
+                rays = np.column_stack((uv, -np.ones(len(uv)))) @ rotation.T
+                rays /= np.linalg.norm(rays, axis=1)[:, None]
+                depth_scale = np.sqrt(1 + np.sum(uv**2, axis=1))
+                # Match Display.frame, including when the on-air camera is currently in orbit.
+                altitude = np.linalg.norm(eye - CENTRE) + CENTRE[2]
+                near = max(.25, min(400., (altitude - 700) * .014)) * depth_scale
+                far = camera.clip_end * depth_scale
+                inside = ((uv >= view_low) & (uv <= view_high)).all(axis=1)
+                distances = [subject.ray_cast(eye, ray)[3] for ray in rays]
+                depth = np.array(distances, dtype=float)
+                hits = np.isfinite(depth)
+                active = hits & inside & (depth >= near) & (depth <= far)
+                causes = Counter()
+                if (hits & ~active).any():
+                    causes["outside frame"] = int(np.count_nonzero(hits & ~active))
+                ix = np.flatnonzero(active)
+                origins = eye + near[ix, None] * rays[ix]
+                limits = depth[ix] - near[ix] - .025
+                first = ["visible"] * len(ix)
+                for label, tree, lower, upper in obstacles:
+                    ends = origins + rays[ix] * limits[:, None]
+                    overlap = ((np.maximum(origins, ends) >= lower) & (np.minimum(origins, ends) <= upper)).all(axis=1)
+                    for j in np.flatnonzero(overlap):
+                        _, _, face, d = tree.ray_cast(origins[j], rays[ix[j]], limits[j])
+                        if face is None:
+                            continue
+                        if label == "Night Exchange":
+                            first[j] = "visible" if labels[face] == part else f"{label}/{labels[face]}"
+                        else:
+                            first[j] = label
+                        limits[j] = d
+                causes.update(first)
+                total = sum(causes.values())
+                if not total:
+                    raise ValueError(f"No projected samples hit {name}/{part}")
+                visible = causes.pop("visible", 0)
+                metrics[part] = dict(visible_pct=round(100 * visible / total, 1),
+                        frame_pct=round(100 * visible / len(grid) * np.prod(hi - lo) / area, 3),
+                        blocked_pct={key:round(100 * count / total, 1) for key, count in causes.most_common()},
+                        samples=total)
+            rows.append(metrics)
+        # Reward broad views. A canopy can identify the station while hiding the boarding edge.
+        def score(row):
+            def coverage(part, area):
+                return row[part]["visible_pct"] * min(1., row[part]["frame_pct"] / area)
+            building = min(coverage("tower", 3.), coverage("decks", 2.))
+            station = .8 * coverage("platform", .1) + .2 * coverage("canopy", .2)
+            return 2 * building * station / max(.01, building + station)
+
+        blocked = []
+        for i, (a, b) in enumerate(zip(path, path[1:])):
+            p, q = np.array(a[0]), np.array(b[0])
+            length = np.linalg.norm(q - p)
+            for label, tree, lower, upper in obstacles:
+                if (np.maximum(p, q) < lower).any() or (np.minimum(p, q) > upper).any():
+                    continue
+                if length > 0 and tree.ray_cast(p, (q - p) / length, length)[2] is not None:
+                    blocked.append([i, label])
+        scores = [score(row) for row in rows]
+        clear_view = np.array([min(row[p]["visible_pct"] for p in ("tower", "decks")) >= 50
+                               and row["platform"]["visible_pct"] >= 10 for row in rows])
+        ends = np.flatnonzero(np.diff(clear_view.astype(int), prepend=0, append=0)).reshape(-1, 2)
+        longest = max((times[b-1] - times[a] for a, b in ends), default=0.)
+        blockers = {}
+        for part in groups:
+            causes = Counter()
+            for row in rows:
+                causes.update(row[part]["blocked_pct"])
+            blockers[part] = {reason:round(total / len(rows), 1) for reason, total in causes.most_common(3)}
+        result[name] = dict(p10_score=round(float(np.percentile(scores, 10)), 1),
+                            min_score=round(min(scores), 1), median_score=round(float(np.median(scores)), 1),
+                            p10_visible_pct={part:round(float(np.percentile([r[part]["visible_pct"]
+                                for r in rows], 10)), 1) for part in groups},
+                            longest_clear_s=round(float(longest), 1), blockers_pct=blockers,
+                            camera_crossings=blocked, rows=rows)
+    clear = [name for name in names[1:] if not result[name]["camera_crossings"] and result[name]["median_score"] > 0]
+    best = max(clear, key=lambda n: (result[n]["p10_score"], result[n]["min_score"],
+               result[n]["median_score"]), default=None)
+    return dict(best=best, times_s=times.tolist(), arcs=result, matched_faces=matched,
+                seconds=round(perf_counter() - start, 2))

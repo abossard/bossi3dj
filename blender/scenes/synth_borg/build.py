@@ -13,7 +13,7 @@ sys.path.insert(0,str(HERE.parent))
 from synth_borg.architecture import Batch,static_batches
 from synth_borg.neighbourhood import SLOTS,fill,network
 from synth_borg import globe,midrise,motorway,precinct,substrate
-from synth_borg.exchange import QUEUE,commuter
+from synth_borg.exchange import QUEUE,commuter,lift_cabin
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
 from synth_borg.lighting import install
@@ -63,7 +63,7 @@ def data(name,batch,mats,curve=True):
     if vehicle:
         for key,point in lamp_mounts(batch.v,batch.f,batch.m).items():
             mesh[key]=point
-    if vehicle or name.startswith("Traveller.") or name in ("Exchange","Arcade","Vaults","High city","Roof streets","Upper city","Platforms","Freight loop") or name.startswith("District."):
+    if vehicle or name.startswith("Traveller.") or name in ("Exchange","Arcade","Vaults","High city","Roof streets","Upper city","Promenade","Platforms","Freight loop") or name.startswith("District."):
         smooth=np.fromiter((key in SHELL and len(face)==4 for key,face in zip(batch.m,batch.f)),dtype=bool)
         mesh.polygons.foreach_set("use_smooth",smooth)
         mesh.set_sharp_from_angle(angle=math.radians(48 if vehicle else 38))
@@ -231,6 +231,16 @@ def make(width=4096):
         obj=add(target,name,data(label,b,mats))
         if label=="Exchange":obj["entity"]="landmark:exchange"
     del batches
+    b=Batch()
+    b.mesh(*lift_cabin())
+    cabin=data("Lift cage",b,mats,False)
+    for i in range(2):
+        lift=add(items["Stations"],f"Lift cage.{i}",cabin)
+        lift["entity"]=f"lift:{i}"
+    b=Batch()
+    b.mesh(*commuter(4))
+    guest=add(items["Stations"],"Visitor",data("Traveller.transfer",b,mats,False))
+    guest["entity"]="passenger:exchange"
     for i in range(len(QUEUE)):
         b=Batch()
         b.mesh(*commuter(i))

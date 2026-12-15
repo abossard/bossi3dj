@@ -9,9 +9,21 @@ from .wards import BLOCK,HEIGHTS,crossings,forums,wards
 def entrance(b,x,y,z,r,trim):
     back=y-r*.58
     front=y-r
-    b.drum("tower",x,y,z-.69,r*.566,10.49,36,.98)
-    b.box("black",x,back,z-.36,21.,5.8,9.7,cut=.24)
-    for i in range(-2,3):
+    b.drum("tower",x,y,z-.69,r*.58-7.8,10.49,36,.98)
+    for side in (-1,1):
+        b.box("black",x+side*6.18,back+1.9,z-.36,8.64,9.6,9.7,cut=.08)
+        b.box("brass",x+side*1.91,back-3.14,z-.41,.19,.65,6.71)
+        b.box("bay",x+side*1.87,back-3.49,z+.11,.098,.095,5.66)
+    b.box("metal",x,back-3.,z+6.28,5.2,.94,1.44,cut=.22)
+    b.box("cabin",x,back-3.29,z+6.23,3.69,.61,.32)
+    b.box("panel",x,back+6.61,z-.42,6.81,1.67,9.8)
+    b.box("iron",x,back+2.,z+5.39,4.83,8.57,.55)
+    b.box("cabin",x,back+1.,z+5.21,1.94,5.7,.32)
+    for i in range(-6,7):
+        rise=2.1+1.24*cos(i*.69)
+        b.box("brass",x+.234*i,back+5.8,z+1.14,.188,.21,rise+.14)
+        b.box("bay" if i%3 else "service",x+.234*i,back+5.68,z+1.21,.098,.091,rise)
+    for i in (-2,-1,1,2):
         u=x+i*3.57
         b.box("glass",u,back-3,z+.07,3.43,.41,6.76)
         b.box("brass",u+1.68,back-3.23,z-.08,.26,.49,6.9)
@@ -31,7 +43,7 @@ def entrance(b,x,y,z,r,trim):
 
 
 def crown(b,x,y,z,r,height,seed,public=False):
-    rings=48 if hypot(x,y)<900 else 24
+    rings=72 if r>100 else 48 if hypot(x,y)<900 else 24
     trim=("brass","metal","edge")[seed%3]
     lamp=("bay","cyan","service")[seed%3]
     if public:entrance(b,x,y,z,r,trim)
@@ -50,6 +62,14 @@ def crown(b,x,y,z,r,height,seed,public=False):
     for i,((za,wa),(zb,wb)) in enumerate(zip(profile,profile[1:])):
         skin=trim if i in (0,2,4,10,12) else "tower" if i==3 else "hull" if i%3 else "metal"
         b.drum(skin,x,y,z+10.53+lift*za,r*wa,(zb-za)*lift+.012,rings,wb/wa,"roof")
+        if r>100:
+            for k in range(0,rings,3):
+                t=tau*k/rings
+                u,v=cos(t)*r,sin(t)*r
+                a=x+u*wa,y+v*wa,z+10.53+lift*za
+                end=x+u*wb,y+v*wb,z+10.53+lift*zb
+                b.beam(trim,a,end,1.62 if k%2 else 2.43)
+                if i in (3,9) and k%2==0:b.beam(lamp,a,end,2.59)
     b.drum("glass",x,y,z+height-.27,r*.13,.74,rings,.81,lamp)
 
 
@@ -94,7 +114,7 @@ def bank(b,ward):
     b.box(tone,x,y,foot,base.width,base.depth,h,cut=curve,taper=.965)
     lip=lid.top-lid.bottom
     b.box("iron",x,y,lid.bottom, lid.width,lid.depth,lip-1.7,cut=curve*.39,roof="deck")
-    n=5 if near else 3
+    n=11 if ward.key==(0,0,0) else 5 if near else 3
     w,d=lid.width/n,lid.depth/n
     for a in range(n):
         for c in range(n):
@@ -187,7 +207,23 @@ def forum(b,key):
     for level,(radius,h) in enumerate(((196,27),(183,34),(169,39))):
         b.drum("industrial" if level==0 else "tower",x,y,z+h,radius,5.16,64,1.026,"deck")
         b.drum(mat,x,y,z+h+4.3,radius*1.048,3.4,64,.99,"roof")
-    crown(b,x,y,z+46.36,r,rise,i+j*7)
+    crown(b,x,y,z+46.36,r,rise,i+j*7,True)
+    for n in range(8):
+        v=y-204+n*10
+        b.box("industrial",x,v,z+40,64-n*2.,10.04,7.04,roof="express")
+        for side in (-1,1):
+            u=x+side*(30.-n)
+            b.box(mat,u,v,z+44.6,1.47,11.1,3.52)
+            b.box("service" if side<0 else tint,u,v,z+48.,.63,7.62,.46)
+    for side in (-1,1):
+        b.beam("iron",(x+21*side,y-171,z+31.2),(x+21*side,y-208,z+43),6.32)
+        b.box("hull",x+side*24,y-186,z+46,3.17,8.21,19.,cut=.51,taper=.44)
+        b.box("bay",x+side*23.4,y-186,z+63,1.81,3.39,.63)
+    for k in range(12):
+        t=(k+.5)*tau/12
+        u,v=x+171*cos(t),y+171*sin(t)
+        b.box("metal",u,v,z+39.1,6.,17.,9.3,t,cut=.17)
+        b.box("service" if k%2 else "bay",u,v,z+47,3.4,13.1,1.75,t)
     for k in range(64):
         t=tau*k/64
         px,py=x+192*cos(t),y+192*sin(t)

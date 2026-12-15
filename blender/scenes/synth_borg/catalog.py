@@ -12,12 +12,14 @@ from .section import FOUNDATION, spans, towers, vaults, vents
 from .high_city import _ends, _guard_levels, _profile, stacks
 from .wards import USES, crossings, neighbours, wards
 from .relief import galleries,sites,stock
+from .transfer import GROUND,MARKET,LIFTS,START
 
 
 ROOT = "planet:synth_borg"
 LANDMARK = "landmark:exchange"
 EFFECTS = ("particles", "impact", "shot", "explosion")
 EVENTS = {
+    "transfer": ("vehicle","phase"),
     "arrival": ("stop", "boarded", "unloaded", "load", "departure_at", "payload_kg", "mass_kg"),
     "boarding": ("vehicle", "stop", "boarded", "unloaded", "load"),
     "departure": ("stop", "destination", "route", "load", "payload_kg", "mass_kg"),
@@ -190,6 +192,7 @@ class Catalog:
             for cell in _ends(bridge)[:2]:
                 self.crossings[towers()[cell].id].append(bridge.id)
         self.vehicles = {v.id: v for v in fabric.traffic.vehicles}
+        self.travellers=("lift:0","lift:1","passenger:exchange")
         self.stops = fabric.traffic.stops
         self._district_stops = defaultdict(list)
         self._berths = {}
@@ -214,7 +217,7 @@ class Catalog:
         return dict(version=1, landmark=LANDMARK, events=EVENTS, effects=EFFECTS,
                     counts=dict(district=len(self.areas), block=len(self.lots), landmark=1, junction=len(NODES),
                                 core=len(towers()), link=len(spans()), roof=len(self.decks), walk=len(self.links),
-                                grade=len(self.grades), landing=len(self.landings),
+                                grade=len(self.grades), landing=len(self.landings),lift=len(LIFTS),passenger=1,
                                 road=len(self.roads), lane=len(self.roads) * len(LANES), stop=len(self.stops),
                                 vehicle=len(self.vehicles)))
 
@@ -241,8 +244,25 @@ class Catalog:
                            ("planet",), (LANDMARK, sector((0, 0))), dict(radius=RADIUS, seed=WORLD))
         if key == LANDMARK:
             return _record(key, _district(0, -1), (120, -120, 0), ((44, -196, 0), (196, -44, 320)),
-                           ("landmark", "transit"), (EXCHANGE,), dict(name="Night Exchange", size=(152, 152, 320)),
+                           ("landmark", "transit"), (EXCHANGE,*self.travellers), dict(name="Night Exchange", size=(152, 152, 320)),
                            _platform())
+        if key in self.travellers:
+            trip=self.fabric.passenger
+            roof=wards()[0,0,0].lid.id
+            if key=="passenger:exchange":
+                position=trip[1] if trip else (*START,GROUND)
+                phase=trip[0] if trip else "waiting"
+                return _record(key,LANDMARK,position,_bounds(position,(.65,.65,1.8)),
+                               ("passenger",),(EXCHANGE,roof,*self.travellers[:2]),
+                               dict(phase=phase,vehicle=self.fabric.train.id if trip else None))
+            i=self.travellers.index(key)
+            z=trip[5][i] if trip else (GROUND,MARKET)[i]
+            x,y=LIFTS[i]
+            position=x,y,z
+            links=EXCHANGE,roof
+            return _record(key,LANDMARK,position,_bounds((x,y,z+1.41),(3.2,3.5,3.38)),
+                           ("lift",),links,dict(height=z,landings=(GROUND,MARKET)),
+                           (_surface(key,"cabin",position,("walk","boarding"),links),))
         if key in self.high:
             volume = self.high[key]
             if key in self.grades:
@@ -416,6 +436,10 @@ class Catalog:
                 offer(stop.id, record["local"], record["bounds"])
                 for hook in record["surfaces"]:
                     offer(hook["id"], hook["local"], hook["bounds"])
+        for key in self.travellers:
+            if key=="passenger:exchange" and self.fabric.passenger is None:continue
+            item=self.get(key)
+            offer(key,item["local"],item["bounds"])
         for key,body in self.high.items():
             if body.bottom-radius<=h<=body.top+radius and body.covers(x,y,radius):
                 offer(key,(body.x,body.y,body.top),body.bounds)

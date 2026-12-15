@@ -16,6 +16,7 @@ from .camera import Director,ease
 from .layout import plane,heading as bearing
 from .catalog import Catalog
 from .exchange import QUEUE,commuter_pose
+from .transfer import GROUND,LIFTS,MARKET,journey
 from .lighting import CLOSE,POOLS,illuminate
 from .neighbourhood import Neighbourhood,network
 
@@ -64,6 +65,9 @@ class Display:
         self.detail=[0]*len(self.fleet)
         self.people=[scene.objects["Borg.Traveller.%d"%i] for i in range(len(QUEUE))]
         self.walking=[None]*len(QUEUE)
+        self.lifts=[scene.objects[f"Borg.Lift cage.{i}"] for i in range(2)]
+        self.visitor=scene.objects["Borg.Visitor"]
+        self.waiting=False
         self.pools=[scene.objects[f"Borg.Terrace {i}"] for i in range(POOLS)]
         self.fixtures=[obj for obj in scene.objects if "junction" in obj]
         self.beams=[[scene.objects[f"Borg.{key} {i}"] for key in ("Left","Right","Brake Left","Brake Right","Drive")] for i in range(CLOSE)]
@@ -96,7 +100,7 @@ class Display:
             if train:
                 x0,y0=qx,qy
                 x1,y1=126.7+(.33 if i%2 else -.33),-30.44
-                t=age-.46-i*.21
+                t=age-(3.7 if train is f.train and f.time-f.trip_at<11 else .46)-i*.21
             else:
                 x0,y0=125.4,-55.51
                 x1,y1=qx,qy
@@ -122,6 +126,28 @@ class Display:
                 self.walking[i]=motion
         return opening
 
+    def promenade(self):
+        f=self.fabric
+        self.visitor.hide_render=self.visitor.hide_viewport=f.passenger is None
+        heights=(GROUND,MARKET)
+        if f.passenger:
+            phase,pos,yaw,covered,gait,heights=journey(f.time-f.trip_at+f.rest)
+            self.visitor.location=project(*pos)
+            self.visitor.rotation_euler.z=yaw-math.pi/2
+            if phase!="complete" or not self.waiting:
+                self.visitor.data.vertices.foreach_set("co",commuter_pose(4,covered,gait).ravel())
+                self.visitor.data.update()
+            self.waiting=phase=="complete"
+        for i,(obj,(x,y),h) in enumerate(zip(self.lifts,LIFTS,heights)):
+            foot=Vector(project(x,y,h))
+            up=(foot-Vector(CENTRE)).normalized()
+            east=(Vector(project(x+.1,y,h))-foot).normalized()
+            frame=Matrix((east,up.cross(east),up)).transposed()
+            obj.matrix_world=Matrix.Translation(foot)@frame.to_4x4()@Matrix.Diagonal((1+h/RADIUS,1+h/RADIUS,1,1))
+            light=self.scene.objects[f"Borg.Car lamp.{i}"]
+            light.location=foot+up*2.64
+            light.rotation_quaternion=up.to_track_quat("Z","Y")
+
     def observer(self):
         for area in self.window.screen.areas:
             if area.type!="VIEW_3D":continue
@@ -142,6 +168,7 @@ class Display:
         f=self.fabric
         f.advance(dt,c)
         opening=self.boarding()
+        self.promenade()
         for body,orbit,rate in zip(self.companions,((56300,12345,29400),(-41000,-6380,31500)),(.00041,-.00066)):
             p=rot(AXIS,f.time*rate,orbit)
             body.location=(p[0],p[1],p[2]-RADIUS)
@@ -160,7 +187,7 @@ class Display:
         altitude=(Vector(pos)-Vector(CENTRE)).length-RADIUS
         space=ease((altitude-1700)/5800)
         self.neighbourhood.visit(pos,altitude,complete=dt==0)
-        cam.data.clip_start=max(.25,min(400,(altitude-700)*.014))
+        cam.data.clip_start=max(.18,min(400,(altitude-3900)*.014))
         p=self.pixels
         p[:17,:17,:3]=f.current
         p[17,0,:3]=(c["level"],c["bass"],.45+c["intensity"]*1.13)

@@ -186,6 +186,7 @@ def check_links():
 
 def check_load(seed):
     runs = []
+    reference = None
     for full in (False, True):
         traffic = Traffic(seed, 1)
         traffic.close(DISRUPTION[0])
@@ -337,7 +338,7 @@ def check_catalog(seed, count):
     other = Catalog(second)
     summary = catalog.summary()
     assert summary == other.summary()
-    keys = {ROOT, LANDMARK, *catalog.lots, *catalog.areas, *catalog.roads, *catalog.stops, *catalog.vehicles, *catalog.high}
+    keys = {ROOT, LANDMARK, *catalog.lots, *catalog.areas, *catalog.roads, *catalog.stops, *catalog.vehicles, *catalog.high, *catalog.travellers}
     keys.update(sector(p) for p in first.neighbours)
     keys.update("lane:" + kind + ":" + road[5:] for kind in LANES for road in catalog.roads)
     assert len(keys) == 1 + sum(summary["counts"].values())
@@ -554,17 +555,64 @@ def check_server(seed, count):
         source.close()
 
 
+def check_transfer(seed,count):
+    from math import dist
+    from synth_borg.fabric import Fabric, EXCHANGE
+    from synth_borg.transfer import GROUND, MARKET, LIFTS, LOBBY, RIDES, TIMES, journey
+    from synth_borg.exchange import QUEUE
+    import numpy as np
+
+    for control in (0.,.47,1.):
+        f=Fabric(seed,count)
+        events=[]
+        f.subscribe("transfer",events.append)
+        arrivals=[]
+        f.subscribe("arrival",lambda event:arrivals.append(event) if event["payload"]["stop"]==EXCHANGE else None)
+        while not f.passenger and f.time<125:f.advance(.1,{"traffic":control})
+        train=f.train
+        assert train and arrivals[-1]["source"]==train.id and arrivals[-1]["payload"]["unloaded"]
+        while f.time-f.trip_at<10.5:
+            assert train.state=="dwell" and train.destination==EXCHANGE
+            f.advance(.1,{"traffic":control})
+        assert events[0]["payload"]["phase"]=="inbound"
+        print(json.dumps(dict(traffic=control,first_arrival=f.trip_at,vehicle=train.id,unloaded=arrivals[-1]["payload"]["unloaded"])))
+    positions=[]
+    phases={}
+    clear=float("inf")
+    for t in np.arange(0,TIMES[-1]+.2,1/60):
+        phase,point,angle,travel,gait,heights=journey(t)
+        phases.setdefault(phase,t)
+        if phase in ("ascent","descent"):
+            car=0 if phase=="ascent" else 1
+            assert dist(point,(*LIFTS[car],heights[car]))<1e-6 and not gait>.001
+        if phase=="inside":assert dist(point,(*LOBBY,MARKET))<1e-6
+        if t<=3.7:clear=min(clear,min(dist(point[:2],q) for q in QUEUE))
+        positions.append((*point,*heights))
+    assert list(phases)==list(RIDES) and clear>.65
+    velocity=np.diff(np.array(positions),axis=0)*60
+    speed=np.hypot(*velocity[:,:2].T).max()
+    peak=np.max(np.abs(velocity[:,3:]))
+    acceleration=np.max(np.abs(np.diff(velocity[:,3:],axis=0)*60))
+    assert speed<1.76 and peak<12 and acceleration<1.3 and abs(positions[-1][2]-GROUND)<1e-6
+    print(json.dumps(dict(phase_times=phases,queue_clearance=clear,peak_mps=speed,lift_mps=peak,
+                         lift_acceleration=acceleration,samples=len(positions),rise=MARKET-GROUND)))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--count", type=int, default=160)
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--rates", type=int, nargs="+", default=[HZ, 24, 90])
+    parser.add_argument("--transfer", action="store_true", help="Follow a passenger up to the market and back")
     parser.add_argument("--pulses", action="store_true", help="Compare five power recipients with a quiet run")
     parser.add_argument("--ride", action="store_true", help="Check the framing and motion of 16 Ride cameras")
     parser.add_argument("--catalog", action="store_true", help="Check the spatial index and Fabric with the project venv")
     parser.add_argument("--server", action="store_true", help="Check the controller on private ports with the project venv")
     args = parser.parse_args()
+    if args.transfer:
+        check_transfer(args.seed,args.count)
+        sys.exit(0)
     if args.server:
         check_server(args.seed, args.count)
         sys.exit(0)

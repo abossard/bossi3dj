@@ -5,8 +5,13 @@ from math import cos, hypot, radians, sin, sqrt, tau
 
 import numpy as np
 
+from .transfer import GROUND,LIFTS as SHAFTS,MARKET
+
 
 CENTRE = (120.0, -120.0)
+LIFTS = tuple(x for x,y in SHAFTS)
+LIFT_Y = SHAFTS[0][1]
+LANDINGS = (GROUND, MARKET)
 
 
 class _Exchange:
@@ -197,10 +202,14 @@ def _recess(exchange):
     exchange.box(120, -105.7, 112, 24, 6, 126, "panel")
     exchange.box(120, -105.1, 92, 15.6, 6, 94.5, "black")
     exchange.box(120, -91, 72.25, 68, 36, 7, "black")
-    exchange.box(120, -67, 73.25, 76, 24.0, 5, "panel")
-    exchange.box(120, -70, 87.8, 57, 20, 5.4, "edge")
-    exchange.box(120, -70, 84.9, 54, 20, 0.8, "black")
-    for x, width in ((103, 11), (116, 8), (130, 12), (139, 4)):
+    exchange.box(120, -67, 72.95, 76, 24, 4.4, "panel")
+    exchange.box(120, -71.3, 75.4, 76, 15.4, .7, "deck")
+    for a,b in ((82.,101.9), (105.7,123.5), (127.3,158.)):
+        exchange.box((a+b)/2, -60.65, 75.4, b-a, 6.1, .7, "deck")
+    exchange.box(120, -72.6, 87.8, 57, 14.8, 5.4, "edge")
+    exchange.box(120, -72.6, 84.9, 54, 14.8, 0.8, "black")
+    for x, width in ((98.7, 4), (116, 8), (132, 7), (139, 4)):
+        exchange.box(x, -64.7, 79.9, width+.6, 3.9, 9.7, "hull")
         exchange.box(x, -62.3, 80.4, width, 2.6, 2.8, "glass")
         exchange.box(x - width * 0.21, -60.92, 79.8, width * 0.24, 0.17, 0.18, "bay")
     for x, cap in ((101.8, 196), (140.4, 179)):
@@ -425,24 +434,18 @@ def _waiting(exchange, index, x, y, angle, height, seated):
 
 
 def _platform(exchange):
-    exchange.box(120, -45, 74.98, 76.0, 26.0, 1.54, "deck")
-    exchange.box(120, -32.33, 75.63, 75.7, 0.51, 0.24, "edge")
-    exchange.box(120, -33.35, 75.759, 75.6, 0.26, 0.018, "ivory")
+    for i in range(8):
+        for j in range(3):
+            exchange.box(120+(i-3.5)*9.5, -45+(j-1)*26/3, 74.98, 9.5, 26/3, 1.54, "deck")
+        exchange.box(120+(i-3.5)*75.7/8, -32.33, 75.63, 75.7/8, 0.51, 0.24, "edge")
+        exchange.box(120+(i-3.5)*75.6/8, -33.35, 75.753, 75.6/8, 0.26, 0.006, "ivory")
     for x in (85, 94, 107, 118, 128, 140, 153):
         exchange.box(x, -35.1, 75.76, 4.2, 0.12, 0.02, "amber")
         exchange.box(x, -32.19, 74.93, 3.6, 0.12, 0.23, "black")
-    for x in (85.2, 95.6, 103.8, 115.8, 125.4, 137.2, 146.2, 154.8):
+    for x in (85.2, 95.6, 115.8, 137.2, 146.2, 154.8):
         exchange.box(x, -57.46, 79.82, 3.9, 1.08, 8.15, "black")
         exchange.box(x, -56.83, 80.23, 2.7, 0.22, 4.66, "glass")
-        if x != 125.4:
-            exchange.box(x, -56.58, 77.95, 1.7, 0.26, 0.14, "service")
-    exchange.box(125.4, -56.57, 78.93, 3.55, 0.58, 5.61, "panel")
-    exchange.box(125.4, -56.21, 78.75, 2.12, 0.24, 4.72, "glass")
-    exchange.box(125.4, -55.93, 81.37, 3.25, 0.65, 0.38, "black")
-    exchange.box(125.4, -55.57, 81.39, 2.14, 0.14, 0.16, "bay")
-    for x in (124.02, 126.78):
-        exchange.box(x, -56.05, 78.47, 0.49, 0.57, 4.91, "brass")
-        exchange.box(x, -55.75, 78.58, 0.18, 0.12, 2.07, "bay")
+        exchange.box(x, -56.58, 77.95, 1.7, 0.26, 0.14, "service")
     exchange.box(139.3, -55.89, 78.34, 13.8, 1.14, 5.17, "black")
     exchange.box(139.3, -54.3, 80.9, 13.8, 3.65, 0.34, "panel")
     for x in (136.3, 140.4, 144.4):
@@ -465,11 +468,74 @@ def _platform(exchange):
         (107.03, -43.27, 1.72, 1.92, False), (118.9, -46.2, 1.64, -.48, False),
         (122.62, -51.72, 1.84, .09, True), (132.68, -36.41, 1.73, .61, False),
         (133.49, -37.12, 1.82, .83, False), (144.3, -51.72, 1.66, .18, True),
-        (136.58, -51.73, 1.72, -.16, True), (124.8, -54.08, 1.81, 2.71, False),
+        (136.58, -51.73, 1.72, -.16, True), (121.6, -54.08, 1.81, 2.71, False),
         (148.62, -45.12, 1.83, -.72, False), (149.39, -45.61, 1.67, .85, False),
     )):
         _waiting(exchange, i, x, y, direction, height, seated)
     _canopy(exchange)
+
+
+def _liftway(b, x, lamp):
+    low, high = LANDINGS
+    back = LIFT_Y - 3.12
+    for sign in (-1, 1):
+        upright = x + sign * 2.08
+        b.box(upright, LIFT_Y-1.64, 1.6, 2.24, 5.41, 4.4, "industrial")
+        b.box(upright, LIFT_Y-1.64, 137, .69, 3.43, 275, "hull")
+        b.box(x+sign*1.834, LIFT_Y-1.12, 174, .21, .64, 201, "iron")
+        b.box(x+sign*1.674, LIFT_Y-1.12, 174, .148, .31, 200.5, "metal")
+        b.tube((x+sign*1.13, back, low-1), (x+sign*1.13, back, high+4.39), .091, "metal")
+        b.tube((x+sign*1.48, back, low-1), (x+sign*1.48, back, high+4.39), .049, "brass")
+        for z in LANDINGS:
+            b.tube((upright, LIFT_Y-1.7, z-4.1), (upright, -58.55, z-.23), .27, "iron")
+            b.box(upright, -60.23, z-.48, .66, 5.11, .79, "hull")
+            b.box(x+sign*1.82, -57.61, z+1.65, .96, 4.03, 3.57, "panel")
+            b.box(x+sign*1.42, -55.64, z+1.65, .27, .42, 3.38, "brass")
+            b.box(x+sign*1.42, -55.426, z+1.71, .127, .064, 2.33, lamp)
+    for k in range(12):
+        z = low-1+18.2*k
+        b.box(x, back, z, 4.47, .49, .59, "iron")
+        if k < 11:
+            sign = (-1)**k
+            b.tube((x-1.95*sign, back, z), (x+1.95*sign, back, z+18.2), .121, "hull")
+    for z in LANDINGS:
+        b.box(x, -58.775, z-.226, 4.57, 1.75, .452, "deck")
+        b.box(x, -59.65, z-.11, 2.93, .18, .2204, "brass")
+        b.box(x, -57.51, z+3.61, 4.76, 4.2, .87, "black")
+        b.box(x, -55.41, z+3.58, 2.31, .14, .24, lamp)
+        for shift in (-.84, -.56, -.28, .28, .56, .84):
+            b.box(x+shift, -58.74, z-.0158, .04, 1.43, .032, "iron")
+    b.box(x, -57.45, low+5.86, 4.57, 3.69, 3.95, "hull")
+    b.box(x, -55.58, low+5.6, 2.14, .14, .16, lamp)
+    b.box(x, back, high+4.37, 5.24, 1.56, 1.23, "panel")
+    b.tube((x-1.7, back, high+4.39), (x+1.7, back, high+4.39), .84, "black")
+
+
+def lift_cabin():
+    """One open car in local metres. Its finished floor is z=0 and the landing faces +Y."""
+    b = _Exchange()
+    b.box(0, 0, -.17, 2.69, 3.18, .22, "hull")
+    b.box(0, 0, -.088, 2.95, 3.5, .176, "deck")
+    b.box(0, 1.693, -.068, 2.45, .114, .137, "brass")
+    b.box(0, -.046, 2.956, 3.04, 3.374, .288, "hull")
+    b.box(0, -.17, 2.811, 1.98, 1.16, .114, "black")
+    b.box(0, -.17, 2.749, 1.71, .94, .044, "cabin")
+    b.box(0, 1.634, 2.953, 1.29, .112, .093, "service")
+    for side in (-1, 1):
+        for y in (-1.52, 1.39):
+            b.box(side*1.374, y, 1.406, .155, .177, 2.93, "edge")
+            b.box(side*1.372, y, .191, .226, .23, .473, "black")
+        for z in (.22, 2.674):
+            b.box(side*1.43, -1.24, z, .154, .89, .39, "panel")
+            b.box(side*1.532, -1.12, z, .136, .29, .276, "brass")
+        b.box(side*1.414, -.068, .244, .12, 3.02, .534, "hull")
+        b.tube((side*1.36, -1.52, 1.08), (side*1.36, 1.39, 1.08), .047, "brass")
+        b.box(side*1.38, 1.481, 2.17, .093, .06, .74, "bay")
+    b.box(0, -1.51, .442, 2.8, .21, .94, "panel")
+    b.tube((-1.37, -1.51, 1.08), (1.37, -1.51, 1.08), .047, "brass")
+    b.box(1.292, 1.196, 1.304, .203, .32, .53, "black")
+    b.box(1.187, 1.196, 1.377, .023, .221, .19, "cabin")
+    return b.vertices, b.faces, b.materials
 
 
 def exchange():
@@ -480,6 +546,8 @@ def exchange():
     _recess(model)
     _plant(model)
     _platform(model)
+    for x, lamp in zip(LIFTS, ("service", "bay")):
+        _liftway(model, x, lamp)
     return model.vertices, model.faces, model.materials
 
 

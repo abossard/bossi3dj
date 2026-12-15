@@ -1,11 +1,13 @@
 """Night Exchange fixtures and vehicle lights in metres and watts."""
 from functools import lru_cache
+from math import cos,sin,tau
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
 from .fabric import node, project
+from .transfer import LIFTS,MARKET,reach,walk_point
 from .section import vaults,ceiling_lights,portals
 
 ICE=(.24,.61,1.)
@@ -78,6 +80,32 @@ def install(collection):
                   2570,7.6,.64,35,x<0 and x>-240 and side<0)
     for y in (-390,-216,-112,-71,-34,52,95,127):
         strip(f"Cutting {y}",(16,y,14),(4,y+5,0),WHITE,1470,9.4,.6,34)
+    from .wards import BLOCK,HEIGHTS,forums
+    for i,j,k in forums():
+        if i*i+j*j>25:continue
+        x,y,z=i*BLOCK,j*BLOCK,HEIGHTS[k]
+        for lamp_id in range(12):
+            t=(lamp_id+.5)*tau/12
+            u,v=cos(t),sin(t)
+            strip(f"Forum {i} {j} {lamp_id}",(x+169*u,y+169*v,z+50),
+                  (x+98*u,y+98*v,z+89),ICE if lamp_id%2 else PEARL,18500 if v<-.9 else 67300,15,4.5,183)
+        for side in (-1,1):
+            strip(f"Arrival arch {i} {j} {side}",(x+side*21.8,y-181.7,z+62.8),(x,y-150,z+47),PEARL,7250,5,2,68,True)
+        strip(f"Forum lobby {i} {j}",(x,y-111,z+55.1),(x,y-131,z+47),SODIUM,8210,16,2.42,78)
+    strip("Foyer canopy",(114,60.45,MARKET+7.39),(114,81,MARKET),PEARL,4230,14.,.54,40,True)
+    strip("Foyer door",(114,87.3,MARKET+5.99),(114,78,MARKET),SODIUM,1340,3.41,.49,18,True)
+    strip("Foyer interior",(114,92.1,MARKET+5.03),(114,93,MARKET+.3),PEARL,510,1.65,3.81,10,True)
+    for i,(x,y) in enumerate(LIFTS):
+        for t in (5,13,21,29):
+            px,py=walk_point(i,t/32)
+            strip(f"Market rail {i} {t}",(px+(2*i-1)*reach(t/32),py,MARKET+3.12),
+                  (px,py+2.6,MARKET+.76),PEARL if i else ICE,1450,1.3,.32,23,t==13)
+        lamp=light(f"Car lamp.{i}","AREA",PEARL,105.,6.,True)
+        lamp.rotation_mode="QUATERNION"
+        lamp.data.size=1.43
+        lamp["junction"]=node(x,y)
+        for z in (75.75,MARKET):
+            strip(f"Lift door {i} {z}",(x,-55.24,z+3.42),(x,-51,z+.7),PEARL,396,2.2,.3,11,True)
     for i in range(POOLS):
         lamp=light(f"Terrace {i}","AREA",PEARL,0.,54.,True)
         lamp.rotation_mode="QUATERNION"
