@@ -312,3 +312,9 @@
 - [2] A separate Codex session chose 24 unplanned views and flew them in the current Blender. It captured images at 1,440 × 810, then checked the wide views and native crops. The first review failed 18 views, passed four and requested two closer checks. No one relied on the Director's framing.
 - [2] At local x = −1,985 m a hard pavement edge crosses the picture. At −2,030 m, 14 m beyond the old boundary, the frame shows only a blue gradient and rain. The outer towers reach 4,560 m. The north polar view had 99% near-black pixels. The south polar image showed radial streaks. The rear crossing exposed enlarged light bands. A repeated pose had zero mean absolute pixel difference. This evidence does not establish a changing random seed or a break in the longitude seam.
 - [3] Replace the combination of a square street deck, scattered boxes and an enlarged atlas. Use connected spherical cells and a physical substrate in all directions. The orbital signal is a distant view of the same built environment. Avoid a design tied to one flight path. Re-run `flight=route-before` with a new output suffix and compare via `blender/review/borg_frames.py --flight`. The route, pose list, measurements and stills remain in `studio/local/synth-borg/flight`.
+
+### Sky and distant light
+
+- [4] The other worlds appear too clearly from street level. Distant street lights resemble painted bands.
+- [1 target] Use the actual viewing altitude and ray elevation to control the transmission of light from the other worlds. Reduce surface detail and contrast through longer air paths. Preserve their clearer orbital appearance.
+- [2 target] Derive the light field from the same guide runs as the actual streets. Separate the light sources from the spill. Break up the response with discrete fixtures, roughness and distance. Keep continuity of path and brightness while descending.
