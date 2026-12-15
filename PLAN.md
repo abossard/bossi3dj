@@ -21,8 +21,9 @@
 - [x] 8. Send each energy pulse to selected rooms, a street circuit, the Swarm or one vehicle. Keep other lights and all lenses steady. Give the receiving vehicle a delayed afterglow as its drive cools. [1] Five isolated circuits and three seeds passed. The single car retained its red afterglow without brightening its neighbours.
 - [x] 9. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern. [1] All 344 runs registered at 10,664 points. The 30-view descent retained the same amber bend.
 - [ ] 10. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
+- [ ] 10a. Ask an independent Codex session to fly off the planned paths. Keep its camera coordinates, screenshots and diagnoses. Use the evidence to decide whether to replace the underlying generation model.
 - [ ] 10b. Build one continuous inhabited Planet at every bearing and distance. Derive far light, mid-distance massing, close blocks, windows and a physical floor from stable world coordinates outside Night Exchange.
-- [ ] 10c. Make detail follow the actual viewer during free flight. Test unplanned routes across district edges, tile seams, the far side, both poles, altitude changes and return visits. Reject exposed low-resolution map pixels and floating structures.
+- [ ] 10c. Make detail follow the actual viewer during free flight. Test unplanned routes across district edges, tile seams, the far side, both poles, altitude changes and return visits. Reject exposed low-resolution map pixels and floating structures. Repeat the independent survey on a route withheld from development.
 - [ ] 11. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors. Reserve actual service stacks for exhaust.
 - [ ] 12. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky. Connect steam outlets to the service ducts and drains.
 - [ ] 13. Shape hulls, glass, rails and architectural edges with curved profiles, selective bevels and shared detail levels.
@@ -39,7 +40,7 @@
 - [ ] 23. Compare Street, tunnel, Platform, Ride, Swarm, high city and orbit with the original mood shots. Capture Blender and Magic. Measure timing separately. Produce an additional high-quality rendered sequence if live fidelity or speed falls short.
 - [ ] 24. Build, relocate and verify the show ZIP, app signatures, Magic project, assets and BlackHole meter. Repeat audio, controller, OSC, Boids, traffic, geometry and visual checks. Keep Studio, Blender and Magic live in TUIOS. Verify main and leave the previous package intact.
 
-[4] Each item is a minimum. Work in numerical order. Ask what would make this moment feel inhabited. Add a detail with a physical or human cause. Keep it only if the comparison improves. Check the result under the same controls before starting the next item.
+[4] Each item is a minimum. Reconsider the overall approach when the evidence warrants it. Fix causes in the generator. Compare the new result with its predecessor on the same routes and on new routes chosen independently. Work in numerical order. Ask what would make this moment feel inhabited. Add a detail with a physical or human cause. Keep it only if the comparison improves. Check the result under the same controls before starting the next item.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 

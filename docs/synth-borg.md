@@ -293,3 +293,9 @@
 - [3] The original local street mesh ends at ±2,016 m. The original building generator continues to a radius of 4,560 m. The bare orbital texture under the outer blocks has about 24.5 m per pixel at the equator. This mismatch needs a continuous substrate and a coherent surface model.
 - [1 target] Keep the Planet fixed. Use stable surface coordinates and persistent building identities. Match the major routes and emissive sources across detail levels. Keep foundations below the physical ground after projection. Bound the active geometry and use smooth transitions as the viewer moves.
 - [1 target] Test the actual Blender viewpoint as well as the On-Air Camera. Inspect oblique views, straight down, low crossings and distant silhouettes above several unplanned sites on every side of the Planet. Revisit the same area and check for reshuffling, holes, hanging blocks, paper-thin edges and exposed atlas pixels. Repeat after the tall city and street cover are in place.
+
+### Independent discovery flights
+
+- [4] Let a separate session choose the route, examine the city without the Director and report the images. Repeat its flight after each fundamental change. Use a fresh route to test the general case.
+- [3] First observe. Separate the symptoms visible in the screenshot from hypotheses about the cause. Examine the city generator, its surface, placement, visibility, coordinate transforms and light budgets as one system. Replace the approach if a continuous city cannot be built from its current representation.
+- [1 target] Retain the camera transforms and review evidence in a local folder. Compare the old and new geometry at identical poses. Confirm that improvement also holds at independently selected new poses. Refuse view-specific masks and fixes that only hide a fault from the Director.
