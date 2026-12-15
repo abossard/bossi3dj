@@ -55,5 +55,18 @@ def surfaces(folder):
 
 
 if __name__=="__main__":
-    if sys.argv[1]=="--study":surfaces(Path(sys.argv[2]))
+    if sys.argv[1]=="--maps":
+        from hashlib import sha256
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
+        from synth_borg.surface import finishes
+        hashes={}
+        for key,pixels in finishes():
+            assert pixels.shape==(1536,1536,4) and 0<=pixels.min()<pixels.max()<=1
+            spread=pixels[:,:,:3].std((0,1))
+            assert np.min(spread)>.025
+            hashes[key]=sha256(pixels).hexdigest()
+            print(key,pixels.shape,spread.round(3),hashes[key][:12])
+        assert len(set(hashes.values()))==4
+        assert hashes=={key:sha256(pixels).hexdigest() for key,pixels in finishes()}
+    elif sys.argv[1]=="--study":surfaces(Path(sys.argv[2]))
     else:review([Path(p) for p in sys.argv[2:]],sys.argv[1])

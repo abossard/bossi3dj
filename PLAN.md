@@ -10,7 +10,7 @@
 ## Wet surfaces, lighting and Boids
 
 - [x] 1. Compare Street, Ride and Platform with the mood study. [2] The old scene uses emission for solid surfaces. The 11 stills and 18 crops show flat panels, red streaks and missing contact shadows.
-- [ ] 2. Generate metal, deck, paving and water maps from a fixed seed.
+- [x] 2. Generate metal, deck, paving and water maps from a fixed seed. [2] Both runs produced four identical pairs of 1,536 × 1,536 maps.
 - [ ] 3. Build physically based surfaces with relief, worn paint, wet coats and real reflections.
 - [ ] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps.
 - [ ] 5. Refine Street, Platform and the vehicles from the full-resolution comparisons.
