@@ -439,3 +439,8 @@
 - [1] After the rebuild, the blue peak sits 2.25–2.35 km above the original floor. The five-way exposure study used the same cameras. Limiting the local mean at 0.018 cut the largest brightness change across adjacent 500 m bands from 37.49 to 5.01 in the final orbit. A larger limit retained the disc. A lower one obscured the western districts.
 - [2] The last six hemisphere pairs showed one atmosphere and distinct districts. The central disc, extra blue arc and repeating rainbow colours were gone. The exact canyon revisit had zero mean absolute error. The earlier crossed kerbs are absent at the original coordinates. Some broad grey roofs, repeated rows, dark upper pavements and deep shadow at the south cut remain. The upper descent still needs a moving check and an unobstructed stack view.
 - [1] The full candidate passed `make test` and all 22 feature checks with tracked project files and the local media fixtures. The Orbital, Street and landing studies are Blender renders. Check the live feed separately.
+
+### 14a.2. Record the integrated city surface and the remaining flight review
+
+- [2] The change covers the six faces of the Planet. The upper street sits on earlier quarters, with cuts to old service streets. The inhabited shell reaches the two poles and the far side. The survey still shows the scale of the old world through the open cuts. The support, camera, light and clearance measurements are in 14a.2a–d.
+- [1] The running Blender scene reported an active camera, live output and 144 vehicles after the complete rebuild. This checks the runtime. Approval for the physical venue and the final performance measurement are separate.
