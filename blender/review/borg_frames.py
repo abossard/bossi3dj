@@ -30,6 +30,30 @@ def review(paths,target,columns=3):
     sheet.save(target,quality=96)
 
 
+def flight(folder):
+    poses=json.loads((folder/"poses.json").read_text())
+    paths=sorted(folder.glob("[0-9][0-9]-*.png"))
+    assert len(poses)==len(paths)<=36
+    seen={}
+    rows=[]
+    for pose,path in zip(poses,paths,strict=True):
+        with Image.open(path) as pic:rgb=np.asarray(pic.convert("RGB"),np.float32)
+        key=(*pose["eye"],*pose["aim"],pose["lens"])
+        repeat=None
+        if key in seen:
+            with Image.open(seen[key]) as pic:prior=np.asarray(pic.convert("RGB"),np.float32)
+            repeat=round(float(np.abs(rgb-prior).mean()),5)
+        seen[key]=path
+        y=rgb@np.array((.2126,.7152,.0722),np.float32)
+        gradients=np.hypot(np.diff(y,axis=0)[:,:-1],np.diff(y,axis=1)[:-1])
+        row=dict(view=pose["name"],mean=round(float(y.mean()),2),
+                 dark=round(float((y<12).mean()),3),edges=round(float((gradients>14).mean()),4),
+                 repeat_mae=repeat)
+        rows.append(row)
+        print(*row.values())
+    (folder/"readings.json").write_text(json.dumps(rows,indent=2)+"\n")
+
+
 def surfaces(folder):
     paths=sorted(folder.glob("[0-9][0-9]-*.png"))
     assert len(paths)==11
@@ -88,6 +112,7 @@ if __name__=="__main__":
             print(key,pixels.shape,spread.round(3),hashes[key][:12])
         assert len(set(hashes.values()))==4
         assert hashes=={key:sha256(pixels).hexdigest() for key,pixels in finishes()}
+    elif sys.argv[1]=="--flight":flight(Path(sys.argv[2]))
     elif sys.argv[1]=="--centres":
         folder=Path(sys.argv[2])
         paths=sorted(folder.glob("[0-9][0-9]-*.png"))

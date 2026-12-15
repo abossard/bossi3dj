@@ -174,13 +174,14 @@ def facade(scene,name):
 def flight(scene,label):
     import json
     import math
-    from mathutils import Vector
+    from mathutils import Matrix,Vector
     from synth_borg.runtime import Display
     from synth_borg.fabric import project,CENTRE,RADIUS
     if not label.replace("-","").isalnum():raise ValueError(label)
     folder=OUT/"flight"/label
     folder.mkdir(parents=True,exist_ok=True)
     poses=[]
+    orientations={}
     if label=="bearings":
         for i,j in ((-2,1),(1,1),(2,-2),(3,-2)):
             x,y=i*240,j*240+120
@@ -215,6 +216,8 @@ def flight(scene,label):
             pos=Vector(CENTRE)+up*(RADIUS+h)
             heading=north*math.cos(yaw)+east*math.sin(yaw)
             d=heading*math.cos(pitch)+up*math.sin(pitch)
+            right=heading.cross(up).normalized()
+            orientations[name]=Matrix((right,right.cross(d),-d)).transposed().to_quaternion()
             poses.append((name,tuple(pos),tuple(pos+100*d),lens))
     live=NS.get("synth_borg")
     saved=scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples
@@ -227,6 +230,7 @@ def flight(scene,label):
         for i,(name,eye,aim,lens) in enumerate(poses):
             display.director.frame=lambda dt,f,c:(eye,aim,lens,0)
             display.frame(0.)
+            if name in orientations:scene.camera.rotation_quaternion=orientations[name]
             scene.render.filepath=str(folder/f"{i:02d}-{name}.png")
             bpy.ops.render.render(write_still=True,scene=scene.name)
             frames.append(dict(name=name,eye=eye,aim=aim,lens=lens))
