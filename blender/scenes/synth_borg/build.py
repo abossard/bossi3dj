@@ -14,6 +14,7 @@ from synth_borg.architecture import Batch,avenues,build_block,corner,districts,p
 from synth_borg.exchange import commuter,exchange
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
+from synth_borg.lighting import install
 from synth_borg.materials import LAMP,SHELL,data_textures,material,sky
 from synth_borg.vehicles import vehicle
 
@@ -175,7 +176,7 @@ def make(width=4096):
     scene.eevee.fast_gi_distance=3.2
     scene.eevee.use_taa_reprojection=False
     items={}
-    for name in ("Planet","City","Stations","Traffic","Pulse","Library"):
+    for name in ("Planet","City","Stations","Traffic","Pulse","Library","Lighting"):
         group=bpy.data.collections.new("Borg."+name)
         scene.collection.children.link(group)
         items[name]=group
@@ -183,6 +184,7 @@ def make(width=4096):
     print("Creating orbital surface",flush=True)
     tex=data_textures(width)
     sky(scene,tex)
+    install(items["Lighting"])
     moon=bpy.data.lights.new("Borg.Moonlight","SUN")
     moon.color=(.52,.72,1.)
     moon.energy=1.42

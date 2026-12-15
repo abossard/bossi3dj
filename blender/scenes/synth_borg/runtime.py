@@ -15,6 +15,7 @@ from .fabric import Fabric,RADIUS,CENTRE,EXCHANGE,project
 from .camera import Director,ease
 from .layout import plane,heading as bearing
 from .catalog import Catalog
+from .lighting import CLOSE,illuminate
 
 HERE=Path(__file__).resolve().parent
 REGISTRY="synth_borg"
@@ -60,6 +61,8 @@ class Display:
         self.pixels=np.ones((18,18,4),np.float32)
         self.fleet=[scene.objects["Borg.Craft.%03d"%i] for i in range(len(self.fabric.traffic.vehicles))]
         self.people=[scene.objects["Borg.Traveller.%d"%i] for i in range(7)]
+        self.fixtures=[obj for obj in scene.objects if "junction" in obj]
+        self.beams=[[scene.objects[f"Borg.{key} {i}"] for key in ("Left","Right","Brake","Drive")] for i in range(CLOSE)]
         self.dock=scene.objects["Borg.Boarding"]
         self.doors=[scene.objects["Borg.Shutter.%d"%i] for i in (-1,1)]
         self.meshes={(v.kind,d):scene.objects[f"Borg.{v.kind}.{d}"].data for v in self.fabric.traffic.vehicles for d in range(3)}
@@ -92,12 +95,13 @@ class Display:
             y=-38.5-(i%4)*1.24+step*(8.44+(i%4)*1.24)
             person.location=project(x,y,75.75+.096*step+.06*math.sin(13*age+i)*math.sin(step*math.pi))
             person.hide_render=person.hide_viewport=step>.963
+        return opening
 
     def frame(self,dt):
         c=self.c
         f=self.fabric
         f.advance(dt,c)
-        self.boarding()
+        opening=self.boarding()
         for body,orbit,rate in zip(self.companions,((56300,12345,29400),(-41000,-6380,31500)),(.00041,-.00066)):
             p=rot(AXIS,f.time*rate,orbit)
             body.location=(p[0],p[1],p[2]-RADIUS)
@@ -143,6 +147,7 @@ class Display:
             right=north.cross(up).normalized()
             basis=Matrix((right,up.cross(right),up)).transposed()
             obj.matrix_world=Matrix.Translation(pt)@(basis@Euler((v.pitch,v.bank,0)).to_matrix()).to_4x4()
+        illuminate(self,cam.location,opening)
         right,up,direction=(np.array(q@Vector(v)) for v in ((1,0,0),(0,1,0),(0,0,-1)))
         pulse=self.streaks["cyan"]
         pulse.hide_render=pulse.hide_viewport=not f.transfers or altitude>9500
