@@ -4,6 +4,7 @@ from random import Random
 
 from .fabric import project, unproject, RADIUS
 from .section import towers
+from .wards import EXCHANGE,wards
 
 SHOTS=("Director","Orbit","Approach","Night Exchange","Ride","Street","Platform","Swarm","Skyline","Power grid")
 
@@ -33,7 +34,13 @@ def shot(which,t,fabric,c):
     if which==2:
         return descent(c.get("height",.3),t)
     if which==3:
-        return project(-382+68*sin(u),11+16*cos(u),184+32*sin(.71*u)),project(118,-88,150),25.2,.049*cos(.68*u)
+        market=wards()[EXCHANGE].lid
+        approach=wards()[EXCHANGE[0]-1,EXCHANGE[1],EXCHANGE[2]].lid
+        x=approach.x+.39*approach.width*sin(u)
+        y=approach.y-approach.depth*(.73+.09*cos(u))
+        pos=project(x,y,approach.top*(.712+.055*sin(.71*u)))
+        target=project(market.x,-.73*market.y,market.top*.54)
+        return pos,target,26.,.032*cos(.68*u)
     if which==5:
         return project(-147+39*sin(u*.79),-21.9-2.6*sin(u),2.25+.72*cos(u)),project(-55,-13,4.62+1.3*sin(u*.64)),28,-.008
     if which==6:
@@ -52,9 +59,10 @@ def shot(which,t,fabric,c):
         height=peak.top
         a=1.03+.29*sin(.46*u)
         reach=height*(.51+.06*sin(.18*u))
-        pos=project(peak.x+reach*cos(a),peak.y+reach*sin(a),height*(.794+.023*cos(u*.31)))
-        return pos,project(peak.x,peak.y,height*.896),41,.012*cos(u*.2)
-    return project(21+610*cos(u*.41),-331,peak.top+607+292*cos(u*.38)),project(116,-24,0),34,.12*sin(u*.2)
+        rise=height-peak.bottom
+        pos=project(peak.x+reach*cos(a),peak.y+reach*sin(a),peak.bottom+rise*(.59+.053*cos(u*.31)))
+        return pos,project(peak.x,peak.y,peak.bottom+rise*.69),41,.012*cos(u*.2)
+    return project(120+526*cos(u*.41),-61,peak.top+607+292*cos(u*.38)),project(116,-24,0),34,.12*sin(u*.2)
 
 
 class Director:

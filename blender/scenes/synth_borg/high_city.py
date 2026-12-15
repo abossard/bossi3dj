@@ -204,7 +204,7 @@ def _span_geometry(batch, span, axis):
 def stacks():
     guards=_guard_levels()
     for (i,j),core in towers().items():
-        if (i*13+j*7)%11 or core.top<600:continue
+        if (i*13+j*7)%7 or core.top-core.bottom<155:continue
         levels,_,_,_=_profile((i,j),core,guards[i,j])
         z=core.bottom+.803*(core.top-core.bottom)
         x,y,_,rx,ry=_sample(levels,z)

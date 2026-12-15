@@ -2,17 +2,15 @@
 from collections import defaultdict, deque
 from dataclasses import dataclass
 from functools import lru_cache
-from math import cos, floor, hypot, sin
+from math import floor, hypot
 from random import Random
 
 from .traffic import BLOCK, NODES, OPEN_LINKS
-from .strata import HEIGHTS
 
 STREETS=tuple(sorted((a,b) for a,b in OPEN_LINKS if a<b))
 DECK=-.08
 FOUNDATION=-10.
 ARCADE_FLOOR=3.58
-CROWN=3650.
 
 
 @dataclass(frozen=True,slots=True)
@@ -128,22 +126,8 @@ def vents():
 
 @lru_cache(maxsize=1)
 def towers():
-    result={}
-    for i in range(-15,15):
-        for j in range(-15,15):
-            rng=Random(1979+86117*i+2027*j)
-            x,y=BLOCK*(i+.5)+rng.uniform(-9,9),BLOCK*(j+.5)+rng.uniform(-9,9)
-            radius=hypot(x-120,y+100)
-            if radius>3350 or radius<397 or rng.random()<.19:continue
-            weight=.53+.28*sin(x/394+y/251)+.19*cos(y/281-x/427)
-            taper=min(1,(3590-radius)/1080)
-            inner=.56+.44*min(1,weight*1.18)
-            height=taper*inner*(465+1980*weight*rng.uniform(.33,1)+1570*rng.random()**4)
-            if (i,j)==(-3,2):height=CROWN
-            height=round(min(height,CROWN)/ARCADE_FLOOR)*ARCADE_FLOOR
-            w,d=rng.uniform(102,138),rng.uniform(87,140)
-            result[i,j]=Volume(f"core:{i},{j}",x,y,FOUNDATION,w,d,height)
-    return result
+    from .relief import crowns
+    return crowns()
 
 
 @lru_cache(maxsize=1)
@@ -155,11 +139,11 @@ def spans():
             end=cores.get((i+1-axis,j+axis))
             if end is None:continue
             rng=Random(331*i+7253*j+2387*axis)
-            if rng.random()>.34:continue
-            ceiling=min(start.top,end.top)-115
-            if ceiling<680:continue
-            h=round(rng.uniform(596,ceiling)/ARCADE_FLOOR)*ARCADE_FLOOR
-            if any(level-44<h<level+42 for level in HEIGHTS):h-=26*ARCADE_FLOOR
+            if rng.random()>.35:continue
+            street=max(start.bottom,end.bottom)+48
+            ceiling=min(start.top,end.top)-35
+            if ceiling<street:continue
+            h=round(rng.uniform(street,ceiling)/ARCADE_FLOOR)*ARCADE_FLOOR
             x,y=(start.x+end.x)/2,(start.y+end.y)/2
             w,d=(17,end.y-start.y) if axis else (end.x-start.x,17)
             links.append(Volume(f"link:{i},{j}:{axis}",x,y,h,w,d,h+13.6))
@@ -169,8 +153,9 @@ def spans():
 @lru_cache(maxsize=1)
 def sections():
     from .wards import volumes as inhabited
+    from .relief import volumes as upper
     cells=defaultdict(list)
-    volumes=(*towers().values(),*spans(),*vaults().values(),*inhabited(),
+    volumes=(*towers().values(),*spans(),*vaults().values(),*inhabited(),*upper(),
              Volume("exchange:canopy",120,-45.25,83.3,75.2,25.1,85.6),
              Volume("exchange:spire",131,-138,-2,75,82,260))
     for body in volumes:

@@ -186,6 +186,50 @@ def flight(scene,label):
     orientations={}
     if label.startswith("fleet"):
         pass
+    elif label.startswith("arrival"):
+        from synth_borg.camera import shot
+        for i,t in enumerate((0,18,37,45,52,58,72,114,143)):
+            eye,aim,lens,_=shot(3,t,None,{})
+            poses.append((f"exchange-{i}",eye,aim,lens))
+    elif label.startswith(("skycity","claysky","roofprobe")):
+        from synth_borg.relief import sites,crowns
+        from synth_borg.camera import shot,descent
+        peak=max(crowns().values(),key=lambda core:core.top)
+        for i,angle in enumerate((.2,1.46,3.3)):
+            x,y,h=peak.x,peak.y,peak.bottom
+            radius=1210+520*i
+            pos=project(x+radius*math.cos(angle),y+radius*math.sin(angle),h+660+i*183)
+            poses.append((f"ridge-{i}",pos,project(x,y,h+168),27))
+        for i,t in enumerate((.709,.626,.583,.528,.419,.32)):
+            pos,aim,lens,_=descent(t)
+            poses.append((f"down-{i}",pos,aim,lens))
+        for i,(x,y) in enumerate(((-460,21),(97,-67),(-990,27))):
+            pad=min(sites().values(),key=lambda s:math.hypot(s.pad.x-x,s.pad.y-y)).pad
+            poses.append((f"trench-{i}",project(x,y,pad.top+62),project(x+263,y-286,pad.top-157),23))
+        for use in (0,1,2):
+            candidates=[o.pad for key,o in sites().items() if key not in crowns() and o.use==use]
+            pad=min(candidates,key=lambda p:math.hypot(p.x,p.y))
+            x,y,h=pad.x,pad.y,pad.top
+            poses.append((f"neighbours-{use}",project(x-68,y-64,h+201),project(x,y,h+20),22))
+        for view in (8,9):
+            pos,aim,lens,_=shot(view,15,None,{})
+            poses.append((f"preset-{view}",pos,aim,lens))
+        if label.startswith("roofprobe"):
+            poses=[poses[1],poses[9]]
+        if label.startswith("skycity"):
+            from synth_borg.relief import galleries
+            for use in range(3):
+                from synth_borg.section import clear
+                entries=[a for (i,j),row in galleries().items() for a in row if a[-1]==use
+                         and (i+a[2][0],j+a[2][1]) not in sites()]
+                for landing,venue,(dx,dy),_ in sorted(entries,key=lambda a:math.hypot(a[0].x,a[0].y)):
+                    mid=venue.x+dx*(venue.width if dx else venue.depth)*.5
+                    side=venue.y+dy*(venue.width if dx else venue.depth)*.5
+                    pos=(mid+dx*91-54*dy,side+dy*91+54*dx,venue.bottom+34.)
+                    focus=(mid+dx*11,side+dy*11,venue.bottom+5)
+                    if clear(pos,focus,2):
+                        poses.append((f"arcade-{use}",project(*pos),project(*focus),23))
+                        break
     elif label.startswith(("banks","clay")):
         from synth_borg.wards import EXCHANGE,crossings,wards
         from synth_borg.wards import BLOCK,HEIGHTS,forums
@@ -326,7 +370,7 @@ def flight(scene,label):
                     focus=world@Vector((0,.07*v.length,.08*v.height))
                     poses.append((f"{kind}-{i}-{j}",tuple(eye),tuple(focus),34 if j!=3 else 41))
         sights={}
-        if label.startswith(("layers-","layerstest-","banks")):
+        if label.startswith(("layers-","layerstest-","banks","skycity")):
             from runpy import run_path
             survey=run_path(str(ROOT/"blender/review/borg_sight.py"))["Survey"](scene)
         else:survey=None
@@ -342,9 +386,37 @@ def flight(scene,label):
                 for ob in [scene.objects["Borg.Air"],scene.objects["Borg.Limb"],*display.streaks.values()]:
                     hidden.setdefault(ob,ob.hide_render)
                     ob.hide_render=True
-            render.render.filepath=str(folder/f"{i:02d}-{name}.png")
-            bpy.ops.render.render(write_still=True,scene=render.name)
-            frames.append(dict(name=name,eye=eye,aim=aim,lens=lens))
+            modes=("all","no-signs","no-specular","no-moon","no-areas","rough-deck") if label.startswith("roofprobe") else ("",)
+            for mode in modes:
+                sample=f"{name}-{mode}" if mode else name
+                data=scene.objects["Borg.Moonlight"].data
+                power=data.energy
+                restore=[]
+                try:
+                    if mode=="no-moon":data.energy=0
+                    if mode=="no-areas":
+                        for obj in display.pools:obj.hide_render=True
+                    if mode in ("no-signs","no-specular","rough-deck"):
+                        tree=bpy.data.materials["Borg.deck"].node_tree
+                        shader=next(n for n in tree.nodes if n.type=="BSDF_PRINCIPLED")
+                        keys=("Emission Strength",) if mode=="no-signs" else ("Specular IOR Level","Metallic","Coat Weight")
+                        if mode=="rough-deck":keys=("Roughness","Coat Roughness")
+                        for key in keys:
+                            socket=shader.inputs[key]
+                            link=socket.links[0] if socket.is_linked else None
+                            restore.append((socket,socket.default_value,link.from_socket if link else None))
+                            if link:tree.links.remove(link)
+                            socket.default_value=.72 if mode=="rough-deck" else 0
+                    render.render.filepath=str(folder/f"{len(frames):02d}-{sample}.png")
+                    bpy.ops.render.render(write_still=True,scene=render.name)
+                    frames.append(dict(name=sample,eye=eye,aim=aim,lens=lens))
+                finally:
+                    data.energy=power
+                    if mode=="no-areas":
+                        for obj in display.pools:obj.hide_render=False
+                    for socket,value,source in restore:
+                        socket.default_value=value
+                        if source is not None:tree.links.new(source,socket)
         if sights:(folder/"visible.json").write_text(json.dumps(sights,indent=2)+"\n")
         if frames:(folder/"poses.json").write_text(json.dumps(frames,indent=2))
     finally:
@@ -412,7 +484,7 @@ def run(actions):
         if action=="cover":
             from mathutils import Vector
             from mathutils.bvhtree import BVHTree
-            from synth_borg.section import STREETS,street_point,vaults
+            from synth_borg.section import STREETS,street_point
             from synth_borg.fabric import project,CENTRE
             obj=scene.objects["Borg.Vaults"]
             tree=BVHTree.FromObject(obj,bpy.context.evaluated_depsgraph_get())
@@ -464,6 +536,11 @@ def run(actions):
                 observed=live.observer()
                 assert observed is not None and (Vector(observed[0])-scene.camera.location).length<.04
                 result["observer"]=observed[0]
+        if action.startswith("highlights="):
+            from runpy import run_path
+            label=action.split("=",1)[1]
+            if not label.isalnum():raise ValueError(label)
+            result["glints"]=run_path(str(ROOT/"blender/review/borg_sight.py"))["highlights"](scene,OUT/"flight"/label)
         if action.startswith("flight="):
             result["views"]=flight(scene,action.split("=",1)[1])
         if action.startswith("descent="):
