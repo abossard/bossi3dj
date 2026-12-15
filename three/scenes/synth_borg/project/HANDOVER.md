@@ -16,6 +16,7 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 - 22:20, on the roof height photographs: "just look at images from Corruscant at Night or Blade Runner dark city theme". Film pictures now count for a band (item `references` in `TODO.md`).
 - Mood folder: `/Users/abossard/Downloads/mood`.
 - "you can cleanup, it's fine. Edit the files required": the lead may edit kit files (`three/kit/build.mjs` skip list, `osc/contract.json` rows) when `kit-scene` needs it.
+- 23:00 "fully rewrite the plan to make sure Three.js will be 100% complete with the full verified feature set. Yes to Rain, Steam. And now work on the approach". 22:57 "Hyperrealism is the goal". 23:02 "I added my rating to the mood board": the marks are in `moodboard/direction-1.md` (19 target pictures, 1 to avoid, no axis set). Read the store again when the user says that the marks changed.
 - The lead may stage and commit on `main`, by path, own files only. No push without the user's word.
 - 22:30 "all stuff has to go to main brnach quickly after every check and verification" and "make sure worktress are very short lives and it's better to coordinate everything in the main checkout". So: commit an item by path right after its `ACCEPTED` (step 6 of `TODO.md`). First commit: `3d001bbd` (project frame and the five accepted items). Not committed yet, because not accepted: the scene files and the tools and tests of `kit-scene`, `frame-budget`, `references`, `judge-calibration`, `simulation-core`, and the kit changes in `osc/` and `three/kit/build.mjs`. Not committed, dropped: `tools/borg_baseline.py`, `borg_cost.py`, `borg_live.py`.
 - Worktrees: none is left (about 22:35). The lead removed all five on the user's word ("yes remove the wotktress"). The branches `integration/borg-cabin`, `-flock`, `-high` and `-station` stay with their commits; the changed files that were not committed in three of them are gone.
@@ -37,7 +38,7 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 - Hazard, not fixed: `make blender-kill` (`Makefile:279`, `pkill -f`), the Makefile guards, `tools/blender_lock.py:63` and `tools/vj_status.py:23` match the Blender path in the whole command line. A Copilot pane holds that path in a deny rule (`tools/copilot_run.py:33`). So a `make blender-kill` of any session kills the reviewer panes, and `frame_budget.py` never sees "no Blender" while a reviewer pane is open. Asked the user at 19:20 for the fix (match the start of the command line in the six places).
 - The deepening run of `REVIEW.md` cost 96.2 credits. Its full output is `.work/lead/REVIEW-deep.md`.
 
-## State of the items (2026-12-15, 22:45). Read the clock with `date`: the lead's time guesses ran 10 to 15 minutes ahead
+## State of the items (2026-12-15, 23:05). Read the clock with `date`: the lead's time guesses ran 10 to 15 minutes ahead
 
 | Item | State |
 |---|---|
@@ -55,6 +56,8 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 | `materials` | new item of 22:58 (relief, rooms behind windows, wet paving as TSL graphs), after `kit-scene` and `judge-calibration`. Not started |
 | mood board | ready at 23:00: https://claude.ai/artifact/Aejo5hFejLZwgLZ8xehihs , slug `4e2723f6-4a52-4851-958e-bd539c4defb6`, private to the user, 36 pictures. The lead reads the user's direction with the artifact database tools: `db_get` path `direction/text` (the whole direction as text), `db_list` collection `marks` (one document for each marked picture: mark, aspects, note), `db_get` path `direction/axes` (8 axes, 0 to 100). Picture ids: `moodboard/artifacts/board/pictures.json`. Source `moodboard/page/index.html`, build `tools/moodboard_build.py`, smoke test `tools/moodboard_smoke.mjs`. The pane `borg-moodboard` makes a second version when the lead mails it the accepted `film-<theme>` folders. Pass the user's direction to the builders of `materials`, `effect-prices` and `approach` |
 | first look | `first-look-round1.md`: `shot-reviewer` on `rubric-first-look.md` gave the four dev frames 3, 2, 2 and 1 of 5. The user agrees with the judge. The user's goal: hyperrealism |
+| plan rewrite | pane `borg-plan` (Fable, brief `briefs/borg-plan.md`, started 23:02) writes `FEATURES.md` (the full feature set), `tools/feature_check.py` (fails when a source entry has no feature row or a row has no item), the new `TODO.md` items (rain, steam and others), the root `PLAN.md` for Three.js. It mails `PLAN READY` with each change to an item in work. Read its `TODO.md` changes before the commit; tell the panes whose item text changed |
+| `approach` | pane `borg-approach` (brief `briefs/borg-approach.md`, started 23:02) does stage 1: the frozen path and the measurements on the package (district light flux for each detail level, screen track of `landmark:exchange`, switch places). It mails `STAGE1 READY approach`. Stage 2 (the look in the scene: far lights, city lights, atmosphere, level transitions, each with its price) starts when `kit-scene` is accepted: write that brief then, with the direction file and the first look |
 | all others | not started |
 
 ## Open points for the lead
