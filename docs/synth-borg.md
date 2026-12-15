@@ -230,3 +230,9 @@
 
 - [2] `.venv/bin/python blender/review/borg_section.py` found 475 cores, 288 higher than 1 km and a maximum height of 3,651.6 m. Both ends of all 159 upper bridge volumes meet their cores. The model reserves 408 street sections. It tests both travel directions and upper and lower lane limits. These are design volumes before construction.
 - [1] The catalog and server checks passed on 144 vehicles. The root, district and road records now include vertical bounds. The test server uses temporary ports. The actual tunnel meshes, supporting geometry and upper city are separate construction steps.
+
+### Designed curvature
+
+- [4] Avoid a low-poly appearance. Give the manufactured parts deliberate curvature without increasing live cost everywhere.
+- [3] Sweep smooth profiles through the vehicle sections. Round the canopy, pod shoulders, light recesses, rails and important skyline edges. Keep engineered creases, seals and wear visible. Use shared generated meshes and reduce tessellation with projected size. Keep all detail levels on the same dimensions and attachment points.
+- [1 target] Measure silhouette continuity, face counts, lamp placement and detail transitions. Inspect grazing highlights across a moving roof, glass, pods and the covered street. Reject faceted curves, inflated flat panels, softened seams and abrupt silhouette changes.
