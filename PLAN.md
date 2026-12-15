@@ -39,6 +39,12 @@
 - [ ] 22. Prove Three.js reuse with the same maps, values, scale and lens controls. Review body reflections, wetness, shadow contact, canopy, lens quality and live controls in a working study.
 - [ ] 23. Compare Street, tunnel, Platform, Ride, Swarm, high city and orbit with the original mood shots. Capture Blender and Magic. Measure timing separately. Produce an additional high-quality rendered sequence if live fidelity or speed falls short.
 - [ ] 24. Build, relocate and verify the show ZIP, app signatures, Magic project, assets and BlackHole meter. Repeat audio, controller, OSC, Boids, traffic, geometry and visual checks. Keep Studio, Blender and Magic live in TUIOS. Verify main and leave the previous package intact.
+- [ ] 25. Profile the complete prepared show. Rank the largest CPU, GPU, memory and frame-time costs. Remove measured bottlenecks without reducing fidelity. Repeat the image, motion, audio and package checks on every accepted change. See [the performance acceptance criteria](docs/synth-borg.md#performance-acceptance).
+  - [ ] Record the unchanged release, hardware, load, seed, cue stream, frame sizes, compositor and per-view timing.
+  - [ ] Separate simulation, scene updates, geometry changes, draw, effects, Syphon and Magic. Profile cold start, transitions and sustained playback.
+  - [ ] Rank the costs by measured time and memory. Compare the strongest candidates individually on fixed workloads.
+  - [ ] Check native-resolution crops, moving footage, pixel differences, frame intervals and control response against the reference. Revert losses in visual quality.
+  - [ ] Document the measured gains, costs and remaining limits. Rebuild, relocate and check the optimized deliverable, then verify the push.
 
 [4] Each item is a minimum. Reconsider the overall approach when the evidence warrants it. Fix causes in the generator. Compare the new result with its predecessor on the same routes and on new routes chosen independently. Work in numerical order. Ask what would make this moment feel inhabited. Add a detail with a physical or human cause. Keep it only if the comparison improves. Check the result under the same controls before starting the next item.
 
