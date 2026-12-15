@@ -276,3 +276,8 @@
 - [4] Every window suggests an interior, including rooms with their lights off. Reserve expensive detail for views where it is visible.
 - [3] Keep the opening, sill, reflection and low-cost parallax on dark glass. Use the same coordinates for the detailed room. Keep unlit rooms dark. Avoid per-window objects, lights, geometry or CPU loops for unlit rooms.
 - [1 target] Inspect street walls, tall districts, the platform and vehicle glazing at normal and oblique incidence. Compare material operations, texture access, frame cost and the transition between dark and lit interiors. Check stability during a slow pan.
+
+### Swarm inertia
+
+- [4] The older swarm flies too fast for the apparent vehicle scale. Slow its travel and make the response to steering, braking, disturbance and reunion visibly heavy.
+- [1 target] Compare the same flight at different masses with equal thrust. Limit the rate of thrust change. Measure delayed acceleration, braking distance, bank and coast after a cue. Keep separation and collision clearance active during the delay. Verify the individual motion and the group shot at normal playback speed.
