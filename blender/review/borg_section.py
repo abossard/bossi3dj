@@ -17,13 +17,19 @@ from synth_borg.traffic import LANES, make_stops
 def check():
     faces=[]
     boundaries={}
+    streets=[]
     for face in range(6):
         v=globe._face_corners(face)
         for edge in (v[0],v[-1],v[:,0],v[:,-1]):
             levels,use,age=strata.history(edge)
-            for point,state in zip(edge,zip(levels,use,age)):
+            for point,state in zip(edge,zip(levels,use,age,*strata.surface(edge))):
                 assert boundaries.setdefault(tuple(point),state)==state
-        levels,use,age=strata.history(globe._unit((v[:-1,:-1]+v[1:,1:])*.5))
+        mid=globe._unit((v[:-1,:-1]+v[1:,1:])*.5)
+        levels,use,age=strata.history(mid)
+        grade,margin,prominence=strata.surface(mid)
+        assert grade.min()>max(strata.HEIGHTS) and margin.min()<0<margin.max()
+        assert 0<=prominence.min()<prominence.max()<=1
+        streets.append((round(float(grade.min()),1),round(float(grade.max()),1),float((margin<0).mean())))
         faces.append(np.bincount(levels.ravel()).tolist())
         assert set(np.unique(levels))==set(range(len(strata.HEIGHTS)+1))
         assert set(np.unique(use))=={0,1,2} and age.min()>=0 and age.max()<=1
@@ -75,7 +81,7 @@ def check():
     for s in stops.values():
         assert clear((s.x,s.y,s.h-1),(s.x,s.y,s.h+1)),s.id
     assert .7<sum(cover)/len(cover)<1
-    print(json.dumps(dict(layers=faces,shared_edges=len(boundaries),vents=sum(map(len,vents().values())),cores=len(cores),over_km=sum(h>=1000 for h in levels),
+    print(json.dumps(dict(layers=faces,surface=streets,shared_edges=len(boundaries),vents=sum(map(len,vents().values())),cores=len(cores),over_km=sum(h>=1000 for h in levels),
                           height=max(levels),spans=len(spans()),roads=len(STREETS),samples=len(cover),
                           cover=round(sum(cover)/len(cover),4),stops=len(stops),
                           highest_stop_m=max(s.h for s in stops.values()),base_lots=len(lots),
