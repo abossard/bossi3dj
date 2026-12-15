@@ -115,7 +115,7 @@ if __name__=="__main__":
     elif sys.argv[1]=="--flight":flight(Path(sys.argv[2]))
     elif sys.argv[1]=="--centres":
         folder=Path(sys.argv[2])
-        paths=sorted(folder.glob("[0-9][0-9]-*.png"))
+        paths=sorted(folder.glob("[0-9]*.png"))
         assert 0<len(paths)<=36
         sheet=Image.new("RGB",(484*3,274*((len(paths)+2)//3)),"#202127")
         for i,path in enumerate(paths):

@@ -456,6 +456,46 @@ def run(actions):
             finally:
                 display.close()
                 if live:live.frame(0)
+        if action=="board":
+            import itertools
+            import json
+            from math import dist
+            from synth_borg.runtime import Display
+            from synth_borg.fabric import EXCHANGE
+            live=NS.get("synth_borg")
+            display=Display(scene,seed=19)
+            f=display.fabric
+            display.c.update(city_view=6,rain=.55)
+            saved=scene.render.filepath
+            folder=OUT/"surfaces/boarding"
+            folder.mkdir(parents=True,exist_ok=True)
+            try:
+                while EXCHANGE not in f.last_arrival and f.time<120:f.advance(1/30,display.c)
+                assert EXCHANGE in f.last_arrival
+                past={}
+                fastest=0.
+                minimum=100.
+                seats=[]
+                for step in range(191):
+                    f.advance(1/30,display.c)
+                    display.boarding()
+                    positions={i:tuple(o.location) for i,o in enumerate(display.people) if not o.hide_render}
+                    for i,p in positions.items():
+                        if i in past:fastest=max(fastest,dist(p,past[i])*30)
+                    for a,b in itertools.combinations(positions.values(),2):minimum=min(minimum,dist(a,b))
+                    past=positions
+                    if step%19==0:
+                        display.frame(0)
+                        scene.render.filepath=str(folder/f"{step:03d}-boarding.png")
+                        bpy.ops.render.render(write_still=True,scene=scene.name)
+                        seats.append(len(positions))
+                result.update(fastest_mps=fastest,min_spacing_m=minimum,queue=seats)
+                (folder/"walk.json").write_text(json.dumps(result))
+                assert seats[0]==7 and seats[-1]==0 and minimum>.48 and fastest<1.85, result
+            finally:
+                scene.render.filepath=saved
+                display.close()
+                if live:live.frame(0)
         if action=="charge":
             from synth_borg.runtime import Display
             live=NS.get("synth_borg")

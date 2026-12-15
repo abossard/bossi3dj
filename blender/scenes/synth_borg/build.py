@@ -13,7 +13,7 @@ sys.path.insert(0,str(HERE.parent))
 from synth_borg.architecture import Batch,static_batches
 from synth_borg.neighbourhood import SLOTS,fill,network
 from synth_borg import globe,midrise,motorway,precinct,substrate
-from synth_borg.exchange import commuter
+from synth_borg.exchange import QUEUE,commuter
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
 from synth_borg.lighting import install
@@ -63,7 +63,7 @@ def data(name,batch,mats,curve=True):
     if vehicle:
         for key,point in lamp_mounts(batch.v,batch.f,batch.m).items():
             mesh[key]=point
-    if vehicle or name in ("Exchange","Arcade","Vaults","High city","Platforms","Freight loop") or name.startswith("District."):
+    if vehicle or name.startswith("Traveller.") or name in ("Exchange","Arcade","Vaults","High city","Platforms","Freight loop") or name.startswith("District."):
         smooth=np.fromiter((key in SHELL and len(face)==4 for key,face in zip(batch.m,batch.f)),dtype=bool)
         mesh.polygons.foreach_set("use_smooth",smooth)
         mesh.set_sharp_from_angle(angle=math.radians(48 if vehicle else 38))
@@ -231,19 +231,28 @@ def make(width=4096):
         obj=add(target,name,data(label,b,mats))
         if label=="Exchange":obj["entity"]="landmark:exchange"
     del batches
-    for i in range(7):
+    for i in range(len(QUEUE)):
         b=Batch()
         b.mesh(*commuter(i))
         add(items["Stations"],"Traveller.%d"%i,data("Traveller.%d"%i,b,mats,False))
     b=Batch()
-    b.box("iron",0,0,-.1,3.8,2.8,.21)
-    b.box("bay",0,1.29,.01,2.41,.16,2.78)
-    for x in (-.91,.91):
-        b.box("iron",x,1.14,.08,.054,.071,2.56)
-        b.box("brass",x,1.10,.93,.082,.083,.68)
-    for x in (-1.29,1.29):
-        b.box("amber",x,.34,.07,.09,1.94,.1)
-        b.box("brass",x,1.29,.02,.17,.26,2.96)
+    b.box("iron",0,.024,-.10,3.8,2.73,.21)
+    b.box("deck",0,.38,.01,2.47,1.86,.051)
+    b.box("panel",0,1.203,.015,2.55,.15,2.88)
+    b.box("glass",0,1.104,.93,1.95,.052,1.22)
+    b.box("bay",-.49,1.063,1.31,.86,.032,.74)
+    b.box("bay",.49,1.063,1.31,.86,.032,.74)
+    b.box("black",0,.51,2.72,2.82,1.63,.19)
+    b.box("cabin",0,.47,2.67,1.73,.79,.063)
+    b.box("edge",0,-.47,.03,2.68,.28,.091)
+    for k in range(7):b.box("black",0,-.555+.028*k,.12,2.42,.013,.013)
+    for x in (-1,1):
+        b.box("panel",x*1.27,.52,.01,.17,1.52,2.89)
+        b.box("brass",x*1.19,-.16,.05,.13,.29,2.72)
+        b.box("amber",x*1.14,-.326,.24,.048,.079,1.65)
+        b.box("metal",x*.911,.77,.11,.079,.085,2.49)
+        b.box("cabin",x*.919,.695,1.34,.068,.064,.14)
+        b.box("amber",x*1.29,-.84,.015,.082,.93,.084)
     add(items["Stations"],"Boarding",data("Boarding",b,mats,False))
     b=Batch()
     b.box("hull",0,0,0,1.21,.08,2.87)

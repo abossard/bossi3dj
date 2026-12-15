@@ -247,13 +247,27 @@ def finish(g,key,normal,emission,rain,time,space,brightness,facade):
     point=g.node("NewGeometry").outputs["Position"]
     radial=g.vec("NORMALIZE",g.vec("ADD",point,(0,0,RADIUS)),(0,0,0))
     up=g.sat(g.vec("DOT_PRODUCT",normal,radial))
-    waterline=g.add(.039,g.mul(.69,rain),g.mul(-.63,low),g.mul(-.27,height),g.mul(.15,stain))
-    pool=g.mul(g.sat(g.add(.59,g.mul(9.4,waterline))),g.power(up,6),g.sat(g.mul(3.6,rain)))
-    damp=g.sat(g.add(g.mul(rain,g.add(.19,g.mul(.54,up),g.mul(.55,streak))),g.mul(.8,pool)))
+    waterline=g.add(.154,g.mul(.26,rain),g.mul(-.54,low),g.mul(-.22,height),g.mul(.086,stain))
+    if key=="street":
+        x,y,_=g.split(uv)
+        offset=g.op("MINIMUM",g.op("PINGPONG",x,120),g.op("PINGPONG",y,120))
+        def depression(mid,falloff):
+            delta=g.add(offset,-mid)
+            return g.op("EXPONENT",g.mul(-falloff,delta,delta))
+        ruts=g.add(depression(6.47,1.03),depression(9.53,1.03))
+        waterline=g.add(waterline,g.mul(.11,ruts),g.mul(.144,depression(27.3,.38)))
+    pool=g.mul(g.sat(g.add(.61,g.mul(9.2,waterline))),g.power(up,6),g.sat(g.mul(3.6,rain)))
+    if road:
+        islands=g.sat(g.add(g.mul(4.1,grain),g.mul(2.8,height),-3.3))
+        pool=g.mul(pool,g.add(1.,g.mul(-.94,islands)))
+    moisture=g.add(.15,g.mul(.23,up),g.mul(.46,streak))
+    damp=g.sat(g.add(g.mul(rain,moisture,.54 if road else .9),g.mul(.86,pool)))
     dirt=g.sat(g.add(.92,g.mul(-.81,grain),g.mul(.28,stain),g.mul(-.42,height)))
     pigment=g.scale(albedo,g.add(.48,g.mul(1.09,grain),g.mul(.35,low)))
     if road:
-        pigment=g.scale(pigment,g.add(1,g.mul(-.57,damp)))
+        stone=g.sat(g.add(g.mul(2.58,grain),-.70))
+        pigment=g.mix((.018,.025,.034),(.148,.166,.186),stone)
+        pigment=g.scale(pigment,g.add(1,g.mul(-.58,damp)))
     elif not glass:
         pigment=g.mix(pigment,(.042,.028,.018),g.mul(dirt,.49))
         if key in ("hull","panel","iron","edge","deck","brass"):
@@ -265,8 +279,17 @@ def finish(g,key,normal,emission,rain,time,space,brightness,facade):
     wet=g.add(.067,g.mul(.141,abrasion),g.mul(.081,streak))
     finish_rough=g.sat(g.add(dry,g.mul(damp,g.add(wet,g.mul(-1,dry)))))
     relief=g.add(g.mul(height,.85),g.mul(stain,.15))
-    relief_depth=.043 if road else .018 if plates else .00095 if glass else .003
+    relief_depth=.068 if road else .024 if plates else .00053 if glass else .0038
     relief_mask=g.mul(.72,g.add(1,g.mul(-.86,pool)))
+    if key=="street":
+        along=g.op("MAXIMUM",g.op("PINGPONG",x,120),g.op("PINGPONG",y,120))
+        joint=g.op("PINGPONG",g.add(along,g.mul(.17,stain),g.mul(.11,offset)),4.93)
+        cut=g.sat(g.add(1,g.mul(-18.,joint)))
+        wear=g.op("EXPONENT",g.mul(-28.,g.op("ABSOLUTE",g.add(joint,-.094))))
+        pigment=g.scale(pigment,g.add(1.,g.mul(-.91,cut),g.mul(.53,wear)))
+        relief=g.add(relief,g.mul(-.47,cut),g.mul(.089,wear))
+        relief_mask=g.sat(g.add(relief_mask,g.mul(.7,cut)))
+        finish_rough=g.sat(g.add(finish_rough,g.mul(.19,cut)))
     if facade is not None:
         relief_mask=g.mul(relief_mask,g.sat(g.add(g.mul(4.8,facade[0]),-1.79)))
     base=g.bump(relief,relief_depth,relief_mask,normal)
@@ -288,10 +311,20 @@ def finish(g,key,normal,emission,rain,time,space,brightness,facade):
         base=g.bump(depth,.218,vertical,base)
         emission=g.sum(emission,g.scale((.0034,.009,.018),pane,g.add(1,g.mul(-1,space))))
     film=g.bump(cap,.0039 if road or plates else .0017,rain,base)
-    coat=g.sat(g.add(.36 if glass else .17 if key=="hull" else 0.,damp,g.mul(beads,rain)))
-    coat_rough=g.add(.028,g.mul(.118,abrasion),g.mul(.088,dirt),g.mul(-.059,pool))
+    coat=g.sat(g.add(.64 if glass else .31 if key=="hull" else 0.,damp,g.mul(beads,rain)))
+    coat_rough=g.add(.063,g.mul(.118,abrasion),g.mul(.088,dirt),g.mul(-.073,pool))
+    if road:
+        coat=g.sat(g.add(g.mul(.13,damp),g.mul(.87,pool)))
+        coat_rough=g.add(.114,g.mul(.23,abrasion),g.mul(-.102,pool))
+    if glass:
+        coat_rough=g.add(.041,g.mul(.054,dirt),g.mul(.069,beads,rain))
+        finish_rough=g.add(.103,g.mul(.047,stain))
+    if key in ("cloth","umber"):
+        coat=g.mul(.12,damp)
+        finish_rough=g.add(.69,g.mul(.27,grain),g.mul(-.16,damp))
     shader=g.node("BsdfPrincipled")
     shader.label="Wet "+key
+    if key in ("cloth","umber"):g.put(shader.inputs["Sheen Weight"],.36)
     for socket,value in (("Base Color",pigment),("Metallic",metal),("Roughness",finish_rough),("Normal",base),
                          ("IOR",1.52),("Coat Weight",coat),("Coat IOR",1.333),("Coat Normal",film),
                          ("Coat Roughness",coat_rough),("Emission Color",emission),("Emission Strength",1.)):

@@ -350,6 +350,14 @@
 - [2] The `fleet1` images and native crops show a continuous roof crown, rounded tanks, visible lamp borders, seals and separate wheel arches. The new mounts use lens-face centroids. The reopened Blender library had all 12 meshes. A moving front light stayed within 0.019 mm of its intended location. The taxi vents and dark ground canopy still need better illumination.
 - [2] The generated sections use cubic profile interpolation, chamfers and selective smooth normals. The closest transit body has 17,908 triangles. The most distant version uses 948. Rounded station rails and corners passed the support checks.
 
+### City structure and references
+
+- Lucasfilm describes approximately 5,000 levels, with entertainment beneath Uscru. The account does not specify an identical structure at each point on the planet. [Inside Intel](https://www.starwars.com/news/star-wars-inside-intel-coruscant) and [Level 1313](https://www.starwars.com/databank/level-1313)
+- Wilson Tang planned a visible change in scale, shape and occupation during the descent. Docks gave the lower city a human scale. [Interview with the ILM concept artist](https://starwarsconceptart.substack.com/p/entering-the-trenches-of-coruscant)
+- Image Engine built the public square, station and docks with crowds, signs of work and distinct lighting. [Production study](https://image-engine.com/case-studies/mandalorian-s3/)
+- [3] Apply these principles to an original city. Give old structures a second use. A roof can support a neighbourhood. A break in the street can show an older one below. Make arrivals, working machinery and light identify the place. At a distance, verify the same mass and openings before checking the fine detail.
+- [3] Compare sections, street elevations and the proportion of occupied land with another inhabited surface above. Compare identical free-flight poses before and after. Keep an independent route in reserve. Count a level only when people or vehicles can arrive and an adjoining surface supports a use.
+
 ### Performance acceptance
 
 - [4] Last step, after the complete visual release. Preserve the approved visual intent, sharpness, depth, motion, atmosphere and effect response. Do not trade away resolution, sample quality, stereo response or scene density for a benchmark.
@@ -357,3 +365,9 @@
 - [2 target] Attribute costs to simulation and Boids, camera and visibility, geometry buffers, material uploads, rendering, shadows, reflections, volume, lens and post effects, Syphon publication and the Magic return. Separate CPU execution, GPU work and waiting. Include resident and transient memory. Report frame intervals at the median and the 95th and 99th percentiles, worst pauses, repeated frames, OSC loss and recovery. Label load and unavailable counters. Only report comparable frame rates when the host permits a trustworthy measurement.
 - [1 target] Rank by measured time, frequency and memory pressure. Test a single change before combining improvements. Confirm the same geometry, reactions and cue timing. Compare pixels in matched shots, moving silhouettes and native crops, including near-black detail. Check temporal noise and stability. Reject regressions, explain uncertainty and retain a verified fallback.
 - [1 target] Rebuild any changed binaries and assets. Recapture and verify the exact version. Recheck the downloaded folder, signatures, controller, audio path and live images from both apps. Publish the final performance record and verify the commit on main.
+
+### 14. Refine Street, Platform and the vehicles after construction. Break the continuous road sheen, show drainage and cabin depth, vary passenger silhouettes, and check contact shadows and reflections
+
+- [1] The `board` run tracked a complete arrival at 30 samples per second. The queue fell from seven to zero. The minimum centre spacing was 0.659 m. The 11 frames show the door opening and passengers passing behind the jamb. The pillar hides some foot contacts.
+- [2] The first two dry Street passes showed a flat brown area. The `detail3` pass uses a fixed aggregate map, transverse cuts, wear, raised drains and low lamps. The same 1,920 × 1,080 views show uneven paving, individual pools and an edge on the lamp housings. Wet highlights at the sill still obscure some detail. The motion check remains open under item 21.
+- [2] The vehicle review includes sealed recessed vents and freight clamps. All 48 bridge bearings and 22,913 footings passed after the kerb changes. All 77 Blender tests passed.

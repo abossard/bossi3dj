@@ -457,6 +457,13 @@ def tunnels():
             box("iron",u,side*20.4,height-2.61,5.7,1.12,2.81)
             box("black",u,side*19.8,height-2.65,5.88,.72,.12)
             box("service",u,side*19.82,height-2.19,4.36,.24,.17)
+        for along in bays:
+            for side in (-1,1):
+                box("black",along,side*28.83,DECK-.05,3.27,.43,1.16,cut=.1)
+                box("metal",along,side*28.65,.34,2.74,.22,.49)
+                box("service",along,side*28.51,.47,1.83,.097,.19)
+                for shift in (-1.11,1.11):
+                    box("brass",along+shift,side*28.55,.53,.12,.17,.12)
         for x,y,z in vents()[edge]:
             u=x-vault.x if horizontal else y-vault.y
             v=y-vault.y if horizontal else x-vault.x
