@@ -15,6 +15,7 @@ from .fabric import Fabric,RADIUS,CENTRE,EXCHANGE,project
 from .camera import Director,ease
 from .layout import plane,heading as bearing
 from .catalog import Catalog
+from .exchange import QUEUE,commuter_pose
 from .lighting import CLOSE,illuminate
 from .neighbourhood import Neighbourhood,network
 
@@ -61,7 +62,8 @@ class Display:
         self.pixels=np.ones((18,18,4),np.float32)
         self.fleet=[scene.objects["Borg.Craft.%03d"%i] for i in range(len(self.fabric.traffic.vehicles))]
         self.detail=[0]*len(self.fleet)
-        self.people=[scene.objects["Borg.Traveller.%d"%i] for i in range(7)]
+        self.people=[scene.objects["Borg.Traveller.%d"%i] for i in range(len(QUEUE))]
+        self.walking=[None]*len(QUEUE)
         self.fixtures=[obj for obj in scene.objects if "junction" in obj]
         self.beams=[[scene.objects[f"Borg.{key} {i}"] for key in ("Left","Right","Brake Left","Brake Right","Drive")] for i in range(CLOSE)]
         self.dock=scene.objects["Borg.Boarding"]
@@ -87,15 +89,36 @@ class Display:
         self.dock.location=project(126.7,-31.56,75.8)
         self.dock.hide_render=self.dock.hide_viewport=not train
         for i,door in enumerate(self.doors):
-            door.location=project(126.7+(2*i-1)*(.605+1.18*opening),-30.45,75.8)
+            door.location=project(126.7+(2*i-1)*(.605+1.18*opening),-31.67,75.8)
             door.hide_render=door.hide_viewport=not train
-        for i,person in enumerate(self.people):
-            step=ease((age-.53-.53*i)/2.38) if train else 0
-            side=i%2-.5
-            x=127.1+(i-3)*1.31*(1-step)+side*.46
-            y=-38.5-(i%4)*1.24+step*(8.44+(i%4)*1.24)
-            person.location=project(x,y,75.75+.096*step+.06*math.sin(13*age+i)*math.sin(step*math.pi))
-            person.hide_render=person.hide_viewport=step>.963
+        for i,(person,(qx,qy)) in enumerate(zip(self.people,QUEUE)):
+            if train:
+                x0,y0=qx,qy
+                x1,y1=126.7+(.33 if i%2 else -.33),-30.44
+                t=age-.46-i*.21
+            else:
+                x0,y0=125.4,-55.51
+                x1,y1=qx,qy
+                t=age-11.4-i*1.17
+            distance=math.hypot(x1-x0,y1-y0)
+            speed=1.47+.08*(i%3)
+            ramp=.32
+            elapsed=max(0,t)
+            travelled=min(distance,speed*(elapsed-min(elapsed,ramp)*.5)*min(1,elapsed/ramp))
+            step=travelled/distance
+            hidden=step>=1 if train else t<0
+            person.hide_render=person.hide_viewport=hidden
+            if hidden:continue
+            motion=ease(elapsed/ramp)*ease((distance-travelled)/.45)
+            x=x0+(x1-x0)*step
+            y=y0+(y1-y0)*step
+            h=75.75+.08*ease((y+32)/.52)
+            person.location=project(x,y,h)
+            person.rotation_euler.z=math.atan2(y1-y0,x1-x0)-math.pi*.5
+            if motion>0 or self.walking[i]!=motion:
+                person.data.vertices.foreach_set("co",commuter_pose(i,travelled,motion).ravel())
+                person.data.update()
+                self.walking[i]=motion
         return opening
 
     def observer(self):

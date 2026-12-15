@@ -1,6 +1,9 @@
 """Build the Night Exchange in absolute planar metres."""
 
+from functools import lru_cache
 from math import cos, hypot, radians, sin, sqrt, tau
+
+import numpy as np
 
 
 CENTRE = (120.0, -120.0)
@@ -284,33 +287,141 @@ def _canopy(exchange):
                 exchange.box(x, y, 76.12, 1.01, 1.02, 0.7, "black")
 
 
-def _waiting(exchange, x, y, angle, height, coat, seated=False):
-    sole = 75.75
-    top = sole + height
-    hip = sole + height * 0.49
-    if seated:
-        hip = 76.22
-        top = hip + height * 0.53
-    c, s = cos(angle), sin(angle)
+QUEUE = ((126.62, -33.34), (127.64, -33.94), (125.87, -34.15), (128.34, -34.73),
+         (126.91, -34.87), (125.54, -35.64), (127.68, -36.16))
+_HEIGHTS = (1.73, 1.86, 1.61, 1.77, 1.68, 1.92, 1.81)
+_COATS = ("umber", "cloth", "black", "hull", "cloth", "umber", "cloth")
+_RING = tuple((cos(tau*i/12), sin(tau*i/12)) for i in range(12))
+_SIDES = tuple((i, (i+1)%12, 12+(i+1)%12, i+12) for i in range(12))
+_FACES = _SIDES + (tuple(range(11, -1, -1)), tuple(range(12, 24)))
 
-    def p(dx, dy, z):
-        return x + dx * c - dy * s, y + dx * s + dy * c, z
 
-    exchange.tube(p(0, 0, hip - 0.02), p(0, 0, top - 0.20), 0.147, coat, sides=7, end_radius=0.209)
-    exchange.tube(p(0, 0, top - 0.29), p(0, 0.012, top - 0.13), 0.065, "hull", sides=6)
-    exchange.tube(p(0, 0.025, top - 0.195), p(0, 0.044, top - 0.026), 0.099, "brass",
-                  sides=8, end_radius=0.086)
-    exchange.tube(p(0, 0.04, top - 0.071), p(0, 0.04, top), 0.103, "black",
-                  sides=8, end_radius=0.058)
+def _profile(model, a, b, sections, material):
+    dx, dy, dz = (q-p for p, q in zip(a, b))
+    length, yz = hypot(dx, dy, dz), hypot(dy, dz)
+    ux, uy, uz = yz / length, -dx*dy / (yz*length), -dx*dz / (yz*length)
+    vy, vz = dz / yz, -dy / yz
+    previous = None
+    for t, rx, ry in sections:
+        x, y, z = a[0] + t*dx, a[1] + t*dy, a[2] + t*dz
+        rim = [(x + c*rx*ux, y + c*rx*uy + s*ry*vy, z + c*rx*uz + s*ry*vz) for c, s in _RING]
+        if previous is not None:
+            model.add(previous + rim, _FACES, material)
+        previous = rim
+
+
+def _figure(index, seated=False, phase=None):
+    model = _Exchange()
+    coat = _COATS[index % 7]
+    width = (1.03, 1.09, .89, .96, 1.04, .94, 1.12)[index % 7]
+    long = index % 7 in (0, 2, 5)
+    hood = index % 7 in (0, 3, 4)
+    gait = phase is not None
+    cycle = phase if gait else 0
+    stride = 1.32
+    sway = -.034 * sin(tau*cycle) if gait else .027 * (-1)**index
+    hip = .599 if seated else .925 - (.045 * cos(tau*cycle)**2 if gait else .013)
+    lean = (.19 if seated else .057 if gait else .031) + .022 * (index % 3)
+    turn = .046 * sin(tau*cycle) if gait else .026 * ((index % 5)-2)
+
+    def torso(dx, dy, z):
+        return sway + dx*width + turn*z, dy + lean*z, hip + z
+
     for side in (-1, 1):
-        knee = p(side * 0.111, 0.32 if seated else 0.077 * side, sole + 0.365)
-        foot = p(side * 0.128, 0.41 if seated else 0.117 * side, sole + 0.053)
-        exchange.tube(p(side * 0.082, 0, hip), knee, 0.085, "hull", sides=6, end_radius=0.069)
-        exchange.tube(knee, foot, 0.071, "panel", sides=6, end_radius=0.056)
-        exchange.box(*p(side * 0.129, (0.44 if seated else 0.11 * side), sole + 0.045),
-                     0.14, 0.239, 0.09, "black", angle)
-        exchange.tube(p(side * 0.17, 0, top - 0.235), p(side * 0.24, 0.075, top - 0.54),
-                      0.057, coat, sides=6, end_radius=0.049)
+        t = (cycle + (.5 if side > 0 else 0)) % 1
+        if seated:
+            travel, lift = .42 + side*.048, 0
+        elif not gait:
+            travel, lift = side * (.04 + .021*(index % 4)) * (-1)**index, 0
+        elif t <= .5:
+            travel, lift = stride * (.25 - t), 0
+        else:
+            u = t*2 - 1
+            travel = stride * (-.25 + .5*u*(-1 + u*(6-4*u)))
+            lift = .112 * sin(tau*u/2)**2
+        x = side * (.094 if gait else .109 + .007*(index % 4))
+        ankle = (x, travel, lift+.089)
+        thigh = torso(side*.085, 0, 0)
+        if seated:
+            knee = (side*.121, .406, .475)
+        else:
+            dy, dz = travel-thigh[1], thigh[2]-ankle[2]
+            bend = sqrt(max(0, .431**2 - ((thigh[0]-x)**2 + dy*dy + dz*dz)/4)) / hypot(dy, dz)
+            knee = ((x+thigh[0])/2, (travel+thigh[1])/2+dz*bend, (thigh[2]+ankle[2])/2+dy*bend)
+        _profile(model, (x,travel+.055,lift), (x,travel+.055,lift+.111),
+                 ((0,.061,.143), (.28,.065,.149), (.74,.061,.14), (1,.049,.109)), "black")
+        _profile(model, ankle, knee, ((-.048,.052,.059), (.23,.062,.063), (.65,.071,.079),
+                                      (1.07,.068,.074)), "black" if index % 3 else "cloth")
+        _profile(model, knee, thigh, ((-.051,.071,.077), (.71,.091,.103), (1.09,.091,.104)), "cloth")
+
+    hem = -.061 if seated else -.245 if long else -.086
+    _profile(model, torso(0,0,0), torso(0,0,1),
+             ((hem,.216*width,.157), (.014,.192*width,.144), (.206,.169*width,.127),
+              (.402,.209*width,.141), (.497,.223*width,.131), (.536,.196*width,.113),
+              (.584,.104,.094)), coat)
+    _profile(model, torso(0,0,0), torso(0,0,1),
+             ((.529,.113,.099), (.578,.14,.127), (.626,.131,.114)), "ivory" if index % 4 == 0 else "black")
+
+    glance = .055 * ((index % 3) - 1)
+    face = torso(glance,.069,.705)
+    _profile(model, torso(glance,.044,.579), torso(glance,.083,.805),
+             ((0,.056,.062), (.24,.082,.096), (.68,.094,.105), (1,.073,.087)), "ivory")
+    _profile(model, (face[0]+.42*glance,face[1]+.083,face[2]-.018), (face[0]+.31*glance,face[1]+.069,face[2]+.029),
+             ((0,.018,.029), (1,.012,.018)), "ivory")
+    if index % 7 in (1, 3, 6):
+        _profile(model, torso(glance,.146,.704), torso(glance,.154,.75),
+                 ((0,.073,.029), (1,.087,.032)), "glass")
+    if hood:
+        _profile(model, torso(glance,-.018,.545), torso(glance,.036,.865),
+                 ((0,.13,.12), (.37,.145,.138), (.74,.131,.149), (.94,.087,.111), (1,.032,.053)), coat)
+        _profile(model, torso(glance,.104,.77), torso(glance,.108,.802),
+                 ((0,.116,.097), (1,.103,.088)), "black")
+    else:
+        _profile(model, torso(glance,.003,.68), torso(glance,.055,.847),
+                 ((0,.085,.081), (.39,.106,.114), (.79,.094,.112), (1,.058,.064)), "black")
+        if index % 3 == 1:
+            _profile(model, torso(glance,.068,.755), torso(glance,.071,.807),
+                     ((0,.116,.144), (.62,.113,.129), (1,.095,.114)), coat)
+
+    for side in (-1, 1):
+        shoulder = torso(.186*side, 0, .48)
+        angle = side * .395 * cos(tau*cycle) if gait else .073 * (index%3-1)
+        elbow = (shoulder[0]+.07*side, shoulder[1]+.297*sin(angle), shoulder[2]-.297*cos(angle))
+        hand = (elbow[0]-.024*side, elbow[1]+.285*sin(angle+.29), elbow[2]-.285*cos(angle+.29))
+        if seated:
+            elbow, hand = torso(side*.222,.101,.192), torso(side*.123,.32,.034)
+        elif side == 1 and index % 7 in (0, 3, 5):
+            elbow, hand = torso(.247,.066,.178), torso(.107,.179,.389)
+        elif side == -1 and not gait and index % 7 in (1, 4):
+            elbow, hand = torso(-.243,.189,.251), torso(-.084,.217,.51)
+        elif side == -1 and index % 7 in (2, 6):
+            elbow, hand = torso(-.258,-.057,.199), torso(-.276,.012,-.068)
+            x, y, z = hand
+            model.box(x,y,z-.216,.138,.337,.274,"black")
+            model.box(x-.063,y,z-.187,.032,.314,.088,"umber")
+            for along in (-.07,.07):
+                model.tube((x,y+along,z-.107), (x,y+along,.01+z), .013,"brass", sides=8)
+            model.tube((x,y-.083,z), (x,y+.083,z), .017,"black", sides=8)
+        _profile(model, shoulder, elbow, ((-.127,.054,.062), (.19,.08,.086), (1.12,.065,.066)), coat)
+        _profile(model, elbow, hand, ((-.08,.063,.065), (.78,.054,.056), (.89,.05,.05)), coat)
+        _profile(model, elbow, hand, ((.805,.048,.051), (1.07,.04,.045), (1.22,.031,.036)), "black")
+        if not seated and index % 7 in (0, 3, 5):
+            model.tube(torso(.127*side,-.051,.54), torso(.126*side,.127,.435), .023,"black")
+            model.tube(torso(.126*side,.127,.435), torso(.154*side,.12,.302), .021,"black")
+    if not seated and index % 7 in (0, 3, 5):
+        _profile(model, torso(0,-.189,.026), torso(0,-.187,.472),
+                 ((0,.124,.06), (.16,.158,.089), (.79,.155,.094), (1,.128,.063)), "black")
+        model.box(*torso(0,-.264,.235),.211,.066,.181,"umber" if coat == "cloth" else "cloth")
+        model.box(*torso(0,-.296,.251),.102,.015,.022,"ivory")
+    return model
+
+
+def _waiting(exchange, index, x, y, angle, height, seated):
+    model = _figure(index, seated)
+    c, s = cos(angle), sin(angle)
+    scale = height / 1.75
+    points = [(x+scale*(a*c-b*s), y+scale*(a*s+b*c), 75.75+scale*h) for a,b,h in model.vertices]
+    exchange.add(points, model.faces, model.materials)
 
 
 def _platform(exchange):
@@ -349,15 +460,15 @@ def _platform(exchange):
             x = l + (r - l) * i / 3
             exchange.tube((x, -32.46, 75.75), (x, -32.46, 77.00), 0.089, "hull", sides=6)
     for i, (x, y, height, direction, seated) in enumerate((
-        (89.3, -51.61, 1.78, 0.02, True), (91.0, -48.0, 1.69, -0.12, False),
-        (97.4, -38.3, 1.76, -0.27, False), (106.1, -43.8, 1.81, 0.84, False),
-        (108.3, -44.3, 1.72, -1.17, False), (119.0, -48.5, 1.64, -0.11, False),
-        (122.6, -51.59, 1.84, 0.09, True), (130.6, -38.9, 1.73, -0.07, False),
-        (136.8, -43.1, 1.77, -0.41, False), (144.3, -51.61, 1.66, 0.18, True),
-        (140.1, -51.57, 1.72, -0.16, True), (124.8, -54.08, 1.81, 0.44, False),
-        (149.8, -47.2, 1.83, -0.72, False), (151.2, -48.1, 1.67, 0.48, False),
+        (88.61, -51.71, 1.78, -.12, True), (89.48, -51.73, 1.69, .31, True),
+        (98.28, -36.74, 1.76, -.41, False), (106.1, -43.8, 1.81, -1.04, False),
+        (107.03, -43.27, 1.72, 1.92, False), (118.9, -46.2, 1.64, -.48, False),
+        (122.62, -51.72, 1.84, .09, True), (132.68, -36.41, 1.73, .61, False),
+        (133.49, -37.12, 1.82, .83, False), (144.3, -51.72, 1.66, .18, True),
+        (136.58, -51.73, 1.72, -.16, True), (124.8, -54.08, 1.81, 2.71, False),
+        (148.62, -45.12, 1.83, -.72, False), (149.39, -45.61, 1.67, .85, False),
     )):
-        _waiting(exchange, x, y, direction, height, ("hull", "panel", "edge", "ivory")[i % 4], seated)
+        _waiting(exchange, i, x, y, direction, height, seated)
     _canopy(exchange)
 
 
@@ -371,7 +482,27 @@ def exchange():
     _platform(model)
     return model.vertices, model.faces, model.materials
 
+
+@lru_cache(maxsize=7)
+def _poses(index):
+    scale = _HEIGHTS[index % 7] / 1.75
+    rest = _figure(index)
+    phases = [_figure(index, phase=i/16).vertices for i in range(16)]
+    vertices = np.asarray([rest.vertices] + phases, dtype=np.float32) * scale
+    return vertices, rest.faces, rest.materials
+
+
 def commuter(index):
-    model=_Exchange()
-    _waiting(model,0,0,0,1.66+.052*(index%4),("iron","hull","brass","panel","black")[index%5])
-    return [(x,y,z-75.75) for x,y,z in model.vertices],model.faces,model.materials
+    poses, faces, materials = _poses(index)
+    return poses[0].tolist(), faces, materials
+
+
+def commuter_pose(index, distance, motion=1.):
+    """Return local vertices with +Y along the path. Distance is in metres and motion is 0 at rest."""
+    poses, _, _ = _poses(index)
+    stride = 1.32 * _HEIGHTS[index % 7] / 1.75
+    phase = ((float(distance) / stride + (index % 2) * .5) % 1) * 16
+    current = int(phase)
+    t = phase - current
+    walking = poses[1+current] * (1-t) + poses[1+(current+1)%16] * t
+    return poses[0] + min(1., max(0., float(motion))) * (walking - poses[0])

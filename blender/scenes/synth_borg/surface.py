@@ -7,7 +7,9 @@ SHELL = {
     "hull":       ((.048,.083,.116),.52,.32),
     "metal":      ((.337,.368,.388),.94,.27),
     "edge":       ((.365,.423,.462),.96,.24),
-    "glass":      ((.005,.017,.023),.14,.125),
+    "glass":      ((.008,.029,.046),.28,.125),
+    "cloth":      ((.021,.045,.066),.015,.76),
+    "umber":      ((.182,.072,.026),.04,.69),
     "panel":      ((.124,.169,.192),.76,.38),
     "roof":       ((.089,.111,.126),.69,.46),
     "brass":      ((.57,.292,.092),.93,.29),
@@ -169,9 +171,13 @@ def finishes(seed=1979,size=1536):
     grit=grain(522)*.47+grain(size)*.38+grain(223)*.15
     chips=np.clip((grit+.29*coarse-.155)*7.2,0,1)
     salt=np.clip((-grit-.18)*7,0,1)
-    yield "Paving",pack(.44+.42*coarse+.29*grit+.38*chips-.27*salt-.31*cracks,
-                         .56+.41*coarse-.32*chips+.26*fine+.13*salt,
-                         .48+.3*coarse+.45*grit+.18*chips-.22*salt-.42*cracks)
+    stones=grain(91)*.62+grain(175)*.38
+    ridges=grain(25,127)*.76+grain(46,313)*.24
+    patch=np.clip(.58+grain(4,9)*3,0,1)
+    rough=stones*.59+ridges*.41
+    relief=.48+.24*coarse+.31*grit+.18*chips-.22*salt-.42*cracks+.38*rough
+    yield "Paving",pack(.43+.49*coarse+.34*grit+.23*chips-.23*salt-.38*cracks+.49*rough+.16*(patch-.5),
+                         .56+.41*coarse-.32*chips+.26*fine+.27*salt+.37*stones,relief)
 
     beads=np.zeros_like(fine)
     for cells,radius in ((29,.16),(79,.13),(169,.18)):

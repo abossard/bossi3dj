@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scenes"))
 from synth_borg.vehicles import VEHICLE_SIZE, vehicle
+from synth_borg.exchange import QUEUE,commuter,commuter_pose
 
 
 def silhouettes(vertices, faces, size):
@@ -132,6 +133,13 @@ def measure(kind, detail):
 
 
 if __name__ == "__main__":
+    for i in range(len(QUEUE)):
+        points,faces,materials=commuter(i)
+        assert len(faces)==len(materials) and np.allclose(points,commuter_pose(i,0,0))
+        for distance in np.linspace(0,2.9,65):
+            posed=commuter_pose(i,distance)
+            assert len(posed)==len(points) and np.isfinite(posed).all()
+            assert abs(float(posed[:,2].min()))<.005,(i,distance,posed[:,2].min())
     for kind in VEHICLE_SIZE:
         close, masks = measure(kind, 2)
         rows = []

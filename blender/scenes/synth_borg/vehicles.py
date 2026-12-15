@@ -207,6 +207,27 @@ def _duct(mesh, center, axis, r1, r2, depth, detail, light):
     _axial(mesh, center, axis, profile, bands, 32, "black", "edge")
 
 
+def _car_exhaust(mesh, side):
+    x, z = side * .258, -.286
+    profile = (
+        (-.411, .77, .91), (-.460, .98, 1.01), (-.4859, 1.05, 1.05),
+        (-.4886, .94, .94), (-.4886, .76, .79), (-.4826, .69, .72),
+        (-.4655, .62, .63),
+    )
+    bands = ("black", "hull", "panel", "edge", "black", "iron")
+    rings = [_rim(mesh, x, y, z, .114 * w, .108 * h, .24, 3 if mesh.detail == 2 else 1)
+             for y, w, h in profile]
+    _join(mesh, rings, bands, "black", "black", reverse=True)
+    vanes = (-.021, 0., .021) if mesh.detail == 2 else (0.,)
+    for offset in vanes:
+        _block(mesh, x, -.475 + offset * .11, z + offset, .091, .013, .009, "panel", mesh.detail == 2)
+    if mesh.detail == 2:
+        for offset in (-.051, .051):
+            _axial(mesh, (x + offset, -.485, z + .023), "aft",
+                   ((-.008, .0076, .013), (.0018, .006, .010), (.0031, .0035, .006)),
+                   ("iron", "edge"), 10, "black", "black")
+
+
 def _car_shell(mesh, ground, detail):
     width = .421 if ground else .399
     _loft(mesh, (
@@ -286,6 +307,8 @@ def _car_gear(mesh, ground, detail):
             (.282, .076, -.331, -.103), (.343, .033, -.205, -.126)
         ), ("edge", "hull", "panel", "black", "panel", "hull", "edge"), x=side*.389, style="pod",
             ribs=((-0.291, .007, "edge"), (-.143, .006, "brass"), (.238, .006, "edge")))
+        if detail:
+            _car_exhaust(mesh, side)
         for y, radius, length, color in ((-.228, .105, .098, "cyan"), (.212, .089, .076, "blue")):
             _duct(mesh, (side*.373, y, -.496), "lower", radius, length, .163, detail, color)
             if detail == 2:
@@ -372,6 +395,26 @@ def _transit_lamps(mesh, detail):
     _lens(mesh, 0, -0.5, 0.06, 0.215, 0.027, "tail", -1, 0.018)
 
 
+def _freight_fittings(mesh, side):
+    _loft(mesh, (
+        (-.318, .017, .012, .102), (-.266, .043, -.015, .158),
+        (-.062, .045, .003, .155), (.113, .014, .044, .095),
+    ), ("black", "iron", "panel"), x=side * .443, style="pod")
+    axis = "right" if side > 0 else "left"
+    for y, z, w, h in ((-.258, .085, .028, .061), (-.099, .101, .017, .042), (.065, .077, .022, .054)):
+        _axial(mesh, (side * .436, y, z), axis,
+               ((-.016, w * .82, h * .86), (.024, w, h), (.034, w * .82, h * .79),
+                (.044, w * .65, h * .61), (.048, w * .57, h * .53), (.040, w * .36, h * .34),
+                (.043, w * .26, h * .25)),
+               ("black", "iron", "panel", "edge", "black", "brass"), 16, "hull", "panel")
+    for low, high, z in ((-.252, -.102, .084), (-.098, .054, .075)):
+        length = high - low
+        _axial(mesh, (side * .475, high, z), "aft",
+               ((0, .0047, .012), (length * .16, .0047, .012), (length * .22, .0031, .008),
+                (length * .77, .0031, .008), (length * .83, .0046, .012), (length, .0046, .012)),
+               ("iron", "edge", "brass", "edge", "iron"), 10, "black", "black")
+
+
 def _freight_shell(mesh, detail):
     _loft(mesh, (
         (-.491, .269, -.279, .217), (-.443, .336, -.334, .257),
@@ -406,10 +449,7 @@ def _freight_shell(mesh, detail):
                 y = -.312 + i*.09
                 _block(mesh, x + side*.139, y, .305, .039, .033, .158, "edge", True)
                 _block(mesh, x + side*.157, y, .302, .019, .019, .044, "cabin")
-            for i in range(4):
-                y = -.293 + .091*i
-                _block(mesh, side*.46, y, .133, .059, .038, .17, "brass", True)
-                _block(mesh, side*.472, y+.023, .072, .048, .029, .139, "edge", True)
+            _freight_fittings(mesh, side)
             _block(mesh, side*.237, .339, .189, .02, .122, .021, "ivory")
             _block(mesh, side*.27, .303, .176, .078, .066, .092, "black", True)
     if detail:

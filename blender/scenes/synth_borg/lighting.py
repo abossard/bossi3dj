@@ -3,7 +3,7 @@ import bpy
 from mathutils import Vector
 
 from .fabric import node, project
-from .section import vaults,ceiling_lights
+from .section import vaults,ceiling_lights,portals
 
 ICE=(.24,.61,1.)
 JADE=(.14,1.,.77)
@@ -37,25 +37,28 @@ def install(collection):
         obj.rotation_quaternion=(Vector(project(*aim))-obj.location).to_track_quat("-Z","Y")
         obj["junction"]=node(*p[:2])
 
-    strip("Door light",(126.7,-31.99,77.38),(127,-39,75.1),SODIUM,390,1.91,2.36,15,True)
+    strip("Door light",(126.7,-31.99,77.38),(127,-39,75.1),SODIUM,215,1.71,1.98,13,True)
     for x in (96,114,126,144):
-        strip("Canopy %d"%x,(x,-48.3,82.8),(x-3,-37,76),PEARL,1750,7.8,.64,26,x==126)
-    strip("Apron",(138,-32.45,83.6),(132,-39,75.4),ICE,1430,13,.57,25,True)
-    strip("Lift",(125,-55.4,80.2),(125,-41,76),SODIUM,850,2.8,3.7,23)
+        strip("Canopy %d"%x,(x,-48.3,82.8),(x-3,-37,76),PEARL,1150,4.6,.43,22,x in (126,144))
+    strip("Apron",(138,-32.45,83.6),(132,-39,75.4),ICE,570,9,.48,17,True)
+    strip("Lift",(125,-55.4,80.2),(125,-41,76),SODIUM,690,2.8,3.7,22,True)
+    strip("Cabin light",(126.7,-30.99,78.28),(126.7,-31.34,76.09),PEARL,28,1.4,.54,6)
     strip("Terminal",(150,-87,148),(118,-45,95),ICE,54000,37,6,169)
     for x in (-350,-120,117,360):
         for side in (-1,1):
             y=side*35
             strip("Arcade %d %d"%(x,side),(x-30,y,7.02),(x-27,side*19,0),
-                  SODIUM if side>0 else ICE,2150,7.4,.74,40,x==-120 and side<0)
+                  SODIUM if side>0 else ICE,1490,5.9,.67,32,x==-120 and side<0)
             strip("Market %d %d"%(x,side),(x+15,side*39.8,3.45),(x+12,side*25,.5),
-                  JADE if side>0 else PEARL,990,5.9,2,35)
+                  JADE if side>0 else PEARL,640,4.3,1.14,27)
     for x in range(-610,610,84):
         side=1 if x%8==2 else -1
         strip("Viaduct %d"%x,(x,side*18,52),(x+12,side*3,0),ICE if side==1 else SODIUM,
               12900,15,1.2,99)
         strip("Gantry %d"%x,(x+29,side*42,128),(x+12,0,78),ICE if side<0 else PEARL,
               41000,32,5,113)
+        strip("Roofline %d"%x,(x+31,-32,107),(x+7,-14,91),ICE,11700,21.,2.9,63)
+        strip("Amber trim %d"%x,(x-6,31,89),(x+10,-14,87),SODIUM,8900,15,.72,68)
     for edge,vault in vaults().items():
         if abs(vault.y)>10 or abs(vault.x)>520:continue
         for u in (-55,0,55):
@@ -63,9 +66,14 @@ def install(collection):
             x=vault.x+u
             strip(f"Inspection {x}",(x,side*19.53,vault.bottom-2.13),
                   (x+3,0,vault.bottom-.3),ICE if side==1 else PEARL,2160,4.42,.34,36)
+        for offset in portals(edge):
+            x=vault.x+offset
+            strip(f"Kerb {x}",(x,-28.28,.62),(x+7,-20,0),ICE,375,1.77,.21,20)
         for j,(x,y,z,side) in enumerate(ceiling_lights(edge)):
-            strip(f"Tunnel {x} {j}",(x,y,z-.2),(x+7,y*.84,0),ICE if side<0 else SODIUM,
-                  3200,7.6,.64,35,x<0 and x>-240 and side<0)
+            strip(f"Tunnel {x} {j}",(x,y,z-.2),(x+7,y*.84,0),ICE if side<0 else PEARL,
+                  2570,7.6,.64,35,x<0 and x>-240 and side<0)
+    for y in (-390,-216,-112,-71,-34,52,95,127):
+        strip(f"Cutting {y}",(16,y,14),(4,y+5,0),WHITE,1470,9.4,.6,34)
     for i in range(CLOSE):
         for k,side in enumerate(("Left","Right")):
             obj=light("%s %d"%(side,i),"SPOT",WHITE,1900,68,i==0 and k==0)
@@ -85,7 +93,7 @@ def illuminate(display,position,opening):
         circuit=0 if obj.name.startswith(("Borg.Canopy","Borg.Door","Borg.Lift")) else 2
         signal=f.current[y+8,x+8,circuit]
         strength=.94+2.13*signal+.13*c["level"]
-        if obj.name=="Borg.Door light":strength*=opening
+        if obj.name in ("Borg.Door light","Borg.Cabin light"):strength*=opening
         watts=obj["watts"]*scale*strength
         if abs(obj.data.energy-watts)>.003*watts:
             obj.data.energy=watts
