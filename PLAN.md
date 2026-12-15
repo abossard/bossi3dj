@@ -17,19 +17,20 @@
 - [x] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps. [1] The paired lamps moved 7.01 m with the vehicle. The local signal more than doubled the canopy light.
 - [x] 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping. [2] A single window passed three angles lit and unlit. All lit texels lie on glass.
 - [ ] 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter.
-- [ ] 7. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
-- [ ] 8. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors.
-- [ ] 9. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky.
-- [ ] 10. Refine Street, Platform and the vehicles in the new light. Compare interior and exterior exposures.
-- [ ] 11. Give the camera and traffic a slower, heavier response. Check each route against the occupied volumes.
-- [ ] 12. Steer the Swarm with local Boids. Avoid the new towers and roofs and follow the actual centre.
-- [ ] 13. Select subjects by interest and music. Reject blocked views and camera paths through structures. Reframe after settling.
-- [ ] 14. Make rain fall in world space. Block it with the shared roof volumes. Wet the exposed surfaces and let protected areas dry.
-- [ ] 15. Track focus and add OSC controls for depth of field and tilt-shift centre, width, angle and strength. Preserve the subject across floors.
-- [ ] 16. Target zero visible pixel crawl. Measure stationary and moving edges at full resolution through the complete depth range.
-- [ ] 17. Reuse the same maps, materials, geometry scale and lens controls in a working Three.js surface study.
-- [ ] 18. Compare street, tunnel, platform, high city and orbit in live and higher quality renders. Check the Magic return.
-- [ ] 19. Build, move and verify the entire vertical city in the new show. Leave the current edition working in Studio.
+- [ ] 7. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern.
+- [ ] 8. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
+- [ ] 9. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors.
+- [ ] 10. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky.
+- [ ] 11. Refine Street, Platform and the vehicles in the new light. Compare interior and exterior exposures.
+- [ ] 12. Give the camera and traffic a slower, heavier response. Check each route against the occupied volumes.
+- [ ] 13. Steer the Swarm with local Boids. Avoid the new towers and roofs and follow the actual centre.
+- [ ] 14. Select subjects by interest and music. Reject blocked views and camera paths through structures. Reframe after settling.
+- [ ] 15. Make rain fall in world space. Block it with the shared roof volumes. Wet the exposed surfaces and let protected areas dry.
+- [ ] 16. Track focus and add OSC controls for depth of field and tilt-shift centre, width, angle and strength. Preserve the subject across floors.
+- [ ] 17. Target zero visible pixel crawl. Measure stationary and moving edges at full resolution through the complete depth range.
+- [ ] 18. Reuse the same maps, materials, geometry scale and lens controls in a working Three.js surface study.
+- [ ] 19. Compare street, tunnel, platform, high city and orbit in live and higher quality renders. Check the Magic return.
+- [ ] 20. Build, move and verify the entire vertical city in the new show. Leave the current edition working in Studio.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 
