@@ -6,6 +6,7 @@ Changed on the user's word of 2026-12-15, "we will abandon blender entirely and 
 
 Analyze the SYNTH-BORG city as a rendering engineer, a technical artist and a performing VJ.
 Build the city in Three.js on `three/kit`. It must reach the look of the reference pictures and hold 60 fps at 1920 x 1080 on this M1 Max.
+The old Blender city is a source of knowledge, not a bar: read its materials, lights, maps and results, and run it for screenshots when that helps. The result must be of much higher quality than the Blender output.
 The goal is hyperrealism (the user's word of 2026-12-15): realistic lighting, surface relief from normal or bump maps, and rooms behind the windows by interior mapping.
 Keep one generator and one simulation.
 Go deeper, not wider. Add no new feature to the city.

@@ -19,7 +19,7 @@ An item closes on a level 1 proof: one command that a person can run again, that
 - All sessions are tuios panes in this checkout, on branch `main`. No worktree, no commit, no branch change: the lead commits by path, right after an item is accepted.
 - Write only under `three/scenes/synth_borg/`. Every other area is read only unless the item's "Needs" line names it.
 - Python runs as `.venv/bin/python`. A GPU job runs as `python3 tools/gpu_lock.py run --owner <pane name> -- <command>`. Use the test ports and test Syphon names only.
-- No pane starts Blender: the user abandoned Blender for this city on 2026-12-15. The generator modules in `blender/scenes/synth_borg/` stay the source of the city package, and they run in plain Python.
+- Blender is not the renderer of this city (the user, 2026-12-15). A pane may read every Blender file and result, and may run Blender for a readout or for screenshots: one instance at a time, through `python3 tools/gpu_lock.py run --owner <pane name> -- <command>`, with no window dialog for the user, on the test ports. The user's word: "drop running blender, but you can learn, invesgiate and take all informaion requied, even run ot for screenhots, thats fine too, but what you build has to be much higher quality anyways". The generator modules in `blender/scenes/synth_borg/` stay the source of the city package, and they run in plain Python.
 - The mood folder and `studio/local/synth-borg/city-references` stay on this machine: compute on them locally, send them to no outside service, copy them to no tracked folder.
 - When `PROOF.md` of an item is ready: `tuios send-agent-message -w borg-lead 'PROOF READY <item>'`. Mail from the lead directs the next step.
 - At 30 % context, write `<item>/proof/HANDOVER.md` (state, open points, exact commands) and send `HANDOVER <item>` to the lead.
@@ -68,9 +68,25 @@ The surfaces of the city as TSL graphs: relief, rooms behind the windows, wet pa
 - Done when: each material recipe of the package has a TSL graph that is made from the recipe, in metres, with relief (a normal or bump input) where the recipe has relief.
 - Done when: a facade shows rooms behind its windows by interior mapping: between two camera positions 2 m apart, the room content moves against the window frame, by a pixel check on matched crops.
 - Done when: frames at street height and at roof height, at full size, hold no flat face without texture over 10 % of the frame, by a local contrast number and by the judge with the frozen rubric line `detail`.
+- Done when: dark and far panes use a cheap recess that depends on the view, and near panes use mapped rooms. The two forms at the switch distance differ by less than the limit that the first review round freezes (`PLAN.md`, item 14b).
 - Done when: the proof gives the GPU time of the materials with relief and rooms off and on: median and 95th percentile of 600 frames.
 - After: `kit-scene`, `judge-calibration`.
 - Added by the lead on 2026-12-15. `material-trial` went out with Blender, and the scene code has no relief, no rooms, no shadow and no haze yet (`first-look-round1.md`). The user's word: "it lacks realistic lighting, bump maps, inside mapping and all that ... Hyperrealism is the goal". The lighting parts are in `effect-prices`.
+
+### director
+The camera of the show in JavaScript: the views, the cuts and the tracking.
+- Done when: one command runs the camera port for 180 s at diagnostic seed 1 on the trace of `simulation-core` and compares position, aim and lens at each picture update with the Python `Director`: within 1 cm and 0.01 degree.
+- Done when: the run holds each view (Street, Platform, Ride, Swarm, the high city), and the subject of each view is inside the frame, by a projection of its trace position.
+- After: `simulation-core`.
+- Added by the lead on 2026-12-15 from the root `PLAN.md` (items 15 and 17): `views` needs the camera, and no item held it.
+
+### moving-parts
+The parts that the simulation moves or makes in each frame: the vehicles with their lamps, the lift and the door of Night Exchange, the commuters, the Swarm gliders, and the ribbons of sparks and transfer light.
+- Done when: one command plays 60 s of the simulation trace in the scene and records it. Each kind of part is in view, by a pixel difference against the same frame with that kind off.
+- Done when: the drawn position of each vehicle equals the trace within 1 cm, and each vehicle lamp is on its lamp mount of the package.
+- Done when: the proof gives the GPU time of each kind.
+- After: `simulation-core`, `kit-scene`.
+- Added by the lead on 2026-12-15 from the root `PLAN.md` (items 4, 8, 14 and 16). The package does not hold the gliders and the ribbons (`city-package/proof/PACKAGE.md`, "Not in the package"). Rain, steam and the focus controls (items 18 to 20) are open in `PLAN.md` and are not in this list: the user decides.
 
 ### effect-prices
 The price of each effect in milliseconds.
@@ -107,7 +123,7 @@ Street, Platform, Ride, Swarm and the high city.
 - Done when: each view has one recording with frozen inputs and flicker numbers at or under the limit that `approach` froze.
 - Done when: each view has its autocorrelation peaks and its count of reused modules in view.
 - Done when: two starts give different pictures on the same geography, by a pixel difference and equal landmark positions.
-- After: `approach`, `simulation-core`.
+- After: `approach`, `simulation-core`, `director`, `moving-parts`, `materials`.
 
 ### free-flight
 The Planet holds on routes that nobody planned.
