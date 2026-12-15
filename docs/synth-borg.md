@@ -187,3 +187,10 @@
 
 - [1] The `fixtures` check moved a transit car across six simulation steps. The left lamp moved 7.014 m and remained within 0.028 mm of its mount. A signal at the platform increased the canopy light from 1,759 W to 3,960 W in Blender. The reopened scene has 71 lights, including six shadow sources.
 - [2] The `relight=lamps` study held composition and wetness fixed. Removing shadows changed 555,965 Street pixels, 171,422 Ride pixels and 278,219 Platform pixels by more than eight code values in at least one channel. Disabling ray tracing changed 798,847, 180,952 and 240,956 respectively. The latter comparison also affects ambient occlusion.
+
+### Director intent
+
+- [4] An arrival, crossing, recovering flock or district lighting up can become the subject. Choose a purpose for the next shot before choosing the camera position. Avoid a cycle of fixed stopping points.
+- [3] Score real destinations, moving vehicles, windows, pulse fronts, landmarks and groups from scene state, visibility, elapsed screen time and the incoming Magic controls. Penalise repetition. Keep the VJ's choice of view and rider.
+- [1 target] Generate candidate positions and aim points from subject dimensions, orientation and surrounding geometry. Reject blocked or unsafe angles. Approach on a damped trajectory. Once settled, evaluate the composition and gently improve subject position, look room and legibility. Preserve stillness when the framing already works.
+- [1 target] Compare the same city with two performance histories. Show why the Director selected a subject, demonstrate a framing improvement and verify that the camera can leave it for a more interesting event without hunting or jumping.

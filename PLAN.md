@@ -17,12 +17,13 @@
 - [ ] 6. Refine Street, Platform and the vehicles from the full-resolution comparisons.
 - [ ] 7. Give the camera and traffic a slower, heavier response.
 - [ ] 8. Steer the Swarm with local Boids and track its actual centre.
-- [ ] 9. Make rain fall in world space with depth, wind, shelter, illuminated drops and surface impacts.
-- [ ] 10. Track focus with a real lens and add OSC controls for depth of field and tilt-shift position, width, angle and strength.
-- [ ] 11. Target zero visible pixel crawl on fine metal, windows, rails and reflections. Measure still and moving edges at full resolution.
-- [ ] 12. Reuse the maps, material recipes and lens controls in a working Three.js surface study.
-- [ ] 13. Compare motion and light in the live output with higher quality renders. Check the Magic return.
-- [ ] 14. Build, move and verify the new show. Leave the current edition working in Studio.
+- [ ] 9. Let events and music guide subject selection, path, settling point and gradual reframing.
+- [ ] 10. Make rain fall in world space with depth, wind, shelter, illuminated drops and surface impacts.
+- [ ] 11. Track focus with a real lens and add OSC controls for depth of field and tilt-shift position, width, angle and strength.
+- [ ] 12. Target zero visible pixel crawl on fine metal, windows, rails and reflections. Measure still and moving edges at full resolution.
+- [ ] 13. Reuse the maps, material recipes and lens controls in a working Three.js surface study.
+- [ ] 14. Compare motion and light in the live output with higher quality renders. Check the Magic return.
+- [ ] 15. Build, move and verify the new show. Leave the current edition working in Studio.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 
