@@ -6,7 +6,7 @@ from operator import index
 
 import numpy as np
 
-from . import globe
+from . import globe, terraces
 
 
 PATCH_CELLS = 10
@@ -52,11 +52,16 @@ def _patch_index():
         for y in range(PATCHES_PER_FACE):
             for x in range(PATCHES_PER_FACE):
                 key = face, x, y
-                _, _, corners = _patch_cells(key)
+                i, j, corners = _patch_cells(key)
                 direction = globe._unit(corners.mean(axis=(0, 1)))
                 centre = direction * globe.RADIUS + globe.CENTRE
                 extent = np.linalg.norm(corners - direction, axis=-1).max()
-                patches.append(PrecinctPatch(key, tuple(map(float, centre)), float(extent * globe.RADIUS + 92)))
+                _, layers, *_ = terraces._cells(face, i, j)
+                height = terraces.LEVELS[layers.max() - 1] if layers.any() else 0
+                _, skyline, land, _ = terraces.upper_data(face, i, j)
+                if (land >= 0).any():
+                    height = max(height, float(skyline.max()) + 420)
+                patches.append(PrecinctPatch(key, tuple(map(float, centre)), float(extent * globe.RADIUS + height + 92)))
                 directions.append(direction)
                 limits.append(1 - (extent + 1e-7) ** 2 / 2)
     return tuple(patches), np.asarray(directions), np.asarray(limits)
@@ -122,7 +127,7 @@ def _slots(occupied, left, right, route_x, route_y, variation):
         end[:] = np.where(licensed & before, head, end)
     for axis in range(2):
         margin = np.maximum(.007, np.maximum(0., high[:, :, axis] - low[:, :, axis]) *
-                            (.033 + .027 * variation[:, 10 + axis, None]))
+                            (.015 + .023 * variation[:, 10 + axis, None]))
         low[:, :, axis] += margin
         high[:, :, axis] -= margin
     return low, high
@@ -137,7 +142,7 @@ def _outline(v, variant):
                   .5 - corner, -.5 + nose, np.full(len(v), -.5), np.full(len(v), -.5)), axis=1)
     w = np.stack((np.full(len(v), -.5), np.full(len(v), -.5), -.5 + nose, .5 - corner,
                   np.full(len(v), .5), np.full(len(v), .5), .5 - nose, -.5 + rear), axis=1)
-    slant = (v[:, 6] - .5) * .28
+    slant = (v[:, 6] - .5) * .17
     c, s = np.cos(slant[:, None]), np.sin(slant[:, None])
     return np.stack((c * q - s * w, s * q + c * w), axis=-1) / (c + np.abs(s))[..., None]
 
@@ -156,12 +161,14 @@ def _prism_faces(rings):
 SHELL = {r: _prism_faces(r) for r in (3, 4)}
 
 
-def _model(corners, low, high, density, v, upper):
+def _model(corners, low, high, density, v, upper, grade, clearance):
     variant = np.minimum(2, (v[:, 1] * 3).astype(np.int32))
     width = high - low
     centre = (high + low) * .5
     shape = _outline(v, variant)
-    height = 8 + 19 * v[:, 0] + 31 * density + 27 * v[:, 2] ** 3
+    lifted = grade > 1500
+    old = np.minimum(8 + 19 * v[:, 0] + 31 * density + 27 * v[:, 2] ** 3, clearance - 16)
+    height = np.where(lifted, terraces.crown_height(corners, width, density, v), old)
     knee = np.maximum(2.5, height * (.18 + .19 * v[:, 1]))
     if upper:
         heights = np.column_stack((np.full(len(v), FOUNDATION), knee, height, height + 4 + 12 * v[:, 4]))
@@ -175,8 +182,11 @@ def _model(corners, low, high, density, v, upper):
     uvs = centre[:, None, None, :] + step[:, :, None, :] + (
         width[:, None, None, :] * scales[..., None, None] * shape[:, None, :, :])
     normals = globe._interpolate(corners, uvs)
-    rings = normals * (globe.RADIUS + heights[..., None, None]) + globe.CENTRE
-    return rings, heights, variant
+    heights[lifted, 0] = terraces.UPPER_FOOT
+    datum = np.where(lifted[:, None, None], terraces.relief_at(corners, uvs, lifted), grade[:, None, None])
+    altitude = heights[..., None] + np.broadcast_to(datum, uvs.shape[:-1])
+    rings = normals * (globe.RADIUS + altitude[..., None]) + globe.CENTRE
+    return rings, altitude, variant
 
 
 def _uvs(rings, caps, height):
@@ -190,7 +200,8 @@ def _uvs(rings, caps, height):
         first = rim // 2 + rim * level
         band = uv[:, first:first + rim]
         band[..., 0] = np.stack((beginning, metres[:, level], metres[:, level + 1], beginning), axis=-1)
-        band[..., 1] = height[:, None, (level, level, level + 1, level + 1)]
+        band[..., 1] = np.stack((height[:, level], np.roll(height[:, level], -1, axis=1),
+                                np.roll(height[:, level+1], -1, axis=1), height[:, level+1]), axis=-1)
     for layer, faces in ((0, slice(0, 4)), (-1, slice(-4, None))):
         points = rings[:, layer]
         tangent = globe._unit(points[:, 1] - points[:, 0])
@@ -238,6 +249,7 @@ def build(raw, key, seed=1979):
     if cell.size == 0:
         return None
     grains = globe._random(face, ids[cell] * 6 + slot, seed + 49127 + 97 * face)
+    grade, clearance = terraces.occupy(face, i[cell], j[cell], low[cell, slot], high[cell, slot], grains[:, 6])
     upper = (slot == 0) & ((demand[cell] > .17) | (grains[:, 1] < .39))
     light = (slot == 2 + 3 * (ids[cell] % 2)) & (grains[:, 2] < .71)
     parts, polygons, uv, mats, districts = [], [], [], [], {}
@@ -250,7 +262,7 @@ def build(raw, key, seed=1979):
             continue
         lot, pier = cell[selected], slot[selected]
         rings, height, variant = _model(corners[lot], low[lot, pier], high[lot, pier],
-                                        demand[lot], grains[selected], tall)
+                                        demand[lot], grains[selected], tall, grade[selected], clearance[selected])
         caps = rings[:, (0, -1)].mean(axis=2)
         world = np.concatenate((rings.reshape(len(lot), -1, 3), caps), axis=1)
         levels = rings.shape[1]

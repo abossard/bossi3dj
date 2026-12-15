@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
-from synth_borg import globe, midrise, precinct
+from synth_borg import globe, midrise, precinct, terraces
 from synth_borg.atlas import atlas
 
 
@@ -61,7 +61,10 @@ def check(raw, seed):
         assert all(bounds == (i*5, i*5+5) for i, bounds in enumerate(proxy.districts.values()))
         world = proxy.v.reshape(n, 2, 4, 3).astype(float)
         radial = np.linalg.norm(world - globe.CENTRE, axis=3) - globe.RADIUS
-        assert radial[:, 0].max() < -4 and radial[:, 1].min() > 0
+        grades = np.r_[0., terraces.LEVELS] + precinct.FOUNDATION
+        base = radial[:, 0]
+        assert (np.abs(base[base.max(1) < 1500, :, None] - grades).min(2) < .005).all()
+        assert (radial[:, 1].mean(1) > radial[:, 0].mean(1)).all()
         least = min(least, radial[:, 1].min())
         highest = max(highest, radial[:, 1].max())
         starts, ends = np.asarray(list(high.districts.values())).T

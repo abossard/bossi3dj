@@ -1,11 +1,11 @@
 """Grounded arterial beds on the outer Planet's licensed light corridors."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import globe
+from . import globe, terraces
 
 
 FOUNDATION = -3.6
@@ -120,19 +120,20 @@ def _network(raw, seed):
     return roads, links, [colour[r] for r in roots]
 
 
-def _world(corners, points, altitude):
+def _world(corners, points, altitude, roof=False):
     normals = globe._interpolate(corners[None, ...], points[None, ...])[0]
+    if roof:
+        datum = terraces.roof_height(corners[None], points[None])[0]
+        altitude = datum + np.where(np.asarray(altitude) < -.1, altitude - 7., altitude + .17)
     return normals * (globe.RADIUS + np.asarray(altitude)[..., None]) + globe.CENTRE
 
 
-def _shape(road, crossing):
+def _shape(road, crossing, minimum=0., maximum=1.):
+    start = minimum if road.ports[0] else max(minimum + .004, EDGE_SETBACK)
+    finish = maximum if road.ports[1] else min(maximum - .004, 1 - EDGE_SETBACK)
     if crossing is None:
-        start = 0 if road.ports[0] else EDGE_SETBACK
-        finish = 1 if road.ports[1] else 1 - EDGE_SETBACK
         return ((start, finish, False, False),)
     along = 1 - crossing.lane if road.axis == 0 else crossing.lane
-    start = 0 if road.ports[0] else EDGE_SETBACK
-    finish = 1 if road.ports[1] else 1 - EDGE_SETBACK
     return ((start, along - crossing.width, False, True),
             (along + crossing.width, finish, True, False))
 
@@ -162,8 +163,8 @@ def _sections(road, span):
     return points, altitude
 
 
-def _bed(corners, points, height):
-    world = _world(corners, points, height)
+def _bed(corners, points, height, roof=False):
+    world = _world(corners, points, height, roof)
     size = len(points)
     n = size * len(PROFILE)
     end = CAP + n - len(PROFILE)
@@ -176,16 +177,16 @@ def _bed(corners, points, height):
     return np.vstack((flattened, caps)), faces.astype(np.int32), (*(("iron",) * 4), *(BELT * (size - 1)), *(("iron",) * 4))
 
 
-def _plaza(road, crossing):
+def _plaza(road, crossing, roof=False):
     x = 1 - crossing.lane
     y = road.lane
     half = np.array((crossing.width, road.width))
     uv = np.array((x, y)) + (globe.CORNERS * 2 - 1) * half
-    world = _world(road.corners, np.tile(uv, (2, 1)), np.repeat((FOUNDATION, SURFACE), 4))
+    world = _world(road.corners, np.tile(uv, (2, 1)), np.repeat((FOUNDATION, SURFACE), 4), roof)
     return world, BOX, CROSSING_MATERIALS
 
 
-def _lamp(road, t, side, color):
+def _lamp(road, t, side, color, roof=False):
     across = road.lane + side * road.width * .94
     span = np.linalg.norm(road.corners[(1, 3), :] - road.corners[(0, 2), :], axis=1).mean() * globe.RADIUS
     length = .62 / span
@@ -195,7 +196,7 @@ def _lamp(road, t, side, color):
     points = _uv(road.axis, along, a)
     # Lamp foot penetrates the curb. Only the diffuser above it emits.
     h = np.repeat((-.09, .83), 4)
-    return _world(road.corners, np.tile(points, (2, 1)), h), BOX, (*LAYER_MATERIALS, color)
+    return _world(road.corners, np.tile(points, (2, 1)), h, roof), BOX, (*LAYER_MATERIALS, color)
 
 
 def _metres(points, faces, materials):
@@ -217,33 +218,51 @@ def _metres(points, faces, materials):
 
 def build(raw, seed=1979):
     """Yield spatial batches containing only beds on licensed outer corridors."""
-    roads, _links, families = _network(raw, seed)
-    crossing = {road.id: road for road in roads}
+    roads, links, families = _network(raw, seed)
+    crossing = {(*road.id, -1): road for road in roads}
+    decks = [dict((level, (low, high)) for level, low, high in terraces.road_levels(r.face, r.x, r.y)) for r in roads]
+    upper = len(terraces.LEVELS)
+    for road, levels in zip(roads, decks):
+        _, _, margin, _ = terraces.upper_data(road.face, np.array([road.x]), np.array([road.y]))
+        if (margin >= 0).all():
+            levels[upper] = np.zeros(2), np.ones(2)
+    supported = {(a, sa, level) for a, sa, b, _sb in links for level in decks[a].keys() & decks[b].keys()}
+    supported.update((b, sb, level) for a, _sa, b, sb in links for level in decks[a].keys() & decks[b].keys())
     sectors = defaultdict(list)
-    for road, color in zip(roads, families):
-        sectors[road.face, road.x // globe.BATCH_CELLS, road.y // globe.BATCH_CELLS].append((road, color))
+    for index, (road, color) in enumerate(zip(roads, families)):
+        sector = road.face, road.x // globe.BATCH_CELLS, road.y // globe.BATCH_CELLS
+        sectors[sector].append((road, color, -1, 0., 1.))
+        for level, (low, high) in decks[index].items():
+            ports = [port if (index, side, level) in supported else None for side, port in enumerate(road.ports)]
+            lifted = replace(road, ports=ports)
+            sectors[sector].append((lifted, color, level, low[road.axis], high[road.axis]))
+            crossing[(*road.id, level)] = lifted
     for (face, x, y), section in sorted(sectors.items()):
         vertices, faces, materials, metres, addresses = [], [], [], [], {}
         vertex_base = face_base = 0
-        for road, color in section:
-            other = crossing.get((*road.id[:3], 1 - road.axis))
+        for road, color, level, low, high in section:
+            other = crossing.get((*road.id[:3], 1 - road.axis, level))
+            roof = level == upper
             footprints = []
-            for span in _shape(road, other):
+            for span in _shape(road, other, low, high):
                 points, height = _sections(road, span)
-                footprints.append(_bed(road.corners, points, height))
+                footprints.append(_bed(road.corners, points, height, roof))
                 if span[1] - span[0] > .22:
                     t = (span[0] + span[1]) * .5
-                    footprints.append(_lamp(road, t, -1 if (road.x + road.y) % 2 else 1, color))
+                    footprints.append(_lamp(road, t, -1 if (road.x + road.y) % 2 else 1, color, roof))
             if other is not None and road.axis == 0:
-                footprints.append(_plaza(road, other))
+                footprints.append(_plaza(road, other, roof))
             first = face_base
             for p, q, m in footprints:
+                if 0 <= level < upper:
+                    p = p + globe._unit(p - globe.CENTRE) * terraces.LEVELS[level]
                 vertices.append(p.astype(np.float32))
                 faces.append(q + vertex_base)
                 materials.extend(m)
                 metres.append(_metres(p, q, m))
                 vertex_base += len(p)
                 face_base += len(q)
-            addresses[f"motorway:{globe.FACES[face][0]}:{road.x},{road.y}:{road.axis}"] = first, face_base
+            suffix = ":upper" if roof else f":deck{level}" if level >= 0 else ""
+            addresses[f"motorway:{globe.FACES[face][0]}:{road.x},{road.y}:{road.axis}{suffix}"] = first, face_base
         yield globe.GlobeBatch(f"Motorway.{globe.FACES[face][0]}.{x}.{y}", np.concatenate(vertices),
                                np.concatenate(faces), tuple(materials), np.concatenate(metres), addresses)

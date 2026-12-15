@@ -446,3 +446,53 @@ def exchange(scene):
                result[n]["median_score"]), default=None)
     return dict(best=best, times_s=times.tolist(), arcs=result, matched_faces=matched,
                 seconds=round(perf_counter() - start, 2))
+
+def paving(scene,folder,display):
+    """Locate the real meshes under the grey patches at the district boundary."""
+    import json
+    from collections import Counter
+    from mathutils import Vector
+    from synth_borg.materials import LAMP
+
+    poses=json.loads((folder/"poses.json").read_text())
+    result={}
+    fixed={}
+    for i in (1,2,4,10,11,13,16):
+        pose=poses[i]
+        eye=Vector(pose["eye"])
+        q=(Vector(pose["aim"])-eye).to_track_quat("-Z","Y")
+        display.frame(0.,(eye,q,pose["lens"]))
+        graph=bpy.context.evaluated_depsgraph_get()
+        grid=np.mgrid[-.5:.5:36j,-.28125:.28125:20j].reshape(2,-1).T*scene.camera.data.sensor_width
+        directions=np.array([q@Vector((x,y,-pose["lens"])).normalized() for x,y in grid])
+        source=np.asarray(eye)
+        distance=np.full(len(grid),1780.)
+        observed=["distant"]*len(grid)
+        for obj in scene.objects:
+            if obj.hide_render or obj.type!="MESH":continue
+            label=obj.name.removeprefix("Borg.").split(".")[0]
+            if label not in ("Rim","Upper city","High city","Upper","Globe","Local","Midrise","Terraces","Motorway"):continue
+            box=np.asarray(obj.bound_box)
+            low,high=box.min(0),box.max(0)
+            if np.linalg.norm(np.maximum(0,np.maximum(source-high,low-source)))>1780:continue
+            with np.errstate(divide="ignore"):
+                a,b=(low-source)/directions,(high-source)/directions
+            near=np.maximum(0,np.minimum(a,b).max(1))
+            far=np.minimum(distance,np.maximum(a,b).min(1))
+            active=np.flatnonzero(near<=far)
+            if not len(active):continue
+            if label=="Local":tree=BVHTree.FromObject(obj,graph)
+            else:
+                if obj.name not in fixed:fixed[obj.name]=BVHTree.FromObject(obj,graph)
+                tree=fixed[obj.name]
+            mesh=obj.data
+            for k in active:
+                p,n,index,d=tree.ray_cast(eye,directions[k],distance[k])
+                if index is None:continue
+                distance[k]=d
+                key=mesh.materials[mesh.polygons[index].material_index].name.removeprefix("Borg.")
+                upward=n.dot((p-Vector(CENTRE)).normalized())>.72
+                observed[k]=label+("/lamp" if key in LAMP else "/"+key if upward else "/wall")
+        result[pose["name"]]=Counter(observed)
+    (folder/"paving.json").write_text(json.dumps(result,indent=2)+"\n")
+    return result

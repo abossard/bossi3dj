@@ -12,7 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "blender/scenes"))
 
-from synth_borg import globe
+from synth_borg import globe, terraces
 from synth_borg.atlas import atlas
 
 
@@ -75,7 +75,7 @@ def _fingerprint(hasher, batch):
 
 
 def mesh_check(raw, seed):
-    batches = faces = roofs = 0
+    batches = faces = roofs = elevated = upper = 0
     seen = set()
     signatures = sha256()
     closest = float("inf")
@@ -104,7 +104,13 @@ def mesh_check(raw, seed):
             closest = min(closest, np.hypot(*survey).min())
         index = np.array(list(batch.districts.values()))
         ground = radius[batch.f[index[:, 0]]] - globe.RADIUS
-        assert np.allclose(ground, globe.FOUNDATION, atol=.005)
+        grades = np.r_[0., terraces.LEVELS]
+        rooftop = ground.min(1) > 1500
+        base = ground[~rooftop]
+        error = np.abs(base[:, :, None] - globe.FOUNDATION - grades)
+        assert (error.min(axis=2) < .005).all()
+        upper += np.count_nonzero(rooftop)
+        elevated += np.count_nonzero(ground[:, 0] > 0)
         assert (radius[batch.f[index[:, 1] - 1]] > globe.RADIUS + 15).all()
         roofs += np.count_nonzero(np.diff(index, axis=1) == 18)
 
@@ -121,11 +127,12 @@ def mesh_check(raw, seed):
     assert 350_000 <= faces <= 500_000
     assert 125 < batches <= len(globe.FACES) * 25
     assert roofs > 250
+    assert 0 < upper < elevated < len(seen)
     again = sha256()
     for batch in globe.build(raw, seed):
         _fingerprint(again, batch)
     assert signatures.hexdigest() == again.hexdigest()
-    return dict(batches=batches, districts=len(seen), faces=faces, raised_terraces=int(roofs),
+    return dict(batches=batches, districts=len(seen), faces=faces, raised_terraces=int(roofs), elevated=int(elevated), upper=int(upper),
                 closest_to_centre_m=round(float(closest), 2), sha256=signatures.hexdigest())
 
 

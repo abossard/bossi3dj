@@ -11,7 +11,7 @@ import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
 from synth_borg.atlas import atlas
-from synth_borg import globe, precinct
+from synth_borg import globe, precinct, terraces
 
 
 def _seams():
@@ -42,7 +42,7 @@ def _check(raw, seed, every):
         _shell(shell)
     patches = precinct.patches()
     test = patches if every else tuple(p for p in patches if (p.address[2] * 3 + p.address[1]) % 7 == 0)
-    highest, least, matched, parcels, fixtures, agreements = 0, 600, 0, 0, 0, 0
+    highest, least, matched, parcels, fixtures, agreements, rooftop = 0, 600, 0, 0, 0, 0, 0
     times = []
     for patch in test:
         started = perf_counter()
@@ -58,8 +58,12 @@ def _check(raw, seed, every):
         assert (np.linalg.norm(batch.v - patch.centre, axis=1) <= patch.radius).all()
         radial = np.linalg.norm(batch.v.astype(np.float64) - globe.CENTRE, axis=1)
         assert not globe._near_local((batch.v - globe.CENTRE) / radial[:, None]).any()
-        for start, _stop in batch.districts.values():
-            assert (radial[batch.f[start:start + 4]] < globe.RADIUS - 4).all()
+        starts = np.array([start for start, _ in batch.districts.values()])
+        rings = radial[batch.f[starts[:, None] + np.arange(4)]] - globe.RADIUS
+        floors = np.r_[0., terraces.LEVELS] + precinct.FOUNDATION
+        base = rings.max((1, 2))
+        assert (np.abs(base[base < 1500, None] - floors).min(1) < .005).all()
+        rooftop += np.count_nonzero(base >= 1500)
         face, _, _ = patch.address
         i, j, corners = precinct._patch_cells(patch.address)
         _, variations, occupied, a, b, rx, ry, _, _, _ = globe._plan(raw, face, i, j, corners, seed)
@@ -83,7 +87,7 @@ def _check(raw, seed, every):
         least = min(least, len(batch.districts))
         parcels += len(batch.districts)
         fixtures += batch.m.count("cabin")
-    return dict(seam_edges=seams, sampled=len(test), built=matched, plots=parcels, lowest_plot_count=least,
+    return dict(seam_edges=seams, sampled=len(test), built=matched, plots=parcels, rooftop=int(rooftop), lowest_plot_count=least,
                 fixtures=fixtures, highest_patch_faces=highest, repeated_identically=agreements,
                 median_cpu_ms=round(float(np.median(times) * 1000), 2))
 
