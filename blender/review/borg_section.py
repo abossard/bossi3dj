@@ -8,6 +8,7 @@ import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
 from synth_borg import globe, strata
+from synth_borg.wards import wards
 from synth_borg.architecture import districts
 from synth_borg.section import STREETS, BLOCK, clear, overhead, spans, street_point, towers, vaults, vents
 from synth_borg.traffic import LANES, make_stops
@@ -29,6 +30,18 @@ def check():
     assert len(boundaries)==12*(globe.CELLS-1)+8
     cores=towers()
     levels=[c.top for c in cores.values()]
+    widths=[]
+    heights=[]
+    for (i,j),body in cores.items():
+        grade=max((ward.lid.top for k in range(len(strata.HEIGHTS))
+                   if (ward:=wards().get((i,j,k)))),default=0)
+        exposed=body.top-grade
+        if exposed>5:
+            heights.append(exposed)
+            widths.append(exposed/min(body.width,body.depth))
+    print(json.dumps(dict(visible=len(heights),exposed_km=sum(h>=1000 for h in heights),
+                     rise_m=np.percentile(heights,[50,90,95,100]).round(2).tolist(),
+                     aspect=np.percentile(widths,[50,90,95,100]).round(2).tolist())))
     assert max(levels)>3000 and min(levels)>0
     assert len(vaults())==len(STREETS)
     for bridge in spans():

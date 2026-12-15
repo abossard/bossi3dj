@@ -97,11 +97,16 @@ class Batch:
 
 
 def districts(seed=WORLD):
+    from .wards import plots
+    upper=plots()
     for i in range(-19,19):
         for j in range(-19,19):
             x,y=(i+.5)*BLOCK,(j+.5)*BLOCK
             distance=hypot(x,y)
             if distance>4560 or (i,j)==(0,-1):
+                continue
+            if (i,j) in upper:
+                yield from upper[i,j]
                 continue
             rng=Random(seed+1123*i+8111*j)
             pressure=max(0,1-distance/5100)
@@ -133,8 +138,14 @@ def districts(seed=WORLD):
 
 
 def build_block(batch,lot):
-    x,y,_=lot["position"]
+    x,y,z=lot["position"]
     w,d,h=lot["size"]
+    if "facing" in lot:
+        from .frontage import build
+        from .wards import USES,Volume
+        site=Volume(lot["id"],x,y,z,w,d,z+h)
+        build(batch,site,USES.index(lot["use"]),lot["facing"],lot["seed"],lot["detail"])
+        return
     style,k=lot["style"],lot["detail"]
     rng=Random(lot["seed"])
     edge=min(w,d)
@@ -484,6 +495,7 @@ def tunnels():
 
 def static_batches():
     from .high_city import build as upper_city
+    from .roofscape import build as roofscape
     batches=defaultdict(Batch)
     for lot in districts():
         x,y,_=lot["position"]
@@ -499,5 +511,6 @@ def static_batches():
     batches.update({"Access":avenues(),"Platforms":platforms(),"Arcade":corner(),"Freight loop":old_quarter()})
     batches["Exchange"].mesh(*exchange())
     batches["High city"]=upper_city()
+    batches["Roof streets"]=roofscape()
     batches["Vaults"]=tunnels()
     return batches

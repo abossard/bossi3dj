@@ -16,7 +16,7 @@ from .camera import Director,ease
 from .layout import plane,heading as bearing
 from .catalog import Catalog
 from .exchange import QUEUE,commuter_pose
-from .lighting import CLOSE,illuminate
+from .lighting import CLOSE,POOLS,illuminate
 from .neighbourhood import Neighbourhood,network
 
 HERE=Path(__file__).resolve().parent
@@ -64,6 +64,7 @@ class Display:
         self.detail=[0]*len(self.fleet)
         self.people=[scene.objects["Borg.Traveller.%d"%i] for i in range(len(QUEUE))]
         self.walking=[None]*len(QUEUE)
+        self.pools=[scene.objects[f"Borg.Terrace {i}"] for i in range(POOLS)]
         self.fixtures=[obj for obj in scene.objects if "junction" in obj]
         self.beams=[[scene.objects[f"Borg.{key} {i}"] for key in ("Left","Right","Brake Left","Brake Right","Drive")] for i in range(CLOSE)]
         self.dock=scene.objects["Borg.Boarding"]

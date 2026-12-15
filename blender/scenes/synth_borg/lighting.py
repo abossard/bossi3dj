@@ -1,5 +1,8 @@
 """Night Exchange fixtures and vehicle lights in metres and watts."""
+from functools import lru_cache
+
 import bpy
+import numpy as np
 from mathutils import Vector
 
 from .fabric import node, project
@@ -12,6 +15,7 @@ PEARL=(1.,.76,.54)
 WHITE=(.73,.88,1.)
 RED=(1.,.038,.012)
 CLOSE=4
+POOLS=18
 
 
 def install(collection):
@@ -74,6 +78,12 @@ def install(collection):
                   2570,7.6,.64,35,x<0 and x>-240 and side<0)
     for y in (-390,-216,-112,-71,-34,52,95,127):
         strip(f"Cutting {y}",(16,y,14),(4,y+5,0),WHITE,1470,9.4,.6,34)
+    for i in range(POOLS):
+        lamp=light(f"Terrace {i}","AREA",PEARL,0.,54.,True)
+        lamp.rotation_mode="QUATERNION"
+        lamp.data.shape="RECTANGLE"
+        lamp.data.size=2.73
+        lamp.data.size_y=1.24
     for i in range(CLOSE):
         for k,side in enumerate(("Left","Right")):
             obj=light("%s %d"%(side,i),"SPOT",WHITE,1900,68,i==0 and k==0)
@@ -85,9 +95,40 @@ def install(collection):
         light("Drive %d"%i,"POINT",JADE,82,12,False).data.shadow_soft_size=.64
 
 
+@lru_cache(maxsize=1)
+def anchors():
+    from .roofscape import lamps
+    positions=[]
+    devices=[]
+    for (x,y,h),(dx,dy),use,rise,watts in lamps():
+        point=project(x+2.1*dx,y+2.1*dy,h+rise-.29)
+        aim=project(x+14*dx,y+14*dy,h+2)
+        positions.append(point)
+        rotation=(Vector(aim)-Vector(point)).to_track_quat("-Z","Y")
+        devices.append((rotation,(SODIUM,ICE,PEARL)[use],watts,node(x,y)))
+    return np.array(positions),devices
+
+
 def illuminate(display,position,opening):
     f,c=display.fabric,display.c
     scale=(.19+1.69*c["city_glow"])*(.4+1.21*c["intensity"])
+    points,devices=anchors()
+    delta=points-np.asarray(position)
+    d2=np.einsum("ij,ij->i",delta,delta)
+    selected=np.argpartition(d2,POOLS)[:POOLS+1]
+    reach=min(825.**2,d2[selected[-1]])
+    for obj,index in zip(display.pools,selected):
+        field=max(0.,1.-(d2[index]/max(1.,reach))**2)**2
+        if field<=0:
+            if obj.data.energy:obj.data.energy=0
+            continue
+        rotation,rgb,watts,(x,y)=devices[index]
+        if obj.get("anchor")!=index:
+            obj["anchor"]=int(index)
+            obj.location=points[index]
+            obj.rotation_quaternion=rotation
+            obj.data.color=rgb
+        obj.data.energy=field*watts*scale*(1.+2.1*f.current[y+8,x+8,2])
     for obj in display.fixtures:
         x,y=obj["junction"]
         circuit=0 if obj.name.startswith(("Borg.Canopy","Borg.Door","Borg.Lift")) else 2

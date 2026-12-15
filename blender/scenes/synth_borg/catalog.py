@@ -10,6 +10,7 @@ from .layout import heading as street_heading, plane
 from .traffic import BLOCK, LANES, NODES
 from .section import FOUNDATION, spans, towers, vaults, vents
 from .high_city import _ends, _guard_levels, _profile, stacks
+from .wards import USES, crossings, neighbours, wards
 
 
 ROOT = "planet:synth_borg"
@@ -85,6 +86,8 @@ def _plan():
     for lot in lots.values():
         areas[lot["parent"]].append(lot["id"])
     areas[_district(0, -1)].append(LANDMARK)
+    for i,j,k in wards():
+        areas.setdefault(_district(i,j),[])
     roads = {_road((a, b)): (a, b) for a, adjacent in NODES.items() for b in adjacent}
     return lots, dict(areas), roads
 
@@ -163,6 +166,12 @@ class Catalog:
         self.fabric = fabric
         self.lots, self.areas, self.roads = _plan()
         self.high = {v.id: v for v in (*towers().values(), *spans())}
+        self.decks = {ward.lid.id: key for key,ward in wards().items()}
+        self.links = {body.id: edge for edge,body in crossings().items()}
+        for ward in wards().values():
+            self.high[ward.lid.id]=ward.lid
+        for body in crossings().values():
+            self.high[body.id]=body
         self.stacks = {key: pos for key, pos, _, _ in stacks()}
         self.crossings = defaultdict(list)
         self.guards = _guard_levels()
@@ -193,7 +202,7 @@ class Catalog:
     def summary(self):
         return dict(version=1, landmark=LANDMARK, events=EVENTS, effects=EFFECTS,
                     counts=dict(district=len(self.areas), block=len(self.lots), landmark=1, junction=len(NODES),
-                                core=len(towers()), link=len(spans()),
+                                core=len(towers()), link=len(spans()), roof=len(self.decks), walk=len(self.links),
                                 road=len(self.roads), lane=len(self.roads) * len(LANES), stop=len(self.stops),
                                 vehicle=len(self.vehicles)))
 
@@ -224,6 +233,23 @@ class Catalog:
                            _platform())
         if key in self.high:
             volume = self.high[key]
+            if key in self.links:
+                ends=tuple(wards()[k].lid.id for k in self.links[key])
+                deck=volume.x,volume.y,volume.top+.074
+                return _record(key,ends[0],deck,volume.bounds,("crossing","street"),ends,
+                               dict(elevation=deck[2]),(_surface(key,"walkway",deck,("walk",),ends),))
+            if key in self.decks:
+                node=self.decks[key]
+                i,j,k=node
+                ward=wards()[node]
+                access=[]
+                for neighbour in neighbours()[node]:
+                    edge=tuple(sorted((node,neighbour)))
+                    access.append(crossings()[edge].id if edge in crossings() else wards()[neighbour].lid.id)
+                deck=volume.x,volume.y-volume.depth/2+7,volume.top
+                return _record(key,_district(i,j),deck,volume.bounds,(USES[ward.use],"street"),access,
+                               dict(level=k+1,hall=ward.hall,elevation=volume.top),
+                               (_surface(key,"terrace",deck,("walk","landing"),access),))
             if key.startswith("link:"):
                 a,b,axis = _ends(volume)
                 ends = (towers()[a].id,towers()[b].id)
@@ -250,11 +276,14 @@ class Catalog:
             i, j = map(int, key[9:].split(","))
             sites = self.areas[key]
             x, y = BLOCK * i, BLOCK * j
-            kind = "station" if sites[0] == LANDMARK else self.lots[sites[0]]["use"]
+            levels=[wards()[i,j,k] for k in range(3) if (i,j,k) in wards()]
+            kind = USES[levels[-1].use] if levels else "station" if sites[0] == LANDMARK else self.lots[sites[0]]["use"]
             links = sites + self._district_stops.get(key, [])
             links.extend(sector(p) for p in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)) if p in NODES)
             core = towers().get((i, j))
-            top = core.top if core else 0.
+            top=max([core.top if core else 0.]+[w.lid.top for w in levels]+
+                    [self.lots[s]["position"][2]+self.lots[s]["size"][2] for s in sites if s in self.lots])
+            links.extend(w.lid.id for w in levels)
             if core:links.append(core.id)
             return _record(key, ROOT, (x + BLOCK / 2, y + BLOCK / 2, 0), ((x, y, 0), (x + BLOCK, y + BLOCK, top)),
                            (kind,), links, dict(sites=len(sites), core=core.bounds if core else None))

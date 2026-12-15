@@ -63,7 +63,7 @@ def data(name,batch,mats,curve=True):
     if vehicle:
         for key,point in lamp_mounts(batch.v,batch.f,batch.m).items():
             mesh[key]=point
-    if vehicle or name.startswith("Traveller.") or name in ("Exchange","Arcade","Vaults","High city","Platforms","Freight loop") or name.startswith("District."):
+    if vehicle or name.startswith("Traveller.") or name in ("Exchange","Arcade","Vaults","High city","Roof streets","Platforms","Freight loop") or name.startswith("District."):
         smooth=np.fromiter((key in SHELL and len(face)==4 for key,face in zip(batch.m,batch.f)),dtype=bool)
         mesh.polygons.foreach_set("use_smooth",smooth)
         mesh.set_sharp_from_angle(angle=math.radians(48 if vehicle else 38))
