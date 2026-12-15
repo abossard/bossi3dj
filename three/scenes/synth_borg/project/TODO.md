@@ -292,6 +292,7 @@ The complete city at 60 fps at 1920 x 1080.
 - Done when: the proof ranks the costs by measured time and memory (simulation, scene updates, geometry, draw, each effect, Syphon), and gives the numbers before and after each change, one change at a time.
 - Done when: no change costs picture quality: the frames of the recordings differ from the frames before by less than the FLIP limit of `approach`, and the scores of `look-review` do not fall.
 - Done when: the checks of `delivery` and `show-package` pass again on the result. If the look does not fit into 60 fps, the proof gives the trade in numbers and the user decides.
+- Done when: the frame budget is measured again on a quiet machine (`load_1m` under 10), after `frame_budget.py` has the three changes that the review of `frame-budget` names (`frame-budget/proof/review-1.md`, findings 1 to 3: build the probe again when its sources are newer, start the tiers at 0, check the tiers around the last passing tier). At load 10 to 60 the accepted result is: no 60 fps budget, 7.75 ms at 30 fps.
 - After: `show-package`, `look-review`, `free-flight`.
 - Added by the plan on 2026-12-15 from the root `PLAN.md` (item 25) and the user's words of 2026-12-15, 23:16: "we can always opimize later, of the foundation is solid".
 
