@@ -2,6 +2,8 @@
 
 The task is in [BRIEF.md](BRIEF.md). This file is the single list of open items. Accepted items are in [TODO.DONE.md](TODO.DONE.md).
 
+The feature set is in [FEATURES.md](FEATURES.md). Each feature belongs to exactly one item. `.venv/bin/python three/scenes/synth_borg/tools/feature_check.py` fails when a source entry has no feature, or a feature has no item. The city is complete when `feature_check.py --complete` passes.
+
 ## How an item closes
 
 An item closes on a level 1 proof: one command that a person can run again, that exercises the result the way the show or the user does, and whose output shows every "Done when" line.
@@ -12,7 +14,7 @@ An item closes on a level 1 proof: one command that a person can run again, that
    `python3 tools/copilot_run.py pane <item>-review 'Read three/scenes/synth_borg/project/REVIEW.md. Review item <item>, round 1.' 'shell(.venv/bin/python:*)' 'shell(git rev-parse:*)' 'shell(cmp:*)' 'shell(shasum:*)' 'shell(ffprobe:*)' 'shell(ffmpeg:*)'`
 4. **Consult.** The reviewer writes `<item>/proof/review-<round>.md`. On `REJECTED` the builder removes the cause, and the lead asks the same pane for the next round: `tuios ask-agent -w <item>-review 'Round 2.'`
 5. **Close.** On `ACCEPTED` the reviewer moves the entry to `TODO.DONE.md`. Only the reviewer moves an entry.
-6. **Commit.** The lead commits the files of the accepted item to `main` at once, by path. The user's word of 2026-12-15: "all stuff has to go to main branch quickly after every check and verification".
+6. **Commit.** The lead commits the files of the accepted item to `main` at once, by path. The user's word of 2026-12-15: "all stuff has to go to main branch quickly after every check and verification". In the same commit, the lead sets the rows of the item in `FEATURES.md` to `done`, with the path of the review file as evidence, and runs `feature_check.py`.
 
 ## Limits for builders
 
@@ -26,7 +28,19 @@ An item closes on a level 1 proof: one command that a person can run again, that
 
 ## Open items
 
-Items with no "After" line can run in parallel.
+Items with no "After" line can run in parallel. The "After" lines give the order. In short:
+
+1. Measures and tools, with no wait: `frame-budget`, `judge-calibration`.
+2. The base: `kit-scene`, then `geometry-coverage`, `planet-scale`, `package-serving`, `effect-prices`, `anti-aliasing`.
+3. What the Approach needs: `geometry-coverage`, `far-lights`, `atmosphere`. Then `approach`.
+4. The city at roof and street height: `materials`, `lighting`, `director`, `moving-parts`, then `rain`, `steam`, `live-controls`.
+5. `views`, then `look-review`, `free-flight`, `scene-page`.
+6. `delivery`, `show-package`.
+7. Changes of motion from the old plan: `camera-weight`, `swarm-flight`, `subject-choice`.
+8. `optimization`.
+9. `focus`: the user decides if it is built.
+
+The foundation comes first: each feature complete, correct and verified. A proof reports each frame time, price and budget. A number that misses the budget, or a budget that is missing, is a warning: the proof names it in a section `Warnings` with the numbers, the reviewer copies it to the review file and does not reject for it, and the lead reports it to the user. The user can make a warning a blocker later (the word of 23:20: "missing frame budget is a warning, not a blocker at the moment"). The target of 60 fps at 1920 x 1080 is the bar of `optimization` only. The user's words of 2026-12-15, 23:16: "dont stress about frmae budget too much, repot on it, but dont block about it" and "we can always opimize later, of the foundation is solid".
 
 ### frame-budget
 The scene GPU time that the kit's Syphon path carries at 60 fps and at 30 fps.
@@ -56,13 +70,18 @@ The surfaces of the city as TSL graphs: relief, rooms behind the windows, wet pa
 - Done when: frames at street height and at roof height, at full size, hold no flat face without texture over 10 % of the frame, by a local contrast number and by the judge with the frozen rubric line `detail`.
 - Done when: dark and far panes use a cheap recess that depends on the view, and near panes use mapped rooms. The two forms at the switch distance differ by less than the limit that the first review round freezes (`PLAN.md`, item 14b).
 - Done when: the proof gives the GPU time of the materials with relief and rooms off and on: median and 95th percentile of 600 frames.
+- Done when: the keys `mass` (coarse blocks, `materials.py:477-489`) and `planet` (the ground, `materials.py:428-446`) have a graph too, and each lamp key has its sealed glass with lens relief (`materials.py:291-303`). Windows emit on facades and on the coarse blocks.
+- Done when: with the wet coat at 0, at the default and at 1 in one street view, pools gather in the ruts and at the kerb and not on the crown of the road, by a pixel number at 3 low and 3 high places.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `kit-scene`, `judge-calibration`.
 - Added by the lead on 2026-12-15. `material-trial` went out with Blender, and the scene code has no relief, no rooms, no shadow and no haze yet (`first-look-round1.md`). The user's word: "it lacks realistic lighting, bump maps, inside mapping and all that ... Hyperrealism is the goal". The lighting parts are in `effect-prices`.
 
 ### director
 The camera of the show in JavaScript: the views, the cuts and the tracking.
 - Done when: one command runs the camera port for 180 s at diagnostic seed 1 on the trace of `simulation-core` and compares position, aim and lens at each picture update with the Python `Director`: within 1 cm and 0.01 degree.
-- Done when: the run holds each view (Street, Platform, Ride, Swarm, the high city), and the subject of each view is inside the frame, by a projection of its trace position.
+- Done when: the run holds each of the ten entries of `camera.py` `SHOTS` (Director, Orbit, Approach, Night Exchange, Ride, Street, Platform, Swarm, Skyline, Power grid), and the subject of each view is inside the frame, by a projection of its trace position.
+- Done when: a full pulse changes the focal length of no view (0 %), and the Ride camera is inside no block of the city section in 180 s.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `simulation-core`.
 - Added by the lead on 2026-12-15 from the root `PLAN.md` (items 15 and 17): `views` needs the camera, and no item held it.
 
@@ -71,14 +90,19 @@ The parts that the simulation moves or makes in each frame: the vehicles with th
 - Done when: one command plays 60 s of the simulation trace in the scene and records it. Each kind of part is in view, by a pixel difference against the same frame with that kind off.
 - Done when: the drawn position of each vehicle equals the trace within 1 cm, and each vehicle lamp is on its lamp mount of the package.
 - Done when: the proof gives the GPU time of each kind.
+- Done when: the played trace holds each event kind of `catalog.py` `EVENTS` that the simulation makes (a `disrupt`, a `signal` and one effect of each kind are in its control stream), and the proof names the frame that shows each.
+- Done when: each vehicle shows its three detail levels by its size on screen (`runtime.py:207-213`), and the lamps of a charged vehicle stay brighter for the time of the trace heat (afterglow).
+- Done when: the lights of the four nearest vehicles and of the two lift cars light the ground (`lighting.py:192-213`, `runtime.py:147-149`), by a pixel difference with them off.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `simulation-core`, `kit-scene`.
-- Added by the lead on 2026-12-15 from the root `PLAN.md` (items 4, 8, 14 and 16). The package does not hold the gliders and the ribbons (`city-package/proof/PACKAGE.md`, "Not in the package"). Rain, steam and the focus controls (items 18 to 20) are open in `PLAN.md` and are not in this list: the user decides.
+- Added by the lead on 2026-12-15 from the root `PLAN.md` (items 4, 8, 14 and 16). The package does not hold the gliders and the ribbons (`city-package/proof/PACKAGE.md`, "Not in the package"). Rain and steam have their own items (`rain`, `steam`), and the focus controls are in `focus`.
 
 ### effect-prices
 The price of each effect in milliseconds.
 - Done when: one command renders one district on the kit with each candidate effect off and on (shadows, reflections, ambient light, temporal anti-aliasing, atmosphere, many lights, lens) and prints the GPU time difference of each: median and 95th percentile of 600 frames.
-- Done when: the prices of the selected set sum to less than the budget of `frame-budget`.
-- After: `frame-budget`, `kit-scene`.
+- Done when: the proof reports the sum of the prices of the selected set against the budget of `frame-budget`, and the trade in numbers.
+- After: `kit-scene`.
+- Changed on the user's words of 2026-12-15, 23:16 ("dont stress about frmae budget too much, repot on it, but dont block about it"): the sum is a report, not a gate, and the item does not wait for `frame-budget`.
 
 ### planet-scale
 Stable pictures from 0.18 m to 180 km.
@@ -94,6 +118,49 @@ Stable pictures from 0.18 m to 180 km.
 - Done when: the host's own tests pass, and a Syphon grab of the slot shows the city, by a pixel check.
 - After: `kit-scene`. Needs: a change in `three/host/` (an extra read-only root for a slot; `three/host/src/scene.rs:273-276` refuses a link out of the slot folder today).
 
+### geometry-coverage
+Every part of the city form is in the picture, with no hole.
+- Done when: one command loads the scene at the four stored poses and prints, for each level (ground, planet, local, coarse, fine), the drawn triangles and the triangles of the package batches that the streaming rule selects for that pose. The two counts are equal.
+- Done when: each batch family of the package (`manifest.json`, `report.families`: ground, globe, terraces, upper, motorway, landings, rim, static, coarse, fine) shows in one frame or more, by a pixel difference against the same frame with that family off.
+- Done when: frames with flat light (`?flat=1`) at the four poses hold no pixel below the horizon with no geometry. For each black area that `first-look-round1.md` names, the proof says "unlit" or "missing", with the triangle count of that area.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `kit-scene`.
+- Added by the plan on 2026-12-15. Source: `first-look-round1.md`, "Not decided by this look".
+
+### atmosphere
+One air from orbit to street: the limb with its cloud deck, distance mist, light-absorbing smog, a low fog layer, the night sky, the companion planets.
+- Done when: the limb, the mist and the night sky are TSL graphs made from `materials.py:513-539`, `materials.py:219-234` and `materials.py:624-647`, with the rows `fog`, `haze` and `stars` as inputs. The scene draws the bodies Limb, Relay and Ember of `manifest.json` (`bodies`).
+- Done when: in the orbit frame, the edge of the Planet differs from a fitted circle by less than 1 px. The first look had a ragged limb. Relay or Ember is in one frame at its position of `runtime.py:172-175` within 2 px, and it is darker through the air at street height than from orbit.
+- Done when: one command renders the four height bands with the air off, at the default and heavy, in identical views. At roof height and at street height the mean luminance falls from off to default to heavy. No two rows of a frame that are next to each other differ by more than the limit that the first review round freezes (no hard layer, no grey veil). At orbit the three frames differ by less than the noise floor.
+- Done when: at street height the mist is denser near the ground than 600 m above it (`materials.py:223`), by the contrast of far lamps at the two heights.
+- Done when: stars show in the sky at orbit and at street height, and their count is 0 with `stars` at 0.
+- Done when: on a descent of 20 heights with frozen inputs, the mean luminance of consecutive frames has no step over the limit that the first review round freezes (one air, no switch).
+- Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `kit-scene`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 19, first half), `BRIEF.md` section 4 and `approach/proof/STAGE1.md` (section 5, rows 5 and 6).
+
+### far-lights
+The lights of the city from far away: the same streets at every height.
+- Done when: the ground, the planet batches and the coarse batches show the far light of `far/orbital.bin` and the district light as TSL graphs made from `materials.py:236-259` and `materials.py:455-463`, and the street shows its glow from a distance (`materials.py:591-608`).
+- Done when: one command renders 30 heights from 30 km to 2 km with frozen inputs. At each height the lit pixels of the frame, projected to Planet directions, agree with the orbital image: correlation 0.8 or more. The frame at 19 km holds 200 or more separate light spots. The first look had none.
+- Done when: the amber trunk keeps its place: its centre line in the frames of the 30 heights, projected to the Planet, moves by less than 50 m.
+- Done when: the proof says for the map `night_blocks`, which no material of the old city reads, if a graph reads it now, with a frame pair, or the package drops it.
+- Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `kit-scene`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (items 9 and 10b) and `approach/proof/STAGE1.md` (section 5, row 1). The equal flux of the levels stays in `approach`.
+
+### anti-aliasing
+A stable picture: no pixel crawl on small lights, window grids, rails and edges.
+- Done when: one command records 10 s at full size of a locked shot and of a slow pan at orbit, at roof height and at street height, with anti-aliasing off and on. With it on, the flicker numbers of `blender/review/video_flicker.py` are at or under the limit that the first review round freezes, and under the numbers with it off.
+- Done when: fine detail stays: the local contrast of a static crop with it on is 90 % or more of the value with it off. A moving light leaves no trail longer than 2 px, by a difference of consecutive frames.
+- Done when: the judge finds no crawl in native crops of far lights, a window grid and a rail.
+- Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `kit-scene`. Needs: the kit's writer. The kit owns anti-aliasing (`three/kit/API.md`, "What the kit owns").
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 21).
+
 ### approach
 One continuous Approach from orbit to Night Exchange and back.
 - Done when: one command flies it with frozen inputs and records it.
@@ -103,26 +170,147 @@ One continuous Approach from orbit to Night Exchange and back.
 - Done when: the flicker numbers of the recording are at or under the limit that the first review round freezes.
 - Done when: the statistics of each height band are in the proof, beside the reference statistics of item `references`.
 - After: `planet-scale`, `effect-prices`, `references`, `judge-calibration`.
+- After (added by the plan on 2026-12-15, for the features that the Approach needs): `geometry-coverage` (no hole on the path), `far-lights` (the city light from orbit), `atmosphere` (one air from orbit to street, the limb, the bodies).
+
+### lighting
+The lights of the package light the city: fixtures, lamp pools, lamp runs, bounce, shadows, reflections, bloom.
+- Done when: each fixed fixture group of `lights/fixtures.json` lights its place (26 groups, the moon and the lamp pools included; the 6 vehicle and lift groups are in `moving-parts`): a frame pair with the group off and on differs around its positions, and the difference has the fixture colour within the limit that the first review round freezes.
+- Done when: the 18 lamps nearest to the camera, from the lamp posts and the lamp sockets, light the ground by the rule of `lighting.py:163-182`. On a camera move of 500 m at street height, no frame pair has a luminance step over the limit that the first review round freezes.
+- Done when: a street with a lamp run is brighter within 10 m of the run than with the runs off, and the bounce atlas makes a wall beside a lamp post brighter (`materials.py:192-211`), each by a pixel number.
+- Done when: the light field of the simulation drives the windows and the street lamps: after a `signal` event of the trace at one junction, the pixel sum of that junction rises first and the sums of its neighbours rise later, in the order of the `pulse` events. The other circuits stay within the noise floor.
+- Done when: a canopy pillar and a waiting figure of the platform (`exchange.py:428`) have a shadow from a fixture with the `shadow` flag: the pixels in the shadow are darker than the pixels beside it. The platform floor shows the door light as a reflection, by a frame pair with reflections off and on.
+- Done when: bloom changes only the pixels around lamps over its threshold (`build.py:156-170`), by a frame pair.
+- Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `kit-scene`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (items 3, 4 and 8), `scene-readout` (208 lights) and `approach/proof/STAGE1.md` (section 5, rows 4, 7 and 8). No item held the lights.
+
+### rain
+Rain that falls in the world.
+- Done when: rain falls in world space with wind. Between two camera positions 2 m apart at one time, near drops move more on the screen than far drops. When the camera turns by 10 degrees, each drop keeps its world position within 2 px of its projection.
+- Done when: no drop falls under a roof of the city section (`section.py:169`): the drop count is 0 in 3 sheltered places and over 0 in 3 open places. The paving of the sheltered places is drier, by a pixel number of the wet coat.
+- Done when: splash rings show in open pools where drops land, and none under a roof. A drop near a lamp is brighter than a drop in the dark, by the ratio that the first review round freezes.
+- Done when: from the poses of Street, Ride and Platform, the drop count is 0 with `rain` at 0 and rises from the default (0.36) to 1.
+- Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `materials`, `lighting`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 18). The user's word of 2026-12-15, 23:00: "Yes to Rain, Steam". The old city had streaks fixed to the camera (`runtime.py:240-248`).
+
+### steam
+Steam from the street vents and dark smoke from the working stacks.
+- Done when: the package holds the street vents (`section.py:118-126`, 2 on each of 59 street edges) and the stacks (`high_city.py:204-213`), and two runs of `tools/city_package.py` give the same hashes.
+- Done when: steam rises after a local surge: in the played trace, when the street circuit of a junction passes the level that the first review round freezes, steam starts at the vents of that junction within 2 s and then fades. By a pixel difference at the vent with steam off and on.
+- Done when: each plume starts within 1 m of its vent or stack of the package, by projection. The smoke of a stack is darker than the same pixels with smoke off, and its axis is within 15 degrees of the wind of `rain`.
+- Done when: the subject stays clear: in the poses of Street and Platform, the contrast of the subject area with steam on is 80 % or more of the value with steam off.
+- Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `atmosphere`, `moving-parts`, `rain`. Needs: a change of `tools/city_package.py` (the tool of the accepted item `city-package`).
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (items 12 and 19). The user's word of 2026-12-15, 23:00: "Yes to Rain, Steam". The old city had no steam and no smoke.
+
+### live-controls
+Each control row of the old city works live in the Three.js city.
+- Done when: each of the 25 rows of the Blender scene `borg` names `synth_borg` under `three.scenes` in `osc/contract.json`, with one sentence for its effect, and `make osc-sync` and `make osc-test` pass.
+- Done when: the scene runs the simulation of `sim/` with the fixed step and gives it the rows and the trigger edges. With one recorded control stream that holds each trigger, replayed at a fixed step, the state trace of the scene equals the trace of Python `Fabric` with the same stream: same event order, positions within 1 cm.
+- Done when: `python3 three/tests/kit_conformance.py --scene three/scenes/synth_borg` reports an effect for each of the 31 rows: a number that moves between the minimum and the maximum of the row. For a look row it is a pixel number, for a simulation row a state number, for a camera row the pose.
+- Done when: the control page of the slot shows a fader or a pad for each of the 31 rows.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `director`, `moving-parts`, `materials`, `lighting`, `atmosphere`, `rain`. Needs: the kit's writer for the contract rows.
+- Added by the plan on 2026-12-15. 15 of the 25 rows have no `three.scenes` entry for this scene today, and the proved trace of `simulation-core` uses the contract defaults only.
 
 ### views
-Street, Platform, Ride, Swarm and the high city.
+The eight held views of `camera.py` `SHOTS`: Orbit, Night Exchange, Ride, Street, Platform, Swarm, Skyline and Power grid.
 - Done when: each view has one recording with frozen inputs and flicker numbers at or under the limit that `approach` froze.
 - Done when: each view has its autocorrelation peaks and its count of reused modules in view.
 - Done when: two starts give different pictures on the same geography, by a pixel difference and equal landmark positions.
-- After: `approach`, `simulation-core`, `director`, `moving-parts`, `materials`.
+- Done when: the proof reports the scene GPU time of each view: median and 95th percentile of 600 frames, beside the budget of `frame-budget`.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `approach`, `simulation-core`, `director`, `moving-parts`, `materials`, `lighting`, `rain`, `steam`, `live-controls`.
+- Changed by the plan on 2026-12-15: the view list is the list of `SHOTS` (before: "Street, Platform, Ride, Swarm and the high city").
 
 ### free-flight
 The Planet holds on routes that nobody planned.
 - Done when: after the freeze, an independent session selects 24 or more new poses on every side of the Planet, both poles included.
 - Done when: each frame passes the checks for holes, floating parts and exposed coarse pixels, and a return to a pose gives the same picture.
 - Done when: every fault has its cause removed in the generator and the route flown again.
+- Done when: one command sets a free pose (position in 64-bit world metres, aim, lens) in the running scene, and the 24 poses use this path.
 - After: `views`.
 
 ### delivery
 The frames that Magic receives.
 - Done when: with the recorded stream on the show path, Magic's Syphon input shows the scene, by a grab with a pixel check.
-- Done when: the interval median, 95th and 99th percentile and a 10-minute run are recorded while `make status` says `fps_trustworthy`, and the run holds 60 fps.
-- After: `views`. Needs: Magic (the user's app), a quiet machine.
+- Done when: the interval median, 95th and 99th percentile and a 10-minute run are recorded. The proof records `load_1m` and `fps_trustworthy`; a false value is a warning. The proof reports the frame rate; 60 fps is the bar of `optimization`.
+- After: `views`, `package-serving`. Needs: Magic (the user's app).
+
+### look-review
+The look of each height band reaches the target pictures of the user.
+- Done when: for each band (orbit, high flight, roof height, street), three frames at full size come from the recordings of `approach` and `views`. The calibrated judge, with the frozen lines of `rubric-first-look.md`, gives each frame an overall score of 4 or more and a mood score of 4 or more, with no failed line. The first look gave 3, 2, 2 and 1.
+- Done when: for each band, the command of `references` prints the statistics of the three frames inside the range of the target pictures of that band (`moodboard/direction-1.md`).
+- Done when: the judge puts each frame above the frame of the old Blender city at the same pose (the stills of the mood board and of `specimen`).
+- After: `views`, `judge-calibration`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (items 1 and 23) and the user's marks on the mood board. The mood files go to no outside service: the judge sees the project's own frames, and the targets enter as statistics.
+
+### scene-page
+The page of the slot: street map, entities, effect pads.
+- Done when: one command compares the entity records of a JavaScript catalog with `catalog.py` `Catalog` at seed 1: equal IDs, positions within 1 cm, and the `boarding` event after each arrival at a station.
+- Done when: the page shows the street map with the stops and the moving vehicles, and answers a query by ID and a query by place.
+- Done when: each effect kind (particles, impact, shot, explosion) starts from the page at an entity, and its event is in the trace and its sparks are in the picture.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `live-controls`. Needs: the kit's writer for the page of the slot.
+- Added by the plan on 2026-12-15 from `server.py`, `control.html` and `catalog.py`. The user can drop it: the show does not need the page.
+
+### show-package
+The prepared show holds the Three.js city.
+- Done when: Show Studio prepares a show with the host, the built scene, the city package and the Magic project, and the file, signature and relocation checks pass on the moved folder.
+- Done when: started from the moved folder with no checkout, Magic's Syphon input shows the city, by a grab with a pixel check, and one control row from Magic changes the picture.
+- Done when: with one required file removed from a test copy, the preparation stops and the previous show still verifies.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `delivery`. Needs: `studio/`, Magic (the user's app). The city package is 2.77 GB.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 24 and "Acceptance").
+
+### camera-weight
+Flight and tracking are slower and heavier.
+- Done when: on the Ride recording of `views` with the same frozen inputs, the largest camera speed, acceleration, aim rate and roll rate across turns, arrivals and stops are under the numbers of that recording, by the share that the first review round freezes.
+- Done when: after a pulse, the light of the vehicle rises in the same step and its thrust rises later, by the delay in the trace. A loaded vehicle brakes over a longer distance and turns more slowly than an empty one.
+- Done when: the change is in the Python simulation and in the port, and `tools/sim_check.mjs` passes on the new trace.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `director`, `views`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 15). `BRIEF.md` section 2 holds: change motion only where a measurement shows the gain.
+
+### swarm-flight
+The Swarm flies as local Boids with mass.
+- Done when: each of the 12 x 128 members has a position and a velocity, with separation, alignment, cohesion and a limit of acceleration. One command prints for 180 s at seed 1 the smallest spacing, the speed, the stopping distance, and the time to split in two colours after a `disrupt` and to join again.
+- Done when: the same flight at two masses with equal thrust shows a later start, a longer braking distance and more bank at the larger mass. A replay at the same seed gives the same trace.
+- Done when: the Swarm view keeps the measured centre of the flock inside the frame, and the proof reports the time of one simulation step.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `moving-parts`, `views`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 16). Today a flock follows its path on a spring (`fabric.py:189-216`).
+
+### subject-choice
+The Director selects the next subject by interest.
+- Done when: the Director scores arrivals, vehicles, windows, pulse fronts, landmarks and flocks from the scene state, the recent views and the control rows, and its log names the reason for each choice. Two performance histories on the same city give different choices.
+- Done when: in 180 s no selected pose has a blocked line to its subject, by `section.py` `clear`. After the camera settles, the distance of the subject from its target point in the frame falls, and no frame pair has a camera step over the limit of `director`.
+- Done when: the held views of `/vj/city_view` and the rider of `/vj/rider` still hold. In 10 minutes the passenger transfer, a gallery and a deep cut are each selected once or more.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `director`, `views`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 17).
+
+### optimization
+The complete city at 60 fps at 1920 x 1080.
+- Done when: one command plays the frozen inputs of the Approach and of each view on the show path at internal resolution 1.0 while `make status` says `fps_trustworthy`. Each holds 60 fps: no missed frame in 60 s, by the Syphon arrival times.
+- Done when: the proof ranks the costs by measured time and memory (simulation, scene updates, geometry, draw, each effect, Syphon), and gives the numbers before and after each change, one change at a time.
+- Done when: no change costs picture quality: the frames of the recordings differ from the frames before by less than the FLIP limit of `approach`, and the scores of `look-review` do not fall.
+- Done when: the checks of `delivery` and `show-package` pass again on the result. If the look does not fit into 60 fps, the proof gives the trade in numbers and the user decides.
+- After: `show-package`, `look-review`, `free-flight`.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 25) and the user's words of 2026-12-15, 23:16: "we can always opimize later, of the foundation is solid".
+
+### focus
+Focus tracking and tilt-shift controls. The user decides if this item is built.
+- Done when: the focus follows the subject of the view (door, vehicle or flock), and new rows of `osc/contract.json` set autofocus, focus, aperture and the tilt-shift centre, width, angle and strength, from the page and from Magic.
+- Done when: the default is subtle, one setting gives a neutral lens, and no frame has a hard line at the edge of focus, by the judge on native crops.
+- Done when: the proof reports the scene GPU time with this part off and on: median and 95th percentile of 600 frames, with the machine load.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `views`, `anti-aliasing`, and the user's word.
+- Added by the plan on 2026-12-15 from the root `PLAN.md` (item 20). Not decided: the user's word of 23:00 names rain and steam only.
 
 ## Dropped items
 
@@ -135,7 +323,10 @@ Each one stands until its test or the user's word removes it.
 
 | Assumption | Source | Test that can remove it |
 |---|---|---|
-| The target is 60 fps at 1920 x 1080, internal resolution may scale. | The user's decision of 2026-12-02 for Three.js scenes, issue 33. | `frame-budget` and `effect-prices`: if the look does not fit, report the trade with numbers. |
+| The target is 60 fps at 1920 x 1080, internal resolution may scale. It is the bar of `optimization` only; no other item waits for a budget. | The user's decision of 2026-12-02 for Three.js scenes, issue 33, and the user's words of 2026-12-15, 23:16. | `optimization`: if the look does not fit, report the trade with numbers. |
+| The numbers in the new items (0.8, 200 spots, 50 m, 1 px, 90 %, 80 %, 2 px, 1 m, 15 degrees, 2 s, 500 m, 600 m, 10 s, a score of 4) are start values. | The plan, 2026-12-15. | The first review round of the item: a measured noise floor replaces the start value. |
+| The open parts of the old plan items 15, 16 and 17 (camera weight, Boids, subject choice) and the scene page are in the feature set. | The old root plan holds them; the user's word of 23:00 names only rain and steam. | The user's word. |
+| A fixture group is the fixture name without `Borg.` and without its numbers (32 groups). | `tools/feature_check.py`, `fixture_group`. | A group key in `lights/fixtures.json`. |
 | The numbers in the "Done when" lines (10 %, 5 %, 1 cm, 2 px, 90 %, 40 frames, 24 poses) are start values. | The lead, 2026-12-15. | The first review round of the item: a measured noise floor replaces the start value. |
 | The reviewer can open frames and recordings by itself. | Not tested. | `harness`. |
 | The mood files and the city references go to no outside service, the Copilot reviewer included. It sees their statistics, not the pictures. | `docs/synth-borg.md`: "Keep them local", "Do not publish the source photographs". | The user's word. |

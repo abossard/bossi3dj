@@ -38,6 +38,7 @@ You alone decide if the item is done. The builder's text is a claim. Evidence is
 - Earlier rounds (round 2 and later): each earlier finding as `FIXED`, `STILL PRESENT` or `REGRESSED`, with new evidence.
 - Negative control and attack: command, the break you expected, the output you got.
 - Findings, most severe first: file and line for code, file and crop box for pictures, with the cause.
+- Warnings: each frame time, price or budget that misses its bar, and each budget that is missing, with the numbers. A warning rejects no item (the user, 2026-12-15: "missing frame budget is a warning, not a blocker at the moment"). The one exception is the item `optimization`: there the frame rate is the bar.
 - Notes for the next round: new wishes, and in round 1 each start value of the entry that a measured noise floor must replace.
 
 ### 7. Close
