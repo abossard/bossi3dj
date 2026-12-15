@@ -8,6 +8,7 @@ from .architecture import Batch, build_block, districts
 from .fabric import EXCHANGE, RADIUS, WORLD, project, sector, unproject
 from .layout import heading as street_heading, plane
 from .traffic import BLOCK, LANES, NODES
+from .section import FOUNDATION, towers, vaults
 
 
 ROOT = "planet:synth_borg"
@@ -206,7 +207,7 @@ class Catalog:
 
     def _entity(self, key):
         if key == ROOT:
-            return _record(key, None, (0, 0, 0), ((-4560, -4560, -2), (4560, 4560, 850)),
+            return _record(key, None, (0, 0, 0), ((-4560, -4560, FOUNDATION), (4560, 4560, max(c.top for c in towers().values()))),
                            ("planet",), (LANDMARK, sector((0, 0))), dict(radius=RADIUS, seed=WORLD))
         if key == LANDMARK:
             return _record(key, _district(0, -1), (120, -120, 0), ((44, -196, 0), (196, -44, 320)),
@@ -227,8 +228,10 @@ class Catalog:
             kind = "station" if sites[0] == LANDMARK else self.lots[sites[0]]["use"]
             links = sites + self._district_stops.get(key, [])
             links.extend(sector(p) for p in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)) if p in NODES)
-            return _record(key, ROOT, (x + BLOCK / 2, y + BLOCK / 2, 0), ((x, y, 0), (x + BLOCK, y + BLOCK, 0)),
-                           (kind,), links, dict(sites=len(sites)))
+            core = towers().get((i, j))
+            top = core.top if core else 0.
+            return _record(key, ROOT, (x + BLOCK / 2, y + BLOCK / 2, 0), ((x, y, 0), (x + BLOCK, y + BLOCK, top)),
+                           (kind,), links, dict(sites=len(sites), core=core.bounds if core else None))
         if key in self.stops:
             s = self.stops[key]
             position = s.x, s.y, s.h
@@ -290,8 +293,9 @@ class Catalog:
             parent = sector(a)
             tags = ("road",)
             links = [sector(b)] + [_lane(k, edge) for k in LANES]
+        cover = vaults()[tuple(sorted(edge))]
         return _record(key, parent, position, bounds, tags, links,
-                       dict(edge=edge, closed=edge in self.fabric.traffic.closed), heading=heading)
+                       dict(edge=edge, closed=edge in self.fabric.traffic.closed, vault=cover.bounds), heading=heading)
 
     def near(self, x, y, h, radius=120, limit=12):
         if not all(map(isfinite, (x, y, h, radius))) or radius < 0 or limit < 0:

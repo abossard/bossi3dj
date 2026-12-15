@@ -15,6 +15,7 @@ from synth_borg.exchange import commuter,exchange
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
 from synth_borg.lighting import install
+from synth_borg.section import DECK
 from synth_borg.materials import LAMP,SHELL,data_textures,material,sky
 from synth_borg.vehicles import vehicle
 
@@ -89,7 +90,7 @@ def roads():
     for j in range(-84,84):
         for i in range(-84,84):
             x,y=i*24,j*24
-            b.quad("street",(x,y,-.08),(x+24,y,-.08),(x+24,y+24,-.08),(x,y+24,-.08))
+            b.quad("street",(x,y,DECK),(x+24,y,DECK),(x+24,y+24,DECK),(x,y+24,DECK))
     return b
 
 

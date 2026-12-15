@@ -225,3 +225,8 @@
 - [4] Infer the distant light pattern from the physical city. Do not align two independently drawn maps by hand.
 - [3] Create one set of curved lamp runs in survey metres. The near meshes and the orbital raster must share each emitting path, colour family and gap. Suppress the separate far-city drawing in this footprint. Preserve position and direction as detail changes.
 - [1 target] Sample projected points along the physical runs, including secondary streets. Test the high and low representations against each other. Follow a continuous descent through the transition with frozen inputs. Look for new bright paths, disappearing intersections, clipping and sudden brightness changes.
+
+### 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter
+
+- [2] `.venv/bin/python blender/review/borg_section.py` found 475 cores, 288 higher than 1 km and a maximum height of 3,651.6 m. Both ends of all 159 upper bridge volumes meet their cores. The model reserves 408 street sections. It tests both travel directions and upper and lower lane limits. These are design volumes before construction.
+- [1] The catalog and server checks passed on 144 vehicles. The root, district and road records now include vertical bounds. The test server uses temporary ports. The actual tunnel meshes, supporting geometry and upper city are separate construction steps.

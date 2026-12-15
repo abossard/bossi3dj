@@ -16,7 +16,7 @@
 - [x] 3. Build physically based surfaces with relief, worn paint, wet coats and real reflections. [2] Blender reopened 15 Principled materials. The platform reflects the door and people.
 - [x] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps. [1] The paired lamps moved 7.01 m with the vehicle. The local signal more than doubled the canopy light.
 - [x] 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping. [2] A single window passed three angles lit and unlit. All lit texels lie on glass.
-- [ ] 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter.
+- [x] 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter. [2] The shared survey places roofs over 80.03% of 24,480 street samples. All 66 stops stay clear.
 - [ ] 7. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern.
 - [ ] 8. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
 - [ ] 9. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors.
