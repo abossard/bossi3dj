@@ -15,7 +15,7 @@
 - [x] 2. Generate metal, deck, paving and water maps from a fixed seed. [2] Both runs produced four identical pairs of 1,536 × 1,536 maps.
 - [x] 3. Build physically based surfaces with relief, worn paint, wet coats and real reflections. [2] Blender reopened 15 Principled materials. The platform reflects the door and people.
 - [x] 4. Light the city with shadowed fixtures, the opening door and moving vehicle lamps. [1] The paired lamps moved 7.01 m with the vehicle. The local signal more than doubled the canopy light.
-- [ ] 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping.
+- [x] 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping. [2] A single window passed three angles lit and unlit. All lit texels lie on glass.
 - [ ] 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter.
 - [ ] 7. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
 - [ ] 8. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors.

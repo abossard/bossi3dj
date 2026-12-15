@@ -338,9 +338,10 @@ def corner():
             b.box("hull",px,yy-4.8*side,7.58,14.97,5,.94)
             b.box("black" if i%3 else "magenta",px,yy-7.36*side,7.74,10.33,.11,.19)
             b.box("edge",px+7.34,yy-5.1*side,0,1.3,2,32)
-            for z in (11.1,19.4,27):
-                b.box("hull",px,yy-4.5*side,z,15,2.25,1.37)
-                b.box("service",px,yy-5.72*side,z+.33,11.71,.2,.29)
+            for floor in (3,5,8):
+                z=3.58*floor-.38
+                b.box("hull",px,yy-4.5*side,z,15,2.25,.83)
+                b.box("service",px,yy-5.72*side,z+.26,11.71,.2,.24)
         for step in range(4):
             b.box("panel",x,yy-side*(6.5+step*2.1),.86-.14*step,130,3,.25)
     for x in (-405,-302,-82,179,303,589):

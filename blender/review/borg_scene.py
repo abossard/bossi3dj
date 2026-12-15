@@ -87,6 +87,80 @@ def study(scene,name,relight=False):
     return shots
 
 
+def facade(scene,name):
+    from mathutils import Vector,geometry
+    from synth_borg.runtime import Display,project
+    if not name.isalnum():raise ValueError(name)
+    folder=OUT/"surfaces"/name
+    folder.mkdir(parents=True,exist_ok=True)
+    display=Display(scene,seed=19)
+    original=scene.render.filepath
+    cam=scene.camera
+    live=NS.get("synth_borg")
+    saved=cam.data.dof.use_dof
+    cam.data.dof.use_dof=False
+    outputs=[]
+    try:
+        display.c.update(city_view=5,rain=.49,homes=.82)
+        display.fabric.signal((-1,0),.75)
+        display.frame(.27)
+        display.streaks["rain"].hide_render=True
+        mesh=scene.objects["Borg.Arcade"].data
+        uv=mesh.uv_layers["Metres"].data
+        point=Vector((-167.5,16.11,0))
+        targets=[]
+        for tri in mesh.loop_triangles:
+            if mesh.materials[tri.material_index].name!="Borg.industrial":continue
+            tex=[uv[i].uv.to_3d() for i in tri.loops]
+            if not geometry.intersect_point_tri_2d(point,*tex):continue
+            world=[mesh.vertices[i].co for i in tri.vertices]
+            centre=geometry.barycentric_transform(point,*tex,*world)
+            targets.append(((centre-Vector(project(-167.5,-41.55,16.11))).length,centre,tri.normal.copy()))
+        _,centre,n=min(targets,key=lambda x:x[0])
+        along=n.cross(Vector((0,0,1))).normalized()
+        if n.y<0:n.negate()
+        for group in ("wall","lamp"):
+            key="industrial" if group=="wall" else "tail"
+            tree=bpy.data.materials["Borg."+key].node_tree
+            bsdf=next(n for n in tree.nodes if n.type=="BSDF_PRINCIPLED")
+            socket=bsdf.inputs["Emission Color"]
+            edge=socket.links[0]
+            output=edge.from_socket
+            if group=="lamp":
+                display.c["city_view"]=4
+                display.frame(0)
+                display.streaks["rain"].hide_render=True
+            try:
+                for state in ("on","off"):
+                    if state=="off":
+                        tree.links.remove(edge)
+                        socket.default_value=(0,0,0,1)
+                    for i,dx in enumerate((-1,0,1)):
+                        if group=="wall":
+                            look=centre
+                            eye=centre+n*7.6+along*(dx*6.88)+Vector((0,0,.36))
+                            cam.data.lens=42
+                        else:
+                            world=display.fleet[0].matrix_world
+                            eye=world@Vector((2.465+dx*2.4,-15,1.14))
+                            look=world@Vector((2.465,-11,.55))
+                            cam.data.lens=48
+                        cam.location=eye
+                        cam.rotation_quaternion=(look-eye).to_track_quat("-Z","Y")
+                        path=folder/f"{len(outputs):02d}-{group}-{state}-{i}.png"
+                        scene.render.filepath=str(path)
+                        bpy.ops.render.render(write_still=True,scene=scene.name)
+                        outputs.append(path.name)
+            finally:
+                if not socket.is_linked:tree.links.new(output,socket)
+    finally:
+        scene.render.filepath=original
+        cam.data.dof.use_dof=saved
+        display.close()
+        if live:live.frame(0)
+    return outputs
+
+
 def run(actions):
     sys.path[:0]=[str(ROOT/"blender/scenes"),str(ROOT/"blender")]
     result={}
@@ -135,6 +209,8 @@ def run(actions):
         if action=="clean":continue
         scene=bpy.data.scenes.get("SYNTH-BORG")
         if scene is None:raise RuntimeError("No city found")
+        if action.startswith("facade="):
+            result["facade"]=facade(scene,action.split("=",1)[1])
         if action.startswith(("study=","relight=")):
             result["samples"]=study(scene,action.split("=",1)[1],action.startswith("relight="))
         if action=="fixtures":
