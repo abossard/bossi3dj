@@ -16,8 +16,11 @@
 - [ ] 5. Refine Street, Platform and the vehicles from the full-resolution comparisons.
 - [ ] 6. Give the camera and traffic a slower, heavier response.
 - [ ] 7. Steer the Swarm with local Boids and track its actual centre.
-- [ ] 8. Compare motion and light in the live output with higher quality renders. Check the Magic return.
-- [ ] 9. Build, move and verify the new show. Leave the current edition working in Studio.
+- [ ] 8. Make rain fall in world space with depth, wind, shelter, illuminated drops and surface impacts.
+- [ ] 9. Track focus with a real lens and add OSC controls for depth of field and tilt-shift position, width, angle and strength.
+- [ ] 10. Target zero visible pixel crawl on fine metal, windows, rails and reflections. Measure still and moving edges at full resolution.
+- [ ] 11. Compare motion and light in the live output with higher quality renders. Check the Magic return.
+- [ ] 12. Build, move and verify the new show. Leave the current edition working in Studio.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 
