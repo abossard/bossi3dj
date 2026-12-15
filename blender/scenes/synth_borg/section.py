@@ -6,6 +6,7 @@ from math import cos, floor, hypot, sin
 from random import Random
 
 from .traffic import BLOCK, NODES, OPEN_LINKS
+from .strata import HEIGHTS
 
 STREETS=tuple(sorted((a,b) for a,b in OPEN_LINKS if a<b))
 DECK=-.08
@@ -158,6 +159,7 @@ def spans():
             ceiling=min(start.top,end.top)-115
             if ceiling<680:continue
             h=round(rng.uniform(596,ceiling)/ARCADE_FLOOR)*ARCADE_FLOOR
+            if any(level-44<h<level+42 for level in HEIGHTS):h-=26*ARCADE_FLOOR
             x,y=(start.x+end.x)/2,(start.y+end.y)/2
             w,d=(17,end.y-start.y) if axis else (end.x-start.x,17)
             links.append(Volume(f"link:{i},{j}:{axis}",x,y,h,w,d,h+13.6))
@@ -166,8 +168,9 @@ def spans():
 
 @lru_cache(maxsize=1)
 def sections():
+    from .wards import volumes as inhabited
     cells=defaultdict(list)
-    volumes=(*towers().values(),*spans(),*vaults().values(),
+    volumes=(*towers().values(),*spans(),*vaults().values(),*inhabited(),
              Volume("exchange:canopy",120,-45.25,83.3,75.2,25.1,85.6),
              Volume("exchange:spire",131,-138,-2,75,82,260))
     for body in volumes:

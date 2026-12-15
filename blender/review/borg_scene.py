@@ -186,6 +186,37 @@ def flight(scene,label):
     orientations={}
     if label.startswith("fleet"):
         pass
+    elif label.startswith(("banks","clay")):
+        from synth_borg.wards import EXCHANGE,crossings,wards
+        from synth_borg.wards import BLOCK,HEIGHTS,forums
+        lid=wards()[EXCHANGE].lid
+        for i,(eye,aim,lens) in enumerate((((196,-235,167),(-46,25,24),34),
+                                         ((-78,-120,61),(-4,10,21),29),
+                                         ((-25,-71,2),(29,-12,19),24),
+                                         ((62,-131,-84),(1,-36,-13),27),
+                                         ((22,-79,33),(42,-92,-163),24),
+                                         ((-93,-123,589),(33,54,-51),27),
+                                         ((47,-46,1194),(-137,0,-112),36))):
+            def place(local):
+                return project(lid.x+local[0],lid.y+local[1],lid.top+local[2])
+            poses.append((f"market-{i}",place(eye),place(aim),lens))
+        for i,(a,d) in enumerate(((EXCHANGE,(1,0,0)),((-1,0,0),EXCHANGE))):
+            link=crossings().get((a,d))
+            if not link:continue
+            target=project(link.x,link.y,link.top-6)
+            poses.append((f"arch-{i}",project(link.x,link.y-160,link.top-46),target,34))
+        for use in (0,1,2):
+            from synth_borg.wards import plots,USES
+            lot=min((p for group in plots().values() for p in group if p["use"]==USES[use]),
+                    key=lambda p:math.hypot(*p["position"][:2]))
+            x,y,h=lot["position"]
+            u,v=lot["facing"]
+            reach=(lot["size"][1 if v else 0]/2)+15
+            poses.append((f"front-{use}",project(x+u*reach,y+v*reach,h+4.7),project(x,y,h+12),25))
+        for i,(x,y,k) in enumerate(list(forums())[:2]):
+            u,v,h=x*BLOCK,y*BLOCK,HEIGHTS[k]
+            poses.append((f"auditorium-{i}",project(u-107,v-441,h+174),project(u,v,h+68),30))
+            poses.append((f"balcony-{i}",project(u-32,v-163,h+8),project(u+56,v-110,h+33),22))
     elif label.startswith("covered"):
         from synth_borg.section import vents
         for i,x in enumerate((-217,-179,-142,-99,-56,-21,5,42)):
@@ -267,7 +298,20 @@ def flight(scene,label):
     saved=scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples
     display=Display(scene,seed=19)
     frames=[]
+    model=None
+    hidden={}
     try:
+        if label.startswith("clay"):
+            model=scene.copy()
+            model.compositing_node_group=None
+            model.render.engine="BLENDER_WORKBENCH"
+            shading=model.display.shading
+            shading.light="STUDIO"
+            shading.color_type="SINGLE"
+            shading.single_color=(.48,.48,.48)
+            shading.show_cavity=True
+            shading.cavity_type="BOTH"
+            shading.show_shadows=True
         scene.render.resolution_percentage=100 if label=="bearings" else 75
         scene.eevee.taa_render_samples=5
         display.fabric.advance(4,display.c)
@@ -281,14 +325,32 @@ def flight(scene,label):
                     eye=world@Vector((x*v.length,y*v.length,h*v.length))
                     focus=world@Vector((0,.07*v.length,.08*v.height))
                     poses.append((f"{kind}-{i}-{j}",tuple(eye),tuple(focus),34 if j!=3 else 41))
+        sights={}
+        if label.startswith(("layers-","layerstest-","banks")):
+            from runpy import run_path
+            survey=run_path(str(ROOT/"blender/review/borg_sight.py"))["Survey"](scene)
+        else:survey=None
         for i,(name,eye,aim,lens) in enumerate(poses):
             q=orientations.get(name) or (Vector(aim)-Vector(eye)).to_track_quat("-Z","Y")
             display.frame(0.,(eye,q,lens))
-            scene.render.filepath=str(folder/f"{i:02d}-{name}.png")
-            bpy.ops.render.render(write_still=True,scene=scene.name)
+            if survey:
+                sights[name]=survey.visible(eye,q,lens)
+                if label.endswith("-sight"):continue
+            render=model or scene
+            if model:
+                render.render.resolution_percentage=scene.render.resolution_percentage
+                for ob in [scene.objects["Borg.Air"],scene.objects["Borg.Limb"],*display.streaks.values()]:
+                    hidden.setdefault(ob,ob.hide_render)
+                    ob.hide_render=True
+            render.render.filepath=str(folder/f"{i:02d}-{name}.png")
+            bpy.ops.render.render(write_still=True,scene=render.name)
             frames.append(dict(name=name,eye=eye,aim=aim,lens=lens))
-        (folder/"poses.json").write_text(json.dumps(frames,indent=2))
+        if sights:(folder/"visible.json").write_text(json.dumps(sights,indent=2)+"\n")
+        if frames:(folder/"poses.json").write_text(json.dumps(frames,indent=2))
     finally:
+        if model:
+            for ob,hide in hidden.items():ob.hide_render=hide
+            bpy.data.scenes.remove(model)
         display.close()
         scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples=saved
         if live:live.frame(0)

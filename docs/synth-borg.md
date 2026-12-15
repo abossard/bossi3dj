@@ -365,6 +365,13 @@
 - [3] The design review identified three false positives. An empty roof can pass a cover check. A stop can move in the catalog while the vehicle stays at its old lane height. A support can touch in survey metres and miss the warped floor. Check the route to the market, the visible passenger transfer and the actual projected bearings.
 - [3] Let one lift serve several occupied streets. Use matching elevations for transfers. Let the rest of the silhouettes change with the earlier structures below. Reserve a freight cut and leave an adjacent route open.
 
+### The upper city is the surface
+
+- Lucasfilm describes a public square around the exposed tip of a mountain. Other mountains lie inside the built city. The same city also has skyscrapers. [Inside Intel](https://www.starwars.com/news/star-wars-inside-intel-coruscant) and [city gallery](https://www.starwars.com/coruscant-history-gallery)
+- [2] The reference review used 36 additional tiles including repeated views. The broad skyline in `city-02` and `city-16` has few peaks. In `tang-01` and `tang-04` the same cut shows stepped crowns roughly two to three visible widths above adjoining roofs. In `city-15` several taller shafts share one monumental base. These are projected proportions. [Wilson Tang interview and designs](https://starwarsconceptart.substack.com/p/entering-the-trenches-of-coruscant) and [Lucasfilm images](https://www.starwars.com/news/star-wars-inside-intel-coruscant)
+- [4] Preserve that distinction in the original night city. Use the street beside a building to measure the exposed crown. Use the earlier service floor to measure the full depth. A shaft visible in the wall of a cut serves a different purpose from a free-standing tower.
+- [3] Check the upper skyline, the transport cut, street access beneath it and a return trip. Verify that the upper district has connected streets and actual work or homes. A surface that closes access to the earlier city fails.
+
 ### Performance acceptance
 
 - [4] Last step, after the complete visual release. Preserve the approved visual intent, sharpness, depth, motion, atmosphere and effect response. Do not trade away resolution, sample quality, stereo response or scene density for a benchmark.
@@ -388,3 +395,10 @@
 ### 14a.2a. Map the settlement history across all six faces
 
 - [2] `borg_section.py` sampled 60,000 regions plus the face boundaries. Open grade, one, two and three potential later streets occur on every face. Both sides of all 1,196 boundary points agree. The same direction produces the same height choices when the observer moves. The surface and motion tests remain separate.
+
+### 14a.2b. Build and verify streets and occupied roofs inside the lower city
+
+- [2] `borg_wards.py` casts radial tests into the actual projected panels. A chord below a curved roof left 62 tiles without direct contact. After deeper tile seats, four outer tiles still missed their bearing. Wider ties now reach the plate and the tile. The 30,798 contact samples found no missed walk end. The minimum insertion was 4.26 m. Adjacent deck surfaces still vary by up to 0.25 m at the survey scale. Check the walking route directly in 14a.2c.
+- [2] The new local streets have 888 occupied plots. All 4,076 planted elements and 1,776 entrance arch ends passed. The 77 Blender tests and the full catalog passed. `banks3` and `clay3` show two unequal stepped roofs, an open entrance, a turbine hall, curved homes and a vaulted market. Crossing 9 frames an older street below. The forum approach is still obscured and the street-to-door trip remains to be proved under 14a.2c.
+- [2] `borg_sight.py` compares visible street lengths against the Blender mesh. The oblique middle shot showed 307 m of the 270 m level after the second revision, up from 90 m. Two high views contain all four street elevations. Occlusion by moving people, cars and fog is outside this geometry check.
+- [2] The first raised streets still leave 115 towers with more than one kilometre exposed. The median exposed rise is 654 m, or 5.92 times the smaller width. The 95th percentile is 18.07 widths. These are failures for the upper city. Continue with 14a.2b1 and 14a.2b2.

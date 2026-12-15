@@ -9,7 +9,7 @@
 
 ## Vertical city, light and motion
 
-[4] The entire Planet must hold together under free flight, at any scale. The city section governs the whole production. The street is a dark service level below several kilometres of inhabited structures. Every fixed part has a load path. Use the same coordinates for architecture, traffic, cameras, shelter, lighting, interaction surfaces and performance checks.
+[4] The entire Planet must hold together under free flight, at any scale. Its visible surface is the upper city. Most of its depth comes from earlier cities beneath that surface. The city section governs the whole production. The street is a dark service level below several kilometres of inhabited structures. Every fixed part has a load path. Use the same coordinates for architecture, traffic, cameras, shelter, lighting, interaction surfaces and performance checks.
 
 - [x] 1. Compare Street, Ride and Platform with the mood study. [2] The old scene uses emission for solid surfaces. The 11 stills and 18 crops show flat panels, red streaks and missing contact shadows.
 - [x] 2. Generate metal, deck, paving and water maps from a fixed seed. [2] Both runs produced four identical pairs of 1,536 × 1,536 maps.
@@ -31,8 +31,10 @@
 - [x] 14a.1. Measure the existing city in section. Compare independent free flights with the research on occupied levels, district identity and views through the city. [2] All 2,162 local plots have a base height of zero. The highest stop is at 143 m. Only 0.85% of street samples have cover above freight traffic.
 - [ ] 14a.2. Build occupied levels across the whole Planet. Generate every district from the same history of construction. Let later streets rest on older roofs. Derive distinct workplaces, homes, landings, open shafts, shelter and lighting from the same coordinates. Check the far side, poles, seams and local city.
   - [x] 14a.2a. Sample the same history on all six faces. Use the supplied mood study to define the roof, street and silhouette checks. [2] All 1,196 shared boundary points agree on history, use and layer count.
-  - [ ] 14a.2b. Replace isolated local plots with continuous inhabited banks. Join roofs by streets, build unequal civic halls, preserve open cuts and test the bearings after projection.
-  - [ ] 14a.2c. Connect actual arrivals to the elevated streets and the market. Check the transfer in both directions and keep another cut open to the sky.
+  - [x] 14a.2b. Replace isolated local plots with continuous inhabited banks. Join roofs by streets, build unequal civic halls, preserve open cuts and test the bearings after projection. [2] All 1,744 lower sites connect. All 3,422 ends and 17,952 roof tiles have support. The first two trials failed at the street edge.
+  - [ ] 14a.2b1. Use the built city as the surface of the Planet. Set street height and the course of deep transport cuts in shared world coordinates. Measure tower height above the occupied roof next to it. Distinguish the depth of the city from the height of a building.
+  - [ ] 14a.2b2. Build continuous upper districts on older walls, with actual support, inhabited openings and routes into the lower city. Grow short clusters, stepped roofs and rare landmark spires from that local surface. Verify mass, height above adjoining roofs and uninterrupted passages in the built mesh.
+  - [ ] 14a.2c. Connect actual arrivals to the elevated streets and the market. Check the transfer in both directions and keep another cut open to the sky. Verify a continuous path through the market entrance, a visible lower street and a clear approach to the larger forum.
   - [ ] 14a.2d. Build the same occupied levels outside Night Exchange. Join the local and global streets at surveyed landings. Check the detail transitions, far side, poles and seams.
 - [ ] 14a.3. Verify the descent and return. Follow arrivals to the new levels. Compare matched frames and unseen positions. Check grounding, route clearances, shelter and the view into the older city.
 - [ ] 14b. Give every window interior depth. Use a cheap view-dependent recess for dark and distant panes, full mapped rooms only where useful. Check grazing angles, transitions and per-frame cost.
