@@ -125,7 +125,7 @@ class Display:
                     obj.location.z=-depth
         cam.data.clip_start=max(.25,min(400,(altitude-700)*.014))
         p=self.pixels
-        p[:17,:17]=f.field
+        p[:17,:17,:3]=f.current
         p[17,0,:3]=(c["level"],c["bass"],.45+c["intensity"]*1.13)
         p[17,1,:3]=(c["fog"]*.7+c["haze"]*.17,.07+.081*math.sin(f.time*.039)+.18*f.tear,space)
         p[17,2,:3]=(f.time,f.flash,c["beat"])
@@ -133,9 +133,12 @@ class Display:
         arrival=math.exp(-max(0.,f.time-f.last_arrival.get(EXCHANGE,-100))*.24)
         p[17,4,:3]=(c["hue"]*.68,f.charge,arrival)
         p[17,5,:3]=(c["stars"],f.tear,f.shock)
+        p[17,6,0]=f.current[:,:,2].max()
         self.field.pixels.foreach_set(p.ravel())
         self.field.update()
-        for v,obj in zip(f.traffic.vehicles,self.fleet):
+        for v,obj,drive,heat in zip(f.traffic.vehicles,self.fleet,f.drive,f.heat):
+            red,green=1.-min(1.,float(drive)),1.-min(1.,float(heat))
+            if abs(obj.color[0]-red)>.001 or abs(obj.color[1]-green)>.001:obj.color=(red,green,1.,1.)
             pt=project(v.x,v.y,v.h)
             distance=math.dist(pt,pos)
             level=2 if distance<175 or v.id=="vehicle:0000" else 1 if distance<890 else 0

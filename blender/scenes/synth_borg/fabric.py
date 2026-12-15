@@ -17,6 +17,7 @@ WORLD = 1979
 SIDE = 17
 EXCHANGE = "stop:night_exchange"
 STEP = 1 / 30
+CIRCUITS = ("amber_windows", "cool_windows", "street", "vehicle", "swarm")
 
 
 def project(x, y, h):
@@ -49,6 +50,15 @@ class Fabric:
         self.serial = 0
         self.next_pulse = 2+self.rng.random()*3
         self.sources = {}
+        self.circuits = {}
+        self.power_rng = Random(self.seed ^ 74359)
+        self.last_circuit = None
+        self.current = np.zeros((SIDE,SIDE,3),np.float32)
+        self.feed = np.zeros_like(self.current)
+        self.traction = np.zeros(count,np.float32)
+        self.drive = np.zeros_like(self.traction)
+        self.heat = np.zeros_like(self.traction)
+        self.flock_boost = 0.
         self.queue = []
         self.events = deque(maxlen=192)
         self.subscribers = defaultdict(list)
@@ -91,29 +101,48 @@ class Fabric:
                 callback(event)
         return event
 
-    def signal(self,p=(0,0),strength=1.,cause="signal"):
+    def signal(self,p=(0,0),strength=1.,cause="signal",circuit=None,rider=None):
+        if circuit is None:
+            choices=(0,1,2,3,4) if cause!="arrival" else (0,2,3)
+            options=[k for k in choices if k!=self.last_circuit]
+            circuit=self.power_rng.choices(options,[1.+(k==0)*self.charge+(k==2)*self.tear for k in options])[0]
+        self.last_circuit=circuit
+        target=sector(p)
+        location=(p[0]*BLOCK,p[1]*BLOCK,0)
+        if circuit==3:
+            fleet=self.traffic.vehicles
+            index=rider if rider is not None else min(range(len(fleet)),key=lambda i:
+                math.hypot(fleet[i].x-location[0],fleet[i].y-location[1]))
+            car=fleet[index]
+            self.traction[index]=max(self.traction[index],strength)
+            target,location=car.id,(car.x,car.y,car.h)
+        elif circuit==4:
+            self.flock_boost=max(self.flock_boost,strength)
+            target,location="flock:0",tuple(map(float,self.wake[0,self.head]))
         self.serial+=1
         ident=self.serial
         self.sources[ident]={p}
+        self.circuits[ident]=circuit
         self.wavefront.append((self.time,p,strength))
         self.wavefront=self.wavefront[-8:]
-        self.flash=max(self.flash,strength)
-        self.emit("signal",sector(p),(p[0]*BLOCK,p[1]*BLOCK,0),wave=ident,strength=strength,cause=cause)
+        self.emit("signal",sector(p),location,wave=ident,strength=strength,cause=cause,
+                  circuit=CIRCUITS[circuit],recipient=target)
         heappush(self.queue,(self.time,ident,p,strength,0))
+        return target,location
 
-    def cue(self,key,level=1,focus=EXCHANGE):
+    def cue(self,key,level=1,focus=EXCHANGE,rider=None):
         station=self.traffic.stops.get(focus,self.traffic.stops[EXCHANGE])
         p=node(station.x,station.y)
         if key=="disrupt":
             self.traffic.disturb(level)
             self.tear=max(self.tear,level)
-            self.signal(p,.93*level,"diversion")
+            self.signal(p,.93*level,"diversion",circuit=2)
         elif key in ("shock","hit","signal"):
-            self.signal(p,level,key)
+            recipient,location=self.signal(p,level,key,rider=rider)
             if key!="hit":
-                self.traffic.surge(level)
                 self.shock=max(self.shock,level)
-                self.effect("particles",station.id,(station.x,station.y,station.h),level)
+                if recipient.startswith("vehicle:") or recipient=="flock:0":
+                    self.effect("particles",recipient,location,level)
 
     def effect(self,kind,source,location,amount):
         if kind not in ("particles","impact","explosion","shot"):
@@ -130,7 +159,12 @@ class Fabric:
             value[0]=min(1.,value[0]+strength*(1-.54*value[2]))
             value[1]=min(1.,value[1]+.37*strength)
             value[2]=min(1.,value[2]+.76*strength)
-            self.emit("pulse",sector(p),(x*BLOCK,y*BLOCK,0),wave=ident,hops=hops,strength=strength)
+            circuit=self.circuits[ident]
+            if circuit<3:
+                cell=self.feed[y+8,x+8]
+                cell[circuit]=min(1.,cell[circuit]+strength)
+            self.emit("pulse",sector(p),(x*BLOCK,y*BLOCK,0),wave=ident,hops=hops,strength=strength,
+                      circuit=CIRCUITS[circuit])
             if hops>=12 or strength<.056:
                 continue
             for q in self.neighbours[p]:
@@ -140,11 +174,12 @@ class Fabric:
                 r=self.impedance[p,q]
                 delay=(.49-.27*resonance)*r*(.69 if p[1]==q[1]==0 else 1.)
                 energy=strength*(.618+.319*resonance)*min(1.08,1.13-.15*r)
-                self.transfers.append((p,q,when,delay,energy))
+                if circuit==2:self.transfers.append((p,q,when,delay,energy))
                 heappush(self.queue,(when+delay,ident,q,energy,hops+1))
         if len(self.sources)>32:
             active={event[1] for event in self.queue}
             self.sources={k:v for k,v in self.sources.items() if k in active}
+            self.circuits={k:self.circuits[k] for k in active}
 
     def _flock(self,dt,energy):
         self.head=(self.head+1)%len(self.wake[0]) if dt else 0
@@ -197,7 +232,13 @@ class Fabric:
             self.ticks+=1
             self.time=self.ticks*STEP
             self.traffic.advance(STEP*(.34+1.41*c.get("traffic",.47)))
-            self.flash*=math.exp(-STEP*1.41)
+            self.flock_boost*=math.exp(-STEP*1.41)
+            self.flash+=(self.flock_boost-self.flash)*.32
+            self.traction*=math.exp(-STEP*1.7)
+            self.drive+=(self.traction-self.drive)*.39
+            self.heat+=(self.drive-self.heat)*(1-math.exp(-STEP/1.15))
+            self.feed*=np.exp(-STEP*np.array((.72,1.36,2.24),np.float32))
+            self.current+=(self.feed-self.current)*.33
             self.shock*=math.exp(-STEP*2.2)
             self.tear*=math.exp(-STEP*.23)
             self.field[:,:,0]*=math.exp(-STEP*2.83)
@@ -231,5 +272,6 @@ class Fabric:
         return dict(seed=self.seed,seconds=round(self.time,3),rider=asdict(v) if hasattr(v,"__dataclass_fields__") else
                     {key:getattr(v,key) for key in ("id","kind","x","y","h","heading","speed","origin","destination","load","capacity","route","state","empty_kg","payload_kg","mass_kg","acceleration","bank","jerk")},
                     target=self.traffic.stops[v.destination].name,vehicles=len(self.traffic.vehicles),stops=len(self.traffic.stops),
+                    afterglow=round(float(self.heat[rider%len(self.traffic.vehicles)]),4),
                     charge=round(self.charge,3),lit=int((self.field[:,:,0]>.1).sum()),memory=round(float(self.field[:,:,1].mean()),4),
                     disturbance=round(self.tear,3),closures=len(self.traffic.closed),totals=dict(self.totals))

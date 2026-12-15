@@ -283,6 +283,45 @@ def check_ride(seed, count, seconds):
     assert all(row["max_step_m"] < 3 and row["offset_half_frame"] < 1 for row in stats.values()), stats
 
 
+def check_pulses(seed, count):
+    import numpy as np
+    from synth_borg.fabric import CIRCUITS, Fabric
+
+    def levels(f):
+        return np.array([*f.current.max((0,1)), f.drive.max(), f.flash])
+
+    for key, name in enumerate(CIRCUITS):
+        f, baseline = Fabric(seed,count), Fabric(seed,count)
+        target = min(5, count - 1)
+        events = []
+        f.subscribe("signal", events.append)
+        f.signal(circuit=key, rider=target)
+        for _ in range(6):
+            f.advance(1 / 30, {})
+            baseline.advance(1 / 30, {})
+        response = levels(f) - levels(baseline)
+        assert response[key] > .3 and np.max(np.abs(np.delete(response, key))) < .0001, response
+        assert events[0]["payload"]["circuit"] == name
+        if name == "vehicle":
+            assert np.flatnonzero(f.drive).tolist() == [target]
+            assert events[0]["payload"]["recipient"] == f.traffic.vehicles[target].id
+        assert f.traffic.activity == baseline.traffic.activity
+        f.advance(1.45, {})
+        tail = levels(f)[key] if key >= 3 else f.current[8, 8, key]
+        assert tail < response[key]
+        if name=="vehicle":
+            heat=float(f.heat[target])
+            assert heat>tail and np.flatnonzero(f.heat).tolist()==[target]
+            print("Receiver",target,"afterglow",round(heat,3))
+        print(name, response.round(3).tolist(), round(float(tail), 3))
+    f = Fabric(seed,count)
+    events = []
+    f.subscribe("signal", lambda event: events.append(event["payload"]["circuit"]))
+    for _ in range(50):
+        f.cue("signal")
+    assert set(events) == set(CIRCUITS) and all(a != b for a,b in zip(events, events[1:]))
+
+
 def check_catalog(seed, count):
     from math import dist
     from time import perf_counter
@@ -518,12 +557,16 @@ if __name__ == "__main__":
     parser.add_argument("--count", type=int, default=160)
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--rates", type=int, nargs="+", default=[HZ, 24, 90])
+    parser.add_argument("--pulses", action="store_true", help="Compare five power recipients with a quiet run")
     parser.add_argument("--ride", action="store_true", help="Check the framing and motion of 16 Ride cameras")
     parser.add_argument("--catalog", action="store_true", help="Check the spatial index and Fabric with the project venv")
     parser.add_argument("--server", action="store_true", help="Check the controller on private ports with the project venv")
     args = parser.parse_args()
     if args.server:
         check_server(args.seed, args.count)
+        sys.exit(0)
+    if args.pulses:
+        check_pulses(args.seed, args.count)
         sys.exit(0)
     if args.ride:
         check_ride(args.seed, args.count, args.seconds)

@@ -102,7 +102,7 @@ def facade(scene,name):
     outputs=[]
     try:
         display.c.update(city_view=5,rain=.49,homes=.82)
-        display.fabric.signal((-1,0),.75)
+        display.fabric.signal((-1,0),.75,circuit=0)
         display.frame(.27)
         display.streaks["rain"].hide_render=True
         mesh=scene.objects["Borg.Arcade"].data
@@ -236,6 +236,40 @@ def run(actions):
             finally:
                 display.close()
                 if live:live.frame(0)
+        if action=="charge":
+            from synth_borg.runtime import Display
+            live=NS.get("synth_borg")
+            folder=OUT/"surfaces/charge"
+            folder.mkdir(parents=True,exist_ok=True)
+            saved=scene.render.filepath
+            display=Display(scene,seed=19)
+            try:
+                f=display.fabric
+                display.c.update(city_view=4,rider=0)
+                f.advance(7,display.c)
+                f.traffic.advance=lambda dt: None
+                f.traction.fill(0)
+                f.drive.fill(0)
+                f.heat.fill(0)
+                f.next_pulse=f.time+10
+                display.frame(0)
+                pulse=[]
+                for i,step in enumerate((0,.2,1.45)):
+                    if i==1:f.signal(circuit=3,rider=0)
+                    f.advance(step,display.c)
+                    display.frame(0)
+                    display.streaks["rain"].hide_render=True
+                    pulse.append([round(float(f.drive[0]),3),round(float(f.heat[0]),3),scene.camera.data.lens])
+                    scene.render.filepath=str(folder/f"charge-{i}.png")
+                    bpy.ops.render.render(write_still=True,scene=scene.name)
+                assert pulse[0][2]==pulse[1][2]==pulse[2][2] and pulse[2][1]>pulse[2][0]
+                lit=[i for i,obj in enumerate(display.fleet) if obj.color[1]<.999]
+                assert lit==[0],(lit,pulse)
+                result["charge"]=pulse
+            finally:
+                scene.render.filepath=saved
+                display.close()
+                if live:live.frame(0)
         if action=="fixtures":
             from synth_borg.runtime import Display
             live=NS.get("synth_borg")
@@ -251,7 +285,7 @@ def run(actions):
                 origin=left.location.copy()
                 relative=offset()
                 first=scene.objects["Borg.Canopy 126"].data.energy
-                display.fabric.signal((1,0))
+                display.fabric.signal((1,0),circuit=0)
                 for _ in range(6):display.frame(1/30)
                 attached=(relative-offset()).length
                 travel=(origin-left.location).length

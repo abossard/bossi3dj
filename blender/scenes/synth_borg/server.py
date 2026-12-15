@@ -282,7 +282,8 @@ class Server:
             key = address[4:]
             self.c[key] = level
             fleet = self.fabric.traffic.vehicles
-            self.fabric.cue(key, level, fleet[self.c["rider"] % len(fleet)].destination)
+            rider=self.c["rider"] % len(fleet)
+            self.fabric.cue(key,level,fleet[rider].destination,rider)
         self.snapshot = self._snapshot(now)
         return self.c
 

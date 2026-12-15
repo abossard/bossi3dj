@@ -317,7 +317,7 @@ def material(key,images):
         patches=g.mul(g.sat(g.add(g.mul(11.5,fabric),-5.52)),g.sat(g.add(2.6,g.mul(-5.3,copper))))
         district=g.mix((1,.264,.061),tint.outputs["Color"],patches)
         lights=g.sum(g.scale(district,copper,copper,15,g.add(.64,region)),
-                     g.scale((.036,.58,1.1),blue,blue,13,g.add(.45,g.mul(2,charge),g.mul(wave,5,g.add(.35,flash)))))
+                     g.scale((.036,.58,1.1),blue,blue,13,g.add(.45,g.mul(2,charge),g.mul(wave,5,g.add(.35,g.band(6)[0])))))
         body=g.scale((.022,.044,.083),land,g.add(.24,side))
         clouds=g.tex("noise",g.xyz(g.add(g.mul(3,x),g.mul(.00082,time)),g.mul(2,y)))
         opacity=g.sat(g.add(g.mul(3.62,g.split(clouds)[0]),-1.91))
@@ -345,16 +345,21 @@ def material(key,images):
         g.glow((.28,.62,.86),g.mul(.26,rain) if key=="rain" else .24)
         return m
 
-    power,warm,load=g.field(pos)
+    warm,cool,street=g.field(pos)
+    power=street if key in ("route","service","amber","magenta","cyan","transfer","blue") else 0.
     facade=None
     if key in LAMP:
         k=g.add(.48,g.mul(.27,charge))
-        if key=="route":k=g.add(.03,g.mul(5.1,power),g.mul(.91,warm),g.mul(.14,charge))
-        if key in ("bay","cabin"):k=g.mul(homes,g.add(.39,g.mul(2,warm),g.mul(1.84,arrival)))
-        if key in ("swarm","gold"):k=g.add(1.31,g.mul(2.38,power),g.mul(1.6,flash))
+        if key=="route":k=g.add(.118,g.mul(5.1,street),g.mul(.14,charge))
+        if key in ("bay","cabin"):k=g.mul(homes,g.add(.52,g.mul(1.35,arrival)))
+        if key in ("swarm","gold"):k=g.add(1.31,g.mul(1.6,flash))
         if key=="spark":k=g.add(.33,g.mul(1.24,flash))
         if key in ("blue","cyan","magenta","amber","service"):
-            k=g.mul(k,g.add(.51,g.mul(1.26,power),g.mul(.42,warm)))
+            k=g.mul(k,g.add(.56,g.mul(2.61,street)))
+        if key in ("headlamp","tail","cyan","amber","cabin"):
+            red,green,_=g.split(g.node("ObjectInfo").outputs["Color"])
+            feed=green if key in ("tail","cyan","amber") else red
+            k=g.mul(k,g.add(1,g.mul(4.9 if feed is green else 2.8,g.sat(g.add(1,g.mul(-1,feed))))))
         color=g.scale(LAMP[key],k,glow)
     else:
         color=(0.,0.,0.)
@@ -362,8 +367,8 @@ def material(key,images):
             uv=g.node("UVMap",uv_map="Metres").outputs[0]
             coord=g.vec("MULTIPLY",uv,tuple(1/s for s in WINDOW_SIZE))
             r,b,depth=g.split(g.tex("windows",coord))
-            lamp=g.sum(g.scale((1.59,.52,.131),r,homes,g.add(.187,g.mul(2.19,warm),g.mul(1.25,power))),
-                       g.scale((.186,.544,1.11),b,g.add(.163,g.mul(1.33,power),g.mul(.082,beat))))
+            lamp=g.sum(g.scale((1.59,.52,.131),r,homes,g.add(.48,g.mul(3.95,warm))),
+                       g.scale((.186,.544,1.11),b,g.add(.205,g.mul(2.41,cool))))
             vertical=g.add(1,g.mul(-1,g.op("ABSOLUTE",g.split(normal)[2])))
             facade=(depth,vertical)
             room=interior(g,uv,view,normal)
@@ -388,7 +393,7 @@ def material(key,images):
         coord=g.xyz(g.add(.5,g.mul(.15915494,lon)),g.add(.5,g.mul(.31830988,lat)))
         r,b,_=g.split(g.tex("network",coord))
         distant=g.sum(g.scale((1,.27,.052),r,r,11),g.scale((.04,.61,1.36),b,b,12))
-        color=g.mix(color,g.scale(distant,glow,g.add(.46,g.mul(1.8,power),g.mul(.39,charge))),space)
+        color=g.mix(color,g.scale(distant,glow,g.add(.46,g.mul(1.8,street),g.mul(.39,charge))),space)
     if key in ("swarm","gold","spark","transfer"):
         g.glow(color)
     elif key in LAMP:
