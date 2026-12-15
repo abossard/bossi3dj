@@ -38,14 +38,14 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 - Hazard, not fixed: `make blender-kill` (`Makefile:279`, `pkill -f`), the Makefile guards, `tools/blender_lock.py:63` and `tools/vj_status.py:23` match the Blender path in the whole command line. A Copilot pane holds that path in a deny rule (`tools/copilot_run.py:33`). So a `make blender-kill` of any session kills the reviewer panes, and `frame_budget.py` never sees "no Blender" while a reviewer pane is open. Asked the user at 19:20 for the fix (match the start of the command line in the six places).
 - The deepening run of `REVIEW.md` cost 96.2 credits. Its full output is `.work/lead/REVIEW-deep.md`.
 
-## State of the items (2026-12-15, 23:05). Read the clock with `date`: the lead's time guesses ran 10 to 15 minutes ahead
+## State of the items (2026-12-15, 23:08). Read the clock with `date`: the lead's time guesses ran 10 to 15 minutes ahead
 
 | Item | State |
 |---|---|
 | `specimen` | accepted in round 2, moved by the reviewer |
 | `harness` | accepted in round 1, moved by the reviewer |
 | `scene-readout` | accepted in round 1. Its review file lists wishes for `material-trial` and `blender-reads-package`: exit code and light orientation in `tools/borg_readout.py`, and two scene notes (unused `Borg.dust`, no `Lens` UV on `Borg.swarm`) |
-| `references` | rejected in rounds 1 and 2. The user changed the bar at 22:20: film pictures of Coruscant at night and of the Blade Runner city count for a band. The fresh pane `borg-references-2` (brief `briefs/borg-references-2.md`, hand-over `references/proof/HANDOVER.md`) builds round 3. Then ask the pane `references-review` for round 3 and tell it that the item text in `TODO.md` changed on the user's word. `borg-references` rests at its context limit: close it when round 3 is asked |
+| `references` | rejected in rounds 1 and 2. The user changed the bar (film pictures count). `borg-references-2` built round 3 (`PROOF READY`, mail 100, 23:06). The pane `references-review` reviews round 3 since 23:07 with the new item text as its bar |
 | `generator-map` | accepted in round 1. Its review file lists wishes for `tools/generator_map.py` |
 | `city-package` | accepted in round 1. Package: `city-package/artifacts/package/` (2.77 GB, ignored by Git), definition `city-package/proof/PACKAGE.md`. Its review lists wishes for the next reader: the moon fixture has no `shadow` key, the renderer form of the format test does not split by material, the reader test does not check each array hash. Pane `borg-package` is closed |
 | `blender-baseline`, `blender-cost-split`, `material-trial`, `blender-reads-package` | dropped by the user (22:22). The chain of `borg-blender` never left its wait, no Blender started, the pane is closed |
@@ -60,19 +60,30 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 | `approach` | pane `borg-approach` (brief `briefs/borg-approach.md`, started 23:02) does stage 1: the frozen path and the measurements on the package (district light flux for each detail level, screen track of `landmark:exchange`, switch places). It mails `STAGE1 READY approach`. Stage 2 (the look in the scene: far lights, city lights, atmosphere, level transitions, each with its price) starts when `kit-scene` is accepted: write that brief then, with the direction file and the first look |
 | all others | not started |
 
-## Open points for the lead
+## Open points for the lead (23:08)
 
-- The computer slept from about 19:45 to 22:10 (the panes showed "Your computer went to sleep mid-response"). A pane in the state `errored` does not take a `tuios queue` message: resume it with `tuios ask-agent ... --timeout 45000`.
-- The load was 288 to 713 between 19:40 and 22:20, from Copilot sessions of VS Code Insiders and of the GitHub Copilot app (the user's other work), not from the panes of this work. No timing run and no Blender run counts at that load.
-- Only one `.work/lead/watch.sh` may run: a second one takes the event and nobody reads it.
-- Open with the user: the time of a quiet machine for the two `frame-budget` runs (load under 10). The loose Blender process match stays as it is: `borg-budget` checks the executable in its own quiet check (mail 81), and a `make blender-kill` of another session can still stop a reviewer pane.
+Start here:
 
-- On each `REJECTED`: mail the findings file to the builder pane, wait for its `PROOF READY`, then ask the same reviewer pane for the next round.
-- `borg-generators` is at about 400k tokens of context: its work is done, close its pane when the lead needs no answer from it. 
-- First report to the user, when wave 1 is accepted: the frame budget, the generator map and seam, the scene numbers. Then ask for the go on the design items (`city-package`, `simulation-core`, `material-trial`, `kit-scene`).
-- `judge-calibration`: pane `borg-judge` builds it. Its Blender runs without a window got SIGTERM from outside several times between 15:46 and 15:52 (sender unknown, the system log names none, `borg-blender` is not the cause). Its runner resumes after a stop.
-- `AGENTS.md` still names `integration/presentable` as the work branch. Not changed. The user knows.
-- Assumption that the user can lift: the mood files and city references go to no outside service, the reviewer included.
+1. Keep the pane name `borg-lead`. The start hint asks you to name your pane: do not. The builders mail to that name, and they take direction only from this pane (it started them).
+2. No watch script runs. Start `.work/lead/watch.sh` in the background first (only one may run). Read the mail: `tuios read-agent-messages -s session-1 -w borg-lead --unread`.
+3. Read narrow parts of files (the user's word: "be a bit careful which files to read to not put too much into the context"). Read the clock with `date`.
+4. At about 280k tokens of context, clear this pane yourself: bring this file up to date, commit it, stop the watch script, then `tuios queue -s session-1 -w borg-lead '/clear'` and `tuios queue -s session-1 -w borg-lead 'continue from three/scenes/synth_borg/project/HANDOVER.md'`, and end the turn. The user's word: "you clear and create a new session to take over. it's your job".
+
+Events that will come, and what to do:
+
+- A review file of `references` round 3 (pane `references-review` works on it since 23:07; the proof came as mail 100). On `ACCEPTED`: commit the item by path (tools `reference_*.py`, `project/references/proof`, the lists), close `borg-references` and `borg-references-2` and `references-review`, mail `borg-moodboard` the accepted `film-*` folders for version 2 of the mood board. On `REJECTED`: mail the findings file to `borg-references-2` (275k tokens: it must hand over at 300k).
+- `PROOF READY kit-scene` from the pane `kit-scene` (id 13d9f026): start the reviewer pane (step 3 of `TODO.md`), close `borg-scene`. When it is accepted: commit the scene files, the kit changes (`three/kit/build.mjs`, `osc/contract.json`, `osc/CONTROLS.md`: look at the diff first, other sessions may have hunks there) and write the stage 2 brief for `borg-approach`.
+- `PROOF READY frame-budget` from `borg-budget` (its real runs hold the GPU lock since about 23:05): start the reviewer pane.
+- `PROOF READY judge-calibration` from `borg-judge` (run 1, then run 2 on the full set; about 2,000 credits each; the user allowed both): start the reviewer pane.
+- `STAGE1 READY approach` from `borg-approach`: read `approach/proof/STAGE1.md` (narrow), keep the pane for stage 2.
+- `PLAN READY` from `borg-plan`: read its mail, check `git diff` of `TODO.md` (it must not have changed the items in work, except added lines), run `tools/feature_check.py` once yourself, commit `FEATURES.md`, the check, `TODO.md`, `PLAN.md`, `BRIEF.md`. Mail each pane whose item text changed. Report to the user: the count of features by state, the new items, the open decisions.
+- The user changes marks on the mood board: read `direction/text` again (see the row "mood board"), write `moodboard/direction-2.md`, mail the look builders.
+
+Next items to start when their "After" items are accepted: `materials`, `director`, `moving-parts`, `effect-prices`, `planet-scale`, `package-serving`. `borg-sim` (246k tokens) and `borg-moodboard` (222k) rest; a new item needs a fresh pane.
+
+Open with the user: the focus and tilt-shift controls (old plan, item 20): in the plan as "the user decides". Nothing is pushed: no push without the user's word.
+
+Kept rules: `AGENTS.md` still names `integration/presentable` as the work branch; the user knows, the work is on `main`. The mood folder files and `studio/local/synth-borg/city-references` go to no outside service, except the private mood board artifact that the user asked for.
 
 ## Facts for the design phase (from accepted or pending proofs, check the review verdicts)
 
