@@ -51,12 +51,6 @@ How well the Copilot judge finds faults in pictures.
 - Done when: a second run agrees with the first on 90 % or more of the frames.
 - After: `harness`.
 
-### simulation-core
-The simulation in JavaScript with a fixed step, proved against `Fabric`.
-- Done when: one command runs the simulation that feeds Three.js for 180 s at diagnostic seed 1 and compares its state trace with the trace of `Fabric`: same event order, positions within 1 cm.
-- Done when: at 30, 60 and 120 picture updates each second, the interpolated vehicle positions at equal times agree within 1 cm.
-- After: `generator-map`.
-
 ### kit-scene
 The scene runs on the kit.
 - Done when: `node three/kit/build.mjs three/scenes/synth_borg` builds, and `python3 three/tests/kit_conformance.py --scene three/scenes/synth_borg` reports an effect for every row of the scene.

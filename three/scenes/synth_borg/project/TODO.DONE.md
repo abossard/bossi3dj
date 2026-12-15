@@ -2,6 +2,13 @@
 
 Only the reviewer adds an entry here, newest first, with the date, the number of rounds and the path of its review file.
 
+### simulation-core
+Accepted: 2026-12-15, rounds: 1, review: `three/scenes/synth_borg/project/simulation-core/proof/review-1.md`.
+The simulation in JavaScript with a fixed step, proved against `Fabric`.
+- Done when: one command runs the simulation that feeds Three.js for 180 s at diagnostic seed 1 and compares its state trace with the trace of `Fabric`: same event order, positions within 1 cm.
+- Done when: at 30, 60 and 120 picture updates each second, the interpolated vehicle positions at equal times agree within 1 cm.
+- After: `generator-map`.
+
 ### city-package
 Accepted: 2026-12-15, rounds: 1, review: `three/scenes/synth_borg/project/city-package/proof/review-1.md`.
 One renderer-neutral package of the city.
