@@ -753,7 +753,8 @@ function readEvents(events) {
     }
     if (event.kind === "signal") {
       title = "Signal";
-      place = pretty(payload.cause);
+      place = pretty(payload.circuit || payload.cause);
+      if (payload.circuit === "vehicle") place += " " + fleetNumber(payload.recipient);
     }
     const item = element("li");
     const description = element("span", undefined, "event-description");

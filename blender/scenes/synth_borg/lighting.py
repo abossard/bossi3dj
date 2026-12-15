@@ -71,8 +71,9 @@ def illuminate(display,position,opening):
     scale=(.19+1.69*c["city_glow"])*(.4+1.21*c["intensity"])
     for obj in display.fixtures:
         x,y=obj["junction"]
-        signal,memory=f.field[y+8,x+8,:2]
-        strength=.89+1.38*signal+.54*memory+.13*c["level"]
+        circuit=0 if obj.name.startswith(("Borg.Canopy","Borg.Door","Borg.Lift")) else 2
+        signal=f.current[y+8,x+8,circuit]
+        strength=.94+2.13*signal+.13*c["level"]
         if obj.name=="Borg.Door light":strength*=opening
         watts=obj["watts"]*scale*strength
         if abs(obj.data.energy-watts)>.003*watts:
@@ -85,6 +86,7 @@ def illuminate(display,position,opening):
             for light in group:
                 if light.data.energy:light.data.energy=0
             continue
+        factor*=1.+2.4*f.drive[index]
         v=f.traffic.vehicles[index]
         world=display.fleet[index].matrix_world
         for sign,beam in zip((-1,1),group):
@@ -94,6 +96,6 @@ def illuminate(display,position,opening):
             beam.data.energy=beam["watts"]*factor
         brake,drive=group[2:]
         brake.location=world@Vector((0,-.54*v.length,.05*v.height))
-        brake.data.energy=brake["watts"]*factor*(.47+max(0,-v.acceleration)*.6)
+        brake.data.energy=brake["watts"]*factor*(.47+max(0,-v.acceleration)*.6+1.6*f.heat[index])
         drive.location=world@Vector((0,-v.length*.21,-.51*v.height))
-        drive.data.energy=drive["watts"]*factor*(.37+v.speed*.049+f.flash)
+        drive.data.energy=drive["watts"]*factor*(.37+v.speed*.049+2.4*f.heat[index])
