@@ -1,10 +1,12 @@
 """Street plans and construction in metres above the Planet."""
+from collections import defaultdict
 from math import cos, sin, pi, atan2, sqrt, hypot
 from random import Random
 
 from .fabric import BLOCK, EXCHANGE, WORLD
 from .traffic import make_stops, LANES, OPEN_LINKS
-from .section import ARCADE_FLOOR, guides, street_point
+from .section import ARCADE_FLOOR, DECK, guides, street_point
+from .exchange import exchange
 
 TAU = 2*pi
 METAL = ("iron", "hull", "panel", "black", "edge")
@@ -386,3 +388,18 @@ def old_quarter():
         z=213+n*1.89
         b.beam(("iron","amber","panel")[n],(-105,-138,z),(124,113,z),(.91,.42,4)[n])
     return b
+
+
+def static_batches():
+    batches=defaultdict(Batch)
+    for lot in districts():
+        x,y,_=lot["position"]
+        build_block(batches["District.%d.%d"%(x//960,y//960)],lot)
+    street=batches["Street"]
+    for i in range(-84,84):
+        for j in range(-84,84):
+            x,y=i*24,j*24
+            street.quad("street",(x,y,DECK),(x+24,y,DECK),(x+24,y+24,DECK),(x,y+24,DECK))
+    batches.update({"Access":avenues(),"Platforms":platforms(),"Arcade":corner(),"Freight loop":old_quarter()})
+    batches["Exchange"].mesh(*exchange())
+    return batches

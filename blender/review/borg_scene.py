@@ -14,6 +14,15 @@ def snapshot():
 
 
 def cleanup():
+    current=bpy.context.window.scene
+    if current.get("borg_review"):
+        for window in bpy.context.window_manager.windows:
+            if window.scene==current and window.screen.is_animation_playing:
+                with bpy.context.temp_override(window=window):
+                    bpy.ops.screen.animation_cancel(restore_frame=False)
+        if "borg_original" not in NS:
+            NS["borg_original"]=bpy.data.scenes.new("Studio")
+            NS["borg_owned"]={o.as_pointer() for k in KINDS for o in getattr(bpy.data,k) if o.get("borg_review")}
     live=NS.get("synth_borg")
     if live:
         if live.server.page_port==9210:
@@ -23,8 +32,9 @@ def cleanup():
         sender=NS.pop("syphon_out",None)
         if sender:sender.close()
     original=NS.get("borg_original")
-    if original is not None and bpy.context.window.scene.get("borg"):
-        bpy.context.window.scene=original
+    if original is not None:
+        for window in bpy.context.window_manager.windows:
+            if window.scene.get("borg_review"):window.scene=original
     owned=NS.pop("borg_owned",set())
     items=[o for k in KINDS for o in getattr(bpy.data,k) if o.as_pointer() in owned and o.get("borg_review")]
     if items:bpy.data.batch_remove(ids=items)
@@ -161,6 +171,73 @@ def facade(scene,name):
     return outputs
 
 
+def flight(scene,label):
+    import json
+    import math
+    from mathutils import Vector
+    from synth_borg.runtime import Display
+    from synth_borg.fabric import project,CENTRE,RADIUS
+    if not label.replace("-","").isalnum():raise ValueError(label)
+    folder=OUT/"flight"/label
+    folder.mkdir(parents=True,exist_ok=True)
+    poses=[]
+    if label=="bearings":
+        for i,j in ((-2,1),(1,1),(2,-2),(3,-2)):
+            x,y=i*240,j*240+120
+            h=66+((i+j)%3)*49
+            if h>140:h=190
+            for sign in (-1,1):
+                poses.append((f"bearing-{i}-{j}-{sign}",project(x+sign*31,y-29,h-21),
+                              project(x+sign*64,y-5,h-4),29))
+        for i,(x,y) in enumerate(((-105,-138),(124,113))):
+            poses.append((f"mount-{i}",project(x+17,y-24,199),project(x,y,215),32))
+    elif label.startswith("piers"):
+        for i,j in ((-2,1),(1,1),(2,-2),(3,-2)):
+            x,y=i*240,j*240+120
+            h=66+((i+j)%3)*49
+            if h>140:h=190
+            for direction in (-1,1):
+                poses.append((f"deck-{i}-{j}-{direction}",project(x+5,y+direction*81,h-39),project(x,y,h-9),22))
+        for index,(eye,target) in enumerate((((-33,-2,125),(120,-110,138)),((246,-3,116),(120,-91,103)),
+                                              ((-129,19,175),(110,-40,194)),((28,18,33),(115,-57,67)))):
+            poses.append((f"exchange-{index}",project(*eye),project(*target),28))
+    else:
+        routes=json.loads((OUT/"flight"/(label.split("-")[0]+".json")).read_text())
+        if len(routes)>36:raise ValueError("Split the flight at 36 pictures")
+        for row in routes:
+            lon,lat,yaw,pitch=(math.radians(row[k]) for k in ("lon","lat","yaw","pitch"))
+            name,h,lens=row["name"],row["height"],row["lens"]
+            if not name.replace("-","").replace("_","").isalnum() or not (0<h<200000 and 10<=lens<=150):
+                raise ValueError(row)
+            east=Vector((math.cos(lon),0,-math.sin(lon)))
+            up=Vector((math.sin(lon)*math.cos(lat),math.sin(lat),math.cos(lon)*math.cos(lat)))
+            north=up.cross(east)
+            pos=Vector(CENTRE)+up*(RADIUS+h)
+            heading=north*math.cos(yaw)+east*math.sin(yaw)
+            d=heading*math.cos(pitch)+up*math.sin(pitch)
+            poses.append((name,tuple(pos),tuple(pos+100*d),lens))
+    live=NS.get("synth_borg")
+    saved=scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples
+    display=Display(scene,seed=19)
+    frames=[]
+    try:
+        scene.render.resolution_percentage=100 if label=="bearings" else 75
+        scene.eevee.taa_render_samples=5
+        display.fabric.advance(4,display.c)
+        for i,(name,eye,aim,lens) in enumerate(poses):
+            display.director.frame=lambda dt,f,c:(eye,aim,lens,0)
+            display.frame(0.)
+            scene.render.filepath=str(folder/f"{i:02d}-{name}.png")
+            bpy.ops.render.render(write_still=True,scene=scene.name)
+            frames.append(dict(name=name,eye=eye,aim=aim,lens=lens))
+        (folder/"poses.json").write_text(json.dumps(frames,indent=2))
+    finally:
+        display.close()
+        scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples=saved
+        if live:live.frame(0)
+    return len(frames)
+
+
 def run(actions):
     sys.path[:0]=[str(ROOT/"blender/scenes"),str(ROOT/"blender")]
     result={}
@@ -213,6 +290,8 @@ def run(actions):
             result["facade"]=facade(scene,action.split("=",1)[1])
         if action.startswith(("study=","relight=")):
             result["samples"]=study(scene,action.split("=",1)[1],action.startswith("relight="))
+        if action.startswith("flight="):
+            result["views"]=flight(scene,action.split("=",1)[1])
         if action.startswith("descent="):
             from synth_borg.runtime import Display
             from synth_borg.fabric import unproject

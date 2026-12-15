@@ -1,6 +1,5 @@
 """Build a standalone SYNTH-BORG edition in Blender 5.3."""
 import argparse
-from collections import defaultdict
 from pathlib import Path
 import math
 import sys
@@ -10,12 +9,12 @@ import numpy as np
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
-from synth_borg.architecture import Batch,avenues,build_block,corner,districts,platforms,old_quarter
-from synth_borg.exchange import commuter,exchange
+from synth_borg.architecture import Batch,static_batches
+from synth_borg.exchange import commuter
 from synth_borg.fabric import RADIUS,WORLD
 from synth_borg.layout import plane
 from synth_borg.lighting import install
-from synth_borg.section import DECK
+from synth_borg.supports import brace
 from synth_borg.materials import LAMP,SHELL,data_textures,material,sky
 from synth_borg.vehicles import vehicle
 
@@ -83,15 +82,6 @@ def sphere(collection,name,radius,mat,res=384):
     obj=add(collection,name,mesh)
     obj.location=(0,0,-RADIUS)
     return obj
-
-
-def roads():
-    b=Batch()
-    for j in range(-84,84):
-        for i in range(-84,84):
-            x,y=i*24,j*24
-            b.quad("street",(x,y,DECK),(x+24,y,DECK),(x+24,y+24,DECK),(x,y+24,DECK))
-    return b
 
 
 def far_city(collection,mats):
@@ -207,19 +197,15 @@ def make(width=4096):
     sphere(items["Planet"],"Ember",2790,mats["ember"],128)
     far_city(items["Planet"],mats)
     print("Constructing district plates",flush=True)
-    batches=defaultdict(Batch)
-    for lot in districts():
-        x,y,_=lot["position"]
-        build_block(batches[int(x//960),int(y//960)],lot)
-    for key,b in batches.items():
-        name="District.%d.%d"%key
-        add(items["City"],name,data(name,b,mats))
-    for label,build in (("Street",roads),("Access",avenues),("Platforms",platforms),("Arcade",corner),("Freight loop",old_quarter)):
-        add(items["Stations"],label,data(label,build(),mats))
-    b=Batch()
-    b.mesh(*exchange())
-    landmark=add(items["Stations"],"Night Exchange",data("Exchange",b,mats))
-    landmark["entity"]="landmark:exchange"
+    batches=static_batches()
+    report=brace(batches)
+    if report["failed"]:raise ValueError(f"Unattached structures: {report['failed'][:3]}")
+    for label,b in batches.items():
+        target=items["City"] if label.startswith("District.") else items["Stations"]
+        name="Night Exchange" if label=="Exchange" else label
+        obj=add(target,name,data(label,b,mats))
+        if label=="Exchange":obj["entity"]="landmark:exchange"
+    del batches
     for i in range(7):
         b=Batch()
         b.mesh(*commuter(i))

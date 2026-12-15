@@ -299,3 +299,10 @@
 - [4] Let a separate session choose the route, examine the city without the Director and report the images. Repeat its flight after each fundamental change. Use a fresh route to test the general case.
 - [3] First observe. Separate the symptoms visible in the screenshot from hypotheses about the cause. Examine the city generator, its surface, placement, visibility, coordinate transforms and light budgets as one system. Replace the approach if a continuous city cannot be built from its current representation.
 - [1 target] Retain the camera transforms and review evidence in a local folder. Compare the old and new geometry at identical poses. Confirm that improvement also holds at independently selected new poses. Refuse view-specific masks and fixes that only hide a fault from the Director.
+
+### 10. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings
+
+- [2] The shared static batches expose the same geometry to Blender and `blender/review/borg_supports.py`. The first local audit found 22,044 unsupported pieces in 1,535 groups. Every one of the 79,189 final pieces has a contact path to grade in the flat survey. The projection test checks all 48 bridge ends, 168 bridge seams, 75 load-bearing shafts, 144 ring seams, 23 ring posts, four cable mounts, 60 rail posts and 1,488 lamp posts. It found and corrected two tier gaps and one cable offset.
+- [2] Twelve oblique images and ten closer images showed the exposed deck braces and cable housings seated. Two close views have obscured bearings. The geometric checks cover those contacts. The new amber indicators locate the bearing collars.
+- [2] Blender 5.3.1 exited while evaluating an animation update. A copy of the autosave was preserved and the original three-object Scene was extracted and verified. The generated build ran from a new process. Scene changes now check for active timeline playback and cancel it before removing the generated scene. The crash cause is not established.
+- [1] The current scene rebuilt and reopened successfully. All 77 Blender tests, the city section tests and catalog checks passed.

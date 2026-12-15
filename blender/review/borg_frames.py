@@ -88,5 +88,15 @@ if __name__=="__main__":
             print(key,pixels.shape,spread.round(3),hashes[key][:12])
         assert len(set(hashes.values()))==4
         assert hashes=={key:sha256(pixels).hexdigest() for key,pixels in finishes()}
+    elif sys.argv[1]=="--centres":
+        folder=Path(sys.argv[2])
+        paths=sorted(folder.glob("[0-9][0-9]-*.png"))
+        assert 0<len(paths)<=36
+        sheet=Image.new("RGB",(484*3,274*((len(paths)+2)//3)),"#202127")
+        for i,path in enumerate(paths):
+            with Image.open(path) as pic:
+                x,y=pic.width//2,pic.height//2
+                sheet.paste(pic.crop((x-240,y-135,x+240,y+135)),(2+484*(i%3),2+274*(i//3)))
+        sheet.save(folder/"centres.jpg",quality=97)
     elif sys.argv[1]=="--study":surfaces(Path(sys.argv[2]))
     else:review([Path(p) for p in sys.argv[2:]],sys.argv[1])
