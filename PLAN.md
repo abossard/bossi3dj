@@ -18,23 +18,25 @@
 - [x] 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping. [2] A single window passed three angles lit and unlit. All lit texels lie on glass.
 - [x] 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter. [2] The shared survey places roofs over 80.03% of 24,480 street samples. All 66 stops stay clear.
 - [x] 7. Remove the unintended pulse zoom. Test the exact same pose at quiet and peak signal. Check the path for changes in distance, speed, aim and roll. [1] A full pulse changed the focal length by 4.2% before the fix and 0% in all nine rebuilt views.
-- [ ] 8. Send each energy pulse to selected rooms, a street circuit, the Swarm or one vehicle. Keep other lights and all lenses steady.
+- [ ] 8. Send each energy pulse to selected rooms, a street circuit, the Swarm or one vehicle. Keep other lights and all lenses steady. Give the receiving vehicle a delayed afterglow as its drive cools.
 - [ ] 9. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern.
 - [ ] 10. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
-- [ ] 11. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors.
-- [ ] 12. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky.
+- [ ] 11. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors. Reserve actual service stacks for exhaust.
+- [ ] 12. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky. Connect steam outlets to the service ducts and drains.
 - [ ] 13. Shape hulls, glass, rails and architectural edges with curved profiles, selective bevels and shared detail levels.
 - [ ] 14. Refine Street, Platform and the vehicles after construction. Break the continuous road sheen, show drainage and cabin depth, vary passenger silhouettes, and check contact shadows and reflections.
 - [ ] 15. Make flight and tracking slower and heavier. Interpolate continuous motion between simulation updates. Check lens and subject scale, velocity, acceleration, aim and roll across turns, arrivals, stops and camera settling.
 - [ ] 16. Use local Boids with separation, alignment, cohesion, persistent velocity and bounded acceleration. Verify avoidance, a two-colour split, recovery, replay and tracking the actual centre.
 - [ ] 17. Use interest, recent coverage, music, traffic and light to choose subjects and stopping points. Keep manual views. Reject obstructed angles. Improve composition gradually after settling.
 - [ ] 18. Make rain fall in world space with wind, parallax, splash rings and light response. Block it with the same roofs that cast shadows. Keep sheltered areas drier.
-- [ ] 19. Add slight light-absorbing city smog and a thinner low fog layer at street level. Check atmosphere off, default and heavy in identical views.
+- [ ] 19. Add slight light-absorbing city smog and a thinner low fog layer at street level. Check atmosphere off, default and heavy in identical views. Release steam from street grates after local surges. Let working stacks trail dark smoke with the wind. Keep the subject clear.
 - [ ] 20. Track focus and add OSC controls for autofocus, focus, aperture and tilt-shift centre, width, angle and strength. Use a subtle default and allow a neutral lens. Check the scene page and Magic.
 - [ ] 21. Target zero visible pixel crawl. Compare locked shots and slow pans at full resolution. Check moving highlights, glass, windows, rails, distant lights, blur steps and trails.
 - [ ] 22. Prove Three.js reuse with the same maps, values, scale and lens controls. Review body reflections, wetness, shadow contact, canopy, lens quality and live controls in a working study.
 - [ ] 23. Compare Street, tunnel, Platform, Ride, Swarm, high city and orbit with the original mood shots. Capture Blender and Magic. Measure timing separately. Produce an additional high-quality rendered sequence if live fidelity or speed falls short.
 - [ ] 24. Build, relocate and verify the show ZIP, app signatures, Magic project, assets and BlackHole meter. Repeat audio, controller, OSC, Boids, traffic, geometry and visual checks. Keep Studio, Blender and Magic live in TUIOS. Verify main and leave the previous package intact.
+
+[4] Each item is a minimum. Work in numerical order. Ask what would make this moment feel inhabited. Add a detail with a physical or human cause. Keep it only if the comparison improves. Check the result under the same controls before starting the next item.
 
 [3] Record the evidence for each item in [the production log](docs/synth-borg.md#wet-surfaces-and-camera-weight). Commit and push each completed item separately.
 
