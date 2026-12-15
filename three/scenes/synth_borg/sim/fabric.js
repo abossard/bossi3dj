@@ -33,7 +33,7 @@ export class Fabric {
     this.next_pulse = 2 + this.rng.random() * 3;
     this.sources = new Map();
     this.circuits = new Map();
-    this.power_rng = new PyRandom(seed ^ 74359);
+    this.power_rng = new PyRandom((seed ^ 74359) >>> 0); // Python seed ^ 74359 for a seed below 2^32
     this.last_circuit = null;
     this.current = new Float32Array(SIDE * SIDE * 3);
     this.feed = new Float32Array(SIDE * SIDE * 3);

@@ -157,3 +157,80 @@ No file outside `three/scenes/synth_borg/` changed. No scene file (`scene.js`, `
 | The page calls `advance` with the real frame time, limited to 0.12 s (`runtime.py:298`). The proof uses only 1/30, 1/60 and 1/120 s. | A run with frame times from a recorded show, compared with `Fabric` that gets the same times. |
 | `sim/` runs in the page with no change: it imports only its own modules and uses no Node API (L3: no `node:` import, no `process`, no `require` in `sim/`). It has not run in a browser. | The item that joins the port to the scene (`kit-scene` or later). |
 | `Fabric.summary`, `Traffic.close` and `Traffic.surge` are not ported. `summary` feeds the Blender scene page (`server.py:316`); `close` and `surge` have no caller. The show changes the simulation only through `cue` (`server.py:286`). | A caller in the Three.js scene. |
+
+## After round 1
+
+Round 1 accepted the item ([review-1.md](review-1.md)). This section removes the causes of its three findings and takes the measured limits of its "Notes for the next round". The files that changed: `sim/fabric.js` (one line) and `tools/sim_check.mjs`. Git `44a00ff8` (`report.json`, `git`); the changes are not committed.
+
+| Finding | Cause removed | Evidence |
+|---|---|---|
+| 1. A seed from 2^31 gives a different `power_rng` | `sim/fabric.js`: `new PyRandom((seed ^ 74359) >>> 0)`. JavaScript `^` gives a signed 32-bit number; `>>> 0` makes it the Python value for a seed below 2^32. | L1: seeds 2^31 and 2^32 - 1, 30 s, pass every check (below). In round 1 the same two seeds ended with exit code 1 (`artifacts/review-1/neg_and_attacks.json`, `attack_1_other_seeds`). |
+| 2. `sim_check.mjs` passes `NaN` | A difference that is not a number counts as infinite, so it fails every limit: positions, pictures, rates, event location and time, payload numbers. An event location or time that is not a number in the port trace also fails. | L1: negative controls 4 and 5 of the review, with its hook `artifacts/review-1/fault_hook.mjs`, now end with exit code 1 (below). |
+| 3. Float frame index, no output flag | `pictures()` takes the picture time in steps as `(frame * 30) / rate`: integer quotient and remainder. `--out DIR` writes the run into `DIR`. | L1: the largest picture difference is now 2.27e-13 m at each rate, the same as the step trace (round 1: 1.14e-12 to 1.71e-12 m). |
+
+Limits, from the noise floor that round 1 measured (start value 1 cm before):
+
+| Compared | Limit | Largest difference, seed 1, 180 s |
+|---|---|---|
+| Vehicle positions | 1e-9 m | 2.27e-13 m |
+| Flock positions | 1e-9 m | 0 m |
+| Interpolated vehicle positions at 30, 60, 120, and rates with each other | 1e-9 m | 2.27e-13 m; rates 0 m |
+| Swarm positions (float32) | 5e-4 m | 1.22e-4 m |
+| Event locations | 0.01 m (not named in the notes, kept) | 0 m |
+
+### The one command, two runs
+
+```
+node three/scenes/synth_borg/tools/sim_check.mjs --label after-round-1-run-1
+node three/scenes/synth_borg/tools/sim_check.mjs --label after-round-1-run-2
+```
+
+Both exited with 0. `traces/after-round-1-run-1.log` (run-2 is the same, except the label and the path on line 1):
+
+```
+simulation-core after-round-1-run-1: seed 1, 180 s, 5400 steps, report .../simulation-core/traces/after-round-1-run-1/report.json
+events     reference 13086, port 13086, {"signal":90,"pulse":12558,"arrival":215,"departure":211,"transfer":3,"reroute":9}
+           largest location 0.00 mm, time 0 s, payload 0
+vehicles   largest 2.27e-10 mm (row 112, item 40), first row over 1e-9 m: null
+flocks     largest 0.00 mm (row null, item null), first row over 1e-9 m: null
+swarm      largest 0.122 mm (row 18, item 719), first row over 0.0005 m: null
+pictures   30/s: 5400 pictures, largest 2.27e-10 mm against the reference, 0 over 1e-9 m
+pictures   60/s: 10800 pictures, largest 2.27e-10 mm against the reference, 0 over 1e-9 m
+pictures   120/s: 21600 pictures, largest 2.27e-10 mm against the reference, 0 over 1e-9 m
+rates      at 1/30 s: 60 vs 30 0.00 mm, 120 vs 30 0.00 mm; at 1/60 s: 120 vs 60 0.00 mm
+PASS  same event order, event locations within 0.01 m
+PASS  vehicle positions within 1e-9 m
+PASS  flock positions within 1e-9 m
+PASS  swarm positions within 0.0005 m
+PASS  interpolated positions within 1e-9 m at 30, 60, 120
+```
+
+The two `report.json` files are the same except `date`, `seconds_reference`, `seconds_port` and `label` (`diff` of the two after `jq 'del(...)'` is empty). The 10 SHA-256 values are the same in both runs, and the same as in round 1 (section "Two runs give the same bytes"): the seed fix does not change seed 1.
+
+### Seeds from 2^31
+
+```
+node three/scenes/synth_borg/tools/sim_check.mjs --seed 2147483648 --seconds 30 --out three/scenes/synth_borg/project/simulation-core/traces/after-round-1-seed-2147483648
+node three/scenes/synth_borg/tools/sim_check.mjs --seed 4294967295 --seconds 30 --out three/scenes/synth_borg/project/simulation-core/traces/after-round-1-seed-4294967295
+```
+
+| Seed | Exit code | Events, reference and port | Vehicles | Swarm | Pictures |
+|---|---|---|---|---|---|
+| 2147483648 (2^31) | 0 | 2,232 and 2,232, same order | 2.27e-13 m | 1.22e-4 m | 2.27e-13 m |
+| 4294967295 (2^32 - 1) | 0 | 1,705 and 1,705, same order | 2.27e-13 m | 1.22e-4 m | 2.27e-13 m |
+
+Flocks 0 m and rates 0 m for both. Logs: `traces/after-round-1-seed-*.log`.
+
+### Negative controls 4 and 5 of the review
+
+```
+FAULT_MODE=nan_vehicle node --import <...>/artifacts/review-1/fault_hook.mjs three/scenes/synth_borg/tools/sim_check.mjs --seconds 10 --out three/scenes/synth_borg/project/simulation-core/traces/after-round-1-nan_vehicle
+FAULT_MODE=nan_swarm   node --import <...>/artifacts/review-1/fault_hook.mjs three/scenes/synth_borg/tools/sim_check.mjs --seconds 10 --out three/scenes/synth_borg/project/simulation-core/traces/after-round-1-nan_swarm
+```
+
+| Control | Fault | Exit code round 1 | Exit code now | Checks that fail now |
+|---|---|---|---|---|
+| 4 | vehicle 0 `x = NaN` at step 100 | 1, only from the rate comparison | 1 | vehicle positions (first row 100, largest `Infinity`), interpolated positions (30/s: 2, 60/s: 4, 120/s: 8 pictures over the limit; rates `Infinity`) |
+| 5 | `swarm[0] = NaN` at step 60 | 0 | 1 | swarm positions (first row 2, largest `Infinity`) |
+
+The other checks of each control pass. Logs: `traces/after-round-1-nan_vehicle.log`, `traces/after-round-1-nan_swarm.log`. `report.json` writes an infinite difference as `"Infinity"`.
