@@ -35,7 +35,7 @@ def shot(which,t,fabric,c):
     if which==3:
         return project(-382+68*sin(u),11+16*cos(u),184+32*sin(.71*u)),project(118,-88,150),25.2,.049*cos(.68*u)
     if which==5:
-        return project(-178+53*sin(u*.79),-23.8-2.6*sin(u),3.5+1.25*cos(u)),project(10,-8,22+7*sin(u*.64)),24,-.019
+        return project(-147+39*sin(u*.79),-21.9-2.6*sin(u),2.25+.72*cos(u)),project(-55,-13,4.62+1.3*sin(u*.64)),28,-.008
     if which==6:
         return project(144+3.2*cos(u),-39.6+1.8*sin(u),78.14+.25*cos(u*.83)),project(123,-30.8,77.84),29,.013*cos(u)
     if which==7:

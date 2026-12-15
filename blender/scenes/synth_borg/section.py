@@ -101,6 +101,30 @@ def vaults():
     return result
 
 
+def portals(edge):
+    cover=vaults()[edge]
+    half=min(78.,max(cover.width,cover.depth)*.5-4)
+    return -half,-half/3,half/3,half
+
+
+def ceiling_lights(edge):
+    cover=vaults()[edge]
+    for index,along in enumerate(portals(edge)):
+        side=-1 if (index+edge[0][0]+edge[0][1])%2 else 1
+        x,y=street_point(edge,along,12.7*side)
+        yield x,y,cover.bottom-1.4,side
+
+
+@lru_cache(maxsize=1)
+def vents():
+    outlets={}
+    for edge,cover in vaults().items():
+        if hypot(cover.x,cover.y)>810:continue
+        outlets[edge]=tuple((*street_point(edge,along,side*27.22),DECK+.16)
+                            for along,side in ((-48,-1),(35,1)))
+    return outlets
+
+
 @lru_cache(maxsize=1)
 def towers():
     result={}

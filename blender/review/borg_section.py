@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
-from synth_borg.section import STREETS, BLOCK, clear, overhead, spans, street_point, towers, vaults
+from synth_borg.section import STREETS, BLOCK, clear, overhead, spans, street_point, towers, vaults, vents
 from synth_borg.traffic import LANES, make_stops
 
 
@@ -34,10 +34,13 @@ def check():
         for sample in range(-118,120,4):
             x,y=street_point(edge,sample)
             cover.append(isfinite(overhead(x,y,1.7)))
+    for edge,pair in vents().items():
+        for x,y,z in pair:
+            assert overhead(x,y,z)==vaults()[edge].bottom
     for s in make_stops().values():
         assert clear((s.x,s.y,s.h-1),(s.x,s.y,s.h+1)),s.id
     assert .7<sum(cover)/len(cover)<1
-    print(json.dumps(dict(cores=len(cores),over_km=sum(h>=1000 for h in levels),
+    print(json.dumps(dict(vents=sum(map(len,vents().values())),cores=len(cores),over_km=sum(h>=1000 for h in levels),
                           height=max(levels),spans=len(spans()),roads=len(STREETS),samples=len(cover),
                           cover=round(sum(cover)/len(cover),4),stops=len(make_stops()))))
 

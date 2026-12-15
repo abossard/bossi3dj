@@ -390,6 +390,86 @@ def old_quarter():
     return b
 
 
+def tunnels():
+    from .section import ceiling_lights,portals,vaults,vents
+
+    b=Batch()
+    runs=defaultdict(list)
+    for edge,mat,across,_,span,_,power in guides():
+        runs[edge].append((mat,across,span,power))
+    for edge,vault in vaults().items():
+        horizontal=edge[0][1]==edge[1][1]
+        length=max(vault.width,vault.depth)
+        near=hypot(vault.x,vault.y)<810
+        height=vault.bottom
+        def box(material,along,across,z,l,w,h,**shape):
+            x,y=street_point(edge,along,across)
+            l,w=(l,w) if horizontal else (w,l)
+            b.box(material,x,y,z,l,w,h,**shape)
+        for part in range(6):
+            along=(part-2.5)*length/6
+            box("iron",along,0,height,length/6+.02,78,3.1,roof="deck")
+        for mat,across,span,power in runs[edge]:
+            reach=min(length-.82,span)
+            box("metal",0,across,vault.top-.22,reach,2.2,.46)
+            box(mat,0,across,vault.top+.14,reach-.1,.41 if across else .91,.23)
+        bays=portals(edge)
+        for j,u in enumerate(bays):
+            if not near and j in (1,2):continue
+            for side in (-1,1):
+                box("industrial",u,side*35,DECK-.3,4.2,4.4,height+.52,cut=.21,taper=.79)
+                box("iron",u,side*35,DECK-.13,5.3,5.6,2.35,cut=.22)
+                box("panel",u,side*35,height-4.5,4.6,4.9,4.71,cut=.15)
+                if near:
+                    box("edge",u,side*32.88,1.3,1.4,.39,height-3.15)
+                    box("amber",u,side*32.65,2.1,.56,.17,1.17)
+                    line=((35,height-6.2),(33,height-4.2),(30,height-2.82),(25,height-1.73),
+                          (17,height-.98),(8,height-.53),(0,height-.4))
+                else:
+                    line=((35,height-4.6),(29,height-.68),(0,height-.39))
+                for (a,h0),(c,h1) in zip(line,line[1:]):
+                    start=(*street_point(edge,u,side*a),h0)
+                    end=(*street_point(edge,u,side*c),h1)
+                    b.beam("metal" if near else "iron",start,end,1.17)
+        if not near:continue
+        for side in (-1,1):
+            for k in range(3):
+                box("metal" if k!=1 else "brass",0,side*(23+k*.94),height-.42,length-.27,.46,.52)
+            box("black",0,side*31.7,height-.74,length,2.8,.95)
+            box("edge",0,side*37.6,vault.top-.2,length,1.,1.15)
+            for part in range(9):
+                box("panel",(part-4)*length/9,side*28.3,height-.18,length/9-.14,4.59,.36)
+        box("hull",0,0,height-.63,length-.42,5.3,.74)
+        for side in (-1,1):
+            box("metal",0,side*2.26,height-.88,length-.5,.42,.41)
+            box("brass",0,side*1.62,height-.81,length-.5,.17,.26)
+        for k in range(-3,4):
+            u=k*length/7
+            box("panel",u,0,height-1.,1.4,5.84,.46)
+            box("service" if k%2 else "amber",u,.57,height-1.055,.28,1.76,.11)
+        for u in (-55,0,55):
+            side=-1 if not u else 1
+            box("iron",u,side*20.4,height-2.61,5.7,1.12,2.81)
+            box("black",u,side*19.8,height-2.65,5.88,.72,.12)
+            box("service",u,side*19.82,height-2.19,4.36,.24,.17)
+        for x,y,z in vents()[edge]:
+            u=x-vault.x if horizontal else y-vault.y
+            v=y-vault.y if horizontal else x-vault.x
+            side=1 if v>0 else -1
+            box("iron",u,v+side*.76,DECK-.3,3.52,3.18,.4)
+            box("black",u,v,DECK+.08,3.24,1.38,.048)
+            box("brass",u,v+side*.73,DECK+.08,3.32,.094,.093)
+            for k in range(17):
+                box("metal",u+(k-8)*.187,v,z-.054,.082,1.35,.062)
+            box("amber",u-1.54,v,DECK+.11,.065,1.07,.044)
+        for u,(_,_,z,side) in zip(bays,ceiling_lights(edge)):
+            box("black",u,side*12.7,z+.22,9.45,1.54,1.24)
+            box("edge",u,side*12.7,z+.12,8.77,1.43,.26)
+            for offset in (-.31,.31):
+                box("service" if side<0 else "amber",u,side*12.7+offset,z,8.07,.29,.18)
+    return b
+
+
 def static_batches():
     from .high_city import build as upper_city
     batches=defaultdict(Batch)
@@ -407,4 +487,5 @@ def static_batches():
     batches.update({"Access":avenues(),"Platforms":platforms(),"Arcade":corner(),"Freight loop":old_quarter()})
     batches["Exchange"].mesh(*exchange())
     batches["High city"]=upper_city()
+    batches["Vaults"]=tunnels()
     return batches
