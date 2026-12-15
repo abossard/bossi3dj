@@ -163,3 +163,11 @@
 
 - [2] Reopened the generated scene through the Blender Lab MCP. It uses screen space rays, shadows and ambient occlusion. The file has eight packed maps, one generated field and no external images. UV coordinates use local metres so the marks stay on the mesh.
 - [2] The `study=shell` comparison rendered three wetness levels at 1,920 × 1,080. The Street view lost the red wash. Individual lamps now reflect in the road. The platform joints break the reflected door. The car roof remains too dark. At maximum Rain the road still looks like a continuous mirror. Refine both in the next two items.
+
+### Rain, lens and image stability
+
+- [4] Judge the output on photorealism. Compare actual images with the supplied mood references. Record the largest remaining differences even when the technical checks pass.
+- [1 target] Rain must have world motion and parallax. Near drops cross the frame faster. Roofs screen the rain. Impacts disturb the wet surface. Check no rain, the default and heavy rain from Street, Ride and Platform. Reject a fixed layer of streaks sliding over the image.
+- [1 target] Use real camera focus and aperture. Track the passenger door, vehicle or flock as appropriate. Let the VJ adjust the tilt-shift band centre, width, angle and strength through the scene page and OSC. Start with a broad, soft band across the subject. Retain a neutral setting.
+- [2 target] Seek zero visible pixel crawl. Compare full-resolution sequences with the camera locked and with a slow pan past window grids, rails, metal edges, beads and distant lights. Measure temporal change away from deliberate motion. Reject a blur that hides fine detail, trails behind moving objects or creates a hard line at the edge of focus. Record any residual artefacts.
+- [2 target] Compare the live image with a high-sample render under the same lights. Preserve the live scene and render a separate quality pass if the live path cannot sustain the image.
