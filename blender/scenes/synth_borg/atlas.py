@@ -6,7 +6,9 @@ u = atan2(x, z + 16000) / (2*pi) + .5, v = asin(y / 16000) / pi + .5.
 
 import numpy as np
 
-from .layout import plane
+from .architecture import districts
+from .layout import plane,survey
+from .section import BLOCK,guides,street_point,trunk
 
 
 RADIUS = 16000.0
@@ -135,62 +137,37 @@ def _city(image, lon, lat, radius, identity, seed, modern=False):
 
 
 def _exchange(image, seed):
-    height, width = image.shape[:2]
-    half = int(width * np.arctan(2750 / RADIUS) / TAU) + 3
-    columns = np.arange(width // 2 - half, width // 2 + half)
-    rows = np.arange(height // 2 - half, height // 2 + half)
-    lon = ((columns + 0.5) / width - 0.5) * TAU
-    lat = ((rows + 0.5) / height - 0.5) * np.pi
-    x = np.broadcast_to(RADIUS * np.tan(lon)[None, :], (len(rows), len(columns)))
-    y = RADIUS * np.tan(lat[:, None]) / np.cos(lon[None, :])
-    aa = TAU * RADIUS / width * 0.6
-    theta = np.arctan2(y + 26, x - 120)
-    radius = np.sqrt(((x - 120) * 0.94) ** 2 + ((y + 26) * 1.08) ** 2)
-    edge = 2040 + np.sin(theta * 3 + 0.4) * 230 + np.sin(theta * 7) * 110
-    reach = np.clip((edge - radius) / 430, 0, 1)
-    sx = x + np.sin(y / 307) * 175 + np.sin((x + y) / 491) * 85
-    sy = y + np.sin(x / 421) * 210 - np.sin((y - x) / 263) * 70
-    course = np.sin(sx / 213 + np.sin(sy / 379) * 2.1) + np.sin(sy / 337 + sx / 583) * 0.63
-    course += np.sin((sx - sy) / 139) * 0.27
-    lanes = np.exp(-(course / (0.035 + aa / 250)) ** 2)
-    blocks = np.clip(0.5 + np.sin(sx / 287 + sy / 503) * 0.29 + np.sin(sy / 193 - sx / 417) * 0.21, 0, 1)
-    parcel = _hash(np.floor(sx / 28), np.floor(sy / 28), seed + 902)
-    windows = np.maximum(0, (parcel - 0.78) / 0.22) ** 3
-    windows *= np.clip(np.abs(course) * 4, 0, 1) * (blocks > 0.19)
-    cutting = np.exp(-((y - x * 0.67 - 1170 - np.sin(x / 521) * 240) / 95) ** 2)
-    basin = np.exp(-(((x + 1280 + np.sin(y / 241) * 80) / 410) ** 2 + ((y + 1080) / 220) ** 2))
-    clearance = (1 - cutting * 0.94) * (1 - basin * 0.97)
-    overbuilt = np.clip((blocks - 0.72) * 5, 0, 1)
-    exchange = np.exp(-(((x - 120) / 65) ** 2 + ((y + 26) / 44) ** 2))
-    copper = ((lanes * 0.8 + windows * (0.4 + blocks * 1.8 + overbuilt * 2.2)) * clearance + exchange * 3) * reach
-    blue = windows * (blocks > 0.85) * 0.95 * reach * clearance
-    patch = image[rows[:, None], columns[None, :]]
-    patch[:, :, 0] = patch[:, :, 0] * (1 - reach) + copper
-    patch[:, :, 1] = patch[:, :, 1] * (1 - reach) + blue
-    patch[:, :, 2] = np.maximum(patch[:, :, 2], (0.05 + blocks * 0.22 + overbuilt * 0.22) * reach * clearance)
-    patch[:, :, 3] = np.maximum(patch[:, :, 3], reach * (0.45 + blocks * 0.4))
-    image[rows[:, None], columns[None, :]] = patch
-
-
-def _interchange(image):
-    width = image.shape[1]
-    for index, radius in enumerate((1130, 1390)):
-        angle = np.linspace(0, TAU, max(512, width // 2))
-        x = 120 + np.cos(angle) * radius
-        y = -26 + np.sin(angle) * radius * (0.86 + 0.045 * np.sin(angle * 3))
-        x, y = plane(x, y)
-        gap = np.clip((np.sin(angle * 3 + index * 0.7) + 0.6) * 7, 0, 1)
-        strength = gap * (2.7 + 0.9 * np.sin(angle + 0.6))
-        xyz = np.stack((x, y, np.full_like(x, RADIUS)), axis=-1)
-        _route(image, xyz, strength, blue=gap * 0.15, width=0.57)
-    t = np.linspace(0, 1, max(512, width))
-    lon = 0.0075 + t * 0.18 + np.sin(t * np.pi * 2) * 0.05 * np.sin(t * np.pi)
-    lat = -0.001625 + t * 0.58
-    _route(image, _directions(lon, lat), 0.17, blue=2.8, width=0.6)
-    t = np.linspace(0, 1, max(256, width // 2))
-    lon = 0.0075 - t * 0.27 + np.sin(t * np.pi) * 0.07
-    lat = -0.001625 - t * 0.64
-    _route(image, _directions(lon, lat), 0.1, blue=1.65, width=0.52)
+    """Replace the speculative orbital cities over the footprint of the built streets."""
+    height,width=image.shape[:2]
+    half=int(width*np.arctan(3950/RADIUS)/TAU)+4
+    columns=np.arange(width//2-half,width//2+half)
+    rows=np.arange(height//2-half,height//2+half)
+    lon=((columns+.5)/width-.5)*TAU
+    lat=((rows+.5)/height-.5)*np.pi
+    east=np.broadcast_to(RADIUS*np.tan(lon)[None,:],(len(rows),len(columns)))
+    north=RADIUS*np.tan(lat[:,None])/np.cos(lon[None,:])
+    x,y=survey(east,north)
+    distance=np.maximum(np.abs(x),np.abs(y))
+    reach=np.clip((2810-distance)/790,0,1)
+    reach=reach**2*(3-2*reach)
+    patch=image[rows[:,None],columns[None,:]]
+    patch[:,:,:2]*=1-reach[:,:,None]
+    patch[:,:,3]=np.maximum(patch[:,:,3],.68*reach)
+    image[rows[:,None],columns[None,:]]=patch
+    for edge,material,offset,z,length,beam,power in guides():
+        if offset==0:continue
+        count=max(2,int(np.ceil(length*width*3/(TAU*RADIUS))))
+        x,y=street_point(edge,np.linspace(-length/2,length/2,count),offset)
+        east,north=plane(x,y)
+        xyz=np.stack((east,north,np.full_like(east,RADIUS)),axis=-1)
+        _route(image,xyz,power if material=="amber" else 0.,blue=power if material=="route" else 0.,width=.56)
+    positions=np.array([lot["position"][:2] for lot in districts(seed)])
+    east,north=plane(*positions.T)
+    u=np.floor((np.arctan2(east,RADIUS)/TAU+.5)*width).astype(int)
+    v=np.floor((np.arctan2(north,np.hypot(east,RADIUS))/np.pi+.5)*height).astype(int)
+    lamps=_hash(positions[:,0],positions[:,1],seed)
+    np.maximum.at(image[:,:,0],(v,u),.022+.64*lamps**4)
+    np.maximum.at(image[:,:,1],(v,u),.24*(1-lamps)**4)
 
 
 def _belt_latitude(lon):
@@ -205,7 +182,13 @@ def _trunk(longitude):
     local = np.abs(longitude) < np.arctan(4200 / RADIUS)
     x = RADIUS * np.tan(longitude[local])
     y = RADIUS * np.tan(latitude[local]) / np.cos(longitude[local])
-    east, north = plane(x, np.zeros_like(x))
+    path=np.array(trunk())*BLOCK
+    straight=np.flatnonzero(np.diff(path[:,1]))[0] if np.any(np.diff(path[:,1])) else len(path)-1
+    along=path[:,0].astype(float)
+    along[straight:]=np.linspace(along[straight],along[-1],len(along)-straight)
+    route_x=np.where(np.abs(x)>along[-1],x,np.interp(x,along,path[:,0]))
+    route_y=np.interp(x,along,path[:,1])
+    east, north = plane(route_x,route_y)
     blend = np.clip((np.abs(x) - 2200) / 2000, 0, 1)
     blend = blend * blend * (3 - 2 * blend)
     xyz[local, 0] = east * (1 - blend) + x * blend
@@ -291,11 +274,6 @@ def atlas(seed, width=4096):
         bend = np.sin(t * np.pi) * np.sin(t * TAU + index) * angle * 0.06
         xyz += bend[:, None] * normal
         _route(image, xyz, 0.55 + (index % 5) * 0.22, blue=0.65 if index % 13 == 0 else 0)
-    _exchange(image, seed)
-    lon = np.linspace(-np.pi, np.pi, max(1024, width * 5))
-    strength = 1.15 + 3.65 * np.exp(-(lon / 0.74) ** 4)
-    strength *= 0.82 + np.sin(lon * 61 + np.sin(lon * 13)) * 0.18
-    _route(image, _trunk(lon), strength, width=0.58)
     for i, (lon, lat, _) in enumerate(cities[:major_count]):
         if abs(lat) < 0.14:
             continue
@@ -304,7 +282,11 @@ def atlas(seed, width=4096):
         path_lon = lon + np.sin(t * np.pi) * np.sin(t * TAU + i) * 0.065
         path_lat = start_lat + (lat - start_lat) * t
         _route(image, _directions(path_lon, path_lat), 0.6, blue=0.28 if i % 4 == 0 else 0, width=0.48)
-    _interchange(image)
+    _exchange(image,seed)
+    lon=np.linspace(-np.pi,np.pi,max(1024,width*8))
+    strength=1.15+3.65*np.exp(-(lon/.74)**4)
+    strength*=.82+np.sin(lon*61+np.sin(lon*13))*.18
+    _route(image,_trunk(lon),strength,width=.58)
     image[:, :, :2] = np.minimum(image[:, :, :2], 12)
     image[:, :, 2:] = np.clip(image[:, :, 2:], 0, 1)
     cap = max(2, width // 1024)
@@ -314,3 +296,21 @@ def atlas(seed, width=4096):
             average = np.mean(image[index], axis=0)
             image[index] = image[index] * blend + average * (1 - blend)
     return image
+
+
+def guide_distance(size=2048):
+    """Distance in metres to each built light run, limited to 48 m."""
+    coords=((np.arange(size,dtype=np.float32)+.5)/size-.5)*4096
+    data=np.ones((size,size,4),np.float32)
+    for edge,key,offset,_,length,width,power in guides():
+        x,y=street_point(edge,across=offset)
+        horizontal=edge[0][1]==edge[1][1]
+        dx,dy=(length/2,width/2) if horizontal else (width/2,length/2)
+        a,b=np.searchsorted(coords,(x-dx-50,x+dx+50))
+        c,d=np.searchsorted(coords,(y-dy-50,y+dy+50))
+        dist=np.hypot(np.maximum(0,np.abs(coords[None,a:b]-x)-dx),
+                      np.maximum(0,np.abs(coords[c:d,None]-y)-dy))
+        layer=0 if offset==0 else 1 if key=="amber" else 2
+        target=data[c:d,a:b,layer]
+        np.minimum(target,dist/48.,out=target)
+    return data

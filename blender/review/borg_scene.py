@@ -213,6 +213,35 @@ def run(actions):
             result["facade"]=facade(scene,action.split("=",1)[1])
         if action.startswith(("study=","relight=")):
             result["samples"]=study(scene,action.split("=",1)[1],action.startswith("relight="))
+        if action.startswith("descent="):
+            from synth_borg.runtime import Display
+            from synth_borg.fabric import unproject
+            name=action.split("=",1)[1]
+            if not name.isalnum():raise ValueError(name)
+            folder=OUT/"surfaces"/name
+            folder.mkdir(parents=True,exist_ok=True)
+            live=NS.get("synth_borg")
+            saved=scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples
+            display=Display(scene,seed=19)
+            shots=[]
+            try:
+                display.c.update(city_view=2,rain=.36)
+                scene.render.resolution_percentage=50
+                scene.eevee.taa_render_samples=4
+                for i in range(30):
+                    q=1-i/29
+                    display.c["height"]=display.director.height=q
+                    display.frame(0)
+                    h=round(unproject(scene.camera.location)[2])
+                    shots.append(h)
+                    scene.render.filepath=str(folder/f"{i:02d}-{h}m.png")
+                    bpy.ops.render.render(write_still=True,scene=scene.name)
+                assert all(a>b for a,b in zip(shots,shots[1:])),shots
+                result["altitudes"]=shots
+            finally:
+                display.close()
+                scene.render.filepath,scene.render.resolution_percentage,scene.eevee.taa_render_samples=saved
+                if live:live.frame(0)
         if action=="lens":
             from synth_borg.runtime import Display
             live=NS.get("synth_borg")

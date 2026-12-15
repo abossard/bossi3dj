@@ -2,7 +2,7 @@
 import bpy
 import numpy as np
 
-from .atlas import atlas
+from .atlas import atlas,guide_distance
 from .surface import windows,cloud,finishes,SHELL,WINDOW_SIZE,lens,rooms
 from .fabric import WORLD,RADIUS
 from .layout import survey
@@ -39,7 +39,7 @@ def data_textures(width=4096):
     chart[:,:,2]=.5+.27*np.sin(x*.006+y*.002)+.19*np.sin(y*.012-x*.004)
     textures={"network":image("Network",raw),"windows":image("Windows",windows()),
               "survey":image("Survey",chart),"noise":image("Cloud",cloud()),"field":image("Field",field,True),
-              "lens":image("Lens",lens()),"rooms":image("Rooms",rooms(WORLD))}
+              "lens":image("Lens",lens()),"rooms":image("Rooms",rooms(WORLD)),"guide":image("Guide",guide_distance())}
     del raw
     for key,data in finishes(WORLD):
         textures[key.lower()]=image(key,data)
@@ -386,14 +386,35 @@ def material(key,images):
         band=g.add(band,g.mul(.87,glass),-.40)
     g.put(hsv.inputs["Hue"],g.op("FRACT",g.add(.5,hue,band,g.mul(.064,power))))
     color=g.scale(g.atmosphere(hsv.outputs["Color"],pos),brightness)
-    if key in ("tower","industrial","street","roof","pavement"):
-        x,y,z=g.split(pos)
-        lon=g.op("ARCTAN2",x,g.add(z,RADIUS))
-        lat=g.op("ARCSINE",g.div(y,g.vec("DISTANCE",pos,(0,0,-RADIUS))))
+    if key in ("street","pavement"):
+        uv=g.node("UVMap",uv_map="Metres").outputs[0]
+        vector=g.vec("ADD",g.scale(uv,1/4096),(.5,.5,0))
+        spine,amber,blue=g.split(g.tex("guide",vector))
+        distance=g.node("CameraData").outputs["View Distance"]
+        width=g.add(1.28,g.mul(.0028,distance))
+        def footprint(d):
+            radius=g.div(g.mul(48,d),width)
+            return g.op("EXPONENT",g.mul(-.5,radius,radius))
+        middle=g.sum(g.scale((1.,.29,.07),footprint(spine),2.8),
+                     g.scale((1.,.37,.12),footprint(amber),.56),
+                     g.scale((.04,.57,1.),footprint(blue),.79))
+        attenuation=g.sat(g.mul(.0031,g.add(distance,-83)))
+        color=g.sum(color,g.scale(middle,glow,brightness,attenuation,g.add(.55,street)))
+    if key in ("tower","industrial","street","roof","pavement","deck","hull","panel","iron"):
+        relative=g.vec("ADD",pos,(0,0,RADIUS))
+        radius2=g.vec("DOT_PRODUCT",relative,relative)
+        b=g.vec("DOT_PRODUCT",relative,view)
+        delta=g.add(radius2,-(RADIUS-7)**2)
+        travel=g.div(delta,g.op("MAXIMUM",.1,g.add(b,g.power(g.add(g.mul(b,b),g.mul(-1,delta)),.5))))
+        hit=g.vec("SUBTRACT",relative,g.scale(view,travel))
+        x,y,z=g.split(hit)
+        lon=g.op("ARCTAN2",x,z)
+        lat=g.op("ARCSINE",g.div(y,RADIUS-7))
         coord=g.xyz(g.add(.5,g.mul(.15915494,lon)),g.add(.5,g.mul(.31830988,lat)))
         r,b,_=g.split(g.tex("network",coord))
-        distant=g.sum(g.scale((1,.27,.052),r,r,11),g.scale((.04,.61,1.36),b,b,12))
-        color=g.mix(color,g.scale(distant,glow,g.add(.46,g.mul(1.8,street),g.mul(.39,charge))),space)
+        distant=g.sum(g.scale((1,.264,.061),r,r,15,g.add(.64,g.mul(.5,charge))),
+                      g.scale((.036,.58,1.1),b,b,13,g.add(.45,g.mul(2,charge))))
+        color=g.mix(color,g.scale(distant,glow,brightness),space)
     if key in ("swarm","gold","spark","transfer"):
         g.glow(color)
     elif key in LAMP:

@@ -19,7 +19,7 @@
 - [x] 6. Make one city section the source of foundations, occupied volumes, flight clearances, sky openings and shelter. [2] The shared survey places roofs over 80.03% of 24,480 street samples. All 66 stops stay clear.
 - [x] 7. Remove the unintended pulse zoom. Test the exact same pose at quiet and peak signal. Check the path for changes in distance, speed, aim and roll. [1] A full pulse changed the focal length by 4.2% before the fix and 0% in all nine rebuilt views.
 - [x] 8. Send each energy pulse to selected rooms, a street circuit, the Swarm or one vehicle. Keep other lights and all lenses steady. Give the receiving vehicle a delayed afterglow as its drive cools. [1] Five isolated circuits and three seeds passed. The single car retained its red afterglow without brightening its neighbours.
-- [ ] 9. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern.
+- [x] 9. Generate distant lights from the actual illuminated paths. Check the entire Approach without a change of street pattern. [1] All 344 runs registered at 10,664 points. The 30-view descent retained the same amber bend.
 - [ ] 10. Connect every fixed structure to the ground. Check the bearings of bridges, platforms, signs and elevated service rings.
 - [ ] 11. Build inhabited towers several kilometres high. Join them to load-bearing shafts and preserve the traffic corridors. Reserve actual service stacks for exhaust.
 - [ ] 12. Cover most streets. Give the dark tunnels visible entrances, ceiling ribs, pillars, concealed lamps and occasional shafts of sky. Connect steam outlets to the service ducts and drains.
