@@ -247,3 +247,9 @@
 
 - [1] The `lens` action held the camera pose and applied a signal. Before the change, Platform went from 29 to 27.782 mm. After the change all nine lens pairs were equal. Position and aim held still. The live build also passed the 16-camera Ride check for seed 1.
 - [2] A separate live delivery trace saw a 308 ms frame interval on a loaded Mac. This does not explain the repeatable zoom at a frozen pose. Check the continuous camera path and image stability in their own passes.
+
+### Selective power response
+
+- [4] A pulse adds energy to a specific part of the scene. On one occasion amber rooms respond. On another it is a street or a particular vehicle. Keep the rest of the city independent.
+- [3] Select a recipient by source, activity, position and recent history. Pass the selection through the existing delayed light network. Give each response a short attack and a physical decay. Expose the selection with its event metadata.
+- [1 target] Compare a fixed scene at rest and after one pulse per category. Check the receiving lamps, the unaffected circuits, vehicle identity and the lens. Confirm deterministic diagnostic runs and different live histories.
