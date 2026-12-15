@@ -194,3 +194,8 @@
 - [3] Score real destinations, moving vehicles, windows, pulse fronts, landmarks and groups from scene state, visibility, elapsed screen time and the incoming Magic controls. Penalise repetition. Keep the VJ's choice of view and rider.
 - [1 target] Generate candidate positions and aim points from subject dimensions, orientation and surrounding geometry. Reject blocked or unsafe angles. Approach on a damped trajectory. Once settled, evaluate the composition and gently improve subject position, look room and legibility. Preserve stillness when the framing already works.
 - [1 target] Compare the same city with two performance histories. Show why the Director selected a subject, demonstrate a framing improvement and verify that the camera can leave it for a more interesting event without hunting or jumping.
+
+### Window depth
+
+- [4] Make the space behind the glass read as a room from a moving camera.
+- [3] Use [Joost van Dongen's interior mapping technique](https://www.proun-game.com/Oogst3D/CODING/InteriorMapping/InteriorMapping.pdf). Trace the view ray into a box behind each opening. Vary room depth, layout, light, blinds and the contents between floors. Keep metal frames, the seal and the water film at the glass plane. Check two oblique directions and a front view.
