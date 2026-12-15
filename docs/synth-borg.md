@@ -236,3 +236,9 @@
 - [4] Avoid a low-poly appearance. Give the manufactured parts deliberate curvature without increasing live cost everywhere.
 - [3] Sweep smooth profiles through the vehicle sections. Round the canopy, pod shoulders, light recesses, rails and important skyline edges. Keep engineered creases, seals and wear visible. Use shared generated meshes and reduce tessellation with projected size. Keep all detail levels on the same dimensions and attachment points.
 - [1 target] Measure silhouette continuity, face counts, lamp placement and detail transitions. Inspect grazing highlights across a moving roof, glass, pods and the covered street. Reject faceted curves, inflated flat panels, softened seams and abrupt silhouette changes.
+
+### Small unwanted zoom
+
+- [4] Investigate the camera calculation. A small change of image scale is visible between otherwise smooth moments.
+- [3] In the previous live scene `Display.frame` multiplied focal length by `1 - 0.042 * flash`. Traffic arrivals as well as performance cues could cause a zoom. The Ride also altered its lens with energy and a periodic function.
+- [2 target] Keep the intended field of view independent of light pulses. Compare focal length, image position and aim while applying pulses at a fixed time. Test continuous path distance and angular change separately. Measure delivery intervals as a separate performance issue.
