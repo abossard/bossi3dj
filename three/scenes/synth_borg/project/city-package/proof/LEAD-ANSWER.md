@@ -1,0 +1,11 @@
+# Lead answer to PACKAGE.md (2026-12-15)
+
+The definition stands. Add these five points, then build.
+
+1. **Emission table for the flux check.** The item `approach` must show that the light flux of each district is equal at every detail level. Give it the source numbers: one table `lights/emission.bin` with a row for each ID that holds lamp or window polygons at the fine level: ID, world centre (f64), lamp key, emitting area in square metres, and area times the radiance of the key. Add the same sums for the coarse level and the planet level (zero where a level has no emitting polygon), and the sum of the orbital image over the footprint of each planet batch. It is a sum over package data, not a new generation rule. State in PACKAGE.md which levels carry no emission of their own today.
+2. **Cost of the renderer form.** A GPU renderer needs triangles and one vertex for each distinct corner. Measure in Node the time and memory to turn one fine patch of the package into that form. If it takes more than 4 ms, add a second, GPU-ready form of each streamed batch to the package (same command, same IDs), and keep the polygon form for Blender. Record the numbers either way.
+3. **Parts that the Platform and orbit views need.** Put the boarding bridge and the shutters (`build.py:261-284`) into the package as instance batches, as one more copied rule in section 10. Put the data of the bodies Limb, Relay and Ember into the manifest (radius, `build.py:223-225`; orbit and rate, `runtime.py:172-175`). Put the lamp mounts of each vehicle mesh (`vehicles.lamp_mounts`, `build.py:62-65`) into its instance batch. Keep the gliders and ribbons out, and say that the renderer makes them at run time from simulation state.
+4. **Winding.** Report for each level the count of edges that two faces use in the same direction, and of polygons with zero area. A renderer with back-face culling needs these to be known.
+5. **Size.** Report the bytes of each top folder of the package and the total. For each map, record in the manifest the bit depth that Blender uses for it today.
+
+Reserved for `simulation-core`, beside `events/`: the traffic network and stops, and the catalog records. Name them in section 9.

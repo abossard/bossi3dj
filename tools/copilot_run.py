@@ -3,9 +3,11 @@
     python3 tools/copilot_run.py deepen docs/port/briefs/X.md   # metaprompt + draft, tools denied -> X-deep.md
     python3 tools/copilot_run.py work docs/port/briefs/X-deep.md  # the brief's "Rewritten prompt" section (or all), scoped tools
     python3 tools/copilot_run.py work docs/port/briefs/X-deep.md 'shell(vork:*)' ...  # plus tools this brief needs
+    python3 tools/copilot_run.py pane NAME 'PROMPT' ['shell(vork:*)' ...]  # the same worker as a tuios pane
 
-Writes the log and usage JSON to docs/port/runs/<name>-{copilot.log,usage.json} and prints the credits
-(totalNanoAiu / 1e9) and premium requests.
+deepen and work write the log and usage JSON to docs/port/runs/<name>-{copilot.log,usage.json} and print the
+credits (totalNanoAiu / 1e9) and premium requests. pane starts the worker in the caller's tuios session and returns
+when it is at its prompt; the person sees it, and the caller asks it again with `tuios ask-agent -w NAME`.
 """
 import json
 import os
@@ -37,6 +39,20 @@ def rewritten(text):
     return text[text.index(mark) + len(mark):].lstrip() if mark in text else text
 
 
+def work_tools(extra=()):
+    return [a for t in (*WORK_TOOLS, *extra) for a in ("--allow-tool", t)] + [a for t in WORK_DENY for a in ("--deny-tool", t)]
+
+
+def pane(name, prompt, extra=()):
+    cmd = ["tuios", "start-agent", "copilot", "--name", name, "--cwd", ROOT]
+    if prompt:
+        cmd += ["--prompt", prompt]
+    # .venv/bin/python links out of the repo, and a pane asks the person about every path outside it
+    python = os.path.realpath(os.path.join(ROOT, ".venv", "bin", "python"))
+    dirs = ["--add-dir", os.path.dirname(os.path.dirname(python))] if os.path.exists(python) else []
+    return subprocess.run([*cmd, "--", *MODEL, *dirs, *work_tools(extra)]).returncode
+
+
 def run(mode, brief, extra=()):
     name = os.path.splitext(os.path.basename(brief))[0]
     text = open(os.path.join(ROOT, brief)).read()
@@ -50,7 +66,7 @@ def run(mode, brief, extra=()):
         tools = ["--deny-tool", "shell", "--deny-tool", "write"]
     else:
         prompt = rewritten(text)
-        tools = [a for t in (*WORK_TOOLS, *extra) for a in ("--allow-tool", t)] + [a for t in WORK_DENY for a in ("--deny-tool", t)]
+        tools = work_tools(extra)
     cmd = ["copilot", "-p", prompt, *MODEL, *tools, "--usage-output-file", usage]
     with open(log, "w") as out:
         rc = subprocess.run(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
@@ -68,6 +84,8 @@ def run(mode, brief, extra=()):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) >= 4 and sys.argv[1] == "pane":
+        sys.exit(pane(sys.argv[2], sys.argv[3], sys.argv[4:]))
     if len(sys.argv) < 3 or sys.argv[1] not in ("deepen", "work") or (sys.argv[1] == "deepen" and len(sys.argv) > 3):
         sys.exit(__doc__)
     sys.exit(run(sys.argv[1], sys.argv[2], sys.argv[3:]))

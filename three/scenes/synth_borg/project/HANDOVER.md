@@ -1,0 +1,72 @@
+# Lead hand-over: SYNTH-BORG in Three.js
+
+For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items), `TODO.DONE.md`, then this file. Written 2026-12-15, kept current by the lead.
+
+## Role of the lead
+
+- Owns the lists, starts builder panes and reviewer panes, relays review findings, and reports to the user. The lead builds no item except `harness`.
+- The lead never moves an entry. Only a Copilot reviewer does.
+- Pane name `borg-lead` in tuios session `session-1`. Builders mail to that name. Read mail: `tuios read-agent-messages -s session-1 -w borg-lead --unread`.
+
+## The user's words of 2026-12-15
+
+- "move all to main from integration/presentable": done locally. Checkout is on `main` at merge commit `112f85df` (tree of `integration/presentable` on top of `origin/main`). Not pushed. No push without the user's word.
+- "no worktrees, all in main branch". "work with TUIOS and integrate the copilot worker also into TUIOS".
+- 19:30 "drop the blender cost split". 22:22 "I think we will abandon blender entirely and focus solely on Three.js, so you can change and adapt, stage and commit, it's fine". 22:24 "I'm not sure we even need a blender baseline". So: no pane starts Blender, and the items `blender-cost-split`, `blender-baseline`, `material-trial` and `blender-reads-package` are dropped (`TODO.md`, "Dropped items"; `BRIEF.md` is adapted).
+- 22:20, on the roof height photographs: "just look at images from Corruscant at Night or Blade Runner dark city theme". Film pictures now count for a band (item `references` in `TODO.md`).
+- Mood folder: `/Users/abossard/Downloads/mood`.
+- "you can cleanup, it's fine. Edit the files required": the lead may edit kit files (`three/kit/build.mjs` skip list, `osc/contract.json` rows) when `kit-scene` needs it.
+- The lead may stage and commit on `main`, by path, own files only. No push without the user's word.
+
+## Commands
+
+- Builder pane: `tuios start-agent claude -s session-1 --name borg-<x> --cwd "$PWD" --model opus --effort high --prompt "Read three/scenes/synth_borg/briefs/borg-<x>.md and do what it says."`
+- Reviewer pane: the command of step 3 in `TODO.md`. After the start, read the pane (`tuios capture-pane -s session-1 -w <item>-review --lines 12`): if the prompt still sits in the input box under "Managed account policy is still loading", send `tuios send-keys -s session-1 -w <item>-review Enter`.
+- Next round in the same pane: `tuios ask-agent -s session-1 -w <item>-review --timeout 2400000 'Round N of item <item>. The builder changed the proof after your round N-1. Review again by REVIEW.md.'`
+- Wait for the next event (new review file with a resting pane, or a pane that needs input): `.work/lead/watch.sh` in the background. It keeps seen files in `.work/lead/seen-reviews.txt`.
+- Close a pane that you started: `tuios close-window -s session-1 <id>`.
+
+## What was learned about the reviewer pane
+
+- It runs `gemini-4-neon`, xhigh, long context. It opens frames itself and found both planted faults of the test piece exactly (`specimen/proof/review-1.md`).
+- A Copilot pane stops and asks the person on every shell command outside its allowed list and on every path outside the repo. Only the user can answer. Two panes stopped that way (`make status`; the link target of `.venv/bin/python`). Causes removed: the list of free commands in `REVIEW.md` "Limits", and `--add-dir` for the Python install in `pane()` of `tools/copilot_run.py`.
+- `python3 tools/vj_status.py` lists a Copilot pane as a Blender pid, because its command line holds the Blender path in a deny rule.
+- Hazard, not fixed: `make blender-kill` (`Makefile:279`, `pkill -f`), the Makefile guards, `tools/blender_lock.py:63` and `tools/vj_status.py:23` match the Blender path in the whole command line. A Copilot pane holds that path in a deny rule (`tools/copilot_run.py:33`). So a `make blender-kill` of any session kills the reviewer panes, and `frame_budget.py` never sees "no Blender" while a reviewer pane is open. Asked the user at 19:20 for the fix (match the start of the command line in the six places).
+- The deepening run of `REVIEW.md` cost 96.2 credits. Its full output is `.work/lead/REVIEW-deep.md`.
+
+## State of the items (2026-12-15, 22:25)
+
+| Item | State |
+|---|---|
+| `specimen` | accepted in round 2, moved by the reviewer |
+| `harness` | accepted in round 1, moved by the reviewer |
+| `scene-readout` | accepted in round 1. Its review file lists wishes for `material-trial` and `blender-reads-package`: exit code and light orientation in `tools/borg_readout.py`, and two scene notes (unused `Borg.dust`, no `Lens` UV on `Borg.swarm`) |
+| `references` | rejected in rounds 1 and 2. The user changed the bar at 22:20: film pictures of Coruscant at night and of the Blade Runner city count for a band. The fresh pane `borg-references-2` (brief `briefs/borg-references-2.md`, hand-over `references/proof/HANDOVER.md`) builds round 3. Then ask the pane `references-review` for round 3 and tell it that the item text in `TODO.md` changed on the user's word. `borg-references` rests at its context limit: close it when round 3 is asked |
+| `generator-map` | accepted in round 1. Its review file lists wishes for `tools/generator_map.py` |
+| `city-package` | accepted in round 1. Package: `city-package/artifacts/package/` (2.77 GB, ignored by Git), definition `city-package/proof/PACKAGE.md`. Its review lists wishes for the next reader: the moon fixture has no `shadow` key, the renderer form of the format test does not split by material, the reader test does not check each array hash. Pane `borg-package` is closed |
+| `blender-baseline`, `blender-cost-split`, `material-trial`, `blender-reads-package` | dropped by the user (22:22). The chain of `borg-blender` never left its wait, no Blender started, the pane is closed |
+| `simulation-core` | pane `borg-sim` builds the JavaScript port (brief `briefs/borg-sim.md`, started 22:35). It sends `DEFINITION READY simulation-core` when its trace format is written |
+| `judge-calibration` | pane `borg-judge`: the set is built (48 cases, 60 frames). The judge calls with frames fail since about 19:00 ("server error" after about 631 s, mail 71); a plain prompt gets its answer in 11 s. Resumed at 22:20 with: one-frame test at xhigh, then run 1 and run 2 in sequence, or a hand-over after 2 more failures |
+| `frame-budget` | `borg-budget`: run 1 ran at 18:53 to 19:00 as a ranking only (load 26 to 56; `traces/run-1`): 60 fps missed 184 frames at 3.8 ms. Run 2 waits for a quiet machine with no deadline (mail 69). The load comes from Playwright tests of another project (`bossylights`) and Microsoft Defender. The real runs need load under 10 and the user at the machine. Bar changed by the lead before review: `frame_budget.py` twice at scale 1.0 |
+| `kit-scene` | `borg-scene` handed over at 22:19 at its context limit (`kit-scene/proof/HANDOVER.md`): scene, modules, unit tests and the dev numbers of four poses are done. Open: host Syphon grab with the package file server, `kit_conformance.py`, pixel check, two final runs, `PROOF.md`. The fresh pane `borg-scene-2` finishes it (started 22:22). Close `borg-scene` when `PROOF.md` exists. The two allowed kit changes: `three/kit/build.mjs` skip list, `three.scenes` in `osc/contract.json` |
+| all others | not started |
+
+## Open points for the lead
+
+- The computer slept from about 19:45 to 22:10 (the panes showed "Your computer went to sleep mid-response"). A pane in the state `errored` does not take a `tuios queue` message: resume it with `tuios ask-agent ... --timeout 45000`.
+- The load was 288 to 713 between 19:40 and 22:20, from Copilot sessions of VS Code Insiders and of the GitHub Copilot app (the user's other work), not from the panes of this work. No timing run and no Blender run counts at that load.
+- Only one `.work/lead/watch.sh` may run: a second one takes the event and nobody reads it.
+- Open with the user: the time of a quiet machine for the two `frame-budget` runs (load under 10). The loose Blender process match stays as it is: `borg-budget` checks the executable in its own quiet check (mail 81), and a `make blender-kill` of another session can still stop a reviewer pane.
+
+- On each `REJECTED`: mail the findings file to the builder pane, wait for its `PROOF READY`, then ask the same reviewer pane for the next round.
+- `borg-generators` is at about 400k tokens of context: its work is done, close its pane when the lead needs no answer from it. 
+- First report to the user, when wave 1 is accepted: the frame budget, the generator map and seam, the scene numbers. Then ask for the go on the design items (`city-package`, `simulation-core`, `material-trial`, `kit-scene`).
+- `judge-calibration`: pane `borg-judge` builds it. Its Blender runs without a window got SIGTERM from outside several times between 15:46 and 15:52 (sender unknown, the system log names none, `borg-blender` is not the cause). Its runner resumes after a stop.
+- `AGENTS.md` still names `integration/presentable` as the work branch. Not changed. The user knows.
+- Assumption that the user can lift: the mood files and city references go to no outside service, the reviewer included.
+
+## Facts for the design phase (from accepted or pending proofs, check the review verdicts)
+
+- Scene as built (`scene-readout/proof/PROOF.md`): 1,705 objects, 701 visible, 3,554,475 visible faces, 6,888,915 faces in all, 208 lights (187 area), 39 materials with 8,089 nodes.
+- Generators (`generator-map/proof/PROOF.md`): 35 of 39 modules import in plain Python. All builders together run in about 150 s. The 600 streamed patches hold 15.8 million vertices and 13.7 million quads; Blender shows 16 at a time. 3,600 simulation steps run in 2.0 s in plain Python, so the simulation itself is cheap. Stable IDs exist in plain Python, but the Blender build drops them. Far lights (`beacons.collect`) and the bounce map read the built Blender scene; the same data is in the batches. Material recipes and their metre scales are inline in `materials.py:466-621`.
+- Kit Syphon path (`docs/port/kit-gpu-notes.md`, under load): 60 fps held near 4 ms of scene GPU time.
