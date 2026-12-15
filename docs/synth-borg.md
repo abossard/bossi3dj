@@ -242,3 +242,8 @@
 - [4] Investigate the camera calculation. A small change of image scale is visible between otherwise smooth moments.
 - [3] In the previous live scene `Display.frame` multiplied focal length by `1 - 0.042 * flash`. Traffic arrivals as well as performance cues could cause a zoom. The Ride also altered its lens with energy and a periodic function.
 - [2 target] Keep the intended field of view independent of light pulses. Compare focal length, image position and aim while applying pulses at a fixed time. Test continuous path distance and angular change separately. Measure delivery intervals as a separate performance issue.
+
+### 7. Remove the unintended pulse zoom. Test the exact same pose at quiet and peak signal. Check the path for changes in distance, speed, aim and roll
+
+- [1] The `lens` action held the camera pose and applied a signal. Before the change, Platform went from 29 to 27.782 mm. After the change all nine lens pairs were equal. Position and aim held still. The live build also passed the 16-camera Ride check for seed 1.
+- [2] A separate live delivery trace saw a 308 ms frame interval on a loaded Mac. This does not explain the repeatable zoom at a frozen pose. Check the continuous camera path and image stability in their own passes.

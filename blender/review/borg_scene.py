@@ -213,6 +213,29 @@ def run(actions):
             result["facade"]=facade(scene,action.split("=",1)[1])
         if action.startswith(("study=","relight=")):
             result["samples"]=study(scene,action.split("=",1)[1],action.startswith("relight="))
+        if action=="lens":
+            from synth_borg.runtime import Display
+            live=NS.get("synth_borg")
+            display=Display(scene,seed=19)
+            lens=[]
+            try:
+                for view in range(1,10):
+                    display.c.update(city_view=view,rider=0)
+                    display.fabric.flash=0.
+                    display.frame(0)
+                    position=scene.camera.location.copy()
+                    angle=scene.camera.rotation_quaternion.copy()
+                    mm=scene.camera.data.lens
+                    display.fabric.signal()
+                    display.frame(0)
+                    lens.append((view,round(mm,5),round(scene.camera.data.lens,5)))
+                    assert (scene.camera.location-position).length<.0001
+                    assert abs(angle.dot(scene.camera.rotation_quaternion))>.99999
+                result.update(lenses=lens,max_zoom=max(abs(1-b/a) for _,a,b in lens))
+                assert result["max_zoom"]==0,lens
+            finally:
+                display.close()
+                if live:live.frame(0)
         if action=="fixtures":
             from synth_borg.runtime import Display
             live=NS.get("synth_borg")
