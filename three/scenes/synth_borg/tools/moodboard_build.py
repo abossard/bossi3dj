@@ -16,7 +16,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[4]
 SCENE = ROOT / "three/scenes/synth_borg"
 OUT = SCENE / "project/moodboard/artifacts/board"
 MOOD = pathlib.Path("/Users/abossard/Downloads/mood")
-FILM = SCENE / "project/references/artifacts/film-pool"
+BR = SCENE / "project/references/artifacts/film-blade-runner"
+COR = SCENE / "project/references/artifacts/film-coruscant"
 CITY = ROOT / "studio/local/synth-borg/city-references"
 FLIGHT = ROOT / "studio/local/synth-borg/flight"
 COMMONS = SCENE / "project/references/artifacts"
@@ -24,7 +25,8 @@ NOT_CLEARED = "rights not cleared, private study only"
 
 GROUPS = [
     ("mood", "Mood folder"),
-    ("film", "Film stills"),
+    ("film-br", "Blade Runner films"),
+    ("film-cor", "Coruscant films"),
     ("coruscant", "Coruscant references"),
     ("blender", "Old Blender city"),
     ("three", "Three.js now"),
@@ -44,11 +46,31 @@ PICTURES = [
     ("mood-09", "mood", MOOD / "images.jpeg", "orbit", "Coruscant from orbit", NOT_CLEARED),
     ("mood-10", "mood", MOOD / "imssssages.jpeg", "", "Car concept art", NOT_CLEARED),
     ("mood-11", "mood", MOOD / "sdsdsd.jpg", "street", "Blade Runner 2049, orange haze", NOT_CLEARED),
-    ("film-01", "film", FILM / "blade-runner/01_-155-.jpg", "high flight", "Blade Runner, city overview", NOT_CLEARED),
-    ("film-02", "film", FILM / "blade-runner-2049/bladerunner009.jpg", "street", "Blade Runner 2049, street in fog", NOT_CLEARED),
-    ("film-03", "film", FILM / "blade-runner-2049/bladerunner014.jpg", "street", "Blade Runner 2049, signs", NOT_CLEARED),
-    ("film-04", "film", FILM / "star-wars-episode-ii-attack-of-the-clones/Star_Wars_Attack_of_the_Clones_008.jpg", "high flight", "Coruscant, night chase", NOT_CLEARED),
-    ("film-05", "film", FILM / "star-wars-episode-ii-attack-of-the-clones/Star_Wars_Attack_of_the_Clones_009.jpg", "street", "Coruscant, night street", NOT_CLEARED),
+    ("film-01", "film-br", BR / "grab-blade-runner-01_155.jpg", "high flight", "Blade Runner, city overview", NOT_CLEARED),
+    ("film-06", "film-br", BR / "musings-blade-runner-00001.jpg", "high flight", "Blade Runner, opening city, large", NOT_CLEARED),
+    ("film-07", "film-br", BR / "musings-blade-runner-00002.jpg", "high flight", "Blade Runner, pyramid and spinner", NOT_CLEARED),
+    ("film-08", "film-br", BR / "musings-blade-runner-00017.jpg", "high flight", "Blade Runner, police tower from above", NOT_CLEARED),
+    ("film-09", "film-br", BR / "musings-2049-00651.jpg", "high flight", "Blade Runner 2049, spinner over the grey city", NOT_CLEARED),
+    ("film-10", "film-br", BR / "musings-2049-00223.jpg", "roof height", "Blade Runner 2049, towers in green haze", NOT_CLEARED),
+    ("film-11", "film-br", BR / "musings-blade-runner-00166.jpg", "roof height", "Blade Runner, wet roof edge", NOT_CLEARED),
+    ("film-12", "film-br", BR / "musings-blade-runner-00167.jpg", "roof height", "Blade Runner, roof in rain, sign", NOT_CLEARED),
+    ("film-02", "film-br", BR / "grab-2049-bladerunner009.jpg", "street", "Blade Runner 2049, street in fog", NOT_CLEARED),
+    ("film-03", "film-br", BR / "grab-2049-bladerunner014.jpg", "street", "Blade Runner 2049, signs", NOT_CLEARED),
+    ("film-13", "film-br", BR / "musings-blade-runner-00040.jpg", "street", "Blade Runner, street signs from above", NOT_CLEARED),
+    ("film-14", "film-br", BR / "musings-blade-runner-00042.jpg", "street", "Blade Runner, street in steam", NOT_CLEARED),
+    ("film-15", "film-br", BR / "musings-blade-runner-00052.jpg", "street", "Blade Runner, street machines", NOT_CLEARED),
+    ("film-16", "film-br", BR / "musings-blade-runner-00053.jpg", "street", "Blade Runner, deep street, towers", NOT_CLEARED),
+    ("film-17", "film-br", BR / "musings-2049-00469.jpg", "street", "Blade Runner 2049, street in rain", NOT_CLEARED),
+    ("film-18", "film-cor", COR / "andor-s01e04-00521.jpg", "orbit", "Andor, Coruscant from orbit", NOT_CLEARED),
+    ("film-04", "film-cor", COR / "grab-clones-Star_Wars_Attack_of_the_Clones_008.jpg", "high flight", "Coruscant, night chase", NOT_CLEARED),
+    ("film-19", "film-cor", COR / "menace-10961.jpg", "high flight", "Coruscant, senate towers at night", NOT_CLEARED),
+    ("film-20", "film-cor", COR / "sith-09301.jpg", "high flight", "Coruscant, temple and lights", NOT_CLEARED),
+    ("film-21", "film-cor", COR / "menace-04641.jpg", "roof height", "Coruscant, balcony at night", NOT_CLEARED),
+    ("film-22", "film-cor", COR / "sith-03326.jpg", "roof height", "Coruscant, apartment view, towers", NOT_CLEARED),
+    ("film-23", "film-cor", COR / "sith-10551.jpg", "roof height", "Coruscant, terrace and skyline", NOT_CLEARED),
+    ("film-24", "film-cor", COR / "clones-01226.jpg", "roof height", "Coruscant, green towers", NOT_CLEARED),
+    ("film-25", "film-cor", COR / "clones-01651.jpg", "roof height", "Coruscant, sign wall and speeder", NOT_CLEARED),
+    ("film-05", "film-cor", COR / "grab-clones-Star_Wars_Attack_of_the_Clones_009.jpg", "street", "Coruscant, night street", NOT_CLEARED),
     ("coruscant-01", "coruscant", CITY / "city-11.pic", "high flight", "Coruscant towers at night", NOT_CLEARED),
     ("coruscant-02", "coruscant", CITY / "tang-01.pic", "roof height", "Coruscant concept art", NOT_CLEARED),
     ("blender-a", "blender", SCENE / "project/specimen/artifacts/frame-a.png", "orbit", "Blender, planet with traffic", "own render"),
