@@ -71,7 +71,14 @@ if __name__=="__main__":
     if sys.argv[1]=="--maps":
         from hashlib import sha256
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scenes"))
-        from synth_borg.surface import finishes
+        from synth_borg.surface import finishes,windows,lens
+        wall=windows()
+        luminous=wall[:,:,:2].max(axis=2)>0
+        pane=wall[:,:,2]<.11
+        assert not np.any(luminous&~pane) and np.any(pane&~luminous)
+        cover=lens()
+        assert not np.any((cover[:,:,0]>0)&(cover[:,:,1]==0))
+        print("Facade",np.sum(luminous),"lit pixels inside",np.sum(pane),"glass pixels")
         hashes={}
         for key,pixels in finishes():
             assert pixels.shape==(1536,1536,4) and 0<=pixels.min()<pixels.max()<=1

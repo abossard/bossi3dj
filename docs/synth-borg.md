@@ -213,3 +213,9 @@
 - [3] Establish the structural order before adding more detail. A street has load-bearing walls and roof ribs. A deck bears on columns or abutments. A vertical service core carries occupied districts. A sky bridge ends on both buildings. A lamp has a bracket or recess. Do not fill reserved transport corridors with unplanned columns.
 - [3] Use occlusion to affect both composition and light. A covered street receives local pools of light and some light from its portals. Exposed decks receive weather and directional light. Fog and the lens must separate the layers. Keep a path from the open sky to Night Exchange.
 - [1 target] Verify contact and traffic clearance, sample overhead cover, measure the height range and inspect the lower and upper transitions. Repeat the light, weather, camera, Boids, stability and delivery checks against the changed section.
+
+### 5. Align windows, seams and lamp housings with their light. Put procedural rooms behind the glass with interior mapping
+
+- [2] The 2,048 × 2,048 facade map has 1,143,976 glass pixels. All 202,782 lit pixels fall inside that mask. Shelves, desk legs and a display move behind the jambs with the view. The front image measured 27.96 mean luminance with light and 9.66 without it. Dark seams stop at the opening. The lamp divider, rim and fluted lens survive blackout.
+- [3] The local UVs locate an opening. The view ray intersects a wall, floor or ceiling, with eight room layouts and variable depth. These are virtual rooms. The lamps use a separate lens projection. Metal and glass share the same physical dimensions across the renderers.
+- [2] The light remains similar across several rooms. The unlit glass has weak reflections in the close view. Use `facade=room3` in the MCP review tool and the `--maps` check for this comparison.

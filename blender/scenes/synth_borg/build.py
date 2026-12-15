@@ -47,6 +47,15 @@ def data(name,batch,mats,curve=True):
         uv=np.column_stack((np.where(axis==0,coords[:,1],coords[:,0]),
                             np.where(axis==2,coords[:,1],coords[:,2])))
         mesh.uv_layers.new(name="Metres").data.foreach_set("uv",uv.ravel())
+        if any(key in LAMP for key in slots):
+            repeats=np.diff(start,append=len(coords))
+            low=np.minimum.reduceat(uv,start,axis=0)
+            span=np.maximum.reduceat(uv,start,axis=0)-low
+            inset=(uv-np.repeat(low,repeats,axis=0))/np.maximum(.0001,np.repeat(span,repeats,axis=0))
+            lit=np.fromiter((k in LAMP for k in batch.m),dtype=bool)
+            inset[~np.repeat(lit,repeats)]=0
+            mesh.uv_layers.new(name="Lens",do_init=False).data.foreach_set("uv",inset.ravel())
+            mesh.uv_layers["Metres"].active_render=True
     return mesh
 
 
@@ -112,7 +121,7 @@ def far_city(collection,mats):
 
 def ribbon(collection,key,n,m):
     b=Batch()
-    for i in range(n):b.quad(key,(0,0,0),(1,0,0),(1,1,0),(0,1,0))
+    for i in range(n):b.quad("transfer" if key=="cyan" else key,(0,0,0),(1,0,0),(1,1,0),(0,1,0))
     obj=add(collection,key,data(key,b,m,False))
     return obj
 
