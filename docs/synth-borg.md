@@ -158,3 +158,8 @@
 
 - [2] The command `.venv/bin/python blender/review/borg_frames.py --maps` checked finite data, range, channel variation and two identical runs. The respective hash prefixes were `03a2e201919a`, `dfd7a9fd2571`, `374fdffedfc7` and `9d589b89c8dc`.
 - [3] The material maps store surface brightness, roughness and height. The water map stores the bead profile, distance from the nearest impact centre and the time offset of each impact. No photograph enters the maps.
+
+### 3. Build physically based surfaces with relief, worn paint, wet coats and real reflections
+
+- [2] Reopened the generated scene through the Blender Lab MCP. It uses screen space rays, shadows and ambient occlusion. The file has eight packed maps, one generated field and no external images. UV coordinates use local metres so the marks stay on the mesh.
+- [2] The `study=shell` comparison rendered three wetness levels at 1,920 × 1,080. The Street view lost the red wash. Individual lamps now reflect in the road. The platform joints break the reflected door. The car roof remains too dark. At maximum Rain the road still looks like a continuous mirror. Refine both in the next two items.

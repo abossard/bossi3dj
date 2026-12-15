@@ -20,7 +20,7 @@ result=dict(version=bpy.app.version_string, name=s.name, engine=s.render.engine,
 
 async def inspect(action):
     code=INFO
-    authoring=action==["build","save","reopen"]
+    authoring=action[:3]==["build","save","reopen"]
     if authoring:
         sys.path.insert(0,str(ROOT))
         from studio.projects import PROJECTS, digest, save, sha, snapshot

@@ -16,6 +16,8 @@ def snapshot():
 def cleanup():
     live=NS.get("synth_borg")
     if live:
+        if live.server.page_port==9210:
+            NS["borg_controls"]={k:v for k,v in live.c.items() if k not in ("hit","shock","signal","disrupt")}
         live.close()
         NS.pop("synth_borg",None)
         sender=NS.pop("syphon_out",None)
@@ -161,7 +163,9 @@ def run(actions):
             from synth_borg.runtime import start
             bpy.context.window.scene=scene
             if action=="live":start(scene,19472,19473,"BORG_TEST")
-            else:start(scene)
+            else:
+                active=start(scene)
+                active.server.c.update(NS.pop("borg_controls",{}))
         if action=="save":
             out=ROOT/"studio/local/borg/authoring/synth_borg.blend"
             out.parent.mkdir(parents=True,exist_ok=True)

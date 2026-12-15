@@ -305,7 +305,7 @@ def _waiting(exchange, x, y, angle, height, coat, seated=False):
 
 
 def _platform(exchange):
-    exchange.box(120, -45, 74.98, 76.0, 26.0, 1.54, "panel")
+    exchange.box(120, -45, 74.98, 76.0, 26.0, 1.54, "deck")
     exchange.box(120, -32.33, 75.63, 75.7, 0.51, 0.24, "edge")
     exchange.box(120, -33.35, 75.759, 75.6, 0.26, 0.018, "ivory")
     for x in (85, 94, 107, 118, 128, 140, 153):
