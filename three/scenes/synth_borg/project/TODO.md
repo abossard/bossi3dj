@@ -63,6 +63,15 @@ The scene runs on the kit.
 - Done when: a Syphon grab on the test name shows the city, by a pixel check.
 - After: `city-package`. Needs: the kit's writer for the contract rows and for `project` in the skip list of `three/kit/build.mjs`.
 
+### materials
+The surfaces of the city as TSL graphs: relief, rooms behind the windows, wet paving.
+- Done when: each material recipe of the package has a TSL graph that is made from the recipe, in metres, with relief (a normal or bump input) where the recipe has relief.
+- Done when: a facade shows rooms behind its windows by interior mapping: between two camera positions 2 m apart, the room content moves against the window frame, by a pixel check on matched crops.
+- Done when: frames at street height and at roof height, at full size, hold no flat face without texture over 10 % of the frame, by a local contrast number and by the judge with the frozen rubric line `detail`.
+- Done when: the proof gives the GPU time of the materials with relief and rooms off and on: median and 95th percentile of 600 frames.
+- After: `kit-scene`, `judge-calibration`.
+- Added by the lead on 2026-12-15. `material-trial` went out with Blender, and the scene code has no relief, no rooms, no shadow and no haze yet (`first-look-round1.md`). The user's word: "it lacks realistic lighting, bump maps, inside mapping and all that ... Hyperrealism is the goal". The lighting parts are in `effect-prices`.
+
 ### effect-prices
 The price of each effect in milliseconds.
 - Done when: one command renders one district on the kit with each candidate effect off and on (shadows, reflections, ambient light, temporal anti-aliasing, atmosphere, many lights, lens) and prints the GPU time difference of each: median and 95th percentile of 600 frames.

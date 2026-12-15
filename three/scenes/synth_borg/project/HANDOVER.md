@@ -18,7 +18,7 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 - "you can cleanup, it's fine. Edit the files required": the lead may edit kit files (`three/kit/build.mjs` skip list, `osc/contract.json` rows) when `kit-scene` needs it.
 - The lead may stage and commit on `main`, by path, own files only. No push without the user's word.
 - 22:30 "all stuff has to go to main brnach quickly after every check and verification" and "make sure worktress are very short lives and it's better to coordinate everything in the main checkout". So: commit an item by path right after its `ACCEPTED` (step 6 of `TODO.md`). First commit: `3d001bbd` (project frame and the five accepted items). Not committed yet, because not accepted: the scene files and the tools and tests of `kit-scene`, `frame-budget`, `references`, `judge-calibration`, `simulation-core`, and the kit changes in `osc/` and `three/kit/build.mjs`. Not committed, dropped: `tools/borg_baseline.py`, `borg_cost.py`, `borg_live.py`.
-- Worktrees: none is left (22:50). The lead removed all five on the user's word ("yes remove the wotktress"). The branches `integration/borg-cabin`, `-flock`, `-high` and `-station` stay with their commits; the changed files that were not committed in three of them are gone.
+- Worktrees: none is left (about 22:35). The lead removed all five on the user's word ("yes remove the wotktress"). The branches `integration/borg-cabin`, `-flock`, `-high` and `-station` stay with their commits; the changed files that were not committed in three of them are gone.
 - Cost: one judge run of `judge-calibration` is about 2,000 Copilot credits and 48 premium requests (mail 82). The user allowed run 2 on the full set ("run the the judge on the full set, go"); `GO RUN 2` went out as mail 86.
 
 ## Commands
@@ -37,7 +37,7 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 - Hazard, not fixed: `make blender-kill` (`Makefile:279`, `pkill -f`), the Makefile guards, `tools/blender_lock.py:63` and `tools/vj_status.py:23` match the Blender path in the whole command line. A Copilot pane holds that path in a deny rule (`tools/copilot_run.py:33`). So a `make blender-kill` of any session kills the reviewer panes, and `frame_budget.py` never sees "no Blender" while a reviewer pane is open. Asked the user at 19:20 for the fix (match the start of the command line in the six places).
 - The deepening run of `REVIEW.md` cost 96.2 credits. Its full output is `.work/lead/REVIEW-deep.md`.
 
-## State of the items (2026-12-15, 22:25)
+## State of the items (2026-12-15, 22:45). Read the clock with `date`: the lead's time guesses ran 10 to 15 minutes ahead
 
 | Item | State |
 |---|---|
@@ -48,10 +48,13 @@ For a fresh lead session. Read `BRIEF.md`, then `TODO.md` (rules and open items)
 | `generator-map` | accepted in round 1. Its review file lists wishes for `tools/generator_map.py` |
 | `city-package` | accepted in round 1. Package: `city-package/artifacts/package/` (2.77 GB, ignored by Git), definition `city-package/proof/PACKAGE.md`. Its review lists wishes for the next reader: the moon fixture has no `shadow` key, the renderer form of the format test does not split by material, the reader test does not check each array hash. Pane `borg-package` is closed |
 | `blender-baseline`, `blender-cost-split`, `material-trial`, `blender-reads-package` | dropped by the user (22:22). The chain of `borg-blender` never left its wait, no Blender started, the pane is closed |
-| `simulation-core` | pane `borg-sim` builds the JavaScript port (brief `briefs/borg-sim.md`, started 22:35). It sends `DEFINITION READY simulation-core` when its trace format is written |
+| `simulation-core` | pane `borg-sim` built the JavaScript port (brief `briefs/borg-sim.md`): `PROOF READY` at 22:42. Reviewer pane `simulation-core-review` runs round 1 since 22:43 |
 | `judge-calibration` | pane `borg-judge`: the set is built (48 cases, 60 frames). The judge calls with frames fail since about 19:00 ("server error" after about 631 s, mail 71); a plain prompt gets its answer in 11 s. Resumed at 22:20 with: one-frame test at xhigh, then run 1 and run 2 in sequence, or a hand-over after 2 more failures |
-| `frame-budget` | `borg-budget`: run 1 ran at 18:53 to 19:00 as a ranking only (load 26 to 56; `traces/run-1`): 60 fps missed 184 frames at 3.8 ms. Run 2 waits for a quiet machine with no deadline (mail 69). The load comes from Playwright tests of another project (`bossylights`) and Microsoft Defender. The real runs need load under 10 and the user at the machine. Bar changed by the lead before review: `frame_budget.py` twice at scale 1.0 |
+| `frame-budget` | the user took the load condition out ("ignore the load, jus tdo the runs", item text changed, commit `7754288f`). `borg-budget` does the two real runs in sequence through the GPU lock (mail 88, about 22:40), then `PROOF.md` with the load of each run |
 | `kit-scene` | `borg-scene` handed over at 22:19 at its context limit (`kit-scene/proof/HANDOVER.md`): scene, modules, unit tests and the dev numbers of four poses are done. Open: host Syphon grab with the package file server, `kit_conformance.py`, pixel check, two final runs, `PROOF.md`. The fresh pane `borg-scene-2` finishes it (started 22:22). Close `borg-scene` when `PROOF.md` exists. The two allowed kit changes: `three/kit/build.mjs` skip list, `three.scenes` in `osc/contract.json` |
+| `materials` | new item of 22:58 (relief, rooms behind windows, wet paving as TSL graphs), after `kit-scene` and `judge-calibration`. Not started |
+| mood board | pane `borg-moodboard` (brief `briefs/borg-moodboard.md`, started 22:50) builds a private interactive Claude Artifact for the user's art direction. It mails `MOODBOARD READY <link>`. Give the user the link. When `references` round 3 has film pictures, mail the pane for a second version |
+| first look | `first-look-round1.md`: `shot-reviewer` on `rubric-first-look.md` gave the four dev frames 3, 2, 2 and 1 of 5. The user agrees with the judge. The user's goal: hyperrealism |
 | all others | not started |
 
 ## Open points for the lead
