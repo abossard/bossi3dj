@@ -13,8 +13,9 @@ Steps, each with its raw output in DIR:
   6. air-on/               three equal frames of the reference and the two wall shots with the clouds on (no ?air=0): the numbers
                            that say why the other runs hold ?air=0. The clouds of air.js move with the time, so a stopped
                            camera sees changing frames. Not a gate.
-Writes DIR/planet_scale.json and prints it. Exit 0 only when both lines are met in `production` and both planted faults
-are found (the check fails on them).
+Writes DIR/planet_scale.json and prints it. Exit 0 only when every step exited 0, both lines are met in `production`,
+both planted faults are found (the check fails on them) and the other gates hold: no console error, every shot complete,
+the depth range 0.18 m to 180 km in every shot, the float depth textures.
 
 The numbers, for frames of the headless Chrome page (1920 x 1080, 8-bit):
   frames 0, 1, 2     the camera and the render inputs are the same. Consecutive frames must differ by no more than the
@@ -146,7 +147,15 @@ def main():
     # The same shot on the two depth buffers: the first frame of each. Equal where depth is fine, different where the usual buffer fights.
     compare = {n: pair(frame(f"{out}/production/{n}/0.png"), frame(f"{out}/fault-classic-depth/{n}/0.png"))
                for n in names if classic and os.path.exists(f"{out}/fault-classic-depth/{n}/0.png")}
+    errors = {r: len(json.load(open(f"{out}/{r}/errors.json"))) for r in ("production", "fault-classic-depth", "fault-jitter", "air-on")
+              if os.path.exists(f"{out}/{r}/errors.json")}
+    every = [r for r in (prod, classic, jitter, air) if r]
     gates = {
+        "no console error or warning in any run": bool(errors) and all(n == 0 for n in errors.values()),
+        "every shot of every run is complete": len(every) == 4 and all(s["complete"] is True for r in every for s in r["shots"].values()),
+        "every shot of every run has near 0.18 and far 180000": len(every) == 4 and all(
+            (s["near"], s["far"]) == (0.18, 180000) for r in every for s in r["shots"].values()),
+        "production holds all shots": bool(prod) and sorted(prod["shots"]) == sorted(names),
         "every production shot is lit": bool(prod) and all(s["lit"] >= LIT[1] for s in prod["shots"].values()),
         "classic depth fails line 2": bool(classic) and not classic["line2"]["met"],
         "jitter fails line 1": bool(jitter) and not jitter["line1"]["met"],
@@ -157,8 +166,6 @@ def main():
             s["reversed_depth"] is False and s["depth_textures"] and not any(k.startswith("depth32float") for k in s["depth_textures"])
             for s in classic["shots"].values()),
     }
-    errors = {r: len(json.load(open(f"{out}/{r}/errors.json"))) for r in ("production", "fault-classic-depth", "fault-jitter", "air-on")
-              if os.path.exists(f"{out}/{r}/errors.json")}
     report = {
         "head": subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
         "console_errors": errors, "exits": exits, "machine_before": before, "machine_after": machine(), "query": QUERY,

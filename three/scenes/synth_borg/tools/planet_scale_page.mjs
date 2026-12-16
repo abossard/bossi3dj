@@ -97,10 +97,12 @@ async function framesAfter(from, n, limitMs = 60000) {
 
 errors.length = 0;
 await send("Page.navigate", { url: `${page}?fixed=1&seed=7&sway=0&c=cam:0${extra ? "&" + extra : ""}` });
-for (let s = {}, i = 0; !(s.ready && s.frames > 2) && !s.error; i++) {
-  if (i > 6000) { console.error(`page did not start in 600 s: ${JSON.stringify(s)}`); process.exit(1); }
-  await sleep(100); s = await state();
+let started = {};
+for (let i = 0; !(started.ready && started.frames > 2) && !started.error; i++) {
+  if (i > 6000) { console.error(`page did not start in 600 s: ${JSON.stringify(started)}`); process.exit(1); }
+  await sleep(100); started = await state();
 }
+if (started.error) { console.error(`page failed to start: ${started.error}`); process.exit(1); }
 
 // Test inputs, applied at render time so the scene's own camera update stays as it is.
 await evaluate(`import("./vendor/three.webgpu.js").then((T) => {
@@ -142,7 +144,7 @@ for (const shot of shots) {
   }
   writeFileSync(join(dir, "shot.json"), JSON.stringify({ name: shot.name, pose: p, complete: s.complete, waitedMs: Date.now() - t0, frames }, null, 1));
   console.log(JSON.stringify({ shot: shot.name, complete: s.complete, frames: frames.length, near: s.depth?.near, far: s.depth?.far, reversed: s.reversedDepth }));
-  if (!s.complete) failed++;
+  if (!s.complete || s.error) failed++;
 }
 writeFileSync(join(out, "errors.json"), JSON.stringify(errors, null, 1));
 ws.close();
