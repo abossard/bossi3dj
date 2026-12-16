@@ -129,6 +129,7 @@ The lights of the city from far away: the same streets at every height.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `kit-scene`.
 - Added by the plan on 2026-12-15 from the root `PLAN.md` (items 9 and 10b) and `approach/proof/STAGE1.md` (section 5, row 1). The equal flux of the levels stays in `approach`.
+- Changed by the lead on 2026-12-16, 01:10 (decision by information: mail 153 of `borg-far`, `traces/switch-1.json`, level 2, not reviewed): the far image may get one view weight g(view angle) that makes it emit by direction like the geometry (windows on walls send flux sideways and down, the far image sent it up the same in every direction: about 10 x step at the switch near the vertical). Rule 2 of `approach/proof/STAGE1C.md` stays for the flux of a district. Conditions: one g for all districts and all heights, a function of the view angle only; a tool in the repo fits g from the package geometry, two runs give the same bytes; the proof gives the step of the picture at the switch (geometry only against far only, same pose) before and after g, at the six heights; the proof gives the flux that g sends to the upper half space against the flux of the geometry, and names the difference.
 
 ### anti-aliasing
 A stable picture: no pixel crawl on small lights, window grids, rails and edges.
