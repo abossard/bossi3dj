@@ -11,7 +11,7 @@ An item closes on a level 1 proof: one command that a person can run again, that
 1. **Build.** One session takes one item. Scripts go to `three/scenes/synth_borg/tools/` or `tests/`. Raw output goes to `<item>/traces/`. Frames, recordings and built files go to `<item>/artifacts/`.
 2. **Claim.** Write `<item>/proof/PROOF.md`: each "Done when" line, the one command, the output of two runs, and for each number the trace file it comes from.
 3. **Review.** The lead starts a Copilot reviewer as a tuios pane:
-   `python3 tools/copilot_run.py pane <item>-review 'Read three/scenes/synth_borg/project/REVIEW.md. Review item <item>, round 1.' 'shell(.venv/bin/python:*)' 'shell(git rev-parse:*)' 'shell(cmp:*)' 'shell(shasum:*)' 'shell(ffprobe:*)' 'shell(ffmpeg:*)'`
+   `python3 tools/copilot_run.py pane <item>-review 'Read three/scenes/synth_borg/project/REVIEW.md. Review item <item>, round 1.' 'shell(.venv/bin/python:*)' 'shell(git rev-parse:*)' 'shell(cmp:*)' 'shell(shasum:*)' 'shell(ffprobe:*)' 'shell(ffmpeg:*)' 'shell(node:*)'`
 4. **Consult.** The reviewer writes `<item>/proof/review-<round>.md`. On `REJECTED` the builder removes the cause, and the lead asks the same pane for the next round: `tuios ask-agent -w <item>-review 'Round 2.'`
 5. **Close.** On `ACCEPTED` the reviewer moves the entry to `TODO.DONE.md`. Only the reviewer moves an entry.
 6. **Commit.** The lead commits the files of the accepted item to `main` at once, by path. The user's word of 2026-12-15: "all stuff has to go to main branch quickly after every check and verification". In the same commit, the lead sets the rows of the item in `FEATURES.md` to `done`, with the path of the review file as evidence, and runs `feature_check.py`.
