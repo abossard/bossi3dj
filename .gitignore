@@ -39,3 +39,23 @@ three/scenes/*/dist/
 three/tests/dist/
 three/host/gen/schemas/
 three/kit/smoke/dist/
+
+# Generated files are not committed (the user's word of 2026-12-16: "everything that can be generated should not be committed").
+# Videos, renders, review frames and built scenes. Their generators are in the repo.
+*.mp4
+*.MP4
+*.mov
+*.MOV
+robot/package/
+magic/showcase/**/review/**/*.jpg
+magic/showcase/**/review/**/*.jpeg
+magic/showcase/**/review/**/*.png
+studio/*/media/**/*.jpg
+studio/*/media/**/*.png
+controls/**/*.jpg
+scenes/**/*.jpg
+three/scenes/*/concepts/*/shots/**/*.png
+three/scenes/*/runs/**/*.png
+vork/synthwave-probe/out/
+docs/port/osc/*.gz
+blender/scenes/**/*.blend
