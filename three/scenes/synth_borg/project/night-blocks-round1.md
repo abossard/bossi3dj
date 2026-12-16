@@ -1,6 +1,6 @@
 # `night_blocks` rating, round 1
 
-2026-12-16, 01:50. Rubric: [rubric-night-blocks.md](rubric-night-blocks.md) (frozen, `69f2c6d0`). Judge: `shot-reviewer`, blind; the key (`far-lights/artifacts/rating-1/key.json`) was applied after the verdict. `night1` has the graph that reads `night_blocks`, `night0` has not. Frames: `far-lights/artifacts/run-1/frames/` of `borg-far`.
+2026-12-16, 01:40. Rubric: [rubric-night-blocks.md](rubric-night-blocks.md) (frozen, `69f2c6d0`). Judge: `shot-reviewer`, blind; the key (`far-lights/artifacts/rating-1/key.json`) was applied after the verdict. `night1` has the graph that reads `night_blocks`, `night0` has not. Frames: `far-lights/artifacts/run-1/frames/` of `borg-far`.
 
 | Pose | A | Choice | Winner | Reason of the judge (short) |
 |---|---|---|---|---|
