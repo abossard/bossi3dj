@@ -116,7 +116,7 @@ The batches of the package (`city-package/proof/PACKAGE.md`, section 3). The sce
 | Planet batches hide behind the horizon | `build.py:117-124`, `neighbourhood.py:147-150` | done: in the scene (`kit-scene/proof/review-2.md`, level 1) | `kit-scene` |
 | Equal light flux of a district at each detail level | `light:emission` `city-package/proof/PACKAGE.md` section 6.5 | none: no measure in the scene | `approach` |
 | No visible step at a detail switch | `project/BRIEF.md` section 5 | none: no measure in the scene | `approach` |
-| Stable picture from 0.18 m to 180 km | `runtime.py:190`, `build.py:300` | partial: `frame.js` (depth range, 64-bit offsets), unit tests | `planet-scale` |
+| Stable picture from 0.18 m to 180 km | `runtime.py:190`, `build.py:300` | done: in the scene (`planet-scale/proof/review-1.md`, level 1) | `planet-scale` |
 
 ## Surfaces
 

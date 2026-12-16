@@ -127,15 +127,14 @@ test("camera-relative offsets: 64-bit subtraction keeps millimetres that a 32-bi
   assert.notEqual(Math.fround(eye[0]) - Math.fround(origin[0]), out[0]);
 });
 
-test("depth range: near plane, far plane and their ratio at the four poses", async (t) => {
+test("depth range: 0.18 m to 180 km at the four poses", async (t) => {
   for (const pose of POSES) {
     await t.test(pose.name, () => {
-      const r = depthRange(pose.height, {});
-      assert.ok(r.near >= 0.18 && r.near <= Math.max(0.18, pose.height * 0.002) + 1e-9);
-      assert.ok(r.far > Math.sqrt(2 * RADIUS * pose.height), "far is behind the horizon");
+      const r = depthRange({});
+      assert.equal(r.near, 0.18);
+      assert.equal(r.far, 180000);
     });
   }
-  assert.equal(depthRange(4, {}).near, 0.18);
 });
 
 test("vertical field of view of a Blender lens on the 36 mm sensor", () => {

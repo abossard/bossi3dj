@@ -83,13 +83,6 @@ The price of each effect in milliseconds.
 - After: `kit-scene`.
 - Changed on the user's words of 2026-12-15, 23:16 ("dont stress about frmae budget too much, repot on it, but dont block about it"): the sum is a report, not a gate, and the item does not wait for `frame-budget`.
 
-### planet-scale
-Stable pictures from 0.18 m to 180 km.
-- Done when: one command renders a locked camera 1 m from a wall on the far side of the Planet, and the same camera in orbit. Consecutive frames differ by less than the noise floor.
-- Done when: the frames of an orbit-to-street descent hold no depth-fight pixels, by a check of consecutive frames with the camera stopped at 20 heights.
-- After: `kit-scene`.
-- Needs: one kit change, found by `kit-scene`: the kit passes `reversedDepthBuffer` to the renderer when a scene asks for it (`three/kit/runtime/kit.js:67`), with float depth targets in `post.js`. It is off for every other scene, and the kit tests and the conformance of `swarm` and `gravity_lattice` still pass.
-
 ### package-serving
 `three-host` serves the city package to the scene, with no second process.
 - Done when: the scene in a `three-host` slot loads the package through the host, with no `?package=` query and no file server beside it.

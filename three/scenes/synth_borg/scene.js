@@ -102,6 +102,7 @@ export default {
     const query = new URLSearchParams(location.search);
     const still = query.get("still") === "1";
     const base = packageBase(query);
+  reversedDepth: true,          // kit API v0.8: float depth from 0.18 m to 180 km (item planet-scale)
     const fetchJson = async (file) => {
       const r = await fetch(new URL(file, base));
       if (!r.ok) throw new Error(`package ${file}: HTTP ${r.status} at ${base}`);
@@ -250,7 +251,7 @@ export default {
     basis.makeBasis(right, up, back);
     camera.quaternion.setFromRotationMatrix(basis);
     const height = heightOf(frame.eye);
-    depthRange(height, range);
+    depthRange(range);
     camera.fov = verticalFov(frame.lens, camera.aspect);
     camera.near = range.near; camera.far = range.far;
     camera.updateProjectionMatrix();

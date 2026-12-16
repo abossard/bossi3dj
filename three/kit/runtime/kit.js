@@ -64,10 +64,13 @@ async function main() {
     replay = createReplay(rec);
   }
 
+  // A scene opts in with `reversedDepth: true` (API.md); ?reversed=0|1 overrides it for A/B checks. Off for every other scene.
+  const reversedDepth = query.has("reversed") ? query.get("reversed") === "1" : scene.reversedDepth === true;
   const renderer = new THREE.WebGPURenderer({
     canvas: document.getElementById("stage"),
     antialias: false,                 // post.js renders its own 4x MSAA scene pass; the canvas needs none
     powerPreference: "high-performance",
+    reversedDepthBuffer: reversedDepth,
   });
   await renderer.init();
   renderer.setPixelRatio(1);
@@ -91,6 +94,7 @@ async function main() {
   const f = { t: 0, dt: 0, c: controls.c, hits: controls.hits, peak: controls.peak, osc: oscOnly };
   const kit = (window.__kit = {
     backend: renderer.backend.isWebGPUBackend ? "webgpu" : "webgl2",
+    reversedDepth: renderer.reversedDepthBuffer === true,
     generation,
     controls, post: settings, frames: 0, ready: false, error: null,
   });

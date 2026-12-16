@@ -15,6 +15,7 @@ python3 tools/three_host.py start --slot <slot>=three/scenes/<name>/dist,THREE_T
 - In a browser without the host (Chrome runs WebGPU), the page runs with defaults and no OSC: `python3 -m http.server -b 127.0.0.1 -d three/scenes/<name>/dist 18080`, then open `http://127.0.0.1:18080/`.
   - `?still=1&t=12.5` steps the scene at a fixed 1/60 s to t = 12.5 s and keeps showing that frame (for screenshots).
   - `?scale=0.75` locks the internal resolution (still and fixed modes lock it at 1.0); `?budget=6.5` sets the GPU ms budget the scaler keeps to.
+  - `?reversed=0` or `?reversed=1` overrides the scene's `reversedDepth` (below) for an A/B check.
   - `?seed=7` sets `ctx.seed`. `?c=level:0.8,drop:1` sets controls as a page hold. `?fixed=1` runs live at a fixed 1/60 s.
   - `window.__kit` reports `backend` (`webgpu` or `webgl2`), `ready`, `frames`, `error`, `controls` and `post` (with `post.scale` and `post.gpu` timings).
   - `?replay=/docs/port/osc/show__drowning.jsonl.gz&from=60` feeds a recorded OSC stream (`.jsonl` or `.jsonl.gz`, the `tools/magic_osc_record.py` format) through the normal intake at its times, from song second `from` (default 0): what was recorded before `from` sets the controls first, without trigger edges. With `still=1&t=2` it steps 2 s at 1/60 s from there and holds the frame, so triggers give real `f.hits`. Serve the repo root to reach `docs/`: `python3 -m http.server -b 127.0.0.1 18080`, then `http://127.0.0.1:18080/three/scenes/<name>/dist/?...`.
@@ -51,8 +52,12 @@ export default {
   },
 
   dispose() {},                      // optional
+
+  reversedDepth: true,               // optional, default off: the renderer runs a reversed float depth buffer (below)
 };
 ```
+
+`reversedDepth: true` (v0.8): the kit creates the renderer with `reversedDepthBuffer`, so depth is 1 at the near plane and 0 at the far plane, in float32. Use it for a scene with a range like 0.18 m to 180 km: `near` and `far` can stay fixed, with no depth fight from the height of the camera. The scene sets the camera range as before; three.js builds the reversed projection and the kit builds the scene pass with a float depth texture. `window.__kit.reversedDepth` tells the state. Other scenes are not changed.
 
 ### `ctx` (given to `init`, kept for the scene's life)
 
@@ -111,6 +116,7 @@ Renderer setup, HDR target (`rgba16float`), bloom, tone mapping (AgX), dither, s
 
 | Version | Date | Change |
 |---|---|---|
+| v0.8 | 2026-12-16 | `reversedDepth: true` on the scene module turns on the reversed float depth buffer (off by default); `__kit.reversedDepth`. |
 | v0.7 | 2026-12-02 | GPU timing measures spans, not sums (TBDR passes overlap), so the scaler no longer locks at 0.75; `passes.compute`; timestamps on before `init`, off while stepping to a still. |
 | v0.6 | 2026-12-02 | Shared control page per slot, one ordered stream for OSC and page actions, host beat simulator, live preview, `Check all`, replay inside the host, `kit_conformance.py`. Rebuild your scene (`build.mjs`) to get the new kit runtime. |
 | v0.5 | 2026-12-02 | One long-lived `three-host` with slots, start-or-attach helper, Syphon out by WebGPU readback; `__kit.post`; build skips work folders. |

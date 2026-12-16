@@ -36,6 +36,8 @@ async function probeMsaaSupport(renderer) {
   }
 
   const device = backend.device;
+  // The scene pass depth texture is float32 when the renderer runs a reversed depth buffer (three.js Textures.js).
+  const depthFormat = renderer.reversedDepthBuffer === true ? "depth32float" : "depth24plus";
   const hasTransient =
     typeof GPUTextureUsage !== "undefined" &&
     GPUTextureUsage.TRANSIENT_ATTACHMENT !== undefined;
@@ -67,7 +69,7 @@ async function probeMsaaSupport(renderer) {
       const depthTex = device.createTexture({
         label: "KitPost.probe.msaa4.depth",
         size: [4, 4, 1],
-        format: "depth24plus",
+        format: depthFormat,
         sampleCount: 4,
         usage: msaaUsage,
       });

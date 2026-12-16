@@ -5,7 +5,7 @@ export const RADIUS = 16000;                  // manifest.frames.world.radius, f
 export const CENTRE = [0, 0, -16000];         // manifest.frames.world.planet_centre
 export const SENSOR = 36;                     // mm, Blender's default sensor width (sensor_fit AUTO, landscape)
 export const NEAR_MIN = 0.18;                 // m, the near end of the brief's depth range
-export const TALLEST = 2600;                  // m over the surface: High city origin z 2421 (manifest) plus its height
+export const FAR_MAX = 180000;                // m, the far end of the brief's depth range
 
 // The four poses of /vj/cam, from studio/local/synth-borg/flight (the Blender review poses, lon/lat/height/yaw/pitch/lens).
 // Street is /vj/cam 0, the contract default: its lamps are in view, so the emission rows show (orbit lamps are under
@@ -58,12 +58,13 @@ export function heightOf(p) {
   return Math.hypot(p[0] - CENTRE[0], p[1] - CENTRE[1], p[2] - CENTRE[2]) - RADIUS;
 }
 
-// Depth range while the kit has no reversed depth buffer (item planet-scale, TODO.md): the near plane follows the
-// height, the far plane ends behind the horizon at the distance where the tallest structure still rises over it.
-export function depthRange(height, out) {
-  const h = Math.max(0, height);
-  out.near = Math.max(NEAR_MIN, h * 0.002);
-  out.far = Math.sqrt(2 * RADIUS * h + h * h) + Math.sqrt(2 * RADIUS * TALLEST + TALLEST * TALLEST);
+// Depth range of the camera: the one range of the brief at every height, from the Blender camera (runtime.py:190 clip
+// start floor, build.py:300 clip end). The kit runs this scene on a reversed float depth buffer (scene.js `reversedDepth`),
+// where depth is 1 at the near plane and 0 at the far plane and float32 keeps its relative precision to the far plane,
+// so the range needs no change with the height of the camera.
+export function depthRange(out) {
+  out.near = NEAR_MIN;
+  out.far = FAR_MAX;
   return out;
 }
 
