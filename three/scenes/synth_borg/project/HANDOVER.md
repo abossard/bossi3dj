@@ -105,6 +105,8 @@ Start here:
    4. Read the new pane: `tuios capture-pane -s session-1 -w borg-lead --lines 12`. If the prompt still sits in the input box, send `tuios send-keys -s session-1 -w borg-lead Enter`. Wait until the pane state is `working`.
    5. End the turn. The successor closes this pane (`tuios close-window -s session-1 borg-lead-old`). Background jobs of a closed pane keep running (level 2: the judge runs of `borg-judge` ran on after its pane closed).
 
+5. The GPU lock (`tools/gpu_lock.py`) has no queue: a waiting job polls every 2 s, so panes with chain scripts can hold it for hours (`borg-air` waited 01:50 to 03:11). 03:12: order by mail, mails 225 to 230: `borg-air` goes next, then mails `GPU DONE` / `GPU NEXT` to `borg-coverage`, `borg-scale`, `borg-far`, `borg-prices`. A queue in `gpu_lock.py` is not built (`tools/` is shared; ask the user first).
+
 Events that will come, and what to do:
 
 - `city-package` and `generator-map` each need one more review round on the new package and sources (stage 1c changed `beacons.py`, `midrise.py`, `city_package.py`, `PACKAGE.md` 6.5 and 7). Not started. The reader test `tests/city_package.test.mjs` reads the fixed `generator-map/traces/run-1.json`; the new run is `generator-map/traces/approach-run-3.json` (`approach/proof/STAGE1C.md`, Checks).
