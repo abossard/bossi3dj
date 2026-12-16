@@ -18,7 +18,7 @@ import { newShape, shape } from "./shaping.js";
 import { FINISH_MAPS, createLook, look, moonOf } from "./look.js";
 
 export const PACKAGE_PORT = 19280;
-const COARSE_SLOTS = 420;
+const COARSE_SLOTS = 596;                 // the coarse batches of the package: 423 patches are wanted at 50 km, 464 at 180 km
 const REPO_PACKAGE = "three/scenes/synth_borg/project/city-package/artifacts/package/";
 
 function packageBase(query) {
@@ -199,7 +199,7 @@ export default {
     stream = createStream(manifest.patches, { radius: RADIUS, centre: CENTRE, coarseSlots: COARSE_SLOTS }, hooks);
 
     const borg = {
-      base, still, streaming, stats, stream: stream.stats, errors: 0,
+      base, still, streaming, stats, stream: stream.stats, errors: 0, probe: { scene, camera, placed, horizon },
       initMs: performance.now() - t0, packageMs: loaded - t0,
       firstFullMs: null, pose: null, eye: null, depth: range,
       get complete() { return !streaming || stream.complete(); },

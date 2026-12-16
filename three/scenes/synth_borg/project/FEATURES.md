@@ -90,22 +90,22 @@ The batches of the package (`city-package/proof/PACKAGE.md`, section 3). The sce
 
 | Feature | Source | State in Three.js | Item |
 |---|---|---|---|
-| Ground shell of the whole Planet, poles included | `module:substrate` `substrate.py:9`, `build.py:100-107` | partial: start set, first look | `geometry-coverage` |
-| Planet blocks on the six faces, from one settlement history | `module:globe` `module:strata` `plan:10b` `plan:14a.2a` `globe.py:273`, `strata.py:7` | partial: start set, first look | `geometry-coverage` |
-| Terraces and the upper city on older walls | `module:terraces` `plan:14a.2b1` `plan:14a.2b2` `terraces.py:215`, `terraces.py:442` | partial: start set, first look | `geometry-coverage` |
-| Arterial motorway beds with their lamps | `module:motorway` `motorway.py:219` | partial: start set, first look | `geometry-coverage` |
-| Landing avenues between the local wards and the outer terraces | `module:lower_links` `plan:14a.2d` `lower_links.py:639` | partial: start set, first look | `geometry-coverage` |
-| Rim: the seam between the local city and the sphere | `module:seam` `seam.py:198` | partial: start set, first look | `geometry-coverage` |
-| Fine patches near the camera: parcels, arcades and canyon banks | `module:precinct` `module:streetside` `module:headland` `plan:10c` `neighbourhood.py:18-32` | partial: start set, unit tests (streaming of 4 poses) | `geometry-coverage` |
-| Coarse patches: five-quad proxies of the parcels | `module:midrise` `midrise.py:34` | partial: start set, unit tests | `geometry-coverage` |
-| Local districts around Night Exchange on the bent street plan | `module:architecture` `module:layout` `architecture.py:99`, `architecture.py:140`, `architecture.py:496`, `layout.py:24` | partial: start set, first look | `geometry-coverage` |
-| Covered streets: avenues, platforms, tunnels with ribs and pillars, the old quarter | `plan:12` `architecture.py:241`, `architecture.py:311`, `architecture.py:372`, `architecture.py:409` | partial: start set, first look (black areas under the decks) | `geometry-coverage` |
-| Upper city surface: wards, crossings, forums, banks and civic halls on older roofs | `module:wards` `module:roofscape` `module:surface_city` `module:relief` `plan:14a.1` `plan:14a.2` `plan:14a.2b` `wards.py:32`, `roofscape.py:281`, `surface_city.py:124`, `relief.py:29` | partial: start set, first look | `geometry-coverage` |
-| Roof compounds and occupied street edges on the roofs | `module:roofline` `module:frontage` `roofline.py:7`, `frontage.py:7` | partial: start set | `geometry-coverage` |
-| High city: inhabited towers several kilometres high, with crossings | `module:high_city` `plan:11` `high_city.py:215` | partial: start set, first look | `geometry-coverage` |
-| Night Exchange: drum, decks, canopy, platform and liftways | `module:exchange` `exchange.py:541`, `build.py:234` | partial: start set | `geometry-coverage` |
-| Promenade: the walk from the platform to the lifts and the market | `module:transfer` `plan:14a.2c` `transfer.py:105` | partial: start set | `geometry-coverage` |
-| Supports: braces, piers and mounts, so that every fixed part reaches the ground | `module:supports` `plan:10` `supports.py:345`, `build.py:228-229` | partial: start set (the braces are in the local batches) | `geometry-coverage` |
+| Ground shell of the whole Planet, poles included | `module:substrate` `substrate.py:9`, `build.py:100-107` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Planet blocks on the six faces, from one settlement history | `module:globe` `module:strata` `plan:10b` `plan:14a.2a` `globe.py:273`, `strata.py:7` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Terraces and the upper city on older walls | `module:terraces` `plan:14a.2b1` `plan:14a.2b2` `terraces.py:215`, `terraces.py:442` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Arterial motorway beds with their lamps | `module:motorway` `motorway.py:219` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Landing avenues between the local wards and the outer terraces | `module:lower_links` `plan:14a.2d` `lower_links.py:639` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Rim: the seam between the local city and the sphere | `module:seam` `seam.py:198` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Fine patches near the camera: parcels, arcades and canyon banks | `module:precinct` `module:streetside` `module:headland` `plan:10c` `neighbourhood.py:18-32` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Coarse patches: five-quad proxies of the parcels | `module:midrise` `midrise.py:34` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Local districts around Night Exchange on the bent street plan | `module:architecture` `module:layout` `architecture.py:99`, `architecture.py:140`, `architecture.py:496`, `layout.py:24` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Covered streets: avenues, platforms, tunnels with ribs and pillars, the old quarter | `plan:12` `architecture.py:241`, `architecture.py:311`, `architecture.py:372`, `architecture.py:409` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Upper city surface: wards, crossings, forums, banks and civic halls on older roofs | `module:wards` `module:roofscape` `module:surface_city` `module:relief` `plan:14a.1` `plan:14a.2` `plan:14a.2b` `wards.py:32`, `roofscape.py:281`, `surface_city.py:124`, `relief.py:29` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Roof compounds and occupied street edges on the roofs | `module:roofline` `module:frontage` `roofline.py:7`, `frontage.py:7` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| High city: inhabited towers several kilometres high, with crossings | `module:high_city` `plan:11` `high_city.py:215` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Night Exchange: drum, decks, canopy, platform and liftways | `module:exchange` `exchange.py:541`, `build.py:234` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Promenade: the walk from the platform to the lifts and the market | `module:transfer` `plan:14a.2c` `transfer.py:105` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
+| Supports: braces, piers and mounts, so that every fixed part reaches the ground | `module:supports` `plan:10` `supports.py:345`, `build.py:228-229` | done: in the scene (`geometry-coverage/proof/review-1.md`, level 1) | `geometry-coverage` |
 
 ## Detail levels
 

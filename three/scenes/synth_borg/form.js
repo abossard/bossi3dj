@@ -136,6 +136,23 @@ export function gpuForm(arrays, keyOf, lampFrom) {
   return { position: pos, normal, uv, tag, index, shellCount: shellAt, lampCount: lampAt, bounds: bounds(pos) };
 }
 
+// How far past the horizon a coarse patch can be seen, in radians of the Planet: the rule of neighbourhood.py:104-109.
+// The angle of its farthest point from `direction` (the unit vector from the Planet centre to the patch centre), plus
+// the larger of 0.13 and the angle at which its highest point rises over the horizon plus 0.02. `position` is
+// relative to `origin`; `centre` and `radius` are the Planet's.
+export function reachOf(position, origin, centre, radius, direction) {
+  let cosine = 1, top = 0;
+  for (let i = 0; i < position.length; i += 3) {
+    const x = origin[0] + position[i] - centre[0], y = origin[1] + position[i + 1] - centre[1], z = origin[2] + position[i + 2] - centre[2];
+    const r = Math.hypot(x, y, z);
+    if (r > top) top = r;
+    const c = (x * direction[0] + y * direction[1] + z * direction[2]) / r;
+    if (c < cosine) cosine = c;
+  }
+  const roof = Math.acos(Math.min(1, radius / top));
+  return Math.acos(Math.max(-1, cosine)) + Math.max(0.13, roof + 0.02);
+}
+
 // Bounding box and sphere of the corner positions, relative to the batch origin.
 export function bounds(pos) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];

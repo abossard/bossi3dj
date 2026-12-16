@@ -2,6 +2,16 @@
 
 Only the reviewer adds an entry here, newest first, with the date, the number of rounds and the path of its review file.
 
+### geometry-coverage
+Accepted: 2026-12-16, rounds: 1, review: `three/scenes/synth_borg/project/geometry-coverage/proof/review-1.md`.
+Every part of the city form is in the picture, with no hole.
+- Done when: one command loads the scene at the four stored poses and prints, for each level (ground, planet, local, coarse, fine), the drawn triangles and the triangles of the package batches that the streaming rule selects for that pose. The two counts are equal.
+- Done when: each batch family of the package (`manifest.json`, `report.families`: ground, globe, terraces, upper, motorway, landings, rim, static, coarse, fine) shows in one frame or more, by a pixel difference against the same frame with that family off.
+- Done when: frames with flat light (`?flat=1`) at the four poses hold no pixel below the horizon with no geometry. For each black area that `first-look-round1.md` names, the proof says "unlit" or "missing", with the triangle count of that area.
+- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
+- After: `kit-scene`.
+- Added by the plan on 2026-12-15. Source: `first-look-round1.md`, "Not decided by this look".
+
 ### kit-scene
 Accepted: 2026-12-16, rounds: 2, review: `three/scenes/synth_borg/project/kit-scene/proof/review-2.md`.
 The scene runs on the kit.

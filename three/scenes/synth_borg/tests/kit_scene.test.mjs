@@ -7,10 +7,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ID_BITS, bounds, gpuForm, triangulate } from "../form.js";
+import { ID_BITS, bounds, gpuForm, reachOf, triangulate } from "../form.js";
 import { arraysOf, batchesOf, keyTable } from "../package.js";
 import { CENTRE, POSES, RADIUS, depthRange, heightOf, newFrame, offsetOf, poseFrame, verticalFov } from "../frame.js";
-import { FINE_REACH, FINE_SLOTS, READY, createStream } from "../stream.js";
+import { FINE_REACH, FINE_SLOTS, READY, WIDE, createStream } from "../stream.js";
 import { STROBE_HZ, newShape, shape } from "../shaping.js";
 
 const SCENE = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -147,7 +147,12 @@ test("vertical field of view of a Blender lens on the 36 mm sensor", () => {
 const boxes = [new Map(), new Map()];
 function boxOf(level, patch) {
   const b = (level ? levels.fine : levels.coarse).find((x) => x.patch === patch);
-  if (!boxes[level].has(patch)) boxes[level].set(patch, { origin: b.entry.origin, bounds: bounds(load(b.key).arrays.position) });
+  if (!boxes[level].has(patch)) {
+    const { position } = load(b.key).arrays, world = manifest.frames.world;
+    const d = manifest.patches[patch].centre.map((x, a) => x - world.planet_centre[a]), l = Math.hypot(...d);
+    // A coarse result of worker.js holds its reach.
+    boxes[level].set(patch, { origin: b.entry.origin, bounds: bounds(position), reach: level ? 0 : reachOf(position, b.entry.origin, world.planet_centre, world.radius, d.map((x) => x / l)) });
+  }
   return boxes[level].get(patch);
 }
 function run(pose, { lag = 2, ticks = 4000 } = {}) {
@@ -193,6 +198,16 @@ test("streaming: each pose completes, with at most one upload per frame, 16 fine
         near = Math.min(near, Math.sqrt(g2));
       }
       assert.equal(fine > 0, near < FINE_REACH, `fine ${fine}, nearest coarse box ${near.toFixed(0)} m`);
+      // The reach rule of neighbourhood.py:104-139: a coarse form is wanted while its patch is over the horizon by its reach.
+      const radius = Math.hypot(...[0, 1, 2].map((a) => eye[a] - CENTRE[a])), over = Math.acos(Math.min(1, RADIUS / radius));
+      manifest.patches.forEach((p, i) => {
+        if (!p.coarse) return;
+        const d = [0, 1, 2].map((a) => p.centre[a] - CENTRE[a]), l = Math.hypot(...d);
+        const angle = Math.acos(d.reduce((sum, x, a) => sum + x / l * (eye[a] - CENTRE[a]) / radius, 0));
+        const reach = boxes[0].get(i)?.reach ?? WIDE;
+        assert.ok(reach <= WIDE, `patch ${i}: reach ${reach} over WIDE`);
+        assert.equal(s.want[0][i], angle <= over + reach ? 1 : 0, `patch ${i}: angle ${angle.toFixed(3)}, horizon ${over.toFixed(3)}, reach ${reach.toFixed(3)}`);
+      });
       if (pose.name === "orbit") assert.equal(fine, 0);
     });
   }

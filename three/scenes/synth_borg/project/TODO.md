@@ -97,15 +97,6 @@ Stable pictures from 0.18 m to 180 km.
 - Done when: the host's own tests pass, and a Syphon grab of the slot shows the city, by a pixel check.
 - After: `kit-scene`. Needs: a change in `three/host/` (an extra read-only root for a slot; `three/host/src/scene.rs:273-276` refuses a link out of the slot folder today).
 
-### geometry-coverage
-Every part of the city form is in the picture, with no hole.
-- Done when: one command loads the scene at the four stored poses and prints, for each level (ground, planet, local, coarse, fine), the drawn triangles and the triangles of the package batches that the streaming rule selects for that pose. The two counts are equal.
-- Done when: each batch family of the package (`manifest.json`, `report.families`: ground, globe, terraces, upper, motorway, landings, rim, static, coarse, fine) shows in one frame or more, by a pixel difference against the same frame with that family off.
-- Done when: frames with flat light (`?flat=1`) at the four poses hold no pixel below the horizon with no geometry. For each black area that `first-look-round1.md` names, the proof says "unlit" or "missing", with the triangle count of that area.
-- Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
-- After: `kit-scene`.
-- Added by the plan on 2026-12-15. Source: `first-look-round1.md`, "Not decided by this look".
-
 ### atmosphere
 One air from orbit to street: the limb with its cloud deck, distance mist, light-absorbing smog, a low fog layer, the night sky, the companion planets.
 - Done when: the limb, the mist and the night sky are TSL graphs made from `materials.py:513-539`, `materials.py:219-234` and `materials.py:624-647`, with the rows `fog`, `haze` and `stars` as inputs. The scene draws the bodies Limb, Relay and Ember of `manifest.json` (`bodies`).

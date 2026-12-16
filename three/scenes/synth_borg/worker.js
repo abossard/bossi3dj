@@ -3,7 +3,7 @@
 //   { type: "batch", key, level, patch, id }     a geometry batch in the form of form.js
 //   { type: "map", name, id }                    a map of maps/<name>.bin as 8-bit RGBA
 import { arraysOf, keyTable } from "./package.js";
-import { gpuForm } from "./form.js";
+import { gpuForm, reachOf } from "./form.js";
 
 let base, manifest, table;
 
@@ -11,6 +11,14 @@ async function bytes(file) {
   const response = await fetch(new URL(file, base));
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
   return response.arrayBuffer();
+}
+
+// The reach past the horizon of a coarse patch (form.js reachOf), from its own vertices.
+function reachOfPatch(patch, position, origin) {
+  const { planet_centre: centre, radius } = manifest.frames.world;
+  const c = manifest.patches[patch].centre;
+  const d = [0, 1, 2].map((a) => c[a] - centre[a]), l = Math.hypot(...d);
+  return reachOf(position, origin, centre, radius, d.map((x) => x / l));
 }
 
 async function batch(m) {
@@ -25,6 +33,7 @@ async function batch(m) {
     bounds: form.bounds, shellCount: form.shellCount, lampCount: form.lampCount, corners: form.tag.length,
     position: form.position, normal: form.normal, uv: form.uv, tag: form.tag, index: form.index,
     fetchMs: fetched - start, formMs: done - fetched };
+  if (m.level === 0) out.reach = reachOfPatch(m.patch, arraysOf(entry, buffer).position, entry.origin);
   postMessage(out, [form.position.buffer, form.normal.buffer, form.uv.buffer, form.tag.buffer, form.index.buffer]);
 }
 

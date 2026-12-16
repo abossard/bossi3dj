@@ -1,12 +1,15 @@
 // Streaming by cell address: which patches show their coarse and their fine form, and a fixed budget of work
-// for each frame. The rule follows the Blender streamer (blender/scenes/synth_borg/neighbourhood.py:116-170):
+// for each frame. The rule follows the Blender streamer (blender/scenes/synth_borg/neighbourhood.py:104-170):
 // plan again after the camera moved 80 m; a fine form within 2210 m of the patch box (kept to 2370 m), the 16
-// nearest; a coarse form while the patch is over the horizon. The coarse form shows until the fine one is ready.
+// nearest; a coarse form while the patch is over the horizon by its own reach (a result holds `reach`, form.js
+// reachOf; until a patch is loaded, WIDE). The coarse form shows until the fine one is ready.
 // Pure: typed arrays and hooks, no three.js and no Worker, so Node tests run it. No allocation in `tick`.
 
 export const FINE_SLOTS = 16;                 // neighbourhood.py SLOTS
 export const FINE_REACH = 2210, FINE_KEEP = 2370, MOVE = 80;   // m, neighbourhood.py:121, 137-138
-const ROOF = 0.16;                             // rad over the patch radius: neighbourhood.py:109 max(.13, roof + .02)
+// The reach of a patch that is not loaded yet: the largest reach of the 596 coarse patches of the package (0.7555,
+// project/geometry-coverage/traces/reach.txt) with a margin. The tests keep it at or over each reach.
+export const WIDE = 0.76;
 
 export const NONE = 0, ASKED = 1, READY = 2;
 
@@ -15,14 +18,13 @@ export const NONE = 0, ASKED = 1, READY = 2;
 export function createStream(patches, { radius, centre, coarseSlots, fineSlots = FINE_SLOTS, requestsPerFrame = 2,
   uploadsPerFrame = 1, inFlightMax = 4 }, hooks) {
   const N = patches.length;
-  const dir = new Float64Array(N * 3), reach = new Float64Array(N);
+  const dir = new Float64Array(N * 3), reach = new Float64Array(N).fill(WIDE);
   const lo = new Float64Array(N * 3).fill(NaN), hi = new Float64Array(N * 3).fill(NaN);
   const has = [new Uint8Array(N), new Uint8Array(N)];
   patches.forEach((p, i) => {
     const d = [0, 1, 2].map((a) => p.centre[a] - centre[a]);
     const l = Math.hypot(...d);
     for (let a = 0; a < 3; a++) dir[i * 3 + a] = d[a] / l;
-    reach[i] = p.radius / radius + ROOF;
     has[0][i] = p.coarse ? 1 : 0;
     has[1][i] = p.fine ? 1 : 0;
   });
@@ -104,6 +106,7 @@ export function createStream(patches, { radius, centre, coarseSlots, fineSlots =
         lo[patch * 3 + a] = result.origin[a] + result.bounds.lo[a];
         hi[patch * 3 + a] = result.origin[a] + result.bounds.hi[a];
       }
+      if (result.reach > 0) reach[patch] = result.reach;
     }
     hooks.upload(level, k, patch, result);
     stats.uploaded++;
