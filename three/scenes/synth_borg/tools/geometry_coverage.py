@@ -46,6 +46,8 @@ BLACK = 12            # luminance of a black pixel (docs/synth-borg.md)
 MIN_PIXELS = 100      # a family or row shows when this many pixels change (start value, TODO.md "Assumptions")
 MIN_DELTA = 8         # the change of one pixel, 0..255 (start value)
 ERODE = 2             # px: the limb and the horizon are not judged within this distance (the ray test is exact, edges are not)
+DARK_SHARE = 1e-4     # a flat frame may hold this share of dark pixels below the horizon (lamp polygons are black at a distance); start value
+STORED = ["street", "roof", "high", "orbit"]
 
 # Rows of project/FEATURES.md that name this item -> the package batches that carry them (key prefixes).
 # A row that is not a batch of its own (roof compounds, supports) names the batches that carry it.
@@ -94,6 +96,16 @@ AREAS = {
 }
 
 
+def read_json(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def write_json(path, data, indent=None):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=indent)
+
+
 def run(cmd, log, cwd=ROOT):
     with open(log, "w") as f:
         return subprocess.call(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT)
@@ -115,7 +127,7 @@ class Package:
 
     def __init__(self, folder):
         self.folder = Path(folder)
-        self.manifest = json.load(open(self.folder / "manifest.json"))
+        self.manifest = read_json(self.folder / "manifest.json")
         self.batches = self.manifest["batches"]
         self._triangles = {}
 
@@ -345,7 +357,7 @@ def verdict_area(black, cover_both, cover_front, horizon, box):
 
 def feature_rows():
     rows = []
-    for line in open(FEATURES):
+    for line in FEATURES.read_text().splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) >= 4 and cells[-1].strip("`") == "geometry-coverage":
             rows.append(cells[0])
@@ -471,7 +483,7 @@ def aimed_poses(package, absent, named):
 def passes(out, dist, unique, poses_args):
     """The three page passes (look, flat, first) for the poses of `poses_args` (the stored ones, or --aimed FILE)."""
     for name, plan in (("look", plan_look(unique)), ("flat", PLAN_FLAT), ("first", PLAN_FIRST)):
-        json.dump(plan, open(out / f"plan-{name}.json", "w"))
+        write_json(out / f"plan-{name}.json", plan)
         query = {"flat": ["--query", "flat=1&air=0"], "first": ["--query", "far=0&air=0"]}.get(name, [])
         log = out / f"{name}{'-aimed' if '--aimed' in poses_args else ''}.txt"
         code = run(["node", str(SCENE / "tools/geometry_coverage_page.mjs"), "--out", str(out / name), "--plan", str(out / f"plan-{name}.json"),
@@ -510,24 +522,24 @@ def main():
     redo = a.redo_analysis
     if not redo:
         dist, scene_files, copy = prepare_scene(a.coarse_slots)
-        json.dump(scene_files, open(out / "scene_files.json", "w"), indent=1)
-        json.dump(select([], copy), open(out / "selected.json", "w"))
+        write_json(out / "scene_files.json", scene_files, indent=1)
+        write_json(out / "selected.json", select([], copy))
         passes(out, dist, unique, [])
-    selected = json.load(open(out / "selected.json"))
+    selected = read_json(out / "selected.json")
     numbers = {p: pose_numbers(out, package, selected[p], p, named, unique) for p in selected}
     # A set that no stored pose shows gets a pose of its own that looks at it.
     absent = [n for n in named if not any(v["sets"][n]["shows"] for v in numbers.values())]
     if redo:
-        aimed = json.load(open(out / "aimed.json")) if (out / "aimed.json").exists() else []
+        aimed = read_json(out / "aimed.json") if (out / "aimed.json").exists() else []
     else:
-        extra = [{"name": f"extra-{e['name']}", "batch": None, "for": ["requested"], "pose": e["pose"]} for e in json.load(open(a.extra_poses))] if a.extra_poses else []
+        extra = [{"name": f"extra-{e['name']}", "batch": None, "for": ["requested"], "pose": e["pose"]} for e in read_json(a.extra_poses)] if a.extra_poses else []
         aimed = aimed_poses(package, absent, named) + extra
     if aimed:
-        json.dump(aimed, open(out / "aimed.json", "w"), indent=1)
+        write_json(out / "aimed.json", aimed, indent=1)
         if not redo:
-            json.dump(select(["--aimed", str(out / "aimed.json")], copy), open(out / "selected-aimed.json", "w"))
+            write_json(out / "selected-aimed.json", select(["--aimed", str(out / "aimed.json")], copy))
             passes(out, dist, unique, ["--poses", "-", "--aimed", str(out / "aimed.json")])
-        extra = json.load(open(out / "selected-aimed.json"))
+        extra = read_json(out / "selected-aimed.json")
         for p, sel in extra.items():
             selected[p] = sel
             numbers[p] = pose_numbers(out, package, sel, p, named, unique)
@@ -536,12 +548,34 @@ def main():
     report = verdicts(package, rows, missing, stale, numbers, aimed)
     report["machine"] = status
     report["seconds"] = round(time.time() - started, 1)
-    report["scene_files"] = json.load(open(out / "scene_files.json")) if (out / "scene_files.json").exists() else None
+    report["scene_files"] = read_json(out / "scene_files.json") if (out / "scene_files.json").exists() else None
+    previous = out / "geometry_coverage.round-1.json"
+    if redo and previous.exists():   # the frames come from the runs of that file; this analysis runs on them
+        old = read_json(previous)
+        report["frames_made_with"] = {"git_head": old["git_head"], "tool_files": old["tool_files"]}
     report["tool_files"] = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted((SCENE / "tools").glob("geometry_coverage*"))}
     report["git_head"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    json.dump(report, open(out / "geometry_coverage.json", "w"), indent=1)
+    write_json(out / "geometry_coverage.json", report, indent=1)
     show(report)
     return 0 if report["met"] else 1
+
+
+def flat_frames_ok(h):
+    """No pixel below the horizon without a front face; no more dark flat pixels than DARK_SHARE of the pixels below the horizon."""
+    return (h["flat1_holes"] == 0 and h["cover_holes"] == 0 and h["front_holes"] == 0
+            and h["flat1_dark_px"] <= DARK_SHARE * h["below_horizon_px"])
+
+
+def pick_crop(numbers, name):
+    """The pose and the crop that show a set: a stored pose first (the one with the most changed pixels); an aimed pose only when
+    no stored pose shows the set, and then not one where the set covers 90 % of the frame (a wall at point-blank range)."""
+    def best(poses):
+        shown = [(numbers[p]["sets"][name]["changed_px"], p) for p in poses if numbers[p]["sets"][name].get("crop")]
+        return max(shown)[1] if shown else None
+    pose = best([p for p in numbers if p in STORED]) or best([p for p in numbers if p not in STORED and numbers[p]["sets"][name]["cover_px"] < 0.9 * W * H])
+    if pose is None:
+        return None
+    return {"pose": pose, "crop": numbers[pose]["sets"][name]["crop"], "changed_px": numbers[pose]["sets"][name]["changed_px"], "triangles": numbers[pose]["sets"][name]["triangles"]}
 
 
 def verdicts(package, rows, missing, stale, numbers, aimed):
@@ -555,25 +589,26 @@ def verdicts(package, rows, missing, stale, numbers, aimed):
     shown = {f: [p for p in poses if numbers[p]["sets"][f"family:{f}"]["shows"]] for f in FAMILIES}
     line2 = all(shown[f] for f in FAMILIES) and report["family_batches"] == report["manifest_family_batches"]
     # Line 3: no hole below the horizon in the flat frames, each named area judged with its triangles.
-    line3 = all(v["holes"]["flat1_holes"] == 0 and v["holes"]["cover_holes"] == 0 and v["culling_changed_px"] == 0 for v in numbers.values()) and all(
+    line3 = all(flat_frames_ok(v["holes"]) and v["culling_changed_px"] == 0 for v in numbers.values()) and all(
         "verdict" in area for v in numbers.values() for area in v["areas"])
     # Line 3b: the rule leaves out no batch that the camera sees (coarse and planet levels).
     rule = all(o["missing"] == 0 for v in numbers.values() for o in v["rule_oracle"].values())
     # Line 4: every row has its numbers, and a crop.
-    row_ok = {r: all(numbers[p]["sets"][f"row:{r}"]["triangles"] is not None for p in poses) and any(
-        numbers[p]["sets"][f"row:{r}"].get("crop") for p in poses) for r in rows}
+    row_crops = {r: pick_crop(numbers, f"row:{r}") for r in rows}
+    row_ok = {r: all(numbers[p]["sets"][f"row:{r}"]["triangles"] is not None for p in poses) and row_crops[r] is not None for r in rows}
     line4 = bool(rows) and all(row_ok.values()) and not missing and not stale
     report["lines"] = {"counts_equal": line1, "families_show": line2, "no_hole_below_horizon": line3, "rule_leaves_out_no_seen_batch": rule, "rows_shown": line4}
     report["families_shown_in"] = shown
     report["rows_ok"] = row_ok
+    report["row_crops"] = row_crops
     report["met"] = line1 and line2 and line3 and rule and line4
     return report
 
 
 def pose_numbers(out, package, selected, pose, named, unique):
-    look = json.load(open(out / "look" / pose / "steps.json"))
-    snap = json.load(open(out / "look" / pose / "snapshot.json"))["snapshot"]
-    flat_snap = json.load(open(out / "flat" / pose / "snapshot.json"))["snapshot"]
+    look = read_json(out / "look" / pose / "steps.json")
+    snap = read_json(out / "look" / pose / "snapshot.json")["snapshot"]
+    flat_snap = read_json(out / "flat" / pose / "snapshot.json")["snapshot"]
     steps = {s["name"]: s for s in look["steps"]}
     overhead = steps["drawn_none"]["triangles"]
     page_visible = {lv: sorted(m["key"] for m in snap["meshes"] if m["visible"] and m["level"] == lv) for lv in LEVELS}
@@ -611,9 +646,11 @@ def pose_numbers(out, package, selected, pose, named, unique):
     horizon = below_horizon(snap)
     flat = lum(rgb(out / "flat" / pose / "flat1.png"))
     flat_cover = lum(rgb(out / "flat" / pose / "cover_both.png")) > 64
-    # A dark pixel of the flat frame is a hole when no triangle covers it (a lamp polygon is dark at a distance: the far image takes its light).
+    # A dark pixel of the flat frame is a hole when no front face covers it. A few dark pixels stay (a lamp polygon is dark at a
+    # distance: the far image takes its light), never more than DARK_SHARE of the pixels below the horizon.
     holes = {"below_horizon_px": int(horizon.sum()), "flat1_dark_px": int(((flat < BLACK) & horizon).sum()),
-             "flat1_holes": int(((flat < BLACK) & ~flat_cover & horizon).sum()), "cover_holes": int((~flat_cover & horizon).sum()),
+             "flat1_holes": int(((flat < BLACK) & ~cover_front & horizon).sum()), "cover_holes": int((~flat_cover & horizon).sum()),
+             "front_holes": int((~cover_front & horizon).sum()), "back_only_below_horizon_px": int((cover_both & ~cover_front & horizon).sum()),
              "flat1_min_luminance_below_horizon": round(float(flat[horizon].min()), 1) if horizon.any() else None,
              "back_face_only_px": int((cover_both & ~cover_front).sum()), "flat_exposure_forced": 1, "scene_exposure": snap["exposure"], "flat_scene_state_equal": flat_snap["eye"] == snap["eye"]}
     first = lum(rgb(out / "first" / pose / "lit1.png")) < BLACK
@@ -636,7 +673,7 @@ def pose_numbers(out, package, selected, pose, named, unique):
 
 
 def crop(out, pose, name, frame, changed, box):
-    """The lit frame at exposure 1 around the changed pixels (a 640 px window at most), changed pixels marked red."""
+    """The lit frame at the scene's own exposure (0.02: dark) around the changed pixels (a 640 px window at most), changed pixels marked red."""
     x0, y0, x1, y1 = box
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
     w, h = min(max(x1 - x0, 160), 640), min(max(y1 - y0, 90), 360)
@@ -660,7 +697,8 @@ def show(report):
               f"two identical frames differ in {v['repeat_changed_px']} px")
         h = v["holes"]
         print(f"holes: below horizon {h['below_horizon_px']} px, flat1 dark {h['flat1_dark_px']}, of them with no triangle {h['flat1_holes']} (darkest flat pixel {h['flat1_min_luminance_below_horizon']}), "
-              f"no triangle {h['cover_holes']}, back faces only {h['back_face_only_px']} px")
+              f"no triangle {h['cover_holes']}, no front face {h['front_holes']}, back faces only {h['back_face_only_px']} px "
+              f"(below the horizon {h['back_only_below_horizon_px']})")
         print(f"black share: first-look light {v['black']['first_look_share']}, current light at its own exposure {v['black']['lit_share']}, "
               f"no front face {1 - v['black']['cover_front_share']:.4f}, no face {1 - v['black']['cover_both_share']:.4f}")
         for lv, o in v["rule_oracle"].items():

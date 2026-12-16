@@ -2,11 +2,12 @@
 
 Value levels (user rule): level 1 is a command output that a person can run again. Level 3 is a statement from code with its file and line. Decisions: D1 decided by information, D2 decided with options that were built, D3 assumed (cataloged below).
 
-State: `git HEAD` c09947194d39c418a10af1d1bf8e7bb9d0cb0a52 plus the uncommitted files of `three/scenes/synth_borg/`. The scene files that each run used are in `artifacts/run-N/scene_files.json` (sha256). The two runs differ in one scene file only: `prices.js`, a file of another pane, which no number here reads. Tool files at the time of the runs (sha256, first 12 characters):
-  - `geometry_coverage.py` 54775f825af3
+State: run 1 made its frames at `git HEAD` c09947194d39c418a10af1d1bf8e7bb9d0cb0a52, run 2 at dc39ffb0eda5f4edaa10746cf73bd5aecbefb722 (that commit changes only `project/HANDOVER.md`), both with the uncommitted files of `three/scenes/synth_borg/`. The numbers were made again from those frames (CPU only, `--redo-analysis`) at `git HEAD` 2aa9d17b70bf032a1b57abbaee43da02baa19581, after round 1 (section "After round 1"). The scene files that each run used are in `artifacts/run-N/scene_files.json` (sha256). The two runs differ in one scene file only: `prices.js`, a file of another pane, which no number here reads. Tool files now (sha256, first 12 characters); the frames were made by the same page, probe and select files, and by an earlier `geometry_coverage.py` (54775f825af3, kept in `artifacts/run-N/geometry_coverage.round-1.json`):
+  - `geometry_coverage.py` 527d8a3ae0c3
   - `geometry_coverage_page.mjs` 1807db1e7b00
   - `geometry_coverage_probe.js` 25373342a561
   - `geometry_coverage_select.mjs` 9998f587c4fc
+  - `geometry_coverage_slots.mjs` c0607b0bc82e
 
 Runs of 2026-12-16, pane borg-coverage. Run 1: 422.1 s, `load_1m` 22.6 at the start, 79.9 at the end. Run 2: 365.7 s, `load_1m` 79.9 at the start, 16.2 at the end. No frame time is a result of this item, so `fps_trustworthy` does not matter here. The scene's own exposure is 0.02 in every frame of the look pass (`scene_exposure` in each pose of `geometry_coverage.json`); the frames of the first-look pass use exposure 1 and are named so.
 
@@ -118,16 +119,19 @@ Evidence: level 1, `.families_shown_in` and `.poses.<pose>.sets["family:<name>"]
 
 For each pose the command builds the horizon mask from the camera of the page: a pixel is below the horizon when its ray hits the Planet sphere (centre (0, 0, -16000), radius 16000) before the far plane. The mask is eroded by 2 pixels at its edge. Two frames are tested: the `?flat=1&air=0` frame (a pixel with luminance under 12 is dark) and the coverage frame (every batch flat white; a pixel that is not white has no triangle).
 
-| pose | pixels below the horizon | flat frame: dark pixels with no triangle | darkest flat pixel | pixels with no triangle (coverage frame) | culling changes | repeat changes | back faces only |
-|---|---|---|---|---|---|---|---|
-| street | 582,450 | 0 | 174.0 | 0 | 0 | 0 | 0 |
-| roof | 2,073,600 | 0 | 174.0 | 0 | 0 | 0 | 0 |
-| high | 2,073,600 | 0 | 174.0 | 0 | 0 | 0 | 0 |
-| orbit | 656,748 | 0 | 161.0 | 0 | 0 | 0 | 0 |
+| pose | pixels below the horizon | dark flat pixels | dark flat pixels with no front face | darkest flat pixel | no triangle | no front face | culling changes | repeat changes | back faces only (below the horizon) |
+|---|---|---|---|---|---|---|---|---|---|
+| street | 582,450 | 0 | 0 | 174.0 | 0 | 0 | 0 | 0 | 0 (0) |
+| roof | 2,073,600 | 0 | 0 | 174.0 | 0 | 0 | 0 | 0 | 0 (0) |
+| high | 2,073,600 | 0 | 0 | 174.0 | 0 | 0 | 0 | 0 | 0 (0) |
+| orbit | 656,748 | 0 | 0 | 161.0 | 0 | 0 | 0 | 0 | 0 (0) |
 
-- A dark pixel of the flat frame counts as a hole only when no triangle covers it. In the 4 stored poses no pixel below the horizon is dark at all (the darkest is 161.0 of 255). The darkest flat pixel stays far over the black bar of 12.
+- A dark pixel of the flat frame is a hole when no front face covers it. A few dark pixels are allowed (a lamp polygon is dark at a distance), at most 1 in 10,000 of the pixels below the horizon (start value, D3). In the 4 stored poses no pixel below the horizon is dark at all (the darkest is 161.0 of 255, far over the black bar of 12). The column "no front face" counts the pixels below the horizon that only a back face or no face covers.
 - `?air=0` is in the flat pass because the night sky of the item `atmosphere` is a bright background: with it a hole would show the sky and not black. The coverage frames paint every batch white and set the fog and the sky off for the same reason (the `look` frames keep fog and sky: they show the scene as it is).
-- The 10 aimed poses and the 12 poses of `far-lights` (below) hold the same result.
+- The 10 aimed poses and the 12 poses of `far-lights` (below) have no hole below the horizon either (no triangle 0, no front face 0, in all 22 poses). They do hold back-face-only pixels, all above the horizon:
+  - `aim-3b3f750921-side`: **5,852** pixels that only a back face covers, in the box (119, 0) to (1282, 379), all above the horizon (below the horizon: 0). Cause (level 3, from `review-1.md` finding 2 and `blender/scenes/synth_borg/terraces.py:471-480`, `381-385`): a full upper-city cell has a top deck (2,063 to 2,336 m) and a bottom hull at 1,225 m, with no side walls and with cell-boundary edges skipped. The aimed pose stands at 2,109 m inside that open band and sees back faces of the `Upper` batches. It is a generator fact for the items `approach` and `free-flight` if a camera flies through that band; it is no hole below the horizon and no change in `blender/` is made here.
+  - `extra-lon15-h15000-p90` (pixel 1537, 426) and `extra-lon15-h15000-p55` (pixel 864, 572): **1** back-face-only pixel each, above the horizon.
+  - The one dark flat pixel of the far-lights poses is another pixel, (983, 979) in `extra-lon15-h15000-p55`: a front face covers it (no front face below the horizon: 0), so it is not a hole.
 
 ### What the first look called black (`first-look-round1.md`)
 
@@ -196,26 +200,26 @@ Before the fix (`traces/before-fix/analysis.txt`, the output of the oracle code 
 
 All 16 rows of `FEATURES.md` that name `geometry-coverage` have a selector in the command (`ROWS`), and the command stops when a row has no selector or a selector has no row (the gates test plants both). A row that is a batch of its own is shown by that batch. Two rows are not batches of their own: "Roof compounds and occupied street edges on the roofs" (the code is in `seam.py`, `surface_city.py` and the district blocks, so the carriers are `local/Upper city`, `local/Rim`, `local/District.`) and "Supports: braces, piers and mounts" (`supports.brace` appends polygons to the static batches; the package gives only counts for them, `report.brace`: 20,564 footings, 24 bridges, 85 groups, and no tag for each polygon, so the carriers are all `local/` batches). For these two the numbers belong to the carrier batches (decision D2: the generator does not tag them; a tag in the package would let a later item count them alone).
 
-For each row the table gives the frame with the most changed pixels (the pixels that change when the carriers are hidden), the triangles of the carriers that are drawn in that frame, and the crop of the lit frame around the changed pixels with the changed pixels in red (`artifacts/run-1/crops/`, 640 x 360 at most). The same numbers for every pose are in `.poses.<pose>.sets["row:<name>"]`.
+For each row the table gives one frame: a stored pose first (the one with the most changed pixels, the pixels that change when the carriers are hidden); an aimed pose only when no stored pose shows the row, and then not one where the carriers cover 90 % of the frame (a wall at point-blank range). It gives the triangles of the carriers that are drawn in that frame, and the crop of the lit frame (the scene's own exposure 0.02, so it is dark) around the changed pixels with the changed pixels in red (`artifacts/run-1/crops/`, 640 x 360 at most). The choice is `row_crops` in `geometry_coverage.json` (function `pick_crop`). The numbers for every pose are in `.poses.<pose>.sets["row:<name>"]`.
 
-| row of FEATURES.md | carried by | triangles drawn | changed pixels | frame | crop |
+| row of FEATURES.md | carried by | frame | triangles of the carriers drawn there | changed pixels | crop |
 |---|---|---|---|---|---|
-| Ground shell of the whole Planet, poles included | ground/ | 196,608 | 39,054 | aim-e661aba2cb-side | `crops/aim-e661aba2cb-side/row-ground-shell-of-the-whole-planet-poles-included.png` |
-| Planet blocks on the six faces, from one settlement history | planet/Globe. | 596,548 | 145,279 | orbit | `crops/orbit/row-planet-blocks-on-the-six-faces-from-one-settlement-histo.png` |
-| Terraces and the upper city on older walls | planet/Terraces., planet/Upper. | 979,290 | 853,673 | aim-3b3f750921-side | `crops/aim-3b3f750921-side/row-terraces-and-the-upper-city-on-older-walls.png` |
-| Arterial motorway beds with their lamps | planet/Motorway. | 242,932 | 1,348 | aim-3b3f750921-down | `crops/aim-3b3f750921-down/row-arterial-motorway-beds-with-their-lamps.png` |
-| Landing avenues between the local wards and the outer terraces | planet/Landings. | 72,804 | 11,034 | aim-e661aba2cb-down | `crops/aim-e661aba2cb-down/row-landing-avenues-between-the-local-wards-and-the-outer-te.png` |
-| Rim: the seam between the local city and the sphere | local/Rim | 771,224 | 568 | orbit | `crops/orbit/row-rim-the-seam-between-the-local-city-and-the-sphere.png` |
-| Fine patches near the camera: parcels, arcades and canyon banks | fine/ | 245,004 | 127,757 | aim-3b3f750921-side | `crops/aim-3b3f750921-side/row-fine-patches-near-the-camera-parcels-arcades-and-canyon-.png` |
-| Coarse patches: five-quad proxies of the parcels | coarse/ | 1,680,130 | 283,411 | orbit | `crops/orbit/row-coarse-patches-five-quad-proxies-of-the-parcels.png` |
-| Local districts around Night Exchange on the bent street plan | local/District., local/Street | 577,144 | 208,868 | aim-8d5ecef2cc-side | `crops/aim-8d5ecef2cc-side/row-local-districts-around-night-exchange-on-the-bent-street.png` |
-| Covered streets: avenues, platforms, tunnels with ribs and pillars, the old quarter | local/Access, local/Platforms, local/Vaults, local/Freight loop, local/Arcade | 968,564 | 769,292 | street | `crops/street/row-covered-streets-avenues-platforms-tunnels-with-ribs-and-.png` |
-| Upper city surface: wards, crossings, forums, banks and civic halls on older roofs | local/Upper city, local/Roof streets | 3,756,028 | 2,002,852 | aim-94b6e1aa69-side | `crops/aim-94b6e1aa69-side/row-upper-city-surface-wards-crossings-forums-banks-and-civi.png` |
-| Roof compounds and occupied street edges on the roofs | local/Upper city, local/Rim, local/District. | 3,530,116 | 2,008,408 | aim-94b6e1aa69-side | `crops/aim-94b6e1aa69-side/row-roof-compounds-and-occupied-street-edges-on-the-roofs.png` |
-| High city: inhabited towers several kilometres high, with crossings | local/High city | 174,456 | 167,926 | high | `crops/high/row-high-city-inhabited-towers-several-kilometres-high-with-.png` |
-| Night Exchange: drum, decks, canopy, platform and liftways | local/Exchange | 129,448 | 140,035 | aim-402383606f-side | `crops/aim-402383606f-side/row-night-exchange-drum-decks-canopy-platform-and-liftways.png` |
-| Promenade: the walk from the platform to the lifts and the market | local/Promenade | 11,016 | 22,433 | aim-8d5ecef2cc-side | `crops/aim-8d5ecef2cc-side/row-promenade-the-walk-from-the-platform-to-the-lifts-and-th.png` |
-| Supports: braces, piers and mounts, so that every fixed part reaches the ground | local/ | 6,387,880 | 2,000,892 | aim-94b6e1aa69-side | `crops/aim-94b6e1aa69-side/row-supports-braces-piers-and-mounts-so-that-every-fixed-par.png` |
+| Ground shell of the whole Planet, poles included | ground/ | orbit | 196,608 | 662 | `crops/orbit/row-ground-shell-of-the-whole-planet-poles-included.png` |
+| Planet blocks on the six faces, from one settlement history | planet/Globe. | orbit | 596,548 | 145,279 | `crops/orbit/row-planet-blocks-on-the-six-faces-from-one-settlement-histo.png` |
+| Terraces and the upper city on older walls | planet/Terraces., planet/Upper. | orbit | 1,962,296 | 186,121 | `crops/orbit/row-terraces-and-the-upper-city-on-older-walls.png` |
+| Arterial motorway beds with their lamps | planet/Motorway. | aim-3b3f750921-down | 242,932 | 1,348 | `crops/aim-3b3f750921-down/row-arterial-motorway-beds-with-their-lamps.png` |
+| Landing avenues between the local wards and the outer terraces | planet/Landings. | aim-e661aba2cb-down | 72,804 | 11,034 | `crops/aim-e661aba2cb-down/row-landing-avenues-between-the-local-wards-and-the-outer-te.png` |
+| Rim: the seam between the local city and the sphere | local/Rim | orbit | 771,224 | 568 | `crops/orbit/row-rim-the-seam-between-the-local-city-and-the-sphere.png` |
+| Fine patches near the camera: parcels, arcades and canyon banks | fine/ | aim-3b3f750921-side | 245,004 | 127,757 | `crops/aim-3b3f750921-side/row-fine-patches-near-the-camera-parcels-arcades-and-canyon-.png` |
+| Coarse patches: five-quad proxies of the parcels | coarse/ | orbit | 1,680,130 | 283,411 | `crops/orbit/row-coarse-patches-five-quad-proxies-of-the-parcels.png` |
+| Local districts around Night Exchange on the bent street plan | local/District., local/Street | street | 577,144 | 11,174 | `crops/street/row-local-districts-around-night-exchange-on-the-bent-street.png` |
+| Covered streets: avenues, platforms, tunnels with ribs and pillars, the old quarter | local/Access, local/Platforms, local/Vaults, local/Freight loop, local/Arcade | street | 968,564 | 769,292 | `crops/street/row-covered-streets-avenues-platforms-tunnels-with-ribs-and-.png` |
+| Upper city surface: wards, crossings, forums, banks and civic halls on older roofs | local/Upper city, local/Roof streets | roof | 3,756,028 | 1,264,939 | `crops/roof/row-upper-city-surface-wards-crossings-forums-banks-and-civi.png` |
+| Roof compounds and occupied street edges on the roofs | local/Upper city, local/Rim, local/District. | high | 3,530,116 | 1,046,288 | `crops/high/row-roof-compounds-and-occupied-street-edges-on-the-roofs.png` |
+| High city: inhabited towers several kilometres high, with crossings | local/High city | high | 174,456 | 167,926 | `crops/high/row-high-city-inhabited-towers-several-kilometres-high-with-.png` |
+| Night Exchange: drum, decks, canopy, platform and liftways | local/Exchange | aim-402383606f-side | 129,448 | 140,035 | `crops/aim-402383606f-side/row-night-exchange-drum-decks-canopy-platform-and-liftways.png` |
+| Promenade: the walk from the platform to the lifts and the market | local/Promenade | aim-8d5ecef2cc-side | 11,016 | 22,433 | `crops/aim-8d5ecef2cc-side/row-promenade-the-walk-from-the-platform-to-the-lifts-and-th.png` |
+| Supports: braces, piers and mounts, so that every fixed part reaches the ground | local/ | street | 6,387,880 | 1,545,010 | `crops/street/row-supports-braces-piers-and-mounts-so-that-every-fixed-par.png` |
 
 Evidence: level 1.
 
@@ -224,7 +228,7 @@ Evidence: level 1.
 The lead asked (mail 211) if the check can say that emitting faces are missing where `far-lights` measured 3 to 6 times less window light than the far image (12 poses on the trunk at lon -15 and -35). The command ran on those 12 poses (`proof/far-fit-poses.json`, copied from `far-lights/artifacts/view-fit-1/view_fit.json`; `artifacts/far-fit/`, `traces/far-fit.txt`; the frames of that run were made by the tool of this proof; the first analysis counted one dark flat pixel as a hole, then the criterion became "dark and no triangle", and the analysis was run again on the same frames with `--redo-analysis`).
 
 - At all 12 poses the three counts are equal and the batch keys are the same. The rule leaves out 0 batches that the camera sees (summed over the 12 poses: 2820 planet batches and 2263 coarse batches seen). Frustum culling changes 0 pixels. 0 pixels below the horizon have no triangle. At most 1 pixel of a frame is covered by a back face only.
-- One flat-frame pixel at one pose is dark (1 in all poses); a triangle covers it. It is probably a lamp polygon: at that height the far image takes the light of lamp polygons (`look.js`, `lamp.colorNode` times `1 - w`), so a lamp polygon is black there (level 3). It is not a hole: the coverage frame has a triangle at that pixel.
+- One flat-frame pixel at one pose is dark (1 in all poses); a front face covers it (no front face below the horizon: 0 in all 12 poses). It is probably a lamp polygon: at that height the far image takes the light of lamp polygons (`look.js`, `lamp.colorNode` times `1 - w`), so a lamp polygon is black there (level 3). It is not a hole. Two poses hold 1 back-face-only pixel each, above the horizon (line 3).
 - So no emitting face is missing or culled at those 12 places. The gap between the drawn geometry light and the far image is not a coverage fault of this item (level 1 for the counts; the statement about lamp polygons is level 3, from `look.js`).
 
 ## Lines in files of other owners (wave rule)
@@ -236,7 +240,16 @@ The lead asked (mail 211) if the check can say that emitting faces are missing w
 
 ## Gates
 
-`traces/gates.txt` (`tests/geometry_coverage_gates_test.py`, no GPU): the passing run is met, and each of 9 planted faults breaks its line: a level that draws one triangle less, a page that shows another batch, a family without changed pixels, a hole in the flat frame, a hole in the coverage frame, culling that hides pixels, a black area without verdict, a batch that the camera sees and the rule leaves out, a row without a crop. A row without selector and a selector without row break line 4. Level 1.
+`traces/gates-round-1.txt` (`tests/geometry_coverage_gates_test.py`, no GPU, 4 tests). The passing run is met. Each of 11 planted numbers breaks its line: a level that draws one triangle less, a page that shows another batch, a family without changed pixels, a hole in the flat frame, a pixel below the horizon with no front face, an all-black flat frame (dark pixels equal to the pixels below the horizon), a hole in the coverage frame, culling that hides pixels, a black area without verdict, a batch that the camera sees and the rule leaves out, a row without a crop. A row without selector and a selector without row break line 4. Three planted frames go through `pose_numbers` (pose `roof`, frames of run 1, the planted copy of one PNG at a time) and the verdict; the output of the test prints the numbers:
+
+| frames | dark flat pixels | no front face | no triangle | back faces only below the horizon | line 3 |
+|---|---|---|---|---|---|
+| clean | 0 of 2,073,600 | 0 | 0 | 0 | met |
+| all-black `flat1.png` | 2,073,600 | 0 | 0 | 0 | **broken** (dark share 1.0 over 0.0001) |
+| 25 x 25 block of `cover_front.png` and `flat1.png` black (a hole that only a back face covers) | 625 | 625 | 0 | 625 | **broken** |
+| 25 x 25 block of `cover_both.png` black (no triangle) | 0 | 0 | 625 | 0 | **broken** |
+
+Level 1.
 
 ## Decisions, assumptions
 
@@ -247,9 +260,23 @@ The lead asked (mail 211) if the check can say that emitting faces are missing w
 
 ## Warnings
 
-- The unit tests of the scene (`traces/unit.txt`, 50 tests): 46 pass, 4 fail. The 4 are in `shaping` for the new control rows `/vj/stars`, `/vj/fog` and `/vj/haze` (item `atmosphere`, rows in `osc/contract.json`, no mapping in `shaping.js` yet). They are not caused by this item. The streaming test and the new reach test pass.
+- The unit tests of the scene (`traces/unit.txt` of round 0 and `traces/unit-round-1.txt`, 50 tests): 46 pass, 4 fail. The 4 are in `shaping` for the new control rows `/vj/stars`, `/vj/fog` and `/vj/haze` (item `atmosphere`, rows in `osc/contract.json`, no mapping in `shaping.js` yet). They are not caused by this item. The streaming test and the new reach test pass.
 - Frames of the look pass have the scene's own exposure 0.02. A frame made at another exposure gives other changed-pixel numbers for families (line 2); the counts, the holes and the oracle do not depend on it.
 - The JavaScript heap numbers are one sample each.
 - The aimed poses are chosen by a rule (nearest batch to Night Exchange; a fine patch beyond 6.5 km). They are not stored poses of the show.
-- `tools/geometry_coverage.py` leaves some files open until exit (a hygiene point of the kind that the kit-scene review named).
 - The GPU lock has no queue. The runs waited for it for a long time (the lead ordered turns, mail 225); the page passes themselves take about 4 minutes of each run, the rest of the seconds above is the analysis on the CPU.
+
+## After round 1
+
+`review-1.md` accepted the item and named four findings in my files. Each cause is removed. No new GPU job ran (the lead's order, mail 255): the frames of the two runs are the same files, and the numbers were made again from them with `--redo-analysis` (`traces/run-1-redo.txt`, `traces/run-2-redo.txt`, `traces/far-fit-redo.txt`, `traces/slots-420-redo.txt`; exit 0, all lines met).
+
+1. **The gate could not fail on a black flat frame or a one-sided back-face hole.** Cause: `flat1_holes` counted dark flat pixels that `cover_both.png` (both faces) did not cover, so it was never over `cover_holes`. Now `flat1_holes` counts dark flat pixels that `cover_front.png` does not cover; two fields are new (`front_holes`: pixels below the horizon with no front face; `back_only_below_horizon_px`); `verdicts()` calls `flat_frames_ok`, which fails on any hole of these kinds and on more dark flat pixels than 1 in 10,000 of the pixels below the horizon (`DARK_SHARE`; the stored poses have 0, the worst far-lights pose has 1 in 356,092). Evidence: the planted frames in "Gates" above (level 1, `traces/gates-round-1.txt`).
+2. **Line 3 left out the back-face-only pixels.** Now named in line 3: 5,852 pixels at `aim-3b3f750921-side` and 1 pixel at each of two far-lights poses, all above the horizon.
+3. **Three row crops showed a blank wall, the crop docstring was stale.** `pick_crop` takes a stored pose first and drops an aimed pose where the carriers cover 90 % of the frame. The rows "Upper city surface", "Roof compounds" and "Supports" now take the stored poses roof, high and street. The docstring of `crop()` names the scene's own exposure. The motorway crop stays dim (1,348 changed pixels at exposure 0.02): it is the only pose that shows that row.
+4. **State and test hygiene.** The State line names both `git HEAD` values. `tests/kit_scene.test.mjs` passes `coarseSlots: 596` to the stream and asserts at most 596 coarse patches (the review named line 121; the line is 165 in the file now). Every `open()` of the tool is a `with` block now (`read_json`, `write_json`).
+
+Evidence that nothing else moved:
+
+- The numbers of round 1 are the same after the new analysis, except the hole fields that the change defines or adds: `cmp` of `.poses` (without `memory`, `eye` and the four hole fields) of `geometry_coverage.round-1.json` and `geometry_coverage.json`, equal for run 1 and run 2.
+- Run 1 and run 2 give the same numbers again: sha256 `51cf970725bb` for both (`traces/run-compare-round-1.txt`, the command of "Output of two runs", with `.frames_made_with` removed too).
+- The unit tests: 50 tests, 46 pass, 4 fail, the same 4 (`/vj/stars`, `/vj/fog`, `/vj/haze`, item `atmosphere`).

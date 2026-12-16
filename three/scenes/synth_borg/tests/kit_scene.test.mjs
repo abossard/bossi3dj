@@ -163,7 +163,7 @@ function run(pose, { lag = 2, ticks = 4000 } = {}) {
     upload(level, k, patch) { uploads.push({ level, k, patch }); },
     show() {},
   };
-  const s = createStream(manifest.patches, { radius: RADIUS, centre: CENTRE, coarseSlots: 420 }, hooks);
+  const s = createStream(manifest.patches, { radius: RADIUS, centre: CENTRE, coarseSlots: 596 }, hooks);
   const eye = poseFrame(pose, newFrame()).eye;
   let tick = 0, maxPerTick = 0;
   for (; tick < ticks; tick++) {
@@ -187,7 +187,7 @@ test("streaming: each pose completes, with at most one upload per frame, 16 fine
       assert.ok(maxPerTick <= 1);
       const fine = s.want[1].reduce((a, b) => a + b, 0), coarse = s.want[0].reduce((a, b) => a + b, 0);
       assert.ok(fine <= FINE_SLOTS);
-      assert.ok(coarse <= 420);
+      assert.ok(coarse <= 596);
       for (let i = 0; i < s.want[1].length; i++) if (s.want[1][i]) assert.equal(s.state[1][i], READY);
       // The rule of neighbourhood.py:121: a fine form when a coarse box is within FINE_REACH of the eye.
       const eye = poseFrame(pose, newFrame()).eye;
@@ -197,6 +197,7 @@ test("streaming: each pose completes, with at most one upload per frame, 16 fine
         for (let k = 0; k < 3; k++) g2 += Math.max(0, origin[k] + b.lo[k] - eye[k], eye[k] - origin[k] - b.hi[k]) ** 2;
         near = Math.min(near, Math.sqrt(g2));
       }
+      if (pose.name === "orbit") assert.equal(fine, 0);
       assert.equal(fine > 0, near < FINE_REACH, `fine ${fine}, nearest coarse box ${near.toFixed(0)} m`);
       // The reach rule of neighbourhood.py:104-139: a coarse form is wanted while its patch is over the horizon by its reach.
       const radius = Math.hypot(...[0, 1, 2].map((a) => eye[a] - CENTRE[a])), over = Math.acos(Math.min(1, RADIUS / radius));
@@ -208,7 +209,6 @@ test("streaming: each pose completes, with at most one upload per frame, 16 fine
         assert.ok(reach <= WIDE, `patch ${i}: reach ${reach} over WIDE`);
         assert.equal(s.want[0][i], angle <= over + reach ? 1 : 0, `patch ${i}: angle ${angle.toFixed(3)}, horizon ${over.toFixed(3)}, reach ${reach.toFixed(3)}`);
       });
-      if (pose.name === "orbit") assert.equal(fine, 0);
     });
   }
 });
