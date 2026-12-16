@@ -208,7 +208,7 @@ Faults of the judge in both rating rounds, by owner:
 | high | 12.37 / 12.43 | 14.49 / 14.968 | 10.8-9.4; 6.1-7.1 | 12.379 / 12.452; 14.488 / 14.6 | 23.7-19.4; 18.3-16.2 |
 | orbit | 18.893 / 19.256 | 21.481 / 21.927 | 9-9; 7.6-7.5 | 18.978 / 19.37; 21.569 / 22.2 | 20.5-18.8; 16.5-16.4 |
 
-`fps_trustworthy` is false in every measure. The far lights add 1.9 to 2.6 ms (median). Since run 6 every time is about 2 x the time of run 5 (street off: 5.14 ms in run 5, 10.3 ms in runs 7, 8 and 9), with far off as well as on and with p95 near the median. This item did not change between run 5 and run 6. Cause not measured.
+`fps_trustworthy` is true in 6 of 8 measures of run 9 (false: far off at roof and high) and in 0 of 8 of run 10. The far lights add 1.9 to 2.6 ms (median). Since run 6 every time is about 2 x the time of run 5 (street off: 5.14 ms in run 5, 10.3 ms in runs 7, 8 and 9), with far off as well as on and with p95 near the median. This item did not change between run 5 and run 6. Cause not measured.
 
 ## Line 6: FEATURES rows
 
@@ -248,7 +248,7 @@ A fit of g from rendered frames (lead, mail 209: allowed, then not used): `tools
 - **Street glow is small.** It adds more than 0.01 at 155 pixels of the street frame, largest 0.052 against a frame median of 1.76. The street field is 0 in a frozen scene; with traffic events the factor (0.52 + street) grows.
 - **Flux gap between the far image and the drawn geometry (for `approach` and `geometry-coverage`).** At the switch the geometry gives 0.35 to 0.49 of the far light after g, 0.06 to 0.08 before g. Cause not measured. My reading: faces hide other faces, or faces are culled.
 - **Lattice in the far image (for `city-package`, `approach` stage 2).** Autocorrelation 0.40 at 245 m (`traces/lattice-1.json`): each polygon puts its flux at its centre.
-- **GPU time:** no budget for this part; `fps_trustworthy` false; all times about 2 x those of run 5 since run 6 (Line 5).
+- **GPU time:** no budget for this part; `fps_trustworthy` true in 6 of 8 measures of run 9, 0 of 8 of run 10; all times about 2 x those of run 5 since run 6 (Line 5).
 
 ## Changes of this item in the scene
 
@@ -258,3 +258,11 @@ A fit of g from rendered frames (lead, mail 209: allowed, then not used): `tools
 - `scene.js` (owner `borg-air`), 3 hook lines (lead, mails 136 and 278): line 21 `import { loadFar, updateFar } from "./far.js";`, line 138 `await loadFar(base);`, line 260 `updateFar(frame.eye, f.c);`.
 - `shaping.js` (no owner), one line (lead, mail 140): line 25 `s.exposure = 0.02 * 2 ** ((c.intensity - 0.5) * 3);`.
 - Tools: `tools/far_lights.py` (the one command), `far_lights_page.mjs` (frames, Planet directions, linear radiance; probe ceiling 4 400 m), `far_lights_switch.py`, `far_lights_negative.py` (negative controls), `far_lights_parts.py` (correlation by look part), `far_lights_view.py`, `far_lights_view_fit.py` (not used in the scene), `far_lights_lattice.py`, `far_lights_crops.py`, `far_lights_glow.py` (a test).
+
+## After round 2
+
+Review: [review-2.md](review-2.md), ACCEPTED. The three small findings, fixed in files of this item (no GPU job; numbers on the frames of run 9):
+
+1. `PROOF.md` Line 5 and Warnings said `fps_trustworthy` was false in every measure. Run 9: true in 6 of 8 measures (false: far off at roof and high); run 10: 0 of 8 (`far_lights.json` `gpu`). Corrected.
+2. `tools/far_lights_page.mjs:12-13`: the docstring said 3 km; the probe ceiling is 4.4 km (line 109). Corrected.
+3. `control_far_off` compared `orbit-far0.png` with itself, which gives 0 spots for any image. Now (`tools/far_lights.py` `spots`, `numbers`, `gates`): the far-off frame is counted with the spot rules without the far-off ratio (code 48 or more, 2 x the median of the 31 x 31 neighbourhood), beside the frame with far on under the same rules; the line is met when the far-off frame holds fewer spots than the bar (200). Run 9 frames: far off 10 spots, far on 1 329 spots under the same rules. The review's negative control 7 is now a case of `tools/far_lights_negative.py` (`orbit_far0_eq_orbit`: `orbit-far0.png` replaced by `orbit.png`): `traces/negative-3.json`: the clean copy of run 9 exits 0; `orbit_far0_eq_orbit` exits 1 with `control_far_off` not met (1 329 spots) and `spots_19km` not met (0); `swapped_switch_19k` and `zero_glow_district` exit 1 on their own lines as before.

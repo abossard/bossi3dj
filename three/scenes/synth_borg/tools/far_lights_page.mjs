@@ -9,7 +9,7 @@
 //   pose <cam> in the page; the shot waits until the eye is there, the streaming is complete and 20 more frames ran.
 // - exposure (still pages only): the kit post exposure for this shot (a live page sets it from the controls).
 // - probe: after the frame, the Planet direction of each pixel (far.js `direction`) in a float render target,
-//   written as DIR/<name>.dir.f32 (H x W x 4: 0.5 + 0.5 x (x, y, z), 1 for a hit; 0 where no geometry within 3 km
+//   written as DIR/<name>.dir.f32 (H x W x 4: 0.5 + 0.5 x (x, y, z), 1 for a hit; 0 where no geometry within 4.4 km
 //   of the Planet surface). Fog and sky (air.js) are off for the readout. The server
 //   sends no-store, so the page reads no cached file.
 // - linear: after the frame, the linear radiance of each pixel before exposure and tone mapping (the scene drawn once

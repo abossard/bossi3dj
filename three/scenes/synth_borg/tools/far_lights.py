@@ -332,16 +332,17 @@ def a_line(img, bins):
     return out
 
 
-def spots(png, png_off):
+def spots(png, png_off=None):
     """Separate light spots: 8-connected groups of pixels of at least SPOT_FLOOR, at least SPOT_RATIO times the median
-    of their 31 x 31 neighbourhood, and at least SPOT_RATIO times the same pixel of the frame with ?far=0 (code
-    values). A frame and itself give 0: a moonlit glint is no spot."""
+    of their 31 x 31 neighbourhood, and (with png_off) at least SPOT_RATIO times the same pixel of the frame with
+    ?far=0 (code values): a moonlit glint is no spot. Without png_off: the first two rules only (the control)."""
     from PIL import ImageFilter
     _, code = frame_linear(png)
     grey = Image.fromarray(np.clip(np.rint(code), 0, 255).astype(np.uint8))
     background = np.asarray(grey.filter(ImageFilter.MedianFilter(31)), np.float64)
-    _, off = frame_linear(png_off)
-    lit = (code >= SPOT_FLOOR) & (code >= SPOT_RATIO * np.maximum(background, 1)) & (code >= SPOT_RATIO * np.maximum(off, 1))
+    lit = (code >= SPOT_FLOOR) & (code >= SPOT_RATIO * np.maximum(background, 1))
+    if png_off is not None:
+        lit &= code >= SPOT_RATIO * np.maximum(frame_linear(png_off)[1], 1)
     return {"spots": groups(lit), "spot_pixels": int(lit.sum())}
 
 
@@ -453,7 +454,11 @@ def numbers(out):
     result["night"] = night_pairs(frames)
     result["features"] = feature_pairs(frames)
     result["spots"] = {"orbit": spots(frames / "orbit.png", frames / "orbit-far0.png"),
-                       "control_far_off": spots(frames / "orbit-far0.png", frames / "orbit-far0.png")}
+                       # Control (review-2 finding 3): the frame with ?far=0 under the rules without the far-off
+                       # ratio, beside the frame with far on under the same rules; the far-off frame must stay
+                       # under the spot bar.
+                       "control_far_off": spots(frames / "orbit-far0.png"),
+                       "control_far_on": spots(frames / "orbit.png")}
     # The lines hold from 30 km down to the first fine patch in view (lead, TODO.md far-lights, 01:52); the numbers of
     # all 30 heights stay in the file, and the step at the fine switch is a warning for approach.
     # The lines are read on the linear light (lead, 04:05 (a)); the tone-mapped numbers are the second table. The
@@ -518,12 +523,13 @@ def gates(result):
     n = result["night"]
     night_ok = all(v["query_difference"] == ["night=0", "night=1"] for v in n.values()) and n["orbit"]["pixels_over_4"] > 0
     control = result["spots"]["control_far_off"]["spots"]
+    control_on = result["spots"]["control_far_on"]["spots"]
     return {
         "switch": {"ratio_before_g_after_g": [[r["height"], r["ratio_all_before_g"], r["ratio_all"]] for r in sw], "met": switch_ok},
         "features": {"district_linear_share": district, "glow_pixels_added_over_0.01": glow,
                      "met": all(v is not None and v > 0 for v in district.values()) and all(v is not None and v > 0 for v in glow.values())},
         "night": {"orbit_pixels_over_4": n["orbit"]["pixels_over_4"], "met": night_ok},
-        "control_far_off": {"spots": control, "met": control == 0},
+        "control_far_off": {"spots_far_off": control, "spots_far_on_same_rules": control_on, "met": control < BAR_SPOTS},
     }
 
 

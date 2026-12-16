@@ -5,7 +5,8 @@
 RUN is a run of tools/far_lights.py (frames/ and measure/). For each case, OUT/<case> gets hard links of the frames
 and measures of RUN; a faulted file is a new copy, so RUN does not change. Then far_lights.py runs with --skip-frames
 --skip-measure. Cases: `clean` (no fault, exits as RUN), `swapped_switch_19k` (geometry and far frames of the switch at
-19 km swapped), `zero_glow_district` (base-street is the glow-off frame, base-roof is the district-off frame). Every
+19 km swapped), `zero_glow_district` (base-street is the glow-off frame, base-roof is the district-off frame),
+`orbit_far0_eq_orbit` (the far-off control frame is the frame with far on: review-2 negative control 7). Every
 faulted case must exit 1. Prints the exit code of each case and exits 1 if one is wrong.
 """
 import json
@@ -21,6 +22,7 @@ CASES = {
     "swapped_switch_19k": {"w0-h19000.lin.f32": "w1-h19000.lin.f32", "w1-h19000.lin.f32": "w0-h19000.lin.f32"},
     "zero_glow_district": {"base-street.lin.f32": "glow0-street.lin.f32", "base-street.png": "glow0-street.png",
                            "base-roof.lin.f32": "district0-roof.lin.f32", "base-roof.png": "district0-roof.png"},
+    "orbit_far0_eq_orbit": {"orbit-far0.png": "orbit.png"},
 }
 
 
