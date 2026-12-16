@@ -16,6 +16,7 @@ import { POSES, CENTRE, RADIUS, depthRange, heightOf, newFrame, offsetOf, poseFr
 import { createStream, FINE_SLOTS } from "./stream.js";
 import { newShape, shape } from "./shaping.js";
 import { FINISH_MAPS, createLook, look, moonOf } from "./look.js";
+import { loadFar, updateFar } from "./far.js";
 
 export const PACKAGE_PORT = 19280;
 const COARSE_SLOTS = 596;                 // the coarse batches of the package: 423 patches are wanted at 50 km, 464 at 180 km
@@ -130,6 +131,7 @@ export default {
     const loaded = performance.now();
     const maps = Object.fromEntries(await Promise.all(FINISH_MAPS.map(async (name) => [name, await pool.ask({ type: "map", name })])));
     const { materials: pair, textures } = createLook(table, materials, maps, Number(query.get("flat") ?? 0));
+    await loadFar(base);
 
     // Start set: ground, planet and local batches.
     const stats = { batches: 0, corners: 0, gpuBytes: textures.reduce((n, t) => n + t.image.data.byteLength * 4 / 3, 0), formMs: 0, fetchMs: 0 };
@@ -247,6 +249,7 @@ export default {
     const pose = POSES[s.pose];
     const sway = s.sway * this._sway;
     poseFrame(pose, frame, sway, sway * 0.25);
+    updateFar(frame.eye, f.c);
     right.fromArray(frame.right); up.fromArray(frame.up); back.fromArray(frame.back);
     basis.makeBasis(right, up, back);
     camera.quaternion.setFromRotationMatrix(basis);

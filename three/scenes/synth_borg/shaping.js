@@ -22,7 +22,7 @@ export function shape(s, f, poseCount) {
     s[name] *= Math.exp(-dt / DECAY[i]);
     if (f.hits[name] > 0) s[name] = Math.max(s[name], f.peak[name] || 1);
   }
-  s.exposure = 2 ** ((c.intensity - 0.5) * 3);
+  s.exposure = 0.02 * 2 ** ((c.intensity - 0.5) * 3);
   const glow = c.city_glow ?? 0.46;
   const flash = c.strobe > 0 && Math.floor(f.t * STROBE_HZ * 2) % 2 === 0 ? c.strobe * 2 : 0;
   s.emission = (0.25 + 1.5 * c.level) * (0.2 + 1.6 * glow)

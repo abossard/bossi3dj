@@ -157,10 +157,10 @@ The batches of the package (`city-package/proof/PACKAGE.md`, section 3). The sce
 | Shadows of fixtures, with contact shadows under vehicles and people | `build.py:190-192`, `lighting.py:46-50` (the `shadow` flag of a fixture) | none: moon only. First look: "missing contact shadows" was a fault of the old scene too | `lighting` |
 | Reflections of lamps, door and people in wet surfaces | `plan:3` `build.py:193-198` | none: no reflection pass in the scene | `lighting` |
 | Bloom of bright lamps | `module:build` `build.py:156-170` | none: `kit-scene/proof/HANDOVER.md` ("bloom is off on purpose") | `lighting` |
-| Far lights from orbit, from the real lamp and window polygons | `light:orbital` `module:beacons` `module:atlas` `plan:9` `beacons.py:50-102`, `materials.py:455-463` | none: in the package. First look: "no point lights at all" at orbit | `far-lights` |
-| District light: far light on roofs and walls of each district | `map:relief` `materials.py:236-259`, `materials.py:31-37` | none: shell graph | `far-lights` |
-| Street glow from a distance, broken into lamps, pools and dark gaps | `map:guide` `atlas.py:301`, `materials.py:591-608` | none: shell graph | `far-lights` |
-| Night blocks: courtyards, roof lights and service roads for a far viewer | `map:night_blocks` `substrate.py:70` (no material of the old city reads it: `PACKAGE.md` section 8) | none: in the package, no reader | `far-lights` |
+| Far lights from orbit, from the real lamp and window polygons | `light:orbital` `module:beacons` `module:atlas` `plan:9` `beacons.py:50-102`, `materials.py:455-463` | done: in the scene (`far-lights/proof/review-2.md`, level 1) | `far-lights` |
+| District light: far light on roofs and walls of each district | `map:relief` `materials.py:236-259`, `materials.py:31-37` | done: in the scene (`far-lights/proof/review-2.md`, level 1) | `far-lights` |
+| Street glow from a distance, broken into lamps, pools and dark gaps | `map:guide` `atlas.py:301`, `materials.py:591-608` | done: in the scene (`far-lights/proof/review-2.md`, level 1) | `far-lights` |
+| Night blocks: courtyards, roof lights and service roads for a far viewer | `map:night_blocks` `substrate.py:70` (no material of the old city reads it: `PACKAGE.md` section 8) | done: in the scene (`far-lights/proof/review-2.md`, level 1) | `far-lights` |
 
 ## Air and weather
 
