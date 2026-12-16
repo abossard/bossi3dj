@@ -32,7 +32,7 @@ Items with no "After" line can run in parallel. The "After" lines give the order
 
 1. Measures and tools, with no wait: `frame-budget`, `judge-calibration`.
 2. The base: `kit-scene`, then `geometry-coverage`, `planet-scale`, `package-serving`, `effect-prices`, `anti-aliasing`.
-3. What the Approach needs: `geometry-coverage`, `far-lights`, `atmosphere`. Then `approach`.
+3. What the Approach needs: `geometry-coverage`, `far-lights`, `atmosphere`, `orbit-architecture`. Then `approach`.
 4. The city at roof and street height: `materials`, `lighting`, `director`, `moving-parts`, then `rain`, `steam`, `live-controls`.
 5. `views`, then `look-review`, `free-flight`, `scene-page`.
 6. `delivery`, `show-package`.
@@ -62,6 +62,7 @@ The surfaces of the city as TSL graphs: relief, rooms behind the windows, wet pa
 - Done when: with the wet coat at 0, at the default and at 1 in one street view, pools gather in the ruts and at the kerb and not on the crown of the road, by a pixel number at 3 low and 3 high places.
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `kit-scene`, `judge-calibration`.
+- Done when (added by the lead on 2026-12-16 from `look-round3.md`): at roof, high and street height the judge, with the frozen rubric `rubric-first-look.md`, finds lit windows on the buildings and no large flat brown face. Look round 3 found neither lit windows nor texture at these heights.
 - Added by the lead on 2026-12-15. `material-trial` went out with Blender, and the scene code has no relief, no rooms, no shadow and no haze yet (`first-look-round1.md`). The user's word: "it lacks realistic lighting, bump maps, inside mapping and all that ... Hyperrealism is the goal". The lighting parts are in `effect-prices`.
 
 ### moving-parts
@@ -123,6 +124,17 @@ One continuous Approach from orbit to Night Exchange and back.
 - Done when: the statistics of each height band are in the proof, beside the reference statistics of item `references`.
 - After: `planet-scale`, `effect-prices`, `references`, `judge-calibration`.
 - After (added by the plan on 2026-12-15, for the features that the Approach needs): `geometry-coverage` (no hole on the path), `far-lights` (the city light from orbit), `atmosphere` (one air from orbit to street, the limb, the bodies).
+- After (added by the lead on 2026-12-16): `orbit-architecture`. A new package changes what the Approach tunes.
+
+### orbit-architecture
+The city seen from orbit and from high flight reads as Coruscant. The user's word of 2026-12-16, on the frames of `look-round3.md`: "The planet size orbit reveals that the city architecture is not aligned with the Coruscant style yet". The judge saw the same: a regular pattern of specks, no readable streets (orbit, 3 of 5), and warped brown shapes with no lights at high flight (1 of 5).
+- Done when: the proof names how the orbit and high flight frames differ from the targets `mood-09` and `film-18` (`moodboard/direction-2.md`, row orbit) and the high flight targets, by numbers from frames of the scene and from statistics of the targets: share of lit area, scale and layout of the large blocks, lines of traffic light, share of dark area, colour. The pictures stay on this machine; the judge sees only frames of the scene and statistics.
+- Done when: the cause is fixed in the generators of the planet batches and of the far image, never for one view (`PLAN.md`), and a new package is built with no Blender. Two builds give the same file hashes.
+- Done when: frames at the stored orbit and high poses and at 3 more poses chosen by a rule, before and after, are rated blind by the judge with a rubric frozen before the rating that names the Coruscant traits. After wins in each pair, and no frame shows a regular pattern of specks.
+- Done when: the accepted checks still pass on the new package: `geometry-coverage`, `planet-scale`, `far-lights` (correlation, trunk, spots).
+- Done when: the user has seen the before and after frames. The user's word decides the look.
+- After: `far-lights`, `atmosphere`, `judge-calibration`. Builder model: `opus`, `high`.
+- Added by the lead on 2026-12-16 on the user's word.
 
 ### lighting
 The lights of the package light the city: fixtures, lamp pools, lamp runs, bounce, shadows, reflections, bloom.
@@ -136,6 +148,7 @@ The lights of the package light the city: fixtures, lamp pools, lamp runs, bounc
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `kit-scene`.
 - Added by the plan on 2026-12-15 from the root `PLAN.md` (items 3, 4 and 8), `scene-readout` (208 lights) and `approach/proof/STAGE1.md` (section 5, rows 4, 7 and 8). No item held the lights.
+- Done when (added by the lead on 2026-12-16 from `look-round3.md` and `far-lights/proof/review-1.md`): at street height the lower quarter of the frame is not a flat black ground (lamp pools and lamp runs on the paving, by a pixel number), and the district light is not over half of the light of the street frame unless the proof shows the reason (95.7 % today: flat clay-orange walls).
 
 ### rain
 Rain that falls in the world.
@@ -178,6 +191,7 @@ The eight held views of `camera.py` `SHOTS`: Orbit, Night Exchange, Ride, Street
 - Done when: the proof shows each row of `FEATURES.md` that names this item, with a frame crop or a number.
 - After: `approach`, `simulation-core`, `director`, `moving-parts`, `materials`, `lighting`, `rain`, `steam`, `live-controls`.
 - Changed by the plan on 2026-12-15: the view list is the list of `SHOTS` (before: "Street, Platform, Ride, Swarm and the high city").
+- The user's word of 2026-12-16: "the compositon in thsots is nice", on the street event shots of `moving-parts` (`look-round3.md`: arrival, explosion, signal). Keep their framing as a reference for the Street and Platform views.
 
 ### free-flight
 The Planet holds on routes that nobody planned.

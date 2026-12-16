@@ -2,7 +2,7 @@
 
 [Goal](GOAL.md) · [Soundcheck and dependencies](docs/studio.md) · [Project terms](GLOSSARY.md) · [Current decisions](https://github.com/abossard/bossi3dj/issues/33)
 
-SYNTH-BORG in Three.js: [Brief](three/scenes/synth_borg/project/BRIEF.md) · [Feature set](three/scenes/synth_borg/project/FEATURES.md) · [Open items](three/scenes/synth_borg/project/TODO.md) · [Accepted items](three/scenes/synth_borg/project/TODO.DONE.md) · [Look targets](three/scenes/synth_borg/project/moodboard/direction-2.md)
+SYNTH-BORG in Three.js: [Start here](three/scenes/synth_borg/project/START.md) · [Brief](three/scenes/synth_borg/project/BRIEF.md) · [Feature set](three/scenes/synth_borg/project/FEATURES.md) · [Open items](three/scenes/synth_borg/project/TODO.md) · [Accepted items](three/scenes/synth_borg/project/TODO.DONE.md) · [Look targets](three/scenes/synth_borg/project/moodboard/direction-2.md)
 
 Evidence marks: [1] a proof by one command that a reviewer accepted. [2] a repeatable test, a frame or a log. [3] code and reasoning. [4] the user's word.
 
@@ -30,13 +30,14 @@ Each line is one item of the [open items](three/scenes/synth_borg/project/TODO.m
 - [x] 4. `city-package`: write one renderer-neutral package of the city with no Blender. [1] Two runs gave the same file hashes.
 - [x] 5. `simulation-core`: run the simulation in JavaScript with a fixed step. [1] 13,086 events in the same order as Python, positions within 1 cm.
 - [x] 6. `references`: index the reference pictures and print their statistics for each height band. [1] Accepted in round 3.
-- [ ] 7. `frame-budget`, `judge-calibration`: measure the frame time that the Syphon path carries, and how well the judge finds planted faults. No item waits for the budget.
-- [ ] 8. `kit-scene`: run the city on the kit. [2] 46 unit tests pass. The first look gave the four frames 3, 2, 2 and 1 of 5.
-- [ ] 9. `geometry-coverage`, `planet-scale`, `package-serving`, `effect-prices`, `anti-aliasing`: show every part of the city form with no hole, hold a stable picture from 0.18 m to 180 km, serve the package from the host, report the price of each effect, remove pixel crawl.
-- [ ] 10. `far-lights`, `atmosphere`: show the city light from orbit and one air from orbit to street. [2] The first look had no light at orbit, a ragged limb and no haze.
+- [ ] 7. `frame-budget` [1], `judge-calibration` (in review): measure the frame time that the Syphon path carries, and how well the judge finds planted faults. No item waits for the budget.
+- [x] 8. `kit-scene`: run the city on the kit. [1] Accepted in round 2. The first look gave the four frames 3, 2, 2 and 1 of 5.
+- [ ] 9. `geometry-coverage` [1], `planet-scale` [1], `package-serving`, `effect-prices`, `anti-aliasing`: show every part of the city form with no hole, hold a stable picture from 0.18 m to 180 km, serve the package from the host, report the price of each effect, remove pixel crawl.
+- [ ] 10. `far-lights` [1], `atmosphere` (in review): show the city light from orbit and one air from orbit to street.
+- [ ] 10a. `orbit-architecture`: make the city read as Coruscant from orbit and from high flight. [4] "The planet size orbit reveals that the city architecture is not aligned with the Coruscant style yet" (2026-12-16).
 - [ ] 11. `approach`: fly one continuous Approach from orbit to Night Exchange and back. Equal light flux at each detail level, one screen track of the landmark, no visible step at a detail switch. [2] Stage 1 measured the path and the flux on the package.
 - [ ] 12. `materials`, `lighting`: build the surfaces with relief, rooms and wet coats, and light the city with its fixtures, lamp pools, bounce light, shadows, reflections and bloom.
-- [ ] 13. `director`, `moving-parts`: port the camera of the show, and draw the vehicles, lifts, door, commuters, gliders, sparks and transfer light from the simulation.
+- [ ] 13. `director` [1], `moving-parts` (round 1 rejected): port the camera of the show, and draw the vehicles, lifts, door, commuters, gliders, sparks and transfer light from the simulation.
 - [ ] 14. `rain`, `steam`: rain that falls in the world and stops at roofs; steam from the street vents and dark smoke from the stacks. [4] "Yes to Rain, Steam".
 - [ ] 15. `live-controls`: make each of the 25 control rows of the old city work live. [3] 15 rows have no entry for this scene today.
 - [ ] 16. `views`: record the eight held views with frozen inputs.
@@ -78,6 +79,13 @@ Decided by options (the user's word "we have to expaient and do visual rating"):
 - [1 target] The city is complete when `.venv/bin/python three/scenes/synth_borg/tools/feature_check.py --complete` passes: every feature is `done`, each by an accepted item.
 - [1 target] The look is reached when `look-review` passes for each height band, and the user agrees on the mood board [4 target].
 - [1 target] The show speed is reached when `optimization` holds 60 fps at 1920 x 1080 in Magic. Publish a frame rate only when `make status` says `fps_trustworthy`.
+
+## Results on 2026-12-16
+
+- [1] Accepted: `geometry-coverage`, `planet-scale` (reversed float depth in the kit for a scene that asks), `far-lights` (round 2). 35 of 140 features done.
+- [2] Look round 3 (`look-round3.md`): no frame over 3 of 5. Best: the street event shots of `moving-parts`. Below orbit: no lights on the buildings, flat brown faces, a flat black ground. [4] The user: the composition of the shots is good; from orbit the city does not look like Coruscant yet.
+- [2] `judge-calibration` (in review): the judge finds 10 of 24 planted faults (tiled texture 5 of 6, detail pop 4 of 6, missing shadow 1 of 6, floating part 0 of 6). Number checks must cover what the judge does not see.
+- [4] The user paused the work at 09:05: "don't start any new work. We'll work on it later again."
 
 ## Results on 2026-12-15
 
